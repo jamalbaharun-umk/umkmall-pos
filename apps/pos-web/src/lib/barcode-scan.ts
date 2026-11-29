@@ -115,6 +115,31 @@ export function audioAction(state: string | undefined): 'create' | 'resume' | 'r
   return 'ready'
 }
 
+/** What `detect` needs from a detector: the browser's own BarcodeDetector and the library ponyfill both fit. */
+export type DetectorLike = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> }
+export type DetectorCtor = {
+  new (opts?: { formats?: string[] }): DetectorLike
+  getSupportedFormats?: () => Promise<string[]>
+}
+
+/**
+ * The decoder for this device: the browser's native BarcodeDetector when it has one (Chrome on Android), else the
+ * library fallback (Safari on iPhone), which `loadFallback` fetches only now so native browsers never download it.
+ * The same formats list is asked of both.
+ */
+export async function selectDetector(opts: {
+  native: DetectorCtor | undefined
+  loadFallback: () => Promise<DetectorCtor>
+}): Promise<{ detector: DetectorLike; source: 'native' | 'library' }> {
+  const source = opts.native ? 'native' : 'library'
+  const Ctor = opts.native ?? (await opts.loadFallback())
+  const formats = pickFormats((await Ctor.getSupportedFormats?.().catch(() => [])) ?? [])
+  return { detector: new Ctor(formats.length ? { formats } : undefined), source }
+}
+
+/** Whether some decoder can run here: the native detector, or WebAssembly for the library fallback. */
+export const hasDecoder = (env: { hasNative: boolean; hasWasm: boolean }) => env.hasNative || env.hasWasm
+
 export type CameraSupport = 'ok' | 'insecure' | 'no-detector' | 'no-camera'
 
 /**

@@ -10,7 +10,7 @@ barcode field of the product form the same way. A typed code or a USB scanner ke
 
 ## Decisions
 
-1. **Native `BarcodeDetector` only; no library fallback in this unit.** Chromium (Android, desktop) has it; Safari
+1. **Native `BarcodeDetector` only; no library fallback in this unit (superseded by "Fallback for iPhone Safari" below).** Chromium (Android, desktop) has it; Safari
    (iOS) does not. A fallback (for example a zxing WebAssembly build) is a new dependency of several hundred KB and
    needs the owner's word on the iOS audience, so it is left out: where the browser cannot read barcodes the Scan
    button is not shown and the typed code stays. The detector sits behind one function in `components/barcode-scanner.tsx`,
@@ -45,3 +45,34 @@ barcode field of the product form the same way. A typed code or a USB scanner ke
 - [qa] Fake-camera Chromium: the sheet opens on Scan, shows the camera, closes on "Selesai" and the camera tracks end.
 - [manual] A real phone camera over https: scan adds to the cart, the beep, unknown code, denied permission. Not
   possible in the build sandbox.
+
+## Fallback for iPhone Safari (owner decision 2026-11-29)
+
+Scanning must work on iPhone Safari (no native `BarcodeDetector`) and on Android.
+
+- **Library:** `barcode-detector` 3.2.3 (MIT), the BarcodeDetector ponyfill, decoding with `zxing-wasm` 3.1.6 (MIT; it
+  bundles zxing-cpp, Apache-2.0, and zint, BSD-3-Clause). Both are pinned to exact versions in `apps/pos-web`
+  (`zxing-wasm` directly, because pos-web imports its `.wasm`). 3.2.3 is the newest release published before
+  2026-11-15 (3.2.4 came out that day). All three licences are compatible with GPL-3 pos-web.
+- **Selection:** `selectDetector` (`lib/barcode-scan.ts`, pure, unit-tested with fakes) uses the native detector when
+  there is one; otherwise it awaits `loadFallback`, a dynamic `import()` of `lib/barcode-fallback.ts`. Native browsers
+  never download the library. The same `RETAIL_FORMATS` list is asked of both. The seam stays `startDetector` in
+  `components/barcode-scanner.tsx`; the screens did not change.
+- **Support check:** `useScanSupport` now passes `hasDetector = hasDecoder({ hasNative, hasWasm })`, so it is true on
+  iOS Safari (https + `getUserMedia` + WebAssembly). The `insecure`, `no-camera` and denied states are unchanged, and
+  the dedupe window, beep and stream cleanup were not touched.
+- **No third-party request:** zxing-wasm fetches its `.wasm` from `fastly.jsdelivr.net` by default. `loadFallbackCtor`
+  calls `setZXingModuleOverrides({ locateFile })` with the bundled asset (`zxing-wasm/reader/zxing_reader.wasm?url`),
+  so the file is served from our own origin (`/assets/zxing_reader-<hash>.wasm`, 947 KB, a separate file). The CDN
+  string still sits in the ponyfill chunk but is never used.
+- **Sizes (vite build):** main bundle `index-*.js` 564,509 B; lazy ponyfill chunk 43,509 B; wasm 946,860 B; both load
+  only on a device without a native detector.
+- **Evidence:** vitest (`selectDetector`, `hasDecoder`), `tsc --noEmit`, `vite build`. Chromium with
+  `--use-fake-device-for-media-stream`, `window.BarcodeDetector` deleted, the built ponyfill and wasm chunks served
+  from a static server and a canvas stream showing an EAN-13 (4006381333931): decoded as `ean_13`, the only `.wasm`
+  request went to our own origin, no external request.
+- **Not exercised:** a real iPhone (Safari WebAssembly speed and camera focus), a real Android camera, and the full
+  sheet in the app with the fallback (the harness drove the built decoder chunks, not the signed-in till). Needs
+  `script-src 'wasm-unsafe-eval'` if a CSP is added later.
+
+PR note: adds two runtime dependencies (`barcode-detector`, `zxing-wasm`, MIT) and a 947 KB lazy-loaded wasm file.
