@@ -18,3 +18,8 @@ BarcodeDetector, loaded only on those devices):
 - The zxing-wasm .wasm file contains zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp)
   and zint (BSD-3-Clause, https://github.com/zint/zint). Their licences allow redistribution in a
   GPL-3 work; copyright belongs to their authors.
+
+Third-party components used by pos-api (product images in an S3-compatible bucket, UMK-1959):
+- AWS SDK for JavaScript v3, @aws-sdk/client-s3 and its dependencies (Apache License 2.0,
+  https://github.com/aws/aws-sdk-js-v3). Copyright Amazon.com, Inc. or its affiliates. Its licence allows
+  use in a GPL-3 work.
