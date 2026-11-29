@@ -488,6 +488,20 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
     }).expect(401);
   });
 
+  it('UMK-2084: ends the native session UMKMall opened when the POS then refuses the account', async () => {
+    fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(
+      '00000000-0000-4000-8000-0000000000ff',
+    );
+    fake.routes['DELETE /mobile/v1/auth/session'] = () => ok({});
+    await post('/auth/otp/verify', {
+      phone: '081234567890',
+      otp: '123456',
+    }).expect(401);
+    expect(fake.calls.find((x) => x.method === 'DELETE')?.bearer).toBe(
+      'native-access',
+    );
+  });
+
   it('maps an upper-case user id to the same store and actor', async () => {
     const sub = await umkmallUser();
     fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(sub);

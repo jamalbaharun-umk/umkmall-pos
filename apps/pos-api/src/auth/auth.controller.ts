@@ -264,17 +264,29 @@ export class AuthController {
         throw this.unavailable();
       }
     }
-    const tenantId = await this.tenantOfUmkmallUser(user.id);
-    return {
-      ...(await this.issue({
-        tenantId,
-        actorId: user.id,
-        kind: 'owner',
-        signedInAt: nowSeconds(),
-        nativeSidHash: hashSecret(session.id),
-      })),
-      umkmall: { sid: session.id, refreshToken },
-    };
+    try {
+      const tenantId = await this.tenantOfUmkmallUser(user.id);
+      return {
+        ...(await this.issue({
+          tenantId,
+          actorId: user.id,
+          kind: 'owner',
+          signedInAt: nowSeconds(),
+          nativeSidHash: hashSecret(session.id),
+        })),
+        umkmall: { sid: session.id, refreshToken },
+      };
+    } catch (error) {
+      // UMK-2084: a refusal after UMKMall's verify (no store for this account, a failure) must not leave the native
+      // session UMKMall just opened running: end it, then answer the refusal unchanged.
+      await umkmall.call(
+        'DELETE',
+        '/mobile/v1/auth/session',
+        undefined,
+        accessToken,
+      );
+      throw error;
+    }
   }
 
   /**
