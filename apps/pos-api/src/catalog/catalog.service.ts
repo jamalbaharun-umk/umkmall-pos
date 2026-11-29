@@ -297,7 +297,12 @@ export class CatalogService {
     };
   }
 
-  async createProduct(tenantId: string, input: ProductCreate) {
+  /** `awaitingPrice` is the onboarding template's mark ("Isi harga"); no client input sets it. */
+  async createProduct(
+    tenantId: string,
+    input: ProductCreate,
+    { awaitingPrice = false }: { awaitingPrice?: boolean } = {},
+  ) {
     const category = await this.requireCategory(tenantId, input.categoryId);
     const pricing: ProductPricing = {
       unit: input.unit ?? 'PCS',
@@ -333,6 +338,7 @@ export class CatalogService {
               type: input.type,
               isActive: input.isActive,
               lowStockThreshold: input.lowStockThreshold,
+              awaitingPrice,
             })
             .returning({ id: products.id });
           await this.replaceBarcodes(
@@ -439,9 +445,16 @@ export class CatalogService {
           tiers: priceTiers ?? stored?.tiers ?? [],
         };
         this.assertPricing(merged, priceTiers ? 'priceTiers' : 'sellingPrice');
+        // A price or going on sale ends a template product's wait for "Isi harga".
+        const priced =
+          fields.isActive === true || (fields.sellingPrice ?? 0) > 0;
         await tx
           .update(products)
-          .set({ ...fields, updatedAt: new Date() })
+          .set({
+            ...fields,
+            ...(priced && { awaitingPrice: false }),
+            updatedAt: new Date(),
+          })
           .where(and(this.live(tenantId), eq(products.id, id)));
         if (barcodes) await this.replaceBarcodes(tx, tenantId, id, barcodes);
         if (units) await this.replaceUnits(tx, tenantId, id, units);

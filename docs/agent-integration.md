@@ -234,10 +234,9 @@ In: `lines` (`productId`, `qty`, `unit?`), `memberId?`, `voucherCode?`, `payment
   nothing. Exception (UMK-2120, owner decision 28 Nov 2026): in a store without active staff the sale opens the owner's
   shift itself, in the sale's transaction, with the cash counted at the last close (`GET /shifts/current` answers
   `autoOpen: true`). A cash kasbon instalment does the same.
-- A line `price`, `discountPercent` or `discountAmount`, or an order `discount`, that the agent sends anyway is
-  **ignored and said so** (UMK-2069): the preview and the answer carry `ignored` (`linePrices` with `sentPrice`,
-  `sentDiscountPercent`, `sentDiscountAmount`; `discount`; a sentence), whole numbers only; the sale uses the catalog
-  price and no discount.
+- A line `price`, `discountPercent` or `discountAmount`, or an order `discount`, is **refused** (UMK-2069, as the
+  route's 422 does for an agent): the tool answers `isError: true` with an Indonesian sentence, in the preview and
+  with `confirm: true` alike, and quotes and records nothing. The sale never uses an agent's price.
 - **The agent never sends a price or a discount** (an agent's `POST /sales` refuses `price` and `discount`, 422). The
   preview is the server's full quote (`POST /sales/quote` with the method: line prices with units and wholesale tiers,
   voucher discount, tax after discounts, total, cash rounding, amount due).

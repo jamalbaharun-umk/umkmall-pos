@@ -264,6 +264,15 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
     const { helpCode, ...text } = paymentCode
     return { ...text, code: helpCode ?? f.code!.toUpperCase() }
   }
+  // UMK-2084: WhatsApp accepted the code but this POS has no such UMKMall account (databases set up apart).
+  if (f.code === 'umkmall_account_missing') {
+    return {
+      what: 'Akun UMKMall ini belum terhubung ke POS.',
+      todo: 'Masuk dengan nomor WhatsApp pemilik toko. Jika nomornya sudah benar, sebutkan kode ini ke bantuan UMKMall.',
+      code: 'UMKMALL_ACCOUNT_MISSING',
+      primary: 'none',
+    }
+  }
   if (f.code === 'PIN_INVALID') {
     return {
       what: 'PIN yang dimasukkan tidak cocok.',
