@@ -336,6 +336,30 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       );
     });
 
+    it('refuses a UMKMall account with no users row here with 409 (not 401 or 500) and ends its native session (UMK-2084)', async () => {
+      // A UMKMall user with no users row in this database (split databases): the POS cannot open a store for it.
+      fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(
+        '00000000-0000-4000-8000-000000002084',
+      );
+      fake.routes['DELETE /mobile/v1/auth/session'] = () => ok({});
+      const res = await post('/auth/otp/verify', {
+        phone: '081234567890',
+        otp: '123456',
+      }).expect(409);
+      expect(res.body).toMatchObject({
+        code: 'umkmall_account_missing',
+        message: 'Akun UMKMall ini belum terhubung ke POS.',
+      });
+      expect(res.body).not.toHaveProperty('sessionToken');
+      expect(res.body).not.toHaveProperty('umkmall');
+      const ended = fake.calls.filter((x) => x.method === 'DELETE');
+      expect(ended).toHaveLength(1);
+      expect(ended[0]).toMatchObject({
+        path: '/mobile/v1/auth/session',
+        bearer: 'native-access',
+      });
+    });
+
     it("answers a wrong or expired code as 422 on otp with UMKMall's words", async () => {
       fake.routes['POST /mobile/v1/auth/otp/verify'] = () => ({
         status: 400,
@@ -476,30 +500,6 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       .delete(`/void-pin/${sub}`)
       .set('Authorization', again)
       .expect(200);
-  });
-
-  it('refuses a UMKMall account with no users row here with 401, not a 500', async () => {
-    fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(
-      '00000000-0000-4000-8000-0000000000ff',
-    );
-    await post('/auth/otp/verify', {
-      phone: '081234567890',
-      otp: '123456',
-    }).expect(401);
-  });
-
-  it('UMK-2084: ends the native session UMKMall opened when the POS then refuses the account', async () => {
-    fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(
-      '00000000-0000-4000-8000-0000000000ff',
-    );
-    fake.routes['DELETE /mobile/v1/auth/session'] = () => ok({});
-    await post('/auth/otp/verify', {
-      phone: '081234567890',
-      otp: '123456',
-    }).expect(401);
-    expect(fake.calls.find((x) => x.method === 'DELETE')?.bearer).toBe(
-      'native-access',
-    );
   });
 
   it('maps an upper-case user id to the same store and actor', async () => {

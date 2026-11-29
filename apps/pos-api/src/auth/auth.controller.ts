@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Body,
   Controller,
   ForbiddenException,
@@ -139,6 +140,8 @@ const NativeSignedIn = z.object({
     isNewUser: z.boolean().optional(),
   }),
 });
+/** UMK-2084: UMKMall knows the account but this POS database has no such user (split or misconfigured databases). */
+export const UMKMALL_ACCOUNT_MISSING = 'umkmall_account_missing';
 /** Per network address, before UMKMall: its own per-IP caps see only pos-api until UMK-2066. */
 export const OTP_REQUESTS_PER_WINDOW = 10;
 export const OTP_VERIFIES_PER_WINDOW = 30;
@@ -277,14 +280,21 @@ export class AuthController {
         umkmall: { sid: session.id, refreshToken },
       };
     } catch (error) {
-      // UMK-2084: a refusal after UMKMall's verify (no store for this account, a failure) must not leave the native
-      // session UMKMall just opened running: end it, then answer the refusal unchanged.
+      // UMK-2084: the POS refused after UMKMall opened a native session: end it, so no session stays open that the
+      // owner never received. Then say why, never "sesi berakhir" (a 401 reads as an expired session).
       await umkmall.call(
         'DELETE',
         '/mobile/v1/auth/session',
         undefined,
         accessToken,
       );
+      // `umkmall.call` never throws (an unreachable UMKMall answers status 0), so the refusal below always follows.
+      // Only tenantOfUmkmallUser throws UnauthorizedException in the try: its missing-account refusal.
+      if (error instanceof UnauthorizedException)
+        throw new ConflictException({
+          message: 'Akun UMKMall ini belum terhubung ke POS.',
+          code: UMKMALL_ACCOUNT_MISSING,
+        });
       throw error;
     }
   }
