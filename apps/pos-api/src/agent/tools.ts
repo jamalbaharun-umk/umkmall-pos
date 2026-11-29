@@ -1067,19 +1067,19 @@ export function buildAgentServer(
                 .number()
                 .optional()
                 .describe(
-                  'IGNORED: the server prices every line; a price sent here is echoed back in ignored, never used',
+                  'REFUSED: the server prices every line; a call that sends a price is refused',
                 ),
               discountPercent: z
                 .number()
                 .optional()
                 .describe(
-                  'IGNORED: no line discount from the agent; echoed back in ignored',
+                  'REFUSED: no line discount from the agent; a call that sends one is refused',
                 ),
               discountAmount: z
                 .number()
                 .optional()
                 .describe(
-                  'IGNORED: no line discount from the agent; echoed back in ignored',
+                  'REFUSED: no line discount from the agent; a call that sends one is refused',
                 ),
             }),
           )
@@ -1098,7 +1098,7 @@ export function buildAgentServer(
           .number()
           .optional()
           .describe(
-            'IGNORED: the agent cannot give a discount; echoed back in ignored',
+            'REFUSED: the agent cannot give a discount; a call that sends one is refused',
           ),
         ...writeControls,
       },
@@ -1108,7 +1108,8 @@ export function buildAgentServer(
       ),
     },
     async (a, track) => {
-      // UMK-2069: a price or discount the agent sent is never used, and the answer says so (it was dropped silently).
+      // UMK-2069: the agent never sets a price or a discount, and a field that is not used is refused, never dropped
+      // silently (an agent that believes it set a price must be told it did not). Nothing is quoted or recorded.
       const sent = a.lines as {
         productId: string;
         qty: number;
@@ -1117,44 +1118,23 @@ export function buildAgentServer(
         discountPercent?: number;
         discountAmount?: number;
       }[];
+      if (
+        a.discount !== undefined ||
+        sent.some(
+          (l) =>
+            l.price !== undefined ||
+            l.discountPercent !== undefined ||
+            l.discountAmount !== undefined,
+        )
+      )
+        return refused(
+          'Agent tidak boleh mengirim harga atau diskon (price, discountPercent, discountAmount, discount): POS memakai harga di katalog. Kirim hanya productId, qty dan unit.',
+        );
       const cart = sent.map(({ productId, qty, unit }) => ({
         productId,
         qty,
         ...(unit !== undefined && { unit }),
       }));
-      // Echoed only as whole numbers: anything else is not a price or discount at all, and is dropped as well.
-      const whole = (v: unknown) =>
-        typeof v === 'number' && Number.isSafeInteger(v) ? v : undefined;
-      const ignoredPrices = sent
-        .map((l) => ({
-          productId: l.productId,
-          sentPrice: whole(l.price),
-          sentDiscountPercent: whole(l.discountPercent),
-          sentDiscountAmount: whole(l.discountAmount),
-        }))
-        .filter(
-          (l) =>
-            l.sentPrice !== undefined ||
-            l.sentDiscountPercent !== undefined ||
-            l.sentDiscountAmount !== undefined,
-        )
-        .map((l) =>
-          Object.fromEntries(
-            Object.entries(l).filter(([, v]) => v !== undefined),
-          ),
-        );
-      const discount = whole(a.discount);
-      const ignored =
-        ignoredPrices.length > 0 || discount !== undefined
-          ? {
-              ignored: {
-                ...(ignoredPrices.length > 0 && { linePrices: ignoredPrices }),
-                ...(discount !== undefined && { discount }),
-                message:
-                  'Harga atau diskon dari agent diabaikan: POS memakai harga di katalog (lihat quote).',
-              },
-            }
-          : {};
       const quoteBody = {
         lines: cart,
         ...(a.voucherCode !== undefined && { voucherCode: a.voucherCode }),
@@ -1217,7 +1197,6 @@ export function buildAgentServer(
             );
           return ok({
             preview: true,
-            ...ignored,
             quote: c.quote,
             wouldPay: m.isCredit
               ? down
@@ -1261,7 +1240,7 @@ export function buildAgentServer(
           if (!r.ok)
             return { error: r.message, status: r.status, replay: body };
           const sale = r.data as { id: string };
-          return { data: { ...sale, ...ignored }, resultRefs: [sale.id] };
+          return { data: sale, resultRefs: [sale.id] };
         },
         true,
       );
