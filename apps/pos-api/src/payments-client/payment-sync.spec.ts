@@ -17,7 +17,7 @@ const BANKS = [
 /** A PaymentSync whose only collaborator in use is the client's `merchantAccounts` (no database is touched). */
 function syncWith(merchantAccounts: jest.Mock) {
   const client = { merchantAccounts } as unknown as PaymentsClient;
-  return new PaymentSync({} as never, client, {} as never);
+  return new PaymentSync({} as never, client, {} as never, {} as never);
 }
 
 const answer = () =>

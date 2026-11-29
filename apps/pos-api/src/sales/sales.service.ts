@@ -1,3 +1,4 @@
+import { Analytics } from '../analytics/analytics';
 import { createHash } from 'node:crypto';
 import {
   ConflictException,
@@ -320,6 +321,7 @@ export class SalesService {
     private readonly payments: PaymentSync,
     private readonly salePayments: SalePayments,
     private readonly pins: VoidPins,
+    private readonly analytics: Analytics,
   ) {}
 
   private async byKey(tenantId: string, key: string) {
@@ -432,7 +434,7 @@ export class SalesService {
     if (prior) return prior;
     assertMayDiscount(s, input.lines);
     await this.checkBank(s, input);
-    let created: { id: string; downPaymentId: string | null };
+    let created: Awaited<ReturnType<SalesService['insert']>>;
     try {
       created = await this.db.transaction((tx) =>
         this.insert(tx, s, key, input, hash),
@@ -447,6 +449,9 @@ export class SalesService {
       }
       throw e;
     }
+    // UMK-1960: only the request that wrote the sale reports it (a replay returned above).
+    if (created.completed)
+      this.analytics.saleCompleted(s.tenantId, created.id, 'at_once');
     // A kasbon's down payment is a payment of its own (order reference `<receivableId>:1`).
     const { downPaymentId } = created;
     if (downPaymentId)
@@ -511,7 +516,7 @@ export class SalesService {
     key: string,
     input: SaleInput,
     hash: string,
-  ): Promise<{ id: string; downPaymentId: string | null }> {
+  ): Promise<{ id: string; downPaymentId: string | null; completed: boolean }> {
     // The shift row lock serializes this actor's sales with closing the shift. A solo owner's first sale
     // opens the shift here, in this transaction (UMK-2120).
     const shift = await lockDrawerShift(tx, s, 'sale');
@@ -885,7 +890,7 @@ export class SalesService {
           recordInPaymentApi: this.payments.enabled,
         })
       : null;
-    return { id: sale.id, downPaymentId };
+    return { id: sale.id, downPaymentId, completed: !charged };
   }
 
   /**

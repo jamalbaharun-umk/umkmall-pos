@@ -1,3 +1,4 @@
+import { Analytics } from '../analytics/analytics';
 import { soloOwnerSelfApproves } from '../sales/solo-discount';
 import {
   ConflictException,
@@ -114,7 +115,10 @@ const withDifference = <T extends ShiftRow>(s: T) => ({
  */
 @Injectable()
 export class ShiftsService {
-  constructor(@InjectDb() private readonly db: Db) {}
+  constructor(
+    @InjectDb() private readonly db: Db,
+    private readonly analytics: Analytics,
+  ) {}
 
   private async totals(db: Db | Tx, shiftId: string) {
     const [t] = await db
@@ -312,7 +316,7 @@ export class ShiftsService {
         'ownerTakes',
         `Jumlah diambil lebih besar dari uang di laci (${formatRupiah(countedCash)})`,
       );
-    return this.db.transaction(async (tx) => {
+    const closed = await this.db.transaction(async (tx) => {
       const shift = await lockOpenShift(tx, s);
       if (shiftId !== undefined && shift?.id !== shiftId)
         throw new ConflictException({
@@ -411,6 +415,9 @@ export class ShiftsService {
       });
       return { ...withDifference(row), ...cash, ...profit, ownerTakes };
     });
+    // UMK-1960: after the commit; a second close finds no open shift and refuses above.
+    this.analytics.shiftClosed(s.tenantId, s.kind, closed.salesCount ?? 0);
+    return closed;
   }
 
   /**

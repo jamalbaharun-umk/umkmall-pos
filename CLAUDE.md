@@ -99,6 +99,9 @@ silent, follow the monorepo's principles.
   before a session is handed out. Never log a phone number, an OTP or a token. Until UMK-2066, UMKMall's per-IP OTP caps
   see only pos-api, so pos-api limits per address first. `UMKMALL_API_URL` unset → those routes answer 404.
 - **No `console`** in `src/` (lint + guard). Never log tokens, PINs, phone numbers or customer names.
+- **PostHog server events** (UMK-1960, `src/analytics/analytics.ts`): sent after the commit, once per action, keyed by
+  the tenant id only. A new event adds its typed property set to `EventProperties`: kinds and counts, never a name,
+  phone, note, user id or money amount. `POSTHOG_KEY` unset = nothing sent.
 - **Erasure:** the tenant FK to `public.users` is `ON DELETE RESTRICT`; a store is erased by the U8 purge,
   which must cover every new table and every stored image. `POST /internal/tenants/purge` (`src/purge/`)
   deletes every `pos` table with a `tenant_id` column, discovered at runtime, so a new table needs `tenant_id`

@@ -63,6 +63,12 @@ const EnvSchema = z
     // client). The per-address limits of device pairing count the address this yields, so it must be the
     // cashier device's, not a relay's.
     POS_TRUSTED_PROXIES: z.coerce.number().int().nonnegative().default(0),
+    // UMK-1960: PostHog server events (store created, sale completed, shift closed). Unset key = no event is sent.
+    POSTHOG_KEY: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    POSTHOG_HOST: z.preprocess(
+      blankIsUnset,
+      z.string().url().default('https://us.i.posthog.com'),
+    ),
     PORT: z.coerce.number().int().positive().default(3000),
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
