@@ -15,6 +15,7 @@
     "metrics:activation": "node dist/onboarding/activation.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/noto-sans": "^5.3.0",
     "@fontsource/noto-sans-arabic": "^5.3.0",

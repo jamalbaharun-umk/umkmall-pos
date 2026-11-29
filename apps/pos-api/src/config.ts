@@ -15,6 +15,23 @@ const EnvSchema = z
     POS_SESSION_SECRET: z.string().min(32),
     // Local-disk image store (U2). Swap the ObjectStorage adapter for object storage in production.
     POS_STORAGE_DIR: z.string().min(1).default('.storage'),
+    // UMK-1959: an S3-compatible bucket for product images (survives redeploys). Set = the bucket replaces the disk;
+    // the two keys are then required. ENDPOINT for R2, a Railway bucket or MinIO; FORCE_PATH_STYLE for MinIO.
+    POS_S3_BUCKET: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    POS_S3_REGION: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).default('auto'),
+    ),
+    POS_S3_ENDPOINT: z.preprocess(blankIsUnset, z.string().url().optional()),
+    POS_S3_ACCESS_KEY_ID: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).optional(),
+    ),
+    POS_S3_SECRET_ACCESS_KEY: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).optional(),
+    ),
+    POS_S3_FORCE_PATH_STYLE: flag,
     // UMKMall's web origin: owner sign-in asks its `/api/auth/me` with the shared login cookie (UMK-1945).
     // The POS holds no UMKMall key or proxy secret.
     UMKMALL_WEB_URL: z.string().url(),
@@ -83,6 +100,12 @@ const EnvSchema = z
       env.NODE_ENV !== 'production' ||
       env.UMKMALL_API_URL.startsWith('https://'),
     { path: ['UMKMALL_API_URL'] },
+  )
+  .refine(
+    (env) =>
+      !env.POS_S3_BUCKET ||
+      (!!env.POS_S3_ACCESS_KEY_ID && !!env.POS_S3_SECRET_ACCESS_KEY),
+    { path: ['POS_S3_ACCESS_KEY_ID'] },
   )
   .refine((env) => !env.PAYMENT_API_URL || !!env.PAYMENT_SERVICE_KEY, {
     path: ['PAYMENT_SERVICE_KEY'],
