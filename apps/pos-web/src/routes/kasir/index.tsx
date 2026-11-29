@@ -541,11 +541,16 @@ function Register({
             />
           </div>
           {canShowScan(scanSupport) && (
-            <Button width="auto" type="outline" size="small" onClick={() => {
+            <Button
+              width="auto"
+              type="outline"
+              size="small"
+              onClick={() => {
                 primeBeep()
                 setScanOpen(true)
               }}
-              data-guide="kasir-scan">
+              data-guide="kasir-scan"
+            >
               <Icon name="camera" size="sm" /> Scan
             </Button>
           )}
