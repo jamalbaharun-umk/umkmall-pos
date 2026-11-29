@@ -435,6 +435,13 @@
       "when": 1795873768990,
       "tag": "0061_sale_helper_session_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795922852572,
+      "tag": "0062_product_awaiting_price",
+      "breakpoints": true
     }
   ]
 }

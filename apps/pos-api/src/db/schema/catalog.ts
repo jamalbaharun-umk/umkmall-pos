@@ -75,6 +75,10 @@ export const products = pos
       // 'product' and 'ingredient' track stock (STOCKED_TYPES); 'service' and 'non_stock' never do.
       type: text('type', { enum: PRODUCT_TYPES }).notNull().default('product'),
       isActive: boolean('is_active').notNull().default(true),
+      // Made by a business template without a price (UMK-2128): listed by "Isi harga" while it is still Rp0 and
+      // off the till. Cleared once the product is priced or put on sale, so a product the owner made at Rp0 and
+      // switched off by hand never shows there.
+      awaitingPrice: boolean('awaiting_price').notNull().default(false),
       // On-hand at or below this counts as "menipis" on the cashier grid and in the catalog (UMK-1966).
       lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
       deletedAt: timestamp('deleted_at', { withTimezone: true }),
