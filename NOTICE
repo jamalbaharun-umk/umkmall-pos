@@ -11,3 +11,10 @@ License, or (at your option) any later version. See LICENSE.
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
 even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+Third-party components bundled in pos-web (camera barcode scan on browsers without a native
+BarcodeDetector, loaded only on those devices):
+- barcode-detector (MIT) and zxing-wasm (MIT).
+- The zxing-wasm .wasm file contains zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp)
+  and zint (BSD-3-Clause, https://github.com/zint/zint). Their licences allow redistribution in a
+  GPL-3 work; copyright belongs to their authors.
