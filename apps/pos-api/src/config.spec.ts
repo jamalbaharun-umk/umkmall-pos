@@ -43,3 +43,22 @@ describe('loadEnv: the agent key (UMK-1978 review)', () => {
     }
   });
 });
+
+describe('loadEnv: the image bucket (UMK-1959)', () => {
+  it('uses the disk without a bucket, and a bucket only with both of its keys', () => {
+    expect(loadEnv(base).POS_S3_BUCKET).toBeUndefined();
+    expect(() => loadEnv({ ...base, POS_S3_BUCKET: 'pos-images' })).toThrow(
+      'Invalid environment: POS_S3_ACCESS_KEY_ID',
+    );
+    const env = loadEnv({
+      ...base,
+      POS_S3_BUCKET: 'pos-images',
+      POS_S3_ACCESS_KEY_ID: 'id',
+      POS_S3_SECRET_ACCESS_KEY: 'secret',
+    });
+    expect(env).toMatchObject({
+      POS_S3_REGION: 'auto',
+      POS_S3_FORCE_PATH_STYLE: false,
+    });
+  });
+});

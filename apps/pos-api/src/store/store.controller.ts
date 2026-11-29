@@ -19,7 +19,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   detectImage,
-  LocalDiskStorage,
+  createObjectStorage,
   OBJECT_STORAGE,
   type ObjectStorage,
 } from '../catalog/storage';
@@ -275,7 +275,7 @@ export class StoreController {
   providers: [
     {
       provide: OBJECT_STORAGE,
-      useFactory: () => new LocalDiskStorage(loadEnv().POS_STORAGE_DIR),
+      useFactory: () => createObjectStorage(loadEnv()),
     },
   ],
 })

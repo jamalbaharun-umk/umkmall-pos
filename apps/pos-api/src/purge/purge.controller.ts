@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { LocalDiskStorage, OBJECT_STORAGE } from '../catalog/storage';
+import { createObjectStorage, OBJECT_STORAGE } from '../catalog/storage';
 import { UuidField, validate } from '../common/validation';
 import { loadEnv } from '../config';
 import { Public } from '../tenancy/decorators';
@@ -56,7 +56,7 @@ export class PurgeController {
     PurgeService,
     {
       provide: OBJECT_STORAGE,
-      useFactory: () => new LocalDiskStorage(loadEnv().POS_STORAGE_DIR),
+      useFactory: () => createObjectStorage(loadEnv()),
     },
   ],
 })
