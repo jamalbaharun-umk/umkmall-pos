@@ -140,9 +140,9 @@ const NativeSignedIn = z.object({
     isNewUser: z.boolean().optional(),
   }),
 });
-/** Per network address, before UMKMall: its own per-IP caps see only pos-api until UMK-2066. */
 /** UMK-2084: UMKMall knows the account but this POS database has no such user (split or misconfigured databases). */
 export const UMKMALL_ACCOUNT_MISSING = 'umkmall_account_missing';
+/** Per network address, before UMKMall: its own per-IP caps see only pos-api until UMK-2066. */
 export const OTP_REQUESTS_PER_WINDOW = 10;
 export const OTP_VERIFIES_PER_WINDOW = 30;
 const OTP_WINDOW_SECONDS = 600;
@@ -288,6 +288,8 @@ export class AuthController {
         undefined,
         accessToken,
       );
+      // `umkmall.call` never throws (an unreachable UMKMall answers status 0), so the refusal below always follows.
+      // Only tenantOfUmkmallUser throws UnauthorizedException in the try: its missing-account refusal.
       if (error instanceof UnauthorizedException)
         throw new ConflictException({
           message: 'Akun UMKMall ini belum terhubung ke POS.',
