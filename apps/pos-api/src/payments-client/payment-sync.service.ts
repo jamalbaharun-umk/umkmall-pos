@@ -1,3 +1,4 @@
+import { Analytics } from '../analytics/analytics';
 import {
   Injectable,
   Logger,
@@ -204,6 +205,7 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
     @InjectDb() private readonly db: Db,
     private readonly client: PaymentsClient,
     private readonly stock: StockService,
+    private readonly analytics: Analytics,
   ) {
     const env = loadEnv();
     this.afterMs = env.POS_PAYMENT_RECONCILE_AFTER_SECONDS * 1000;
@@ -867,7 +869,9 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
       refusedCode?: string;
     } = {},
   ): Promise<SaleOutcome | 'stale'> {
-    return this.db.transaction(async (tx) => {
+    // UMK-1960: 'completed' is also answered for a sale another worker completed first; only this write reports it.
+    let completedHere = false;
+    const outcome = await this.db.transaction(async (tx) => {
       const [sale] = await tx
         .select({
           status: sales.status,
@@ -908,6 +912,7 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
               : sql`now()`,
           })
           .where(and(eq(sales.tenantId, tenantId), eq(sales.id, saleId)));
+        completedHere = true;
         return 'completed';
       }
       // The payment closed unpaid: what the sale took goes back.
@@ -931,6 +936,9 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
         .where(and(eq(sales.tenantId, tenantId), eq(sales.id, saleId)));
       return 'cancelled';
     });
+    if (completedHere)
+      this.analytics.saleCompleted(tenantId, saleId, 'on_payment');
+    return outcome;
   }
 
   /**

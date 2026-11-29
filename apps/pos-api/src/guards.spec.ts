@@ -460,6 +460,8 @@ describe('repo guards', () => {
     expect(readers).toEqual([
       // The ledger feed: receipts only (`status in FINAL_SALE_STATUSES`).
       path.join('agent', 'ledger.controller.ts'),
+      // UMK-1960: one sale by id, just completed, for its event's kinds (no aggregate).
+      path.join('analytics', 'analytics.ts'),
       // Activation metrics (UMK-2131): receipts only.
       path.join('onboarding', 'activation.ts'),
       // Sales by id of any status (the sale a late payment came in for) and refused refunds, for the owner.

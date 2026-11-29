@@ -19,6 +19,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { fieldError, validate } from '../common/validation';
+import { Analytics } from '../analytics/analytics';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
@@ -180,7 +181,10 @@ export class AuthController {
     OTP_WINDOW_SECONDS * 1000,
   );
 
-  constructor(@InjectDb() private readonly db: Db) {}
+  constructor(
+    @InjectDb() private readonly db: Db,
+    private readonly analytics: Analytics,
+  ) {}
 
   /**
    * Step 1 of the owner's WhatsApp sign-in (UMK-2065): UMKMall sends the code. A number UMKMall has no current consent
@@ -624,8 +628,8 @@ export class AuthController {
    * and the "Kelengkapan toko" step for it are there from the start. Idempotent: an existing store without Tunai
    * (created before this) gets it at the owner's next sign-in.
    */
-  private findOrCreateTenant(db: Db, userId: string): Promise<string> {
-    return db.transaction(async (tx) => {
+  private async findOrCreateTenant(db: Db, userId: string): Promise<string> {
+    const { tenantId, isNew } = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(tenants)
         .values({ userId })
@@ -640,8 +644,11 @@ export class AuthController {
             .where(eq(tenants.userId, userId))
         )[0].id;
       await cashMethodId(tx, tenantId);
-      return tenantId;
+      return { tenantId, isNew: !!created };
     });
+    // UMK-1960: after the commit, by the one sign-in whose insert made the store.
+    if (isNew) this.analytics.storeCreated(tenantId);
+    return tenantId;
   }
 
   private async issue(session: PosSession) {
