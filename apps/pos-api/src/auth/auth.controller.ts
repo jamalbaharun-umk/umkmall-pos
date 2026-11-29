@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Body,
   Controller,
   ForbiddenException,
@@ -140,6 +141,8 @@ const NativeSignedIn = z.object({
   }),
 });
 /** Per network address, before UMKMall: its own per-IP caps see only pos-api until UMK-2066. */
+/** UMK-2084: UMKMall knows the account but this POS database has no such user (split or misconfigured databases). */
+export const UMKMALL_ACCOUNT_MISSING = 'umkmall_account_missing';
 export const OTP_REQUESTS_PER_WINDOW = 10;
 export const OTP_VERIFIES_PER_WINDOW = 30;
 const OTP_WINDOW_SECONDS = 600;
@@ -264,17 +267,34 @@ export class AuthController {
         throw this.unavailable();
       }
     }
-    const tenantId = await this.tenantOfUmkmallUser(user.id);
-    return {
-      ...(await this.issue({
-        tenantId,
-        actorId: user.id,
-        kind: 'owner',
-        signedInAt: nowSeconds(),
-        nativeSidHash: hashSecret(session.id),
-      })),
-      umkmall: { sid: session.id, refreshToken },
-    };
+    try {
+      const tenantId = await this.tenantOfUmkmallUser(user.id);
+      return {
+        ...(await this.issue({
+          tenantId,
+          actorId: user.id,
+          kind: 'owner',
+          signedInAt: nowSeconds(),
+          nativeSidHash: hashSecret(session.id),
+        })),
+        umkmall: { sid: session.id, refreshToken },
+      };
+    } catch (error) {
+      // UMK-2084: the POS refused after UMKMall opened a native session: end it, so no session stays open that the
+      // owner never received. Then say why, never "sesi berakhir" (a 401 reads as an expired session).
+      await umkmall.call(
+        'DELETE',
+        '/mobile/v1/auth/session',
+        undefined,
+        accessToken,
+      );
+      if (error instanceof UnauthorizedException)
+        throw new ConflictException({
+          message: 'Akun UMKMall ini belum terhubung ke POS.',
+          code: UMKMALL_ACCOUNT_MISSING,
+        });
+      throw error;
+    }
   }
 
   /**
