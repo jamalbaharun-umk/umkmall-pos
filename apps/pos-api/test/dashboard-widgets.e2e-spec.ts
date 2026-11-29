@@ -304,13 +304,22 @@ describe('dashboard widgets (UMK-1972)', () => {
       const old = await s.cashSale(teh, 2);
       await s.backdate(old.id, '2 days');
       const v = await s.cashSale(teh, 3);
-      await at(v.id, '10:00');
+      // Not the hour the void happens in (now), or the sale and its reversal would share an hour and net to 0.
+      const nowHour = Number(
+        new Date().toLocaleString('en-GB', {
+          hour: '2-digit',
+          hourCycle: 'h23',
+          timeZone: 'Asia/Jakarta',
+        }),
+      );
+      const hour = nowHour === 10 ? 11 : 10;
+      await at(v.id, `${hour}:00`);
       let h = (await get(s.auth, '/reports/widgets/hourly').expect(200)).body;
       expect(h.total).toBe(15_000);
       await s.voidSale(v.id);
       h = (await get(s.auth, '/reports/widgets/hourly').expect(200)).body;
-      // The void is today at the time it was done, so the sale (10:00) stays and its reversal is at now.
-      expect(h.hours.find((x: { hour: number }) => x.hour === 10).sales).toBe(
+      // The void is today at the time it was done, so the sale stays in its hour and its reversal is at now.
+      expect(h.hours.find((x: { hour: number }) => x.hour === hour).sales).toBe(
         15_000,
       );
       expect(h.total).toBe(0);
