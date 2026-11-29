@@ -1618,7 +1618,7 @@ describe('UMKMall agent: session and MCP tools', () => {
   });
 
   describe('E2E findings (UMK-2069, UMK-2070)', () => {
-    it('record_sale says which price and discount it ignored, and sells at the catalog price', async () => {
+    it('record_sale refuses a price or a discount and records nothing', async () => {
       const store = await createStore();
       const kopi = await seedProduct(store.auth, 'Kopi', 10000);
       await http()
@@ -1627,38 +1627,31 @@ describe('UMKMall agent: session and MCP tools', () => {
         .send({ openingCash: 0 })
         .expect(201);
       const client = await mcp(await agentToken(store.userId));
-      const args = {
-        lines: [
-          {
-            productId: kopi.id,
-            qty: 1,
-            price: 1,
-            discountPercent: 50,
-            discountAmount: 1.5,
-          },
-        ],
-        discount: 5000,
-        idempotencyKey: 'sale-price-0001',
-      };
-      const preview = await call(client, 'record_sale', args);
-      expect(preview.data).toMatchObject({
-        ignored: {
-          // A non-whole number is not echoed (nor used).
-          linePrices: [
-            { productId: kopi.id, sentPrice: 1, sentDiscountPercent: 50 },
-          ],
-          discount: 5000,
-        },
-        quote: { total: 10000 },
-      });
-      const made = await call(client, 'record_sale', {
-        ...args,
-        confirm: true,
-      });
-      expect(made.data).toMatchObject({
-        total: 10000,
-        ignored: { linePrices: [{ sentPrice: 1 }] },
-      });
+      const bodies = [
+        { lines: [{ productId: kopi.id, qty: 1, price: 1 }] },
+        { lines: [{ productId: kopi.id, qty: 1, discountPercent: 50 }] },
+        { lines: [{ productId: kopi.id, qty: 1, discountAmount: 1.5 }] },
+        { lines: [{ productId: kopi.id, qty: 1 }], discount: 5000 },
+      ];
+      for (const [i, body] of bodies.entries()) {
+        for (const confirm of [false, true]) {
+          const r = await client.callTool({
+            name: 'record_sale',
+            arguments: {
+              ...body,
+              idempotencyKey: `sale-price-00${i}`,
+              confirm,
+            },
+          });
+          expect(r.isError).toBe(true);
+          expect(JSON.stringify(r.content)).toContain('harga atau diskon');
+        }
+      }
+      const list = await http()
+        .get('/sales')
+        .set('Authorization', store.auth)
+        .expect(200);
+      expect(list.body.data).toHaveLength(0);
       const clean = await call(client, 'record_sale', {
         lines: [{ productId: kopi.id, qty: 1 }],
         idempotencyKey: 'sale-price-0002',
