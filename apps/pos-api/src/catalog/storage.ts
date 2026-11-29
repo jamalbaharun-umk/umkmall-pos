@@ -99,6 +99,10 @@ export class S3Storage implements ObjectStorage {
         secretAccessKey: settings.secretAccessKey,
       },
       maxAttempts: 3,
+      // Checksums only where S3 requires them: several S3-compatible stores (R2, MinIO, some Railway buckets)
+      // refuse the newer SDK's default checksum headers on put (PR 119 review).
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
     });
   }
 
