@@ -8,7 +8,10 @@ import {
   classifyCameraError,
   createDedupe,
   normalizeCode,
-  pickFormats,
+  hasDecoder,
+  selectDetector,
+  type DetectorCtor,
+  type DetectorLike,
   readBeep,
   setBeep,
   showScanButton,
@@ -19,24 +22,17 @@ import {
 
 // UMK-1986 (design 47): the camera sheet. A bottom sheet on a phone, a dialog on a desktop (the Dialog's own rule). It
 // keeps scanning until "Selesai", so a cashier rings up many items without reopening it. The image is read on the
-// device by the browser's BarcodeDetector: nothing is recorded or uploaded. The stream stops when the sheet closes.
-// Where the browser has no BarcodeDetector (Safari on iOS today) the Scan button is not shown; a library fallback
-// would be added in `startDetector` only (docs/plans/2026-11-28-012-feat-umk-1986-camera-barcode-scan-plan.md).
+// device, nothing is recorded or uploaded: by the browser's BarcodeDetector, or, where it has none (Safari on iPhone),
+// by the zxing-wasm fallback served from our own origin. The stream stops when the sheet closes.
+// See docs/plans/2026-11-28-012-feat-umk-1986-camera-barcode-scan-plan.md.
 
-type DetectorLike = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> }
-type DetectorCtor = {
-  new (opts?: { formats?: string[] }): DetectorLike
-  getSupportedFormats?: () => Promise<string[]>
-}
 const detectorCtor = (): DetectorCtor | undefined =>
   typeof window === 'undefined' ? undefined : (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector
 
-async function startDetector(): Promise<DetectorLike> {
-  const Ctor = detectorCtor()
-  if (!Ctor) throw Object.assign(new Error('no detector'), { name: 'NotSupportedError' })
-  const formats = pickFormats((await Ctor.getSupportedFormats?.().catch(() => [])) ?? [])
-  return new Ctor(formats.length ? { formats } : undefined)
-}
+// Native BarcodeDetector first; otherwise the library fallback, loaded on demand (lib/barcode-fallback.ts).
+const startDetector = async (): Promise<DetectorLike> =>
+  (await selectDetector({ native: detectorCtor(), loadFallback: () => import('@/lib/barcode-fallback').then((m) => m.loadFallbackCtor()) }))
+    .detector
 
 /** Whether this device can scan, known after the first render in the browser (the server cannot know). */
 export function useScanSupport(): CameraSupport | 'unknown' {
@@ -46,7 +42,7 @@ export function useScanSupport(): CameraSupport | 'unknown' {
     const env = {
       isSecureContext: window.isSecureContext,
       hasMediaDevices: Boolean(navigator.mediaDevices?.getUserMedia),
-      hasDetector: Boolean(detectorCtor()),
+      hasDetector: hasDecoder({ hasNative: Boolean(detectorCtor()), hasWasm: typeof WebAssembly === 'object' }),
     }
     setSupport(cameraSupport(env))
     if (env.isSecureContext && env.hasMediaDevices)
