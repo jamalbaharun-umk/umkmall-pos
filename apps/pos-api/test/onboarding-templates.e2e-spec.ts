@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
+import postgres from 'postgres';
 import request from 'supertest';
+import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
 
@@ -25,6 +27,7 @@ describe('onboarding templates and prices (UMK-2128)', () => {
       total: number;
     };
 
+  const admin = postgres(ADMIN_DATABASE_URL, { max: 1 });
   let a: Store;
   let b: Store;
   beforeAll(async () => {
@@ -33,6 +36,7 @@ describe('onboarding templates and prices (UMK-2128)', () => {
     b = await createStore();
   });
   afterAll(async () => {
+    await admin.end();
     await app.close();
   });
 
@@ -153,6 +157,35 @@ describe('onboarding templates and prices (UMK-2128)', () => {
       items: [{ id: teh.id, sellingPrice: 1 }],
     }).expect(200);
     expect(again.body).toMatchObject({ priced: 0 });
+  });
+
+  it('lists only products a template made: another Rp0 product off the till never waits for a price', async () => {
+    const list = await unpriced(a);
+    const waiting = list.data[0];
+    // No route makes a Rp0 product today (prices must be above 0), so the row is written as an older version or a
+    // future import could have left it: Rp0, off the till, not from a template.
+    const [hand] = await admin<{ id: string }[]>`
+      insert into pos.products (tenant_id, category_id, name, sku, selling_price, is_active)
+      select tenant_id, category_id, 'Titipan lama', 'TITIPAN-LAMA', 0, false
+        from pos.products where id = ${waiting.id}
+      returning id`;
+    // A template product priced from the catalog stops waiting, even if it is set back to Rp0 and off later.
+    await http()
+      .patch(`/catalog/products/${waiting.id}`)
+      .set('Authorization', a.auth)
+      .send({ sellingPrice: 2500 })
+      .expect(200);
+    await admin`update pos.products set selling_price = 0, is_active = false where id = ${waiting.id}`;
+
+    const after = await unpriced(a);
+    const ids = after.data.map((p) => p.id);
+    expect(ids).not.toContain(hand.id);
+    expect(ids).not.toContain(waiting.id);
+    expect(after.total).toBe(list.total - 1);
+    const res = await post(a.auth, '/onboarding/prices', {
+      items: [{ id: hand.id, sellingPrice: 1000 }],
+    }).expect(200);
+    expect(res.body).toMatchObject({ priced: 0 });
   });
 
   it('refuses bad input with 422 and an unknown template with 404', async () => {

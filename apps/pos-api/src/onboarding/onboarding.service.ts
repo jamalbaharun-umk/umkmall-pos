@@ -23,6 +23,7 @@ const unpricedWhere = (tenantId: string) =>
     isNull(products.deletedAt),
     eq(products.sellingPrice, 0),
     eq(products.isActive, false),
+    eq(products.awaitingPrice, true),
     ne(products.type, 'ingredient'),
   );
 
@@ -82,15 +83,19 @@ export class OnboardingService {
     let created = 0;
     for (const item of items) {
       if (taken.has(item.name.toLowerCase())) continue;
-      await this.catalog.createProduct(tenantId, {
-        categoryId: categoryOf.get(item.category.toLowerCase())!,
-        name: item.name,
-        unit: item.unit,
-        // No price yet: inactive at Rp0, so it never reaches the till before "Isi harga".
-        sellingPrice: 0,
-        type: template.type,
-        isActive: false,
-      });
+      await this.catalog.createProduct(
+        tenantId,
+        {
+          categoryId: categoryOf.get(item.category.toLowerCase())!,
+          name: item.name,
+          unit: item.unit,
+          // No price yet: inactive at Rp0, so it never reaches the till before "Isi harga".
+          sellingPrice: 0,
+          type: template.type,
+          isActive: false,
+        },
+        { awaitingPrice: true },
+      );
       created++;
     }
 
