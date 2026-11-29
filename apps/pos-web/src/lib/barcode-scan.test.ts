@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   BEEP_KEY,
   audioAction,
@@ -7,6 +7,8 @@ import {
   addedResult,
   barcodePath,
   cameraSupport,
+  hasDecoder,
+  selectDetector,
   classifyCameraError,
   createDedupe,
   exactMatch,
@@ -216,5 +218,57 @@ describe('beep setting sync and audio state', () => {
     expect(audioAction('suspended')).toBe('resume')
     expect(audioAction('interrupted')).toBe('resume')
     expect(audioAction('running')).toBe('ready')
+  })
+})
+
+describe('selectDetector', () => {
+  const fake = (formats: string[]) => {
+    const seen: { opts?: { formats?: string[] } }[] = []
+    class Fake {
+      static getSupportedFormats = async () => formats
+      constructor(opts?: { formats?: string[] }) {
+        seen.push({ opts })
+      }
+      detect = async () => []
+    }
+    return { Fake, seen }
+  }
+
+  it('uses the native detector and never loads the library', async () => {
+    const native = fake(['ean_13', 'qr_code'])
+    const loadFallback = vi.fn()
+    const r = await selectDetector({ native: native.Fake, loadFallback })
+    expect(r.source).toBe('native')
+    expect(loadFallback).not.toHaveBeenCalled()
+    expect(native.seen[0].opts).toEqual({ formats: ['ean_13'] })
+  })
+
+  it('loads the library when there is no native detector, with the same formats list', async () => {
+    const lib = fake(['qr_code', 'code_128', 'ean_8'])
+    const loadFallback = vi.fn(async () => lib.Fake)
+    const r = await selectDetector({ native: undefined, loadFallback })
+    expect(r.source).toBe('library')
+    expect(loadFallback).toHaveBeenCalledOnce()
+    expect(lib.seen[0].opts).toEqual({ formats: ['ean_8', 'code_128'] })
+  })
+
+  it('asks for all formats when the supported list is empty or unavailable', async () => {
+    const lib = fake([])
+    await selectDetector({ native: undefined, loadFallback: async () => lib.Fake })
+    expect(lib.seen[0].opts).toBeUndefined()
+  })
+
+  it('rejects when the library cannot load', async () => {
+    await expect(
+      selectDetector({ native: undefined, loadFallback: async () => Promise.reject(new Error('offline')) }),
+    ).rejects.toThrow('offline')
+  })
+})
+
+describe('hasDecoder', () => {
+  it('is true on iPhone Safari (no native detector, WebAssembly present), false with neither', () => {
+    expect(hasDecoder({ hasNative: false, hasWasm: true })).toBe(true)
+    expect(hasDecoder({ hasNative: true, hasWasm: false })).toBe(true)
+    expect(hasDecoder({ hasNative: false, hasWasm: false })).toBe(false)
   })
 })
