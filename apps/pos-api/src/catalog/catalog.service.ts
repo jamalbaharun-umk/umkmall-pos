@@ -110,6 +110,7 @@ const productColumns = {
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 /** UMK-2130: where a product made from the till goes until the owner files it. */
 export const QUICK_CATEGORY = 'Lainnya';
+export const DEFAULT_CATEGORY = 'Umum';
 
 @Injectable()
 export class CatalogService {
@@ -332,7 +333,9 @@ export class CatalogService {
     input: ProductCreate,
     { awaitingPrice = false }: { awaitingPrice?: boolean } = {},
   ) {
-    const category = await this.requireCategory(tenantId, input.categoryId);
+    const categoryId =
+      input.categoryId ?? (await this.namedCategory(tenantId, DEFAULT_CATEGORY));
+    const category = await this.requireCategory(tenantId, categoryId);
     const pricing: ProductPricing = {
       unit: input.unit ?? 'PCS',
       sellingPrice: input.sellingPrice,
@@ -358,7 +361,7 @@ export class CatalogService {
             .insert(products)
             .values({
               tenantId,
-              categoryId: input.categoryId,
+              categoryId,
               name: input.name,
               sku,
               unit: pricing.unit,
@@ -401,7 +404,7 @@ export class CatalogService {
    * ignoring case after that), SKU generated, cost 0 when not given (flagged "Modal belum diisi").
    */
   async createQuickProduct(tenantId: string, input: QuickProductCreate) {
-    const categoryId = await this.otherCategory(tenantId);
+    const categoryId = await this.namedCategory(tenantId, QUICK_CATEGORY);
     return this.createProduct(tenantId, {
       categoryId,
       name: input.name,
@@ -412,8 +415,8 @@ export class CatalogService {
     });
   }
 
-  /** The id of the store's "Lainnya" category, made if it has none (a race answers the other insert's row). */
-  private async otherCategory(tenantId: string): Promise<string> {
+  /** The id of the store's category of this name (ignoring case), made if it has none (a race answers the other insert's row). */
+  private async namedCategory(tenantId: string, name: string): Promise<string> {
     const find = async () =>
       (
         await this.db
@@ -422,7 +425,7 @@ export class CatalogService {
           .where(
             and(
               eq(categories.tenantId, tenantId),
-              sql`lower(${categories.name}) = lower(${QUICK_CATEGORY})`,
+              sql`lower(${categories.name}) = lower(${name})`,
             ),
           )
       )[0]?.id;
@@ -430,7 +433,7 @@ export class CatalogService {
     if (found) return found;
     const [row] = await this.db
       .insert(categories)
-      .values({ tenantId, name: QUICK_CATEGORY })
+      .values({ tenantId, name })
       .onConflictDoNothing()
       .returning({ id: categories.id });
     return row?.id ?? (await find());

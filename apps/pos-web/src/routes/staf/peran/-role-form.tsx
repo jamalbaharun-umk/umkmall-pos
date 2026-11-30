@@ -6,7 +6,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { Panel } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { required } from '@/lib/validate'
-import { PERMISSION_LABELS, saveRole, type Role } from '../-api'
+import { PERMISSION_HELP, PERMISSION_LABELS, saveRole, type Role } from '../-api'
 import { ActionRow } from '@/components/action-row'
 
 /** Lakasir's role form: a name, then the permissions as a searchable checkbox grid with select/deselect all. */
@@ -83,16 +83,26 @@ export function RoleForm({ role, permissions }: { role?: Role; permissions: stri
           {shown.length === 0 ? (
             <p className="text-sm text-default-secondary">Izin tidak ditemukan.</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {shown.map((p) => (
-                <CheckBox
-                  key={p}
-                  label={label(p)}
-                  checked={granted.includes(p)}
-                  onChange={(e) => setGranted((g) => (e.target.checked ? [...g, p] : g.filter((x) => x !== p)))}
-                />
-              ))}
-            </div>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {shown.map((p) => {
+                const help = PERMISSION_HELP[p]
+                return (
+                  <li key={p} className="flex min-h-11 flex-col gap-1 rounded-lg border border-default-primary p-3">
+                    <CheckBox
+                      label={label(p)}
+                      checked={granted.includes(p)}
+                      onChange={(e) => setGranted((g) => (e.target.checked ? [...g, p] : g.filter((x) => x !== p)))}
+                    />
+                    {help && (
+                      <p className="pl-7 text-sm text-default-secondary">
+                        {help.risky && <span className="font-semibold text-default-danger">Hati-hati. </span>}
+                        {help.help}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           )}
         </fieldset>
       </Panel>

@@ -13,7 +13,7 @@ export const Route = createFileRoute('/staf/peran/$id')({
   component: EditRole,
 })
 
-/** Lakasir's Edit Role: the form, Delete as the page action. */
+/** Lakasir's Edit Role: the form, with the red Hapus peran at the bottom, away from Simpan. */
 function EditRole() {
   const { role, permissions } = Route.useLoaderData()
   const navigate = useNavigate()
@@ -33,13 +33,14 @@ function EditRole() {
     <Page
       title="Ubah peran"
       crumbs={[{ label: 'Peran', to: '/staf/peran' }, { label: role.name }, { label: 'Ubah' }]}
-      actions={
-        <Button type="primary" color="danger" size="small" width="auto" onClick={remove}>
-          Hapus
-        </Button>
-      }
     >
       <RoleForm key={role.id} role={role} permissions={permissions} />
+      <div className="mt-8 flex flex-col gap-2 border-t border-default-primary pt-6">
+        <p className="text-sm text-default-secondary">Staf dengan peran ini akan kehilangan izinnya.</p>
+        <Button type="primary" color="danger" size="medium" width="auto" className="self-start" onClick={remove}>
+          Hapus peran
+        </Button>
+      </div>
       {confirm.dialog}
     </Page>
   )

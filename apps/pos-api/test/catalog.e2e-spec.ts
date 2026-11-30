@@ -522,6 +522,30 @@ describe('catalog (U2)', () => {
     });
   });
 
+  it('UMK-2176: a product without a category goes to "Umum", made once per store and never shared', async () => {
+    const s = await createStore();
+    const make = async (store: Store) =>
+      (
+        await http()
+          .post('/catalog/products')
+          .set('Authorization', store.auth)
+          .send({ name: 'Kopi', sellingPrice: 3000 })
+          .expect(201)
+      ).body as { categoryId: string };
+    const first = await make(s);
+    const second = await make(s);
+    expect(second.categoryId).toBe(first.categoryId);
+    const list = await http()
+      .get('/catalog/categories')
+      .set('Authorization', s.auth)
+      .expect(200);
+    const umum = (list.body.data as { name: string }[]).filter(
+      (c) => c.name === 'Umum',
+    );
+    expect(umum).toHaveLength(1);
+    expect((await make(b)).categoryId).not.toBe(first.categoryId);
+  });
+
   describe('cross-tenant: store B never reaches store A', () => {
     let pA: { id: string; categoryId: string };
     let imageA: string;

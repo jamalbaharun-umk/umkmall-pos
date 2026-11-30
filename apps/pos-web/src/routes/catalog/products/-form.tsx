@@ -49,6 +49,7 @@ export const TYPE_LABEL: Record<ProductType, string> = {
 }
 const TYPES = (Object.keys(TYPE_LABEL) as ProductType[]).map((value) => ({ value, label: TYPE_LABEL[value] }))
 
+const DEFAULT_CATEGORY = 'Umum'
 const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers'] as const
 
 /**
@@ -65,7 +66,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   const blank = {
     name: '',
     sku: '',
-    categoryId: categories[0]?.id ?? '',
+    categoryId: categories.find((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())?.id ?? '',
     unit: 'PCS',
     costPrice: '0',
     sellingPrice: '',
@@ -351,8 +352,13 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           {!product && <span className="text-xs text-default-secondary">Kosongkan agar dibuat otomatis.</span>}
         </div>
         <Select
-          label={<RequiredLabel>Kategori</RequiredLabel>}
-          options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          label="Kategori"
+          options={[
+            ...(categories.some((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())
+              ? []
+              : [{ value: '', label: `${DEFAULT_CATEGORY} (dibuat otomatis)` }]),
+            ...categories.map((c) => ({ value: c.id, label: c.name })),
+          ]}
           value={form.categoryId}
           onValueChange={(v) => set('categoryId', v)}
           showSearch
@@ -360,6 +366,9 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           emptyMessage="Kategori tidak ditemukan"
           error={errors.categoryId}
         />
+        <Link to="/catalog/categories" className="-mt-2 self-start text-sm font-semibold text-default-brand hover:underline">
+          Buat kategori
+        </Link>
 
         {!product && (
           <TextField

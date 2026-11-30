@@ -45,7 +45,7 @@ const HEADERS: Record<ImportField, string[]> = {
   category: ['kategori', 'category', 'kategoriproduk'],
   unit: ['satuan', 'unit', 'uom'],
   barcode: ['barcode', 'kodebarcode', 'ean'],
-  stock: ['stok', 'stock', 'stokawal', 'qty', 'jumlah', 'jumlahstok'],
+  stock: ['stok', 'stock', 'stokawal', 'qty', 'quantity', 'kuantitas', 'jumlah', 'jumlahstok'],
 };
 
 const key = (h: string) => h.toLowerCase().replace(/[\s._\-()]/g, '');
@@ -146,6 +146,26 @@ export function mapHeader(
       'Kolom "Nama" dan "Harga jual" wajib ada di baris pertama.',
     );
   return map;
+}
+
+/**
+ * UMK-2177: what the preview tells the owner about the header line: each column the import reads (and as which
+ * field), and each one it ignores, so a column named "Quantity" or "Stok" is never silently dropped.
+ */
+export function readColumns(text: string): {
+  read: { header: string; field: ImportField }[];
+  ignored: string[];
+} {
+  const header = parseCsv(text)[0] ?? [];
+  const map = mapHeader(header);
+  const read: { header: string; field: ImportField }[] = [];
+  const ignored: string[] = [];
+  header.forEach((h, i) => {
+    const field = (Object.keys(map) as ImportField[]).find((f) => map[f] === i);
+    if (field) read.push({ header: h.trim(), field });
+    else if (h.trim()) ignored.push(h.trim());
+  });
+  return { read, ignored };
 }
 
 /** Every row of the file with its own errors (checks of the row alone and duplicates inside the file). */
