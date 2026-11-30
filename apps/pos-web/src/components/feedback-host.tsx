@@ -52,7 +52,7 @@ export function FeedbackHost() {
             </>
           ) : (
             <Button type="primary" size="medium" width="auto" onClick={dismissError}>
-              Mengerti
+              {state.closeLabel ?? 'Mengerti'}
             </Button>
           )}
         </ActionRow>

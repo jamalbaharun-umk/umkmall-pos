@@ -21,6 +21,37 @@ export function readLargeText(): boolean {
   }
 }
 
+/**
+ * UMK-2154 (design 55): the step to show from `from`, moving by `dir` (+1 forward, -1 back), skipping every step
+ * whose element is not on the page; -1 when none is left. A step never points at nothing.
+ */
+export function shownStep(targets: readonly string[], from: number, dir: 1 | -1, has: (target: string) => boolean): number {
+  for (let i = from; i >= 0 && i < targets.length; i += dir) if (has(targets[i])) return i
+  return -1
+}
+
+/**
+ * UMK-2154: at most one guide starts by itself per browser session (tab), so a person opening screen after screen
+ * meets one tour, not one per page. The others wait for a later session or for "? Panduan".
+ */
+export const AUTO_STARTED_KEY = 'pos.guide.autoStarted'
+
+export function autoStartedThisSession(storage: Pick<Storage, 'getItem'> | undefined): boolean {
+  try {
+    return storage?.getItem(AUTO_STARTED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function markAutoStarted(storage: Pick<Storage, 'setItem'> | undefined): void {
+  try {
+    storage?.setItem(AUTO_STARTED_KEY, '1')
+  } catch {
+    // A browser without storage keeps the mark in memory only (the provider's own ref).
+  }
+}
+
 /** UMK-2124: a helper's guide progress lives on the device (a helper session reaches no guide progress in pos-api). */
 export const DEVICE_GUIDES_KEY = 'pos.guide.device'
 

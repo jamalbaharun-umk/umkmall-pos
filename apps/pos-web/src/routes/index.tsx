@@ -1,7 +1,7 @@
 import { Alert, Button } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { notifySuccess } from '@/lib/feedback'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
@@ -49,8 +49,12 @@ function Home() {
   const solo = useSoloStatus()
   const [askPin, setAskPin] = useState(() => shouldAskOwnerPin(solo, Boolean(masuk)))
   // Sign-in and sign-out are full-page POSTs; they land here with a one-shot flag for the toast.
+  // UMK-2154: once per landing. The effect runs twice for one flag (React's double effect run in development, and
+  // again when the flag is stripped below), so the ref remembers that this page already said it.
+  const toasted = useRef(false)
   useEffect(() => {
-    if (!masuk && !keluar) return
+    if ((!masuk && !keluar) || toasted.current) return
+    toasted.current = true
     // Next tick: the Toaster renders after the page, so it subscribes after this effect runs.
     // Not cleared on re-run: stripping the flag below re-runs this effect before the timer fires.
     setTimeout(() => notifySuccess(masuk ? 'Berhasil masuk' : 'Anda sudah keluar'))

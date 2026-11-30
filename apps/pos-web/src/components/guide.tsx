@@ -5,7 +5,16 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import type { ErrorDescription } from '@/lib/describe-error'
 import { getGuideProgress, markGuide, resetGuides, type GuideStatus } from '@/lib/guides-api'
 import { GUIDES, HELPER_GUIDE, NO_AUTO_START, guideForSession, type Guide } from '@/guides'
-import { blocksGuide, LARGE_TEXT_KEY, readDeviceProgress, readLargeText, writeDeviceProgress } from './guide-rules'
+import {
+  autoStartedThisSession,
+  blocksGuide,
+  LARGE_TEXT_KEY,
+  markAutoStarted,
+  readDeviceProgress,
+  readLargeText,
+  shownStep,
+  writeDeviceProgress,
+} from './guide-rules'
 
 // UMK-2134 coach marks (design 46). One provider for the whole signed-in app (bare routes such as the till too): it
 // loads the person's progress once, starts a screen's guide on the first visit, and keeps it hidden while a dialog,
@@ -37,12 +46,27 @@ function storageOrUndefined(): Storage | undefined {
   }
 }
 
+// Design 55: one button only ("Tutup"); the progress is loaded again by itself when the device is back online.
 const describeLoadFailure = (): ErrorDescription => ({
   what: 'Sambungan ke server terputus, jadi kami belum tahu panduan mana yang sudah Anda lihat.',
-  todo: 'Cek sinyal. Layar tetap bisa dipakai; panduan tampil lagi setelah tersambung.',
+  todo: 'Layar tetap bisa dipakai. Panduan tampil lagi saat tersambung.',
   code: 'GUIDE_PROGRESS_FAILED',
-  primary: 'retry',
+  primary: 'none',
+  closeLabel: 'Tutup',
 })
+
+/** Whether a step's element is on the page now. */
+const onPage = (target: string) => typeof document !== 'undefined' && document.querySelector(`[data-guide="${target}"]`) !== null
+const targetsOf = (guide: Guide) => guide.steps.map((s) => s.target)
+
+/** sessionStorage, or nothing where the browser refuses it. */
+function sessionOrUndefined(): Storage | undefined {
+  try {
+    return window.sessionStorage
+  } catch {
+    return undefined
+  }
+}
 
 const describeSaveFailure = (): ErrorDescription => ({
   what: 'Tanda panduan belum tersimpan, jadi panduan ini bisa muncul lagi di perangkat lain.',
@@ -61,6 +85,8 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
   const loading = useRef(false)
   // Guides already started in this visit (a skipped save that failed must not restart on every navigation).
   const startedHere = useRef(new Set<string>())
+  // UMK-2154: a guide already started by itself in this visit (kept here too for a browser without sessionStorage).
+  const autoStartedHere = useRef(false)
 
   useEffect(() => setLargeTextState(readLargeText()), [])
   const setLargeText = useCallback((on: boolean) => {
@@ -80,16 +106,18 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     const r = await getGuideProgress().catch(() => ({ ok: false as const }))
     loading.current = false
     if (r.ok) setProgress(new Map(r.data.map((p) => [p.key, p.status])))
-    else
-      showError(
-        { code: 'GUIDE_PROGRESS_FAILED' },
-        { action: 'memuat panduan', retry: () => void load() },
-        describeLoadFailure,
-      )
+    else showError({ code: 'GUIDE_PROGRESS_FAILED' }, { action: 'memuat panduan' }, describeLoadFailure)
   }, [helper])
   useEffect(() => {
     if (enabled) void load()
   }, [enabled, load])
+  // A failed load is tried again when the device is back online (the dialog promised "tampil lagi saat tersambung").
+  useEffect(() => {
+    if (!enabled || progress) return
+    const again = () => void load()
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [enabled, progress, load])
 
   // Hidden while any dialog is open (payment, PIN, an error, a form): watch the document for one.
   useEffect(() => {
@@ -101,18 +129,25 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     return () => observer.disconnect()
   }, [enabled])
 
-  // First visit of a screen: its guide starts by itself (after the page has drawn).
+  // First visit of a screen: its guide starts by itself, at most one guide per browser session (UMK-2154), and only
+  // once its first step's element is on the page: the till's tour waits until a shift is open, because its search
+  // field does not exist before. It also waits behind any dialog (the owner PIN first, then the guide).
   useEffect(() => {
-    if (!enabled || !progress || active) return
+    if (!enabled || !progress || active || blocked) return
+    if (autoStartedHere.current || autoStartedThisSession(sessionOrUndefined())) return
     if (NO_AUTO_START.some((r) => r.test(pathname))) return
     const guide = guideForSession(pathname, helper)
     if (!guide || progress.has(guide.key) || startedHere.current.has(guide.key)) return
-    const timer = setTimeout(() => {
+    const timer = setInterval(() => {
+      if (!onPage(guide.steps[0].target)) return
+      clearInterval(timer)
       startedHere.current.add(guide.key)
+      autoStartedHere.current = true
+      markAutoStarted(sessionOrUndefined())
       setActive({ guide, step: 0 })
     }, 700)
-    return () => clearTimeout(timer)
-  }, [enabled, progress, active, pathname, helper])
+    return () => clearInterval(timer)
+  }, [enabled, progress, active, blocked, pathname, helper])
 
   // Leaving the screen ends its guide without saving anything (it starts again next visit).
   useEffect(() => {
@@ -135,11 +170,11 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
       setProgress((p) => new Map(p ?? []).set(guide.key, status))
       if (helper) {
         writeDeviceProgress(storageOrUndefined(), guide.key, status)
-        if (status === 'done') notifySuccess('Panduan ditandai selesai')
+        if (status === 'done') notifySuccess('Panduan selesai')
         return
       }
       const r = await markGuide({ data: { key: guide.key, status } }).catch(() => ({ ok: false }))
-      if (r.ok && status === 'done') notifySuccess('Panduan ditandai selesai')
+      if (r.ok && status === 'done') notifySuccess('Panduan selesai')
       // Not saved: the guide would start again on another device with no word. Say so, and offer to save again.
       if (!r.ok)
         showError(
@@ -151,9 +186,12 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     [helper],
   )
 
+  // "? Panduan": the guide from its first step that is on the page; nothing when none is (never an empty card).
   const start = useCallback((key: string) => {
     const guide = [...GUIDES, HELPER_GUIDE].find((g) => g.key === key)
-    if (guide) setActive({ guide, step: 0 })
+    if (!guide) return
+    const step = shownStep(targetsOf(guide), 0, 1, onPage)
+    if (step >= 0) setActive({ guide, step })
   }, [])
 
   const reset = useCallback(async (key: string | null) => {
@@ -176,6 +214,11 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     [enabled, helper, progress, start, reset, largeText, setLargeText],
   )
   const step = active?.guide.steps[active.step]
+  // UMK-2154: steps whose element is not on the page are skipped without a word, and the count covers only the
+  // steps that can be shown ("2 dari 3", never a jump from 2 to 4).
+  const targets = active ? targetsOf(active.guide) : []
+  const shown = active ? targets.filter((t, i) => i === active.step || onPage(t)) : []
+  const position = active ? targets.slice(0, active.step + 1).filter((t, i) => i === active.step || onPage(t)).length : 0
 
   return (
     <GuideContext.Provider value={value}>
@@ -183,17 +226,20 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
       {active && step && !blocked && (
         <CoachMark
           target={target}
-          step={active.step + 1}
-          total={active.guide.steps.length}
+          step={position}
+          total={shown.length}
           title={step.title}
           text={step.text}
           largeText={largeText}
-          onNext={() =>
-            active.step + 1 < active.guide.steps.length
-              ? setActive({ guide: active.guide, step: active.step + 1 })
-              : void finish(active.guide, 'done')
-          }
-          onBack={() => setActive({ guide: active.guide, step: Math.max(0, active.step - 1) })}
+          onNext={() => {
+            const next = shownStep(targets, active.step + 1, 1, onPage)
+            if (next < 0) void finish(active.guide, 'done')
+            else setActive({ guide: active.guide, step: next })
+          }}
+          onBack={() => {
+            const back = shownStep(targets, active.step - 1, -1, onPage)
+            if (back >= 0) setActive({ guide: active.guide, step: back })
+          }}
           onSkip={() => void finish(active.guide, 'skipped')}
         />
       )}
