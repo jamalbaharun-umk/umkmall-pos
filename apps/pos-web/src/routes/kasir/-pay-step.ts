@@ -18,15 +18,22 @@ export function payStepOf(kind: PayMethodKind | undefined): PayStep {
   return 'cash'
 }
 
-/** The success toast of a finished sale: a kasbon with nothing paid is not a payment, so it must not say "Pembayaran berhasil". */
-export function saleToast(paid: number, receivableRest: number | null | undefined, fmt: (n: number) => string): string {
+/**
+ * The heading of a finished sale's result dialog (L2-07: the dialog alone says it, no toast on top): a kasbon with
+ * nothing paid is not a payment, so it must not say "Pembayaran dicatat".
+ */
+export function saleTitle(paid: number, receivableRest: number | null | undefined, fmt: (n: number) => string): string {
   const rest = receivableRest ?? 0
-  if (rest <= 0) return 'Pembayaran berhasil'
+  if (rest <= 0) return 'Pembayaran dicatat'
   return paid > 0 ? `Pembayaran ${fmt(paid)} diterima. Sisa kasbon ${fmt(rest)}` : `Kasbon ${fmt(rest)} dicatat`
 }
 
 /** Only the wallet kind is the store's static QRIS: it gets the scan instruction and the no-bank-check warning. */
 export const isStaticQris = (kind: PayMethodKind | undefined) => kind === 'wallet'
+
+/** a3-03: debit is paid on the store's EDC machine; the till only records it once the machine approved it. */
+export const edcHint = (amountText: string) =>
+  `Masukkan ${amountText} di mesin EDC, lalu minta pelanggan tempel atau gesek kartu. Tekan tombol di bawah hanya setelah mesin menulis DISETUJUI dan struk EDC keluar.`
 
 export const qrisScanHint = (amountText: string) =>
   `Pelanggan scan lalu mengetik ${amountText}. Cocokkan jumlah di HP toko sebelum menekan tombol.`
@@ -42,6 +49,8 @@ export const confirmButtonLabel = (kind: PayMethodKind | undefined, gatewayMetho
     ? 'Bayar uang pas'
     : isStaticQris(kind)
     ? 'Sudah diterima'
+    : kind === 'debit'
+    ? 'Sudah disetujui EDC'
     : kind === 'online'
       ? gatewayMethod === 'fake_va'
         ? 'Buat nomor VA'

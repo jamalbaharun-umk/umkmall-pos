@@ -1,5 +1,7 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { Alert, Badge } from '@umkmall/ui'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { Alert, Badge, Button, Dialog } from '@umkmall/ui'
+import { useState } from 'react'
+import { ActionRow } from '@/components/action-row'
 import { gatewayLabel } from '../kasir/-online'
 import { listResource, type PaymentKind, type PaymentMethod } from '../pelanggan/-api'
 import { LoadError, Pending, ResourcePage } from '../pelanggan/-ui'
@@ -10,9 +12,10 @@ const KINDS: { value: PaymentKind; label: string }[] = [
   { value: 'cash', label: 'Tunai' },
   { value: 'debit', label: 'Debit' },
   { value: 'credit', label: 'Kasbon (kredit)' },
-  { value: 'wallet', label: 'Dompet digital' },
+  // a3-08: named by what the customer scans, so the store's printed QRIS and the gateway's are not confused.
+  { value: 'wallet', label: 'QRIS toko (statis)' },
   // UMK-1991: paid through the payment gateway; the customer gets a QR or a VA number and the till waits for the payment.
-  { value: 'online', label: 'Online (QRIS / VA / link)' },
+  { value: 'online', label: 'QRIS dinamis / nomor bayar (Pembayaran Online)' },
 ]
 const GATEWAY_METHODS = [
   { value: 'fake_qris', label: gatewayLabel('fake_qris') },
@@ -27,19 +30,27 @@ export const Route = createFileRoute('/metode-pembayaran/')({
   loader: async () => (await listResource({ data: { resource: 'payment-methods' } })) as unknown as PaymentMethod[],
   pendingComponent: Pending,
   errorComponent: LoadError,
-  component: () => (
+  component: MethodsPage,
+})
+
+function MethodsPage() {
+  // F3-02: a new store-QRIS method needs the store's QRIS picture before the till can show it.
+  const [askQris, setAskQris] = useState(false)
+  return (
+    <>
     <ResourcePage<PaymentMethod>
+      onCreated={(v) => v.kind === 'wallet' && setAskQris(true)}
       title="Metode pembayaran"
       summary={<PaymentMethodsSummary />}
       crumbs={[{ label: 'Metode pembayaran' }, { label: 'Daftar' }]}
       singular="metode pembayaran"
       resource="payment-methods"
       rows={Route.useLoaderData()}
-      emptyHint="Tunai selalu tersedia. Tambahkan debit, dompet digital, kasbon atau pembayaran online."
+      emptyHint="Tunai selalu tersedia. Tambahkan debit, QRIS toko, kasbon atau pembayaran online."
       toolbar={
         <Alert variant="info" size="small">
-          Metode online (QRIS dinamis, Virtual Account) tampil di kasir hanya bila toko sudah aktif di Pembayaran Online
-          dan metodenya menyala. Saat ini hanya gateway tiruan untuk uji coba; uang nyata belum diizinkan.
+          Metode online (QRIS dinamis, nomor bayar) ditambahkan sendiri saat dinyalakan di Pembayaran Online. Saat ini
+          hanya uji coba; uang sungguhan belum diizinkan.
         </Alert>
       }
       // Tunai is the store's fixed cash method.
@@ -62,5 +73,24 @@ export const Route = createFileRoute('/metode-pembayaran/')({
         },
       ]}
     />
-  ),
-})
+    <Dialog open={askQris} onOpenChange={(o) => !o && setAskQris(false)} title="Unggah QRIS toko?" size="small" centered>
+      <div className="flex flex-col gap-4 px-6 pb-6">
+        <p className="text-sm text-default-secondary">
+          Kasir menampilkan gambar QRIS toko saat pelanggan memilih metode ini. Foto atau unggah QRIS yang dicetak dari
+          bank atau e-wallet Anda.
+        </p>
+        <ActionRow>
+          <Button type="outline" color="light" width="auto" onClick={() => setAskQris(false)}>
+            Nanti
+          </Button>
+          <Button width="auto" asChild>
+            <Link to="/pengaturan" search={{ tab: 'pembayaran' }}>
+              Unggah QRIS
+            </Link>
+          </Button>
+        </ActionRow>
+      </div>
+    </Dialog>
+    </>
+  )
+}

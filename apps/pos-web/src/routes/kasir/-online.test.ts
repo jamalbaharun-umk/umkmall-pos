@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   dayTimeText,
   parseAwaiting,
+  awaitingContents,
   holdDisambiguation,
   holdLabel,
   receiptLabel,
@@ -235,7 +236,7 @@ describe('paymentFailure and the error dialog', () => {
   it('503 cash_payment_pending: the sale IS cash, repeat', () => {
     const d = dialog('cash', 503, { message: 'x', code: 'cash_payment_pending' })
     expect(d.what).toMatch(/sudah menjadi tunai/)
-    expect(d.todo).toMatch(/Simpan tunai lagi/)
+    expect(d.todo).toMatch(/Terima uang tunai lagi/)
     expect(d.primary).toBe('retry')
   })
 
@@ -429,9 +430,9 @@ describe('paidFigures', () => {
 
 describe('numberBadge', () => {
   it('calls it a receipt only when paid, and only with a receipt number', () => {
-    expect(numberBadge('paid', { receiptNumber: 7, holdNumber: 3 })).toBe('Struk #7')
-    expect(numberBadge('waiting', { receiptNumber: null, holdNumber: 3 })).toBe('Menunggu #3')
-    expect(numberBadge('closed', { receiptNumber: null, holdNumber: 3 })).toBe('Nomor tunggu #3')
+    expect(numberBadge('paid', { receiptNumber: 7, holdNumber: 3 })).toBe('Struk #7 (tadi M3)')
+    expect(numberBadge('waiting', { receiptNumber: null, holdNumber: 3 })).toBe('Menunggu M3')
+    expect(numberBadge('closed', { receiptNumber: null, holdNumber: 3 })).toBe('Nomor tunggu M3')
   })
   it('never prints a hold number as a receipt number, nor a receipt number as a hold number', () => {
     expect(numberBadge('paid', { receiptNumber: null, holdNumber: 3 })).toBe('Struk')
@@ -462,9 +463,16 @@ describe('parseAwaiting (the waiting list)', () => {
   const row = (o: Record<string, unknown> = {}) => ({ id: 'a', number: 9, holdNumber: 2, total: 5000, amountDue: 5000, createdAt: '2026-11-26T03:00:00Z', mine: true, onlinePayment: true, ...o })
   it('reads the hold number, not `number`, and who rang it up', () => {
     expect(parseAwaiting([row({ number: 99 }), row({ id: 'b', mine: false })])).toEqual([
-      { id: 'a', holdNumber: 2, total: 5000, amountDue: 5000, createdAt: '2026-11-26T03:00:00Z', mine: true },
-      { id: 'b', holdNumber: 2, total: 5000, amountDue: 5000, createdAt: '2026-11-26T03:00:00Z', mine: false },
+      { id: 'a', holdNumber: 2, total: 5000, amountDue: 5000, createdAt: '2026-11-26T03:00:00Z', mine: true, method: null, firstItem: null, lineCount: 0, memberName: null },
+      { id: 'b', holdNumber: 2, total: 5000, amountDue: 5000, createdAt: '2026-11-26T03:00:00Z', mine: false, method: null, firstItem: null, lineCount: 0, memberName: null },
     ])
+  })
+  it('a3-05: reads the method, the first item, the line count and the customer', () => {
+    const [r] = parseAwaiting([row({ methodName: 'QRIS', firstItem: 'Es teh', lineCount: 3, memberName: 'Bu Sari' })])
+    expect(r).toMatchObject({ method: 'QRIS', firstItem: 'Es teh', lineCount: 3, memberName: 'Bu Sari' })
+    expect(awaitingContents(r)).toBe('Es teh dan 2 lainnya · Bu Sari')
+    expect(awaitingContents({ firstItem: 'Es teh', lineCount: 1, memberName: null })).toBe('Es teh')
+    expect(awaitingContents({ firstItem: null, lineCount: 0, memberName: null })).toBe('')
   })
   it('leaves out cash/EDC sales between their steps and malformed rows; another cashier is not "mine" unless said', () => {
     expect(parseAwaiting([row({ onlinePayment: false }), row({ id: 3 }), row({ total: 1.5 }), 'x'])).toEqual([])

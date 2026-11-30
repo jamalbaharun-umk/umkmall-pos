@@ -28,6 +28,8 @@ import {
 } from './-api'
 
 export const Route = createFileRoute('/pengaturan/')({
+  // F3-02: a new store-QRIS method and the till link open the Pembayaran tab directly.
+  validateSearch: (s: Record<string, unknown>): { tab?: 'pembayaran' } => (s.tab === 'pembayaran' ? { tab: 'pembayaran' } : {}),
   loader: () => loadSettings(),
   pendingComponent: PageLoading,
   errorComponent: PageError,
@@ -49,6 +51,7 @@ function SettingsPage() {
   // "Kelengkapan toko" reads the store's steps again after a form on this page saves.
   const [setupRound, setSetupRound] = useState(0)
   const onSaved = () => setSetupRound((n) => n + 1)
+  const { tab } = Route.useSearch()
   return (
     <Page title="Pengaturan" crumbs={[{ label: 'Pengaturan' }]}>
       {canEdit && <SetupBoard refresh={setupRound} />}
@@ -56,7 +59,7 @@ function SettingsPage() {
       {!canEdit ? (
         <NoAccess permission="Mengelola katalog" />
       ) : (
-        <Tabs defaultValue="profil">
+        <Tabs defaultValue={tab ?? 'profil'}>
           <TabsList label="Pengaturan" className={SCROLL_TABS}>
             <TabsTrigger value="profil">Profil toko</TabsTrigger>
             <TabsTrigger value="pembayaran">Pembayaran</TabsTrigger>

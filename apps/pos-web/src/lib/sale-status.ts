@@ -12,6 +12,11 @@ export const SALE_STATE_LABEL: Record<SaleState, string> = {
   refund_failed: 'Refund gagal, hubungi pemilik',
 }
 
+/** F3-01: the owner is the one to call, so the owner reads "Refund gagal" without being told to call themselves. */
+export function saleStateLabel(state: SaleState, owner: boolean): string {
+  return owner && state === 'refund_failed' ? 'Refund gagal' : SALE_STATE_LABEL[state]
+}
+
 export const SALE_STATE_TONE: Record<SaleState, 'success' | 'neutral' | 'warning' | 'danger'> = {
   completed: 'success',
   cancelled: 'neutral',

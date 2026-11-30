@@ -61,6 +61,8 @@ export type SaleRow = {
   id: string
   number: number
   cashier: string
+  /** a2-12: the customer's name, when the sale has one. */
+  memberName?: string | null
   subtotal: number
   discount: number
   voucherDiscount: number
@@ -416,13 +418,14 @@ export const loadReceipt = createServerFn()
     }
   })
 
-export type HistoryQuery = { page: number; from?: string; to?: string }
+export type HistoryQuery = { page: number; from?: string; to?: string; q?: string }
 export const loadHistory = createServerFn()
   .validator((q: HistoryQuery) => q)
-  .handler(({ data: { page, from, to } }) => {
+  .handler(({ data: { page, from, to, q } }) => {
     const qs = new URLSearchParams({ page: String(page), perPage: '20' })
     if (from) qs.set('from', from)
     if (to) qs.set('to', to)
+    if (q) qs.set('q', q)
     return load<{ data: SaleRow[]; total: number; summary: SalesSummary }>(`/sales?${qs}`)
   })
 
@@ -553,7 +556,13 @@ export type HeldCart = {
 export type TakenHold = {
   id: string
   number: number
-  cart: { lines: { productId: string; qty: number; unit?: string | null }[]; note: string; discounts: Record<string, { kind: string; value: number }> }
+  cart: {
+    lines: { productId: string; qty: number; unit?: string | null }[]
+    note: string
+    discounts: Record<string, { kind: string; value: number }>
+    /** F2-02: absent on a hold made before it was kept. */
+    voucherCode?: string | null
+  }
   member: MemberOption | null
 }
 type HoldResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
@@ -588,6 +597,7 @@ export const holdCart = createServerFn({ method: 'POST' })
       note: string
       discounts: Record<string, { kind: string; value: number }>
       memberId: string | null
+      voucherCode: string | null
       /** One per tap: a retry of the same tap returns the first hold instead of making a second. */
       key?: string
     }) => d,

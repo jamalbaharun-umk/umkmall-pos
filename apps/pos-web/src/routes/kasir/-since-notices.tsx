@@ -1,6 +1,7 @@
 import { Alert, Button } from '@umkmall/ui'
 import { useEffect, useRef, useState } from 'react'
 import { rupiah } from '@/components/pos-page'
+import { ActionRow } from '@/components/action-row'
 import { notifySuccess } from '@/lib/feedback'
 import { loadPaidSince } from './-online-api'
 import { advance, freshNews, newsKey, noticeOf, readSaved, writeSaved, type Cursor, type Notice } from './-since'
@@ -28,6 +29,7 @@ const store = (): Storage | null => {
 export function SinceNotices({ ownIds }: { ownIds: string[] }) {
   const lost = useLost()
   const [notices, setNotices] = useState<Notice[]>([])
+  const [expanded, setExpanded] = useState(false)
   const cursor = useRef<Cursor | null>(null)
   const seen = useRef(new Set<string>())
   const saveRef = useRef<() => void>(() => undefined)
@@ -90,6 +92,27 @@ export function SinceNotices({ ownIds }: { ownIds: string[] }) {
   }, [])
 
   if (notices.length === 0) return null
+  // a2-15: two or more notices fold into one row above the cart; the cashier opens them when there is time.
+  if (notices.length > 1 && !expanded)
+    return (
+      <Alert
+        variant="info"
+        size="small"
+        role="status"
+        action={
+          <ActionRow>
+            <Button type="text" size="small" width="auto" onClick={() => setNotices([])}>
+              Tutup semua
+            </Button>
+            <Button type="text" size="small" width="auto" onClick={() => setExpanded(true)}>
+              Lihat
+            </Button>
+          </ActionRow>
+        }
+      >
+        <span className="font-semibold">{notices.length} pemberitahuan</span> tentang penjualan menunggu.
+      </Alert>
+    )
   return (
     <section aria-label="Kabar penjualan menunggu" className="max-h-48 space-y-2 overflow-y-auto">
       {notices.map((n) => (

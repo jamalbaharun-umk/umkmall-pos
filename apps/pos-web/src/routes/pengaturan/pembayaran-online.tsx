@@ -1,5 +1,6 @@
-import { Alert, Badge, Button, CheckBox, Select, Switch, TextField } from '@umkmall/ui/primitives'
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { Alert, Badge, Button, CheckBox, Select, Stepper, Switch, TextField } from '@umkmall/ui/primitives'
+import { createFileRoute, isRedirect, useRouter } from '@tanstack/react-router'
+import { listResource, saveResource, type PaymentMethod } from '../pelanggan/-api'
 import { useEffect, useRef, useState } from 'react'
 import { useConfirm } from '@/components/confirm'
 import { Empty, Page, PageError, PageLoading, Panel, RequiredLabel, dateTime } from '@/components/page'
@@ -19,7 +20,9 @@ import {
   modeLabel,
   providerLabel,
   safeHostedUrl,
+  setupSteps,
   statusView,
+  stepWait,
   submitErrors,
   type DraftErrors,
   type DraftForm,
@@ -47,7 +50,7 @@ const POLL_MS = 30_000
 
 /** "Pembayaran Online" (UMK-2020, owner only): register the store at a payment gateway, then switch QRIS and VA on. */
 function OnlinePaymentsPage() {
-  const { enabled, mode, accounts } = Route.useLoaderData()
+  const { enabled, mode, accounts, helpUrl } = Route.useLoaderData()
   const canManage = useCan(PERMISSION)
   const router = useRouter()
   const waiting = accounts.some((a) => a.status === 'submitted')
@@ -80,12 +83,20 @@ function OnlinePaymentsPage() {
         </Panel>
       ) : accounts.length === 0 ? (
         <Panel>
-          <Empty title="Belum ada penyedia pembayaran">
-            Belum ada penyedia yang bisa dipakai di lingkungan ini ({modeLabel(mode ?? '')}).
+          <Empty title="Belum ada layanan pembayaran">
+            Belum ada layanan pembayaran yang bisa dipakai di sini ({modeLabel(mode ?? '')}).
           </Empty>
         </Panel>
       ) : (
         accounts.map((a) => <AccountView key={a.provider} account={a} />)
+      )}
+      {helpUrl && (
+        <p className="text-sm text-default-secondary">
+          Bingung di salah satu langkah?{' '}
+          <a href={helpUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-default-brand underline">
+            Tanya bantuan lewat WhatsApp
+          </a>
+        </p>
       )}
     </Page>
   )
@@ -151,10 +162,13 @@ function AccountView({ account }: { account: MerchantAccount }) {
             {view.label}
           </Badge>
         </div>
+        {/* a3-07: where the owner is in the three steps, and how long the current one usually takes. */}
+        <Stepper aria-label="Langkah Pembayaran Online" steps={setupSteps(account.status)} />
+        {stepWait(account.status) && <p className="text-sm text-default-secondary">{stepWait(account.status)}</p>}
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-          <dt className="text-default-secondary">Penyedia</dt>
+          <dt className="text-default-secondary">Layanan pembayaran</dt>
           <dd className="text-right md:text-left">{providerLabel(account.provider)}</dd>
-          <dt className="text-default-secondary">Mode</dt>
+          <dt className="text-default-secondary">Uang</dt>
           <dd className="text-right md:text-left">
             <Badge color="light" size="small">
               {modeLabel(account.mode)}
@@ -167,13 +181,13 @@ function AccountView({ account }: { account: MerchantAccount }) {
 
       {account.status === 'submitted' && (
         <Panel className="flex flex-col gap-3 p-4 md:p-6">
-          <Alert variant="warning">Menunggu verifikasi gateway. Data tidak bisa diubah sementara ini.</Alert>
+          <Alert variant="warning">Menunggu pemeriksaan data oleh layanan pembayaran. Data tidak bisa diubah sementara ini.</Alert>
           <p className="text-sm text-default-secondary">
-            Langkah Anda: lengkapi identitas, dokumen usaha, dan rekening pencairan di halaman gateway.
+            Langkah Anda: lengkapi KTP, dokumen usaha, dan rekening tujuan pencairan di halaman layanan pembayaran.
             {account.profile.email ? ` Undangan juga dikirim ke ${account.profile.email}.` : ''}
           </p>
           <p className="text-xs text-default-secondary">
-            Status diperbarui otomatis saat gateway menjawab.
+            Status diperbarui sendiri saat layanan pembayaran menjawab.
             {account.lastSyncedAt ? ` Terakhir dicek ${dateTime(account.lastSyncedAt)}.` : ''}
           </p>
           <Actions>
@@ -181,7 +195,7 @@ function AccountView({ account }: { account: MerchantAccount }) {
               Cek status
             </Button>
             <Button type="primary" color="primary" size="medium" width="auto" isLoading={busy === 'link'} disabled={busy !== null} onClick={() => void hosted()}>
-              Lanjutkan verifikasi ↗
+              Lanjutkan pengisian data ↗
             </Button>
           </Actions>
         </Panel>
@@ -190,17 +204,17 @@ function AccountView({ account }: { account: MerchantAccount }) {
       {account.status === 'needs_fix' && (
         <Panel className="flex flex-col gap-3 p-4 md:p-6">
           <Alert variant="warning">
-            <b>Alasan dari gateway:</b> {account.statusReason ?? 'Gateway meminta perbaikan data.'}
+            <b>Alasan dari layanan pembayaran:</b> {account.statusReason ?? 'Ada data yang perlu diperbaiki.'}
           </Alert>
           <p className="text-sm text-default-secondary">
-            Perbaiki di halaman gateway, lalu kembali ke sini. Anda tidak perlu mengisi ulang data di POS.
+            Perbaiki di halaman layanan pembayaran, lalu kembali ke sini. Anda tidak perlu mengisi ulang data di POS.
           </p>
           <Actions>
             <Button type="outline" color="primary" size="medium" width="auto" isLoading={busy === 'sync'} disabled={busy !== null} onClick={() => void sync()}>
               Cek status
             </Button>
             <Button type="primary" color="primary" size="medium" width="auto" isLoading={busy === 'link'} disabled={busy !== null} onClick={() => void hosted()}>
-              Perbaiki di gateway ↗
+              Perbaiki data ↗
             </Button>
           </Actions>
         </Panel>
@@ -209,10 +223,10 @@ function AccountView({ account }: { account: MerchantAccount }) {
       {account.status === 'rejected' && (
         <Panel className="flex flex-col gap-3 p-4 md:p-6">
           <Alert variant="danger">
-            <b>Alasan dari gateway:</b> {account.statusReason ?? 'Pengajuan tidak dapat diverifikasi.'}
+            <b>Alasan dari layanan pembayaran:</b> {account.statusReason ?? 'Pengajuan tidak dapat diverifikasi.'}
           </Alert>
           <p className="text-sm text-default-secondary">
-            Pengajuan ini tidak bisa diajukan ulang dari POS. Hubungi bantuan UMKMall dan sebutkan nama penyedia dan
+            Pengajuan ini tidak bisa diajukan ulang dari POS. Hubungi bantuan UMKMall dan sebutkan nama layanan dan
             nama usaha Anda.
           </p>
         </Panel>
@@ -221,7 +235,7 @@ function AccountView({ account }: { account: MerchantAccount }) {
       {account.status === 'suspended' && (
         <Panel className="flex flex-col gap-3 p-4 md:p-6">
           <Alert variant="danger">
-            <b>Alasan:</b> {account.statusReason ?? 'Akun dibekukan oleh gateway.'}
+            <b>Alasan:</b> {account.statusReason ?? 'Akun dibekukan oleh layanan pembayaran.'}
           </Alert>
           <p className="text-sm text-default-secondary">
             QRIS dan VA tidak muncul di kasir sampai penangguhan dicabut. Uang tunai, transfer, EDC, dan QRIS statis
@@ -235,7 +249,7 @@ function AccountView({ account }: { account: MerchantAccount }) {
         </Panel>
       )}
 
-      {account.status === 'verified' && <Alert variant="success">Verifikasi lolos. Nyalakan metode yang ingin dipakai di kasir.</Alert>}
+      {account.status === 'verified' && <Alert variant="success">Verifikasi lolos. Langkah terakhir: nyalakan metode yang ingin dipakai di kasir.</Alert>}
 
       {(canSwitchMethods(account.status) || account.status === 'suspended') && <Methods account={account} />}
     </div>
@@ -243,6 +257,24 @@ function AccountView({ account }: { account: MerchantAccount }) {
 }
 
 const Actions = ActionRow
+
+/**
+ * a3-08: the till's payment method of a gateway method, made when it does not exist yet. True when one was made; a
+ * failure leaves the switch on and the owner can still add the method in Metode pembayaran.
+ */
+async function ensureTillMethod(method: string): Promise<boolean> {
+  try {
+    const rows = (await listResource({ data: { resource: 'payment-methods' } })) as unknown as PaymentMethod[]
+    if (rows.some((m) => m.kind === 'online' && m.gatewayMethod === method)) return false
+    const res = await saveResource({
+      data: { resource: 'payment-methods', body: { name: methodLabel(method), kind: 'online', gatewayMethod: method } },
+    })
+    return res.ok
+  } catch (e) {
+    if (isRedirect(e)) throw e
+    return false
+  }
+}
 
 function Methods({ account }: { account: MerchantAccount }) {
   const router = useRouter()
@@ -255,9 +287,18 @@ function Methods({ account }: { account: MerchantAccount }) {
     const res = await setOnlineMethod({ data: { provider: account.provider, method, enabled } }).catch(
       (): OnlineFailure => ({ ok: false, status: 0, error: '' }),
     )
+    if (!res.ok) {
+      setBusyMethod(null)
+      return res
+    }
+    // a3-08: switching a method on also gives the till its payment method, so the owner does not add it by hand.
+    const added = enabled ? await ensureTillMethod(method) : false
     setBusyMethod(null)
-    if (!res.ok) return res
-    notifySuccess(enabled ? `${methodLabel(method)} menyala di kasir` : `${methodLabel(method)} dimatikan`)
+    notifySuccess(
+      enabled
+        ? `${methodLabel(method)} menyala di kasir${added ? ' dan ditambahkan ke Metode pembayaran' : ''}`
+        : `${methodLabel(method)} dimatikan`,
+    )
     await router.invalidate()
   }
 
@@ -284,7 +325,7 @@ function Methods({ account }: { account: MerchantAccount }) {
     <Panel className="flex flex-col">
       <h2 className="border-b border-border-light p-4 font-semibold text-default-primary">Metode pembayaran</h2>
       {account.methods.length === 0 ? (
-        <Empty title="Belum ada metode">Penyedia ini belum punya metode yang bisa dinyalakan.</Empty>
+        <Empty title="Belum ada metode">Layanan ini belum punya metode yang bisa dinyalakan.</Empty>
       ) : (
         <ul className="divide-y divide-border-light">
           {account.methods.map((m) => (
@@ -381,15 +422,15 @@ function DraftForm({ account }: { account: MerchantAccount }) {
       place(failed)
       return showError(failed, { action: 'mengajukan Pembayaran Online', retry: () => void onSubmit() }, describeOnlineError)
     }
-    notifySuccess('Pengajuan terkirim. Lanjutkan verifikasi di halaman gateway')
+    notifySuccess('Pengajuan terkirim. Lanjutkan isi data di halaman layanan pembayaran')
     await router.invalidate()
   }
 
   return (
     <Panel className="flex flex-col gap-4 p-4 md:p-6">
       <Alert variant="info">
-        Daftarkan toko agar pelanggan bisa membayar dengan QRIS dinamis dan VA. Tidak ada komisi UMKMall; toko hanya
-        membayar biaya gateway.
+        Daftarkan toko agar pelanggan bisa membayar dengan QRIS dinamis dan nomor bayar (VA). Tidak ada komisi UMKMall;
+        toko hanya membayar biaya layanan pembayaran.
       </Alert>
       <form
         noValidate
@@ -450,7 +491,7 @@ function DraftForm({ account }: { account: MerchantAccount }) {
           error={errors.terms}
         />
         <p className="text-xs text-default-secondary">
-          KTP, dokumen usaha, dan rekening diisi di halaman gateway di langkah berikutnya. POS tidak menerimanya.
+          KTP, dokumen usaha, dan rekening diisi di halaman layanan pembayaran di langkah berikutnya. POS tidak menerimanya.
           Isian bisa disimpan sebagai draf.
         </p>
         <Actions>

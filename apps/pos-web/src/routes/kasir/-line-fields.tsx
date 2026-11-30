@@ -1,4 +1,4 @@
-import { Button, Dialog, SelectionCard, TextField } from '@umkmall/ui'
+import { Button, Dialog, Icon, SelectionCard, TextField } from '@umkmall/ui'
 import { useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'
@@ -19,9 +19,9 @@ export function QtyField({ name, qty, onChange }: { name: string; qty: number; o
   return (
     <TextField
       aria-label={`Jumlah ${name}`}
-      size="xsmall"
+      size="small"
       inputMode="numeric"
-      className="w-16"
+      className="w-16 text-center"
       value={text}
       error={text === String(qty) ? undefined : error}
       onChange={(e) => {
@@ -30,6 +30,40 @@ export function QtyField({ name, qty, onChange }: { name: string; qty: number; o
       }}
       onBlur={() => setText(String(qty))}
     />
+  )
+}
+
+/** L2-03: every cart-row target is 44 px (base guideline section 6), not the 36 px of a small icon button. */
+const TAP = 'size-11 shrink-0 justify-center'
+
+/**
+ * L2-03: one "- 1 +" stepper in reading order and the trash as its own button after a gap. Minus stops at 1, so a
+ * slip on it never deletes the line. Shared by the till and the helper's sales-only till.
+ */
+export function QtyStepper({ name, qty, onChange }: { name: string; qty: number; onChange: (n: number) => void }) {
+  return (
+    <>
+      <span className="flex items-center gap-1" role="group" aria-label={`Jumlah ${name}`}>
+        <Button
+          iconOnly
+          aria-label={`Kurangi ${name}`}
+          type="outline"
+          color="light"
+          className={TAP}
+          disabled={qty <= 1}
+          onClick={() => onChange(qty - 1)}
+        >
+          <Icon name="minus" size="sm" />
+        </Button>
+        <QtyField name={name} qty={qty} onChange={onChange} />
+        <Button iconOnly aria-label={`Tambah ${name}`} className={TAP} onClick={() => onChange(qty + 1)}>
+          <Icon name="plus" size="sm" />
+        </Button>
+      </span>
+      <Button iconOnly aria-label={`Hapus ${name}`} type="ghost" color="danger" className={`${TAP} ml-2`} onClick={() => onChange(0)}>
+        <Icon name="trash" size="sm" />
+      </Button>
+    </>
   )
 }
 

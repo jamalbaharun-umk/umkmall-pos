@@ -1427,6 +1427,18 @@ export class SalesService {
       : and(eq(sales.tenantId, s.tenantId), eq(sales.actorId, s.actorId))!;
   }
 
+  /**
+   * a2-12: the history's search box. Digits (with or without "#") match the receipt number exactly; any text matches
+   * the customer's name. Undefined (no filter) for an empty search.
+   */
+  private searchOf(text: string | undefined) {
+    const t = text?.trim();
+    if (!t) return undefined;
+    const byName = sql`exists (select 1 from ${members} where ${members.tenantId} = ${sales.tenantId} and ${members.id} = ${sales.memberId} and ${members.name} ilike ${`%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`})`;
+    const digits = /^#?(\d{1,9})$/.exec(t);
+    return digits ? or(eq(sales.number, Number(digits[1])), byName) : byName;
+  }
+
   async list(s: PosSession, q: SalesQuery) {
     const where = and(
       q.status === 'awaiting_payment' ? this.awaitingScope(s) : this.scope(s),
@@ -1438,6 +1450,7 @@ export class SalesService {
       // By the paid time, as the reports count (a PG sale paid after midnight is in the new day).
       q.from ? gte(sales.paidAt, new Date(q.from)) : undefined,
       q.to ? lt(sales.paidAt, new Date(q.to)) : undefined,
+      this.searchOf(q.q),
     );
     const showCost = hasPermission(s, 'reports.view');
     const [rows, [rung], [reversed]] = await Promise.all([
@@ -1467,6 +1480,15 @@ export class SalesService {
           paymentMethodCode: sales.paymentMethodCode,
           // UMK-2157: the list says how it was paid and where a refund stands (one word per state).
           methodName: paymentMethods.name,
+          // a3-05: what tells two waiting sales apart on the till's list: the first item (by name, as the receipt
+          // orders lines), how many lines, and the customer.
+          firstItem: sql<
+            string | null
+          >`(select ${saleLines.name} from ${saleLines} where ${saleLines.tenantId} = ${sales.tenantId} and ${saleLines.saleId} = ${sales.id} order by ${saleLines.name}, ${saleLines.id} limit 1)`,
+          lineCount: sql<number>`(select count(*)::int from ${saleLines} where ${saleLines.tenantId} = ${sales.tenantId} and ${saleLines.saleId} = ${sales.id})`,
+          memberName: sql<
+            string | null
+          >`(select ${members.name} from ${members} where ${members.tenantId} = ${sales.tenantId} and ${members.id} = ${sales.memberId})`,
           refundStatus: saleVoids.refundStatus,
           voidedAt: sales.voidedAt,
           paidAt: sales.paidAt,
@@ -1533,6 +1555,7 @@ export class SalesService {
             q.shiftId ? eq(saleVoids.shiftId, q.shiftId) : undefined,
             q.from ? gte(saleVoids.createdAt, new Date(q.from)) : undefined,
             q.to ? lt(saleVoids.createdAt, new Date(q.to)) : undefined,
+            this.searchOf(q.q),
           ),
         ),
     ]);

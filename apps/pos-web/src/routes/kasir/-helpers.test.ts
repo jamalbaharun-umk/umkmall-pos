@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addEntry,
+  storeDay,
   baseEquivalent,
   baseQtyInCart,
   canProceedToPayment,
@@ -221,5 +222,13 @@ describe('baseEquivalent', () => {
   it('shows the base units of a bigger unit and nothing for the base unit', () => {
     expect(baseEquivalent(p, 'dus', 2)).toBe('24 pcs')
     expect(baseEquivalent(p, null, 2)).toBeNull()
+  })
+})
+
+describe('storeDay (a2-12)', () => {
+  it('is the Jakarta date, today and yesterday', () => {
+    const now = Date.parse('2026-11-30T18:30:00Z') // 01:30 on 1 Dec in Jakarta
+    expect(storeDay(0, now)).toBe('2026-12-01')
+    expect(storeDay(1, now)).toBe('2026-11-30')
   })
 })

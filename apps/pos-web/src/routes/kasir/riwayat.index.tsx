@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Card,
+  Chip,
   Pagination,
   Table,
   TableBody,
@@ -15,21 +16,23 @@ import {
 } from '@umkmall/ui'
 import { useState } from 'react'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
-import { SALE_STATE_LABEL, SALE_STATE_TONE, saleState } from '@/lib/sale-status'
+import { SALE_STATE_TONE, saleState, saleStateLabel } from '@/lib/sale-status'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadHistory } from './-api'
 import { hasRounding } from './-money'
+import { storeDay } from './-helpers'
 import { SalesHistorySummary } from '../ringkasan/-panels'
-import { useSolo } from '@/components/shell'
+import { useIsOwner, useSolo } from '@/components/shell'
 import { showCashier } from '@/lib/solo'
 
 const PER_PAGE = 20
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-type Search = { page?: number; from?: string; to?: string }
+type Search = { page?: number; from?: string; to?: string; q?: string }
 
 // shortcut: store days are WIB (+07:00) until stores keep a timezone setting (U5 reports adds one).
 const startOf = (day: string) => `${day}T00:00:00+07:00`
 const endOf = (day: string) => new Date(new Date(startOf(day)).getTime() + 86_400_000).toISOString()
+
 
 // Lakasir's Selling Histories: overview cards, then the table (code, cashier, date, totals, cost) with a date filter.
 export const Route = createFileRoute('/kasir/riwayat/')({
@@ -37,6 +40,7 @@ export const Route = createFileRoute('/kasir/riwayat/')({
     page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
     from: typeof s.from === 'string' && DAY.test(s.from) ? s.from : undefined,
     to: typeof s.to === 'string' && DAY.test(s.to) ? s.to : undefined,
+    q: typeof s.q === 'string' && s.q.trim() ? s.q.trim().slice(0, 60) : undefined,
   }),
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) =>
@@ -45,6 +49,7 @@ export const Route = createFileRoute('/kasir/riwayat/')({
         page: deps.page ?? 1,
         from: deps.from && startOf(deps.from),
         to: deps.to && endOf(deps.to),
+        q: deps.q,
       },
     }),
   component: HistoryPage,
@@ -59,9 +64,19 @@ function HistoryPage() {
   const [from, setFrom] = useState(search.from ?? '')
   const [to, setTo] = useState(search.to ?? '')
   const [rangeError, setRangeError] = useState<string>()
+  const [q, setQ] = useState(search.q ?? '')
+  // a2-12: one tap for the two days a cashier looks back at most.
+  const today = storeDay(0)
+  const yesterday = storeDay(1)
+  const pickDay = (day: string) => {
+    setFrom(day)
+    setTo(day)
+    setRangeError(undefined)
+    void navigate({ search: (x) => ({ ...x, page: undefined, from: day, to: day }) })
+  }
   const showCost = data.some((s) => s.costTotal !== undefined)
   const withCashier = showCashier(useSolo(), data.map((s) => s.cashier))
-  const filtered = !!(search.from || search.to)
+  const filtered = !!(search.from || search.to || search.q)
   const period = filtered ? 'periode ini' : 'semua waktu'
 
   return (
@@ -70,13 +85,13 @@ function HistoryPage() {
       title="Riwayat penjualan"
     >
       <SalesHistorySummary />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Stat label={`Pendapatan (${period})`} value={rupiah(summary.revenue)} />
         <Stat label={`Jumlah penjualan (${period})`} value={String(summary.count)} />
         <Stat label={`Diskon & voucher (${period})`} value={rupiah(summary.discount + summary.voucherDiscount)} />
       </div>
       {hasRounding(summary) && (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Stat label={`Pembulatan (${period})`} value={rupiah(summary.rounding)} />
         </div>
       )}
@@ -89,10 +104,33 @@ function HistoryPage() {
             if (from && to && to < from) return setRangeError('Harus sama atau setelah tanggal awal')
             setRangeError(undefined)
             void navigate({
-              search: { from: from || undefined, to: to || undefined },
+              search: { from: from || undefined, to: to || undefined, q: q.trim() || undefined },
             })
           }}
         >
+          <div className="w-full sm:w-72">
+            <TextField
+              label="Cari"
+              type="search"
+              size="small"
+              placeholder="Nomor struk atau nama pelanggan"
+              value={q}
+              maxLength={60}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </div>
+          <div className="flex w-full flex-wrap gap-2" role="group" aria-label="Tanggal cepat">
+            <Chip className="min-h-11" state={search.from === today && search.to === today ? 'active' : 'default'} onClick={() => pickDay(today)}>
+              Hari ini
+            </Chip>
+            <Chip
+              className="min-h-11"
+              state={search.from === yesterday && search.to === yesterday ? 'active' : 'default'}
+              onClick={() => pickDay(yesterday)}
+            >
+              Kemarin
+            </Chip>
+          </div>
           <div className="w-44">
             <TextField
               label="Dari tanggal"
@@ -124,6 +162,7 @@ function HistoryPage() {
               onClick={() => {
                 setFrom('')
                 setTo('')
+                setQ('')
                 void navigate({ search: {} })
               }}
             >
@@ -133,8 +172,8 @@ function HistoryPage() {
         </form>
         {data.length === 0 ? (
           <Empty
-            title={filtered ? 'Tidak ada penjualan di periode ini' : 'Belum ada penjualan'}
-            hint={filtered ? 'Ubah tanggal filter.' : 'Penjualan yang selesai di kasir akan muncul di sini.'}
+            title={filtered ? (search.q ? 'Tidak ada penjualan yang cocok' : 'Tidak ada penjualan di periode ini') : 'Belum ada penjualan'}
+            hint={filtered ? (search.q ? 'Periksa nomor struk atau nama pelanggan, atau atur ulang.' : 'Ubah tanggal filter.') : 'Penjualan yang selesai di kasir akan muncul di sini.'}
           />
         ) : (
           <>
@@ -143,7 +182,7 @@ function HistoryPage() {
                 <MobileCard
                   key={s.id}
                   title={`#${s.number}`}
-                  subtitle={[formatDate(s.paidAt ?? s.createdAt), withCashier ? s.cashier : null].filter(Boolean).join(' · ')}
+                  subtitle={[formatDate(s.paidAt ?? s.createdAt), s.memberName, withCashier ? s.cashier : null].filter(Boolean).join(' · ')}
                   to={{ to: '/kasir/riwayat/$id', params: { id: s.id } }}
                   facts={[
                     { label: 'Total akhir', value: rupiah(s.total) },
@@ -232,7 +271,8 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <Card variant="outlined" padding="medium">
       <p className="text-sm text-default-secondary">{label}</p>
-      <Text variant="h4" weight="bold">
+      {/* F2-03: a long amount wraps instead of being cut on a tablet. */}
+      <Text variant="h4" weight="bold" className="break-all tabular-nums">
         {value}
       </Text>
     </Card>
@@ -242,5 +282,6 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** The one status word of a sale (always text, with a colour as a second cue). */
 function StateBadge({ row }: { row: { status?: string; refundStatus?: 'pending' | 'succeeded' | 'failed' | null } }) {
   const state = saleState(row)
-  return <Badge color={SALE_STATE_TONE[state] === 'neutral' ? 'light' : SALE_STATE_TONE[state]}>{SALE_STATE_LABEL[state]}</Badge>
+  const owner = useIsOwner()
+  return <Badge color={SALE_STATE_TONE[state] === 'neutral' ? 'light' : SALE_STATE_TONE[state]}>{saleStateLabel(state, owner)}</Badge>
 }

@@ -11,6 +11,7 @@ import {
   pinDigits,
   pinSetErrors,
   refundGuidance,
+  withoutPinText,
   refundStateText,
   manualNoteError,
   retryBody,
@@ -174,7 +175,7 @@ describe('refund of an online sale, UMK-1991', () => {
   it('refund guidance for a gateway payment needs no shift and no transfer by the cashier', () => {
     const g = refundGuidance('online', 5123, (n) => `Rp${n}`)
     expect(g.needsShift).toBe(false)
-    expect(g.text).toMatch(/layanan pembayaran/)
+    expect(g.text).toMatch(/lewat bank, biasanya 1 sampai 3 hari kerja/)
     expect(g.text).toMatch(/Rp5123/)
   })
   it('each refund state has its label and next step', () => {
@@ -260,5 +261,16 @@ describe('retryErrorOf: the owner\'s own PIN', () => {
   })
   it('other refusals keep the shared mapping', () => {
     expect(retryErrorOf(retryFailure(403, null))).toEqual({ status: 403 })
+  })
+})
+
+describe('admins without a PIN (a3-12)', () => {
+  const a = (name: string, hasPin: boolean, kind: 'owner' | 'cashier' = 'cashier') => ({ id: name, kind, name, hasPin, lockedUntil: null })
+  it('names the admins who still need one, never the owner', () => {
+    expect(withoutPinText([a('Pemilik', false, 'owner'), a('Wayan', true)])).toBeNull()
+    expect(withoutPinText([a('Wayan', false)])).toBe('Admin Wayan belum punya PIN, jadi belum bisa menyetujui.')
+    expect(withoutPinText([a('Wayan', false), a('Sari', false), a('Tono', false)])).toBe(
+      'Admin Wayan, Sari dan Tono belum punya PIN, jadi belum bisa menyetujui.',
+    )
   })
 })
