@@ -254,11 +254,14 @@ export class RecipesService {
     }
   }
 
-  /** Latest purchase cost per base unit; else the manual cost; else none (the line is "missing cost"). */
+  /**
+   * Latest purchase cost per base unit; else the manual cost; else the ingredient product's own cost price
+   * (UMK-2141: an owner who typed a Harga modal on the ingredient is not asked again); else none ("missing cost").
+   */
   private async unitCosts(db: Db | Tx, tenantId: string, ids: string[]) {
     const out = new Map<string, UnitCost>();
     if (!ids.length) return out;
-    const [bought, manual] = await Promise.all([
+    const [bought, manual, own] = await Promise.all([
       db
         .selectDistinctOn([stockBatches.productId], {
           productId: stockBatches.productId,
@@ -290,7 +293,14 @@ export class RecipesService {
             inArray(ingredientCosts.productId, ids),
           ),
         ),
+      db
+        .select({ productId: products.id, costPrice: products.costPrice })
+        .from(products)
+        .where(and(eq(products.tenantId, tenantId), inArray(products.id, ids))),
     ]);
+    for (const o of own)
+      if (o.costPrice > 0)
+        out.set(o.productId, { amount: o.costPrice, per: 1, source: 'product' });
     for (const m of manual)
       out.set(m.productId, { amount: m.cost, per: m.perQty, source: 'manual' });
     for (const b of bought)

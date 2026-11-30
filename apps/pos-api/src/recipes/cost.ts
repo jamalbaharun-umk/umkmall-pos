@@ -40,7 +40,7 @@ export const ceilFrac = (f: Frac) => {
 export type UnitCost = {
   amount: number;
   per: number;
-  source: 'purchase' | 'manual';
+  source: 'purchase' | 'manual' | 'product';
 };
 
 export type CostLine = {
