@@ -8,7 +8,9 @@ import {
   Ip,
   NotFoundException,
   Post,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { and, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import { z } from 'zod';
@@ -50,11 +52,28 @@ export const PAIRING_STATUS_POLLS_PER_MINUTE = 120;
 const CODE_DIGITS = 6;
 // pg_advisory_xact_lock key: one code is drawn at a time, so the caps are counted and the row is written as one.
 const START_LOCK = 20220031;
-const TOO_MANY = () =>
+/**
+ * A refused request for a code, with `retryAfter` (seconds) in the body like a refused claim; the controller copies it
+ * to the `Retry-After` header. The cashier phone turns it into "Coba lagi dalam N menit" (UMK-2152).
+ */
+const TOO_MANY = (retryAfter: number) =>
   new HttpException(
-    { message: 'Terlalu banyak permintaan kode, coba lagi nanti' },
+    {
+      message: 'Terlalu banyak permintaan kode, coba lagi nanti',
+      retryAfter: Math.max(1, Math.ceil(retryAfter)),
+    },
     HttpStatus.TOO_MANY_REQUESTS,
   );
+
+/** Copies a 429's `retryAfter` to the `Retry-After` header, and hands the error back to be thrown. */
+function withRetryAfter(error: unknown, res: Response | undefined): unknown {
+  if (error instanceof HttpException && error.getStatus() === 429) {
+    const body = error.getResponse() as { retryAfter?: unknown };
+    if (typeof body.retryAfter === 'number')
+      res?.setHeader('Retry-After', String(body.retryAfter));
+  }
+  return error;
+}
 
 const TOKEN =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/;
@@ -96,10 +115,13 @@ export class DevicePairing {
       await tx
         .delete(devicePairings)
         .where(lt(devicePairings.expiresAt, sql`now() - interval '1 day'`));
-      const [{ open, mine }] = await tx
+      // With each count, the seconds until its first open code ends: the wait a refusal names.
+      const [{ open, mine, openFreesIn, mineFreesIn }] = await tx
         .select({
           open: sql<number>`count(*)::int`,
           mine: sql<number>`(count(*) filter (where ${devicePairings.requesterHash} = ${requesterHash}))::int`,
+          openFreesIn: sql<number>`coalesce(ceil(extract(epoch from min(${devicePairings.expiresAt}) - now())), 0)::int`,
+          mineFreesIn: sql<number>`coalesce(ceil(extract(epoch from min(${devicePairings.expiresAt}) filter (where ${devicePairings.requesterHash} = ${requesterHash}) - now())), 0)::int`,
         })
         .from(devicePairings)
         .where(
@@ -108,8 +130,8 @@ export class DevicePairing {
             gt(devicePairings.expiresAt, sql`now()`),
           ),
         );
-      if (open >= MAX_LIVE_PAIRINGS || mine >= MAX_LIVE_PAIRINGS_PER_ADDRESS)
-        throw TOO_MANY();
+      if (mine >= MAX_LIVE_PAIRINGS_PER_ADDRESS) throw TOO_MANY(mineFreesIn);
+      if (open >= MAX_LIVE_PAIRINGS) throw TOO_MANY(openFreesIn);
 
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = randomInt(0, 10 ** CODE_DIGITS)
@@ -143,7 +165,8 @@ export class DevicePairing {
             expiresIn: PAIRING_CODE_TTL_SECONDS,
           };
       }
-      throw TOO_MANY();
+      // Five draws all hit open codes: the code space is crowded, so a short wait.
+      throw TOO_MANY(60);
     });
   }
 
@@ -289,11 +312,14 @@ export class DevicePairingController {
   @Public()
   @Post()
   @HttpCode(201)
-  start(@Ip() address: string) {
+  start(@Ip() address: string, @Res({ passthrough: true }) res?: Response) {
     // No address (the connection is gone, or the platform gives none): nothing to count by, so refused.
     const key = address ? addressKey(address) : null;
-    if (!key || !this.starts.allow(key)) throw TOO_MANY();
-    return this.pairing.start(key);
+    if (!key || !this.starts.allow(key))
+      throw withRetryAfter(TOO_MANY(this.starts.retryAfter()), res);
+    return this.pairing.start(key).catch((error: unknown) => {
+      throw withRetryAfter(error, res);
+    });
   }
 
   @Public()

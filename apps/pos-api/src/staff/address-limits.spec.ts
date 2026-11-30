@@ -39,6 +39,13 @@ describe('addressKey', () => {
 describe('AddressRateLimiter', () => {
   const MINUTE = 60_000;
 
+  it('names the seconds until the next minute as the wait, at least 1', () => {
+    const limiter = new AddressRateLimiter(1);
+    expect(limiter.retryAfter(10 * MINUTE)).toBe(60);
+    expect(limiter.retryAfter(10 * MINUTE + 15_000)).toBe(45);
+    expect(limiter.retryAfter(10 * MINUTE + 59_500)).toBe(1);
+  });
+
   it('allows a key its limit per minute, each key on its own, and starts again with the next minute', () => {
     const limiter = new AddressRateLimiter(3);
     const t = 10 * MINUTE;

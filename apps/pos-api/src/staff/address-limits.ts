@@ -100,6 +100,11 @@ export class AddressRateLimiter {
     return true;
   }
 
+  /** Seconds until the count starts again (the next minute of the clock), at least 1: a refusal's Retry-After. */
+  retryAfter(now = Date.now()): number {
+    return Math.max(1, Math.ceil((60_000 - (now % 60_000)) / 1000));
+  }
+
   /** Keys held, of both maps. */
   get size(): number {
     return this.hits.size + this.coarseHits.size;
