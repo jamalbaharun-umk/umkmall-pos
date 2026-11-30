@@ -5,6 +5,7 @@ import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { CsvButton } from '../laporan/-csv-button'
 import { loadExpenses } from './-api'
+import { OutboxPanel } from './-outbox-panel'
 import { asPeriod, dayLabel, groupByDate, PERIODS, periodNoun, rupiah, sourceLabel, timeLabel } from './-helpers'
 
 export const Route = createFileRoute('/pengeluaran/')({
@@ -40,6 +41,7 @@ function ExpenseList() {
         value={period}
         onChange={(value) => void navigate({ to: '/pengeluaran', search: { period: value } })}
       />
+      <OutboxPanel />
       <Card variant="outlined" padding="medium">
         <p className="text-sm text-default-secondary">Total pengeluaran {periodNoun(period)}</p>
         <p className="text-3xl font-bold text-default-primary">{rupiah(list.summary.expenses)}</p>
