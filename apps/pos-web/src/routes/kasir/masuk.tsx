@@ -1,4 +1,4 @@
-import { Alert, Button, Icon, Spinner } from '@umkmall/ui/primitives'
+import { Alert, Button, Icon, Spinner, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { homeAfterSignIn } from './-home'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
@@ -8,6 +8,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
 import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
+import { filterStaff, PICKER_SEARCH_AFTER } from './-picker'
 
 // Cashier sign-in on a bound device (U4, POS-only): pick your name, enter your PIN. Full-screen, no shell.
 export const Route = createFileRoute('/kasir/masuk')({
@@ -57,6 +58,7 @@ function Screen({ title, children }: { title?: string; children: ReactNode }) {
 function CashierSignIn() {
   const picker = Route.useLoaderData()
   const [staffId, setStaffId] = useState<string>()
+  const [q, setQ] = useState('')
 
   // A device with no store shows a pairing code (UMK-2022); the owner enters it on their own signed-in device.
   if (!picker.bound)
@@ -73,11 +75,16 @@ function CashierSignIn() {
     )
 
   const chosen = picker.staff.find((s) => s.id === staffId)
+  const shown = filterStaff(picker.staff, q)
   if (!chosen)
     return (
       <Screen title="Siapa yang berjaga?">
+        {picker.staff.length > PICKER_SEARCH_AFTER && (
+          <TextField aria-label="Cari nama" type="search" placeholder="Cari nama" value={q} onChange={(e) => setQ(e.target.value)} className="w-full" />
+        )}
+        {shown.length === 0 && <p className="text-sm text-default-secondary">Tidak ada kasir bernama “{q.trim()}”.</p>}
         <ul className="grid w-full grid-cols-2 gap-3">
-          {picker.staff.map((s) => (
+          {shown.map((s) => (
             <li key={s.id}>
               <button
                 type="button"

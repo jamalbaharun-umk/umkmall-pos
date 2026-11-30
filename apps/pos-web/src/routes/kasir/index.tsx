@@ -17,7 +17,7 @@ import {
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
-import { useCan, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
+import { useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
@@ -115,6 +115,7 @@ import { useLost } from './-use-lost'
 import { cashRounding, numpadEdit, parseRupiah, quickAmounts } from './-money'
 import { DiscountDialog, type DiscountTarget } from './-discount-dialog'
 import { VariantPicker } from './-variant-picker'
+import { VariantTile } from './-variant-tile'
 import { matchesWords, tilesOf, type Tile } from './-variant-tiles'
 import { QuickProductDialog } from './-quick-product-dialog'
 import {
@@ -131,6 +132,7 @@ import { QtyField, UnitPicker } from './-line-fields'
 import { HelperTill } from './-helper-till'
 import { CloseHandoverDialog, HandoverButton } from './-handover'
 import { OpeningCard } from './-opening-card'
+import { LeaveTillButton } from './-cashier-switch'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import {
   addedResult,
@@ -180,6 +182,8 @@ function CashierPage() {
 
 function OpenShift() {
   const router = useRouter()
+  // A cashier's dashboard is not theirs to open; the one way out is handing the till to the right cashier.
+  const cashier = useIsCashier()
   const [cash, setCash] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -225,10 +229,18 @@ function OpenShift() {
           <Button htmlType="submit" width="full" size="large" isLoading={busy}>
             Buka shift
           </Button>
-          <Button asChild type="text" width="full">
-            <Link to="/">Kembali ke dasbor</Link>
-          </Button>
+          {!cashier && (
+            <Button asChild type="text" width="full">
+              <Link to="/">Kembali ke dasbor</Link>
+            </Button>
+          )}
         </form>
+        {/* Outside the shift form: a form cannot hold another. */}
+        {cashier && (
+          <div className="mt-2 flex justify-center">
+            <LeaveTillButton leave="kasir" size="medium" />
+          </div>
+        )}
       </Card>
     </main>
   )
@@ -271,6 +283,7 @@ function Register({
   const router = useRouter()
   const solo = useSolo()
   const owner = useIsOwner()
+  const cashier = useIsCashier()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState(ALL)
   const [cart, setCart] = useState<CartLine[]>([])
@@ -390,10 +403,14 @@ function Register({
     const res = await holdCart({
       data: { ...body, key: holdTap.current.key },
     }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
-    if (!res.ok) return showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+    if (!res.ok) {
+      showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+      return false
+    }
     holdTap.current = null
     clearOrder()
     notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
+    return true
   }
   const openHold = async (id: string) => {
     const res = await takeHold({ data: id }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
@@ -724,9 +741,12 @@ function Register({
             </Button>
             {/* UMK-2124: the owner hands the till to a helper behind the owner PIN. */}
             {owner && <HandoverButton />}
+            {/* UMK-2172: a cashier hands the till over without closing the shift, or signs out. */}
+            {cashier && <LeaveTillButton leave="kasir" hasCart={cart.length > 0} onHold={holdThisCart} />}
             <Button width="auto" asChild type="text" size="compact" color="danger">
               <Link to="/kasir/tutup">{solo ? 'Tutup hari' : 'Tutup shift'}</Link>
             </Button>
+            {cashier && <LeaveTillButton leave="keluar" hasCart={cart.length > 0} onHold={holdThisCart} />}
           </div>
           <SinceNotices ownIds={pend.state.sales.map((t) => t.id)} />
         </div>
@@ -895,7 +915,7 @@ function Register({
             </dd>
           </div>
           <VoucherRow voucher={voucher} amount={subtotal - lineDiscount} onChange={setVoucher} />
-          <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={holdThisCart} onOpen={openHold} />
+          <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={async () => void (await holdThisCart())} onOpen={openHold} />
         </dl>
 
         <dl className="space-y-2 rounded-2xl border border-default-primary p-3 text-sm" data-guide="kasir-total">
@@ -1939,38 +1959,3 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
   )
 }
 
-/** UMK-2163: one tile for every size and colour of a product; "Habis" only when every variant is out. */
-function VariantTile({ tile, count, onOpen }: { tile: Extract<Tile, { kind: 'group' }>; count: number; onOpen: () => void }) {
-  const out = tile.stock === 0
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`Pilih varian ${tile.name}`}
-        className={`flex h-full min-h-32 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${out ? ' opacity-55' : ''}`}
-      >
-        <span className="text-sm text-default-brand">
-          {tile.minPrice === tile.maxPrice ? rupiah(tile.minPrice) : `Mulai ${rupiah(tile.minPrice)}`}
-        </span>
-        <span className="line-clamp-2 font-semibold text-default-primary">{tile.name}</span>
-        <span className="text-xs text-default-secondary">{tile.category.name}</span>
-        <span className="text-xs text-default-secondary">
-          {out ? (
-            <Badge color="danger" size="small">
-              Habis
-            </Badge>
-          ) : (
-            `${tile.variants.length} varian${tile.stock !== null ? ` · Stok ${tile.stock}` : ''}`
-          )}
-        </span>
-        <span className="mt-auto flex items-center justify-between pt-2">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-default-brand text-default-invert">
-            <Icon name="plus" size="sm" />
-          </span>
-          {count > 0 && <Badge size="small">{count}</Badge>}
-        </span>
-      </button>
-    </li>
-  )
-}

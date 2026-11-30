@@ -3,7 +3,7 @@
 // refund marked returned by hand), a kasbon instalment corrected by PIN (UMK-1971) and the supplier money of a
 // purchase (UMK-1970: payment void, money back and its void, return undone) and a production run (UMK-2132). Nothing else is written. A new code is added here (and to `AUDIT_EVENTS`'s groups).
 
-export const AUDIT_GROUPS = ['money', 'access', 'shift'] as const;
+export const AUDIT_GROUPS = ['money', 'access', 'shift', 'agent'] as const;
 export type AuditGroup = (typeof AUDIT_GROUPS)[number];
 
 /** event code -> the filter chip it belongs to (Uang, Akses, Shift). */
@@ -46,6 +46,15 @@ export const AUDIT_EVENTS = {
   device_pair: 'access',
   device_revoke: 'access',
   session_revoke: 'access',
+  // UMK-2171 (design 64): the owner turned UMKMall's agent off or on.
+  agent_access_off: 'access',
+  agent_access_on: 'access',
+  // What UMKMall's agent did ("Asisten UMKMall" in Log aktivitas): a sale, goods received, a new product, a kasbon
+  // instalment. Written in the action's own transaction when the session is an agent's.
+  agent_sale: 'agent',
+  agent_stock_in: 'agent',
+  agent_product_create: 'agent',
+  agent_receivable_payment: 'agent',
   // UMK-2124: the owner handed the till to a helper, and came back with the owner PIN.
   helper_start: 'access',
   helper_end: 'access',

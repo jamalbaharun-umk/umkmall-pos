@@ -7,6 +7,8 @@ export const GROUPS = [
   { value: 'money', label: 'Uang' },
   { value: 'access', label: 'Akses' },
   { value: 'shift', label: 'Shift' },
+  // UMK-2171 (design 64): what UMKMall's assistant did.
+  { value: 'agent', label: 'Asisten' },
 ] as const
 export type GroupFilter = (typeof GROUPS)[number]['value']
 
@@ -49,7 +51,7 @@ export type LogRow = {
   id: string
   occurredAt: string
   event: string
-  group: 'money' | 'access' | 'shift' | null
+  group: 'money' | 'access' | 'shift' | 'agent' | null
   actor: { id: string; kind: string; name: string | null }
   target: { type: string; id: string | null; label: string | null } | null
   details: Record<string, string | number | boolean | null | string[]>
@@ -94,6 +96,12 @@ const ACTIONS: Record<string, string> = {
   session_revoke: 'Akhiri sesi staf',
   production_run: 'Produksi dicatat',
   kasbon_limit_approval: 'Kasbon melewati batas disetujui',
+  agent_access_off: 'Matikan asisten',
+  agent_access_on: 'Nyalakan asisten',
+  agent_sale: 'Catat penjualan',
+  agent_stock_in: 'Catat stok masuk',
+  agent_product_create: 'Buat produk baru',
+  agent_receivable_payment: 'Catat cicilan kasbon',
 }
 export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 
@@ -110,7 +118,7 @@ const HELPER_REFUSED: Record<string, string> = {
 
 export function actorLabel(actor: LogRow['actor']): string {
   if (actor.kind === 'owner') return 'Pemilik'
-  if (actor.kind === 'agent') return 'Agen UMKMall'
+  if (actor.kind === 'agent') return 'Asisten UMKMall'
   if (actor.kind === 'helper') return 'Pembantu'
   return actor.name ?? 'Staf yang sudah dihapus'
 }
@@ -238,6 +246,16 @@ export function detailText(row: Pick<LogRow, 'event' | 'details'>, permissionLab
       if (num(d.actualYield) !== null) parts.push(`Hasil ${num(d.actualYield)!.toLocaleString('id-ID')}`)
       if (num(d.plannedYield) !== null) parts.push(`rencana ${num(d.plannedYield)!.toLocaleString('id-ID')}`)
       if (num(d.costPerPortion) !== null) parts.push(`${rupiah(num(d.costPerPortion)!)} per porsi`)
+      break
+    // UMK-2171: what the assistant did, by its receipt, amount or number of lines.
+    case 'agent_sale':
+      if (num(d.total) !== null) parts.push(rupiah(num(d.total)!))
+      break
+    case 'agent_receivable_payment':
+      if (num(d.amount) !== null) parts.push(rupiah(num(d.amount)!))
+      break
+    case 'agent_stock_in':
+      if (num(d.lines) !== null) parts.push(`${num(d.lines)} barang`)
       break
     // UMK-2167: a kasbon past the customer's limit: its amount and who allowed it.
     case 'kasbon_limit_approval':

@@ -243,6 +243,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Semua panduan layar ada di sini, dengan tanda sudah atau belum dilihat.',
     'Ketuk Ulangi untuk memutar lagi panduan sebuah layar.',
   ),
+  '/pengaturan/asisten': screen(
+    'Asisten UMKMall',
+    'Lihat apakah asisten menyala dan apa saja yang dicatatnya hari ini.',
+    'Matikan asisten bila tidak ingin ia mencatat apa pun; nyalakan lagi kapan saja.',
+  ),
   '/pengaturan/keamanan': screen(
     'Keamanan',
     'Atur PIN untuk menyetujui pembatalan struk dan diskon besar.',

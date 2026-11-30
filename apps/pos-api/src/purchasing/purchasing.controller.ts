@@ -95,12 +95,7 @@ export class PurchasingController {
     @Headers('idempotency-key') key: unknown,
     @Body() body: unknown,
   ) {
-    return this.orders.stockIn(
-      s.tenantId,
-      s.actorId,
-      keyOf(key),
-      validate(OrderCreate, body),
-    );
+    return this.orders.stockIn(s, keyOf(key), validate(OrderCreate, body));
   }
 
   /** Feature 61 "Simpan pembelian": written, received and optionally paid in full at once; `Idempotency-Key`. */

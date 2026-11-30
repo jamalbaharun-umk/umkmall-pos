@@ -28,6 +28,9 @@ import { cashRounding, quickAmounts } from './-money'
 import { confirmButtonLabel, isStaticQris, QRIS_LOAD_ERROR, QRIS_NO_BANK_CHECK, qrisScanHint, qrisSrc } from './-pay-step'
 import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, stockState } from './-stock'
 import { pinDigits } from './-void-helpers'
+import { VariantPicker } from './-variant-picker'
+import { VariantTile } from './-variant-tile'
+import { matchesWords, tilesOf } from './-variant-tiles'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42): the till a helper sees while the owner's session is parked. Products,
 // cart and Bayar only: no menu, no discount, no manual price, no voucher, member or kasbon, no online payment, no
@@ -65,10 +68,10 @@ export function HelperTill({
     [allMethods, qris.configured],
   )
 
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase()
-    return products.filter((p) => !s || p.name.toLowerCase().includes(s) || p.sku.toLowerCase().includes(s))
-  }, [q, products])
+  // Every word must match (UMK-2165), and a product's sizes and colours share one tile with a picker (UMK-2163).
+  const shown = useMemo(() => products.filter((p) => matchesWords(p, q)), [q, products])
+  const tiles = useMemo(() => tilesOf(shown), [shown])
+  const [variantTile, setVariantTile] = useState<{ groupId: string; name: string }>()
 
   // pos-api prices the cart (unit and wholesale tier); a quote of an older cart is never used.
   const sig = cartSignature(cart)
@@ -157,7 +160,17 @@ export function HelperTill({
           </Card>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-guide="helper-products">
-            {shown.map((p) => {
+            {tiles.map((t) => {
+              if (t.kind === 'group')
+                return (
+                  <VariantTile
+                    key={t.key}
+                    tile={t}
+                    count={t.variants.reduce((n, v) => n + baseQtyInCart(cart, v.id), 0)}
+                    onOpen={() => setVariantTile({ groupId: t.groupId, name: t.name })}
+                  />
+                )
+              const p = t.product
               const state = stockState(p.stock, p.lowStockThreshold)
               const inCart = baseQtyInCart(cart, p.id)
               return (
@@ -293,6 +306,16 @@ export function HelperTill({
         )}
       </aside>
 
+      <VariantPicker
+        groupId={variantTile?.groupId}
+        name={variantTile?.name ?? ''}
+        products={products}
+        onClose={() => setVariantTile(undefined)}
+        onPick={(product) => {
+          setVariantTile(undefined)
+          add(product)
+        }}
+      />
       <UnitPicker
         product={picking}
         onClose={() => setPicking(undefined)}

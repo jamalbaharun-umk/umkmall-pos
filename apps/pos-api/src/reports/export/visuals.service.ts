@@ -164,9 +164,9 @@ export class ReportVisualsService {
       ),
       hbars(
         'laba-produk',
-        'Laba kotor per produk (8 teratas)',
+        'Untung dari jualan per produk (8 teratas)',
         'rupiah',
-        'Laba kotor',
+        'Untung dari jualan',
         [...r.rows]
           .sort((a, b) => b.grossProfit - a.grossProfit)
           .slice(0, TOP_WIDE)

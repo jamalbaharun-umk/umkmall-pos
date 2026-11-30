@@ -124,8 +124,11 @@ export function difference(t: Pick<CorrectionTarget, 'direction' | 'amount'>, mo
 
 /** Whether pos-api will ask for the owner's PIN: the amount cancelled, or the difference corrected, above Rp100.000. */
 export function needsOwnerPin(t: Pick<CorrectionTarget, 'direction' | 'amount'>, mode: CorrectionMode, corrected: number) {
-  return Math.abs(difference(t, mode, corrected)) > OWNER_PIN_ABOVE
+  return mode === 'cancel' && Math.abs(difference(t, mode, corrected)) > OWNER_PIN_ABOVE
 }
+
+/** Every Koreksi of a closed shift is approved by a second person's PIN (the owner may approve their own). */
+export const needsApprover = (mode: CorrectionMode) => mode === 'correct'
 
 /** The line under the amount field: what the correction does, in the cashier's words; undefined until it reads. */
 export function differenceText(t: CorrectionTarget, corrected: number): string | undefined {
@@ -141,8 +144,9 @@ export type CorrectionForm = {
   reasonCode: string
   note: string
   pin: string
+  approverId?: string
 }
-export type CorrectionErrors = Partial<Record<'amount' | 'reasonCode' | 'note' | 'pin', string>>
+export type CorrectionErrors = Partial<Record<'amount' | 'reasonCode' | 'note' | 'pin' | 'approverId', string>>
 
 /** Checks before sending, in pos-api's words. */
 export function correctionErrors(f: CorrectionForm, t: CorrectionTarget): CorrectionErrors {
@@ -158,6 +162,10 @@ export function correctionErrors(f: CorrectionForm, t: CorrectionTarget): Correc
   if (!f.reasonCode) e.reasonCode = 'Pilih alasan'
   else if (f.reasonCode === 'other' && !f.note.trim()) e.note = 'Catatan wajib diisi untuk alasan Lainnya'
   if (!e.amount && needsOwnerPin(t, f.mode, corrected) && !/^\d{6}$/.test(f.pin)) e.pin = 'Masukkan PIN pemilik (6 angka)'
+  if (needsApprover(f.mode)) {
+    if (!f.approverId) e.approverId = 'Pilih admin atau pemilik yang menyetujui'
+    if (!/^\d{6}$/.test(f.pin)) e.pin = 'Masukkan PIN admin (6 angka)'
+  }
   return e
 }
 
@@ -170,6 +178,7 @@ export function correctionBody(f: CorrectionForm, t: CorrectionTarget) {
     reasonCode: f.reasonCode,
     ...(f.note.trim() ? { note: f.note.trim() } : {}),
     ...(needsOwnerPin(t, f.mode, corrected) ? { pin: f.pin } : {}),
+    ...(needsApprover(f.mode) ? { approverId: f.approverId, pin: f.pin } : {}),
   }
 }
 
@@ -190,6 +199,8 @@ const TODO: Record<string, string> = {
   SHIFT_OPEN: 'Batalkan entri ini, lalu catat ulang jumlah yang benar di Kas laci.',
   ALREADY_CORRECTED: 'Muat ulang daftar; entri ini sudah punya koreksi.',
   OWNER_PIN_REQUIRED: 'Minta pemilik mengetik PIN-nya, lalu simpan lagi.',
+  APPROVAL_REQUIRED: 'Pilih admin lain atau pemilik, lalu minta mereka mengetik PIN-nya.',
+  CASH_CORRECTION_SELF_APPROVAL: 'Pilih admin lain atau pemilik. Kasir tidak boleh menyetujui koreksinya sendiri.',
   DRAWER_INSUFFICIENT: 'Uang di laci tidak cukup. Periksa laci, atau tunggu sampai uangnya ada.',
   STORE_CASH_INSUFFICIENT: 'Kas toko tidak cukup untuk selisih ini. Hubungi pemilik.',
   DEPOSIT_EXCEEDS_OUTSTANDING: 'Isi paling banyak sebesar uang yang masih dipegang penagih.',
