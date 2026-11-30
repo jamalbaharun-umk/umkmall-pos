@@ -1,4 +1,10 @@
-import { ImportFileError, parseCsv, parseMoney, readRows } from './import';
+import {
+  ImportFileError,
+  parseCsv,
+  parseMoney,
+  readColumns,
+  readRows,
+} from './import';
 
 describe('product import parsing (UMK-2129)', () => {
   it('reads rupiah as whole numbers and refuses fractions or words', () => {
@@ -103,5 +109,17 @@ describe('product import parsing (UMK-2129)', () => {
       barcode: '899100',
       errors: [],
     });
+  });
+
+  it('UMK-2177: reads Quantity, Qty, Stok and Jumlah as stock and lists ignored columns', () => {
+    for (const h of ['Quantity', 'Qty', 'Stok', 'Jumlah', 'Stock'])
+      expect(readRows(`Nama;Harga jual;${h}\nKopi;1000;7`)[0].stock).toBe(7);
+    const c = readColumns('Nama;Harga;Quantity;Warna\nKopi;1000;7;merah');
+    expect(c.read).toEqual([
+      { header: 'Nama', field: 'name' },
+      { header: 'Harga', field: 'sellingPrice' },
+      { header: 'Quantity', field: 'stock' },
+    ]);
+    expect(c.ignored).toEqual(['Warna']);
   });
 });

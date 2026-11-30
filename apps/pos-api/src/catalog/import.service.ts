@@ -6,7 +6,12 @@ import { InjectDb } from '../db/db.module';
 import { categories, productBarcodes, products } from '../db/schema';
 import { StockService } from '../stock/stock.service';
 import { CatalogService, QUICK_CATEGORY } from './catalog.service';
-import { ImportFileError, readRows, type ImportRow } from './import';
+import {
+  ImportFileError,
+  readColumns,
+  readRows,
+  type ImportRow,
+} from './import';
 
 /** The refusal's own words for an HttpException; anything else is not a row's fault and is rethrown. */
 function messageOf(e: unknown, fallback: string): string {
@@ -102,6 +107,7 @@ export class ImportService {
       return { ...r, errors, status: errors.length ? 'error' : 'ok' };
     });
     return {
+      columns: readColumns(csv),
       rows: out,
       total: out.length,
       okCount: out.filter((r) => r.status === 'ok').length,

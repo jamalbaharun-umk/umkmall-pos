@@ -56,6 +56,20 @@ describe('online (payment gateway) methods, UMK-1991', () => {
   })
 })
 
+describe('offeredMethods without a QRIS image (UMK-2174)', () => {
+  const methods = [
+    { id: 'a', kind: 'cash' as const },
+    { id: 'w', kind: 'wallet' as const },
+    { id: 'o', kind: 'online' as const, gatewayMethod: 'fake_qris' },
+  ]
+  it('hides the store QRIS method until the image is uploaded, without counting it as a hidden online method', () => {
+    const r = offeredMethods(methods, ['fake_qris'], false)
+    expect(r.offered.map((m) => m.id)).toEqual(['a', 'o'])
+    expect(r.hidden).toBe(0)
+    expect(offeredMethods(methods, ['fake_qris'], true).offered.map((m) => m.id)).toEqual(['a', 'w', 'o'])
+  })
+})
+
 describe('hiddenOnlineNote', () => {
   it('says "belum aktif" only when the service answered, and offers a retry only when it did not', () => {
     expect(hiddenOnlineNote(0, false)).toBeNull()
