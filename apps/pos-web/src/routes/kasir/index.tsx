@@ -201,10 +201,11 @@ function OpenShift({ last }: { last: LastClosing | null }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (lock.current) return
-    if (!cash.trim()) return setError('Wajib diisi (isi 0 bila laci kosong)')
+    // a1-16: an owner may leave it empty and start at Rp0; a cashier's count is still asked for.
+    if (!cash.trim() && cashier) return setError('Wajib diisi (isi 0 bila laci kosong)')
     const letters = moneyTextError(cash)
     if (letters) return setError(letters)
-    const amount = moneyValue(cash)
+    const amount = cash.trim() ? moneyValue(cash) : 0
     if (needsExtraCheck(amount) && !bigOk) return setError('Jumlahnya besar. Centang "Jumlahnya sudah benar" dulu.')
     lock.current = true
     setBusy(true)
@@ -221,11 +222,13 @@ function OpenShift({ last }: { last: LastClosing | null }) {
         <Text as="h1" variant="h4" weight="bold">
           Buka kasir hari ini
         </Text>
-        <p className="mt-1 text-sm text-default-secondary">Hitung uang di laci sebelum mulai berjualan.</p>
+        <p className="mt-1 text-sm text-default-secondary">
+          Hitung uang yang ada di laci sekarang, lalu ketik jumlahnya. Laci kosong? Isi 0.
+        </p>
         <form onSubmit={submit} noValidate className="mt-5 space-y-4">
           <TextField
-            label="Uang awal di laci"
-            required
+            label="Uang di laci sekarang (boleh 0)"
+            required={cashier}
             prefix="Rp"
             inputMode="text"
             value={cash}
