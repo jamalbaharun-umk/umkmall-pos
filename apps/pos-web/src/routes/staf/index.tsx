@@ -1,4 +1,4 @@
-import { Badge, Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { notifySuccess } from '@/lib/feedback'
@@ -10,6 +10,9 @@ import { deleteStaff, loadStaffPage } from './-api'
 import { StaffSummary } from '../ringkasan/-panels'
 
 export const Route = createFileRoute('/staf/')({
+  // F9-01: `baru` names the staff member just added, for the "pair a phone next" note.
+  validateSearch: (s: Record<string, unknown>): { baru?: string } =>
+    typeof s.baru === 'string' && s.baru.trim() ? { baru: s.baru.trim().slice(0, 100) } : {},
   loader: () => loadStaffPage(),
   pendingComponent: PageLoading,
   errorComponent: PageError,
@@ -19,6 +22,7 @@ export const Route = createFileRoute('/staf/')({
 /** Lakasir's user list: search, name/roles/status columns, Ubah and Hapus per row. */
 function StaffPage() {
   const { staff } = Route.useLoaderData()
+  const added = Route.useSearch().baru
   const router = useRouter()
   const navigate = useNavigate()
   const confirm = useConfirm()
@@ -47,6 +51,23 @@ function StaffPage() {
         </Button>
       }
     >
+      {added && (
+        <Alert variant="success">
+          <div className="flex flex-col gap-3">
+            <p>
+              <b>{added}</b> sudah ditambahkan. Berikutnya, pasang HP kasir supaya {added} bisa masuk dengan PIN di HP itu.
+            </p>
+            <ActionRow>
+              <Button type="outline" color="light" size="small" width="auto" onClick={() => void navigate({ to: '/staf', search: {} })}>
+                Nanti saja
+              </Button>
+              <Button asChild type="primary" color="primary" size="small" width="auto">
+                <Link to="/staf/perangkat">Pasang HP kasir</Link>
+              </Button>
+            </ActionRow>
+          </div>
+        </Alert>
+      )}
       <StaffSummary />
       <Panel>
         <div className="flex justify-end border-b border-border-light p-4">

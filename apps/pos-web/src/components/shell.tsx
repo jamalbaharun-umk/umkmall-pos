@@ -141,6 +141,13 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
           <div className="mx-1 rounded-xl border border-default-primary p-3">
             <p className="text-sm font-semibold text-default-primary">Anda menjalankan toko sendiri</p>
             <p className="text-sm text-default-secondary">Menu staf muncul lagi saat Anda menambah staf pertama.</p>
+            <Link
+              to="/staf/baru"
+              onClick={() => setOpen(false)}
+              className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-default-brand hover:underline"
+            >
+              Tambah staf
+            </Link>
           </div>
         )}
         {groups.map((g, i) => (
