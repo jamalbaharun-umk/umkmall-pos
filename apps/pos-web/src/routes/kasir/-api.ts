@@ -10,6 +10,7 @@ import { parseOnlineMethods, type Bank, type OnlineMethodsResult } from './-pay-
 import type { CashTotals } from './-shift-helpers'
 import type { QuickProductBody } from './-quick-product'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
+import { asTillProduct } from './-stock'
 
 // Server functions for the U3 cashier. pos-api computes every price and total; these only relay.
 
@@ -44,6 +45,9 @@ export type Product = {
   stock: number | null
   lowStockThreshold: number
   category: { id: string; name: string }
+  /** UMK-2162: the recipe deducts its ingredients on sale; `stock` is then the portions they make (`asTillProduct`). */
+  deductsIngredients?: boolean
+  makeable?: number | null
 }
 export type SaleRow = {
   id: string
@@ -138,6 +142,8 @@ export type Result<T = undefined> =
       waiting?: WaitingSale[]
       /** UMK-2124: seconds until a locked owner PIN can be tried again (a 429). */
       retryAfter?: number
+      /** UMK-2162: the ingredient of an `INGREDIENT_SHORT` refusal. */
+      ingredient?: string
     }
 
 const ERRORS: Record<number, string> = {
@@ -154,6 +160,7 @@ type Refusal = {
   saleId?: string
   waiting?: WaitingSale[]
   retryAfter?: number
+  ingredient?: string
 }
 
 /** pos-api's 409/422 bodies are Indonesian and internals-free (`{ message, errors, total? }`): pass them on. */
@@ -167,6 +174,7 @@ async function refusalOf(res: Response): Promise<Refusal> {
       code?: unknown
       saleId?: unknown
       retryAfter?: unknown
+      ingredient?: unknown
     } | null
     return {
       status: res.status,
@@ -178,10 +186,13 @@ async function refusalOf(res: Response): Promise<Refusal> {
             : 'Data belum benar. Periksa isian Anda.',
       errors: body?.errors && typeof body.errors === 'object' ? (body.errors as Record<string, string>) : undefined,
       total: typeof body?.total === 'number' ? body.total : undefined,
-      code: typeof body?.code === 'string' && /^[a-z][a-z_]{1,39}$/.test(body.code) ? body.code : undefined,
+      // Lower-case payment codes (UMK-1991) and upper-case validation codes (DISCOUNT_APPROVAL_REQUIRED, INGREDIENT_SHORT).
+      code: typeof body?.code === 'string' && /^[A-Za-z][A-Za-z_]{1,39}$/.test(body.code) ? body.code : undefined,
       saleId: typeof body?.saleId === 'string' ? body.saleId : undefined,
       waiting: res.status === 409 ? parseWaitingSales(body) : undefined,
       retryAfter: res.status === 429 && typeof body?.retryAfter === 'number' ? body.retryAfter : undefined,
+      // UMK-2162: the ingredient a recipe sale ran short of, for "Tambah stok telur di Pembelian".
+      ingredient: typeof body?.ingredient === 'string' ? body.ingredient.slice(0, 100) : undefined,
     }
   }
   return { status: res.status, error: ERRORS[res.status] ?? 'Gagal terhubung ke server, coba lagi.' }
@@ -231,7 +242,7 @@ export const loadCashier = createServerFn().handler(async () => {
   return {
     shift,
     pinRequired,
-    products: page.data.filter((p) => p.isActive),
+    products: page.data.filter((p) => p.isActive).map(asTillProduct),
     taxBps: settings.taxBps,
     methods: methods.data,
     qris: { configured: profile.qrisConfigured, version: profile.updatedAt ?? '' },
@@ -480,7 +491,8 @@ export const findProductByBarcode = createServerFn()
   .validator((code: string) => code)
   .handler(async ({ data }): Promise<Product | null> => {
     const page = await load<{ data: (Product & { barcodes: string[] })[] }>(barcodePath(data))
-    return exactMatch(page.data.filter((p) => p.isActive), data)
+    const found = exactMatch(page.data.filter((p) => p.isActive), data)
+    return found ? asTillProduct(found) : null
   })
 
 /** UMK-2155 "Tahan keranjang": a cart put aside on the server (POST /holds). Not a sale: no stock, no number of a receipt. */

@@ -125,3 +125,34 @@ export const loadProductionRefusal = createServerFn()
     const plan = (await res.json().catch(() => null)) as { refusal?: { code: string; message: string } | null } | null
     return plan?.refusal ?? null
   })
+
+/** An ingredient pos-api named as never stocked, when "Potong bahan saat terjual" was refused (UMK-2162). */
+export type MissingStock = { id: string; name: string }
+export type DeductResult = Result<Recipe> | { ok: false; error: string; status: number; code: 'INGREDIENT_STOCK_MISSING'; missing: MissingStock[] }
+
+/**
+ * UMK-2162 "Potong bahan saat terjual". A refusal for ingredients without stock comes back with their names, so the
+ * page lists them next to the switch instead of opening the error dialog; every other refusal is a plain Result.
+ */
+export const setDeductOnSale = createServerFn({ method: 'POST' })
+  .validator((d: { id: string; enabled: boolean }) => ({ id: String(d.id), enabled: d.enabled === true }))
+  .handler(async ({ data }): Promise<DeductResult> => {
+    const res = await api(`/recipes/${enc(data.id)}/deduct-on-sale`, { method: 'PUT', body: JSON.stringify({ enabled: data.enabled }) }).catch((e: unknown) => {
+      if (isRedirect(e)) throw e
+      return null
+    })
+    if (!res) return { ok: false, error: OFFLINE, status: 0 }
+    if (res.ok) return { ok: true, data: (await res.json()) as Recipe }
+    if (res.status === 422) {
+      const body = (await res.clone().json().catch(() => ({}))) as { code?: unknown; missing?: unknown; message?: unknown }
+      if (body.code === 'INGREDIENT_STOCK_MISSING' && Array.isArray(body.missing) && typeof body.message === 'string')
+        return {
+          ok: false,
+          error: body.message,
+          status: 422,
+          code: 'INGREDIENT_STOCK_MISSING',
+          missing: (body.missing as MissingStock[]).filter((m) => typeof m?.id === 'string' && typeof m?.name === 'string').map((m) => ({ id: m.id, name: m.name })),
+        }
+    }
+    return { ok: false, ...(await refusalOf(res)) }
+  })

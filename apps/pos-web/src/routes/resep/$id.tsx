@@ -19,6 +19,7 @@ import { ActionRow } from '@/components/action-row'
 import { act, ErrorText, type FieldErrors, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
 import { Panel } from '@/components/page'
 import { applyRecipeCost, deleteRecipe, loadProductionRefusal, loadRecipe, loadRecipeChoices, removeIngredientCost, setIngredientCost, setSellingPrice } from './-api'
+import { DeductPanel } from './-deduct'
 import { RecipeEditor } from './-editor'
 import { SuggestedPricePanel } from './-suggest'
 import {
@@ -170,6 +171,7 @@ function RecipePage() {
           <LinesTable r={r} onSetCost={setCostFor} />
         </Panel>
         <div className="flex flex-col gap-4">
+          <DeductPanel recipe={r} />
           <DonutChart
             boxed
             title="Komposisi biaya"

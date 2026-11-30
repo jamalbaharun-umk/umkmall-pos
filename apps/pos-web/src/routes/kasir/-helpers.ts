@@ -11,6 +11,8 @@ export type UnitProduct = {
   sellingPrice: number
   stock: number | null
   units?: SaleUnit[]
+  /** UMK-2162: `stock` is the portions its ingredients make. */
+  deductsIngredients?: boolean
 }
 
 /** `unit` is null for the base unit; otherwise the name of one of the product's units, as the product spells it. */
@@ -105,12 +107,18 @@ export const cartSignature = (cart: CartEntry[]) => JSON.stringify(requestLines(
  * in cart order. pos-api still refuses an oversold sale.
  */
 export function stockLines(cart: CartEntry[]) {
-  const byProduct = new Map<string, { name: string; stock: number | null; qty: number }>()
+  const byProduct = new Map<string, { name: string; stock: number | null; qty: number; deductsIngredients?: true }>()
   for (const l of cart) {
     const base = l.qty * unitQtyOf(l.product, l.unit)
     const had = byProduct.get(l.product.id)
     if (had) had.qty += base
-    else byProduct.set(l.product.id, { name: l.product.name, stock: l.product.stock, qty: base })
+    else
+      byProduct.set(l.product.id, {
+        name: l.product.name,
+        stock: l.product.stock,
+        qty: base,
+        ...(l.product.deductsIngredients ? { deductsIngredients: true as const } : {}),
+      })
   }
   return [...byProduct.values()]
 }
