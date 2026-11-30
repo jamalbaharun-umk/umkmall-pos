@@ -11,4 +11,6 @@ export const REASON: Record<string, string> = {
   // UMK-2132: the finished product of a production run, and the ingredients it used.
   production: 'Hasil produksi',
   production_use: 'Dipakai produksi',
+  // a6-07: "Kurangi stok" (the reason itself is the movement's `detail`).
+  write_off: 'Dikurangi',
 }
