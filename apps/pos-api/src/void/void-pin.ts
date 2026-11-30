@@ -56,17 +56,29 @@ export const OWNER_PIN_LOCKED = 'owner_pin_locked';
 /** The owner has no PIN yet, so an owner-only approval cannot be given (UMK-2055). */
 export const OWNER_PIN_MISSING = 'owner_pin_missing';
 
-const ownerLocked = (retryAfter: number) => {
-  const message = `Terlalu banyak PIN salah. Coba lagi dalam ${Math.ceil(retryAfter / 60)} menit, atau buka kuncinya di Pengaturan, Keamanan (Anda diminta masuk lagi dulu).`;
+/**
+ * Who reads the owner-PIN answer: the owner on their own screen, or a cashier at the till asking for the owner's PIN
+ * (a kasbon past the limit, a closed-shift correction). A cashier cannot open Keamanan, so the till hears who acts.
+ */
+export type OwnerPinReader = 'owner' | 'till';
+
+const ownerLocked = (retryAfter: number, reader: OwnerPinReader = 'owner') => {
+  const wait = `Terlalu banyak PIN salah. Coba lagi dalam ${Math.ceil(retryAfter / 60)} menit`;
+  const message =
+    reader === 'till'
+      ? `${wait}, atau minta pemilik membuka kuncinya di Pengaturan, Keamanan.`
+      : `${wait}, atau buka kuncinya di Pengaturan, Keamanan (Anda diminta masuk lagi dulu).`;
   return new HttpException(
     { message, errors: { pin: message }, retryAfter, code: OWNER_PIN_LOCKED },
     HttpStatus.TOO_MANY_REQUESTS,
   );
 };
 
-const ownerMissing = () => {
+const ownerMissing = (reader: OwnerPinReader = 'owner') => {
   const message =
-    'Anda belum membuat PIN pembatalan. Buat dulu di Pengaturan, Keamanan.';
+    reader === 'till'
+      ? 'Pemilik belum punya PIN. Minta pemilik membuatnya di Pengaturan, Keamanan.'
+      : 'Anda belum membuat PIN pembatalan. Buat dulu di Pengaturan, Keamanan.';
   return new HttpException(
     { message, errors: { pin: message }, code: OWNER_PIN_MISSING },
     HttpStatus.UNPROCESSABLE_ENTITY,
@@ -324,13 +336,14 @@ export class VoidPins {
     tenantId: string,
     approverId: string,
     pin: string,
+    reader: OwnerPinReader = 'owner',
   ): Promise<Approver> {
     if ((await this.ownerId(tenantId)) !== approverId) throw wrongPin('pin');
     const outcome = await this.guess(tenantId, approverId, pin);
-    if (!outcome) throw ownerMissing();
+    if (!outcome) throw ownerMissing(reader);
     if (!outcome.ok)
       throw outcome.retryAfter
-        ? ownerLocked(outcome.retryAfter)
+        ? ownerLocked(outcome.retryAfter, reader)
         : wrongPin('pin');
     return { id: approverId, kind: 'owner', name: 'Pemilik' };
   }
@@ -339,10 +352,14 @@ export class VoidPins {
    * As `verifyOwner`, when the till does not name the approver (UMK-2167: a kasbon past the customer's limit is
    * approved by the owner's PIN only). Same count, lock and answers as the owner's other approvals.
    */
-  async verifyStoreOwner(tenantId: string, pin: string): Promise<Approver> {
+  async verifyStoreOwner(
+    tenantId: string,
+    pin: string,
+    reader: OwnerPinReader = 'owner',
+  ): Promise<Approver> {
     const ownerId = await this.ownerId(tenantId);
     if (!ownerId) throw wrongPin('pin');
-    return this.verifyOwner(tenantId, ownerId, pin);
+    return this.verifyOwner(tenantId, ownerId, pin, reader);
   }
 
   /** The owner's own PIN row is touched without the old PIN only after a fresh sign-in (UMK-2054). */

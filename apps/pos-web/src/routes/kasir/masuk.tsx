@@ -166,7 +166,7 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
 
   return (
     <Screen>
-      <Button type="text" color="primary" size="small" width="auto" className="self-start" onClick={onBack}>
+      <Button type="text" color="primary" size="small" width="auto" className="min-h-11 self-start" onClick={onBack}>
         <Icon name="arrow-left" className="size-4" aria-hidden /> Ganti kasir
       </Button>
       <div className="flex flex-col gap-1">

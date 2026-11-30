@@ -373,7 +373,7 @@ export function OrderForm({
             </TableHeader>
             <TableBody className="max-lg:block">
               {lines.map((l, i) => (
-                <TableRow key={i} className="max-lg:grid max-lg:grid-cols-[1fr_1fr_auto] max-lg:items-end max-lg:gap-x-3">
+                <TableRow key={i} className="lg:[&>td]:align-top max-lg:grid max-lg:grid-cols-[1fr_1fr_auto] max-lg:items-end max-lg:gap-x-3">
                   <TableCell className="lg:min-w-44 max-lg:col-span-full max-lg:block">
                     <span className="mb-1 block text-xs text-default-secondary lg:hidden">Produk</span>
                     <ProductPicker

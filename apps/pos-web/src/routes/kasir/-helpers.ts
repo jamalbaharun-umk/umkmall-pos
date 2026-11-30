@@ -54,6 +54,12 @@ export const normalPriceOf = (p: UnitProduct, unit: string | null) => findUnit(p
 /** The name to show for a line's unit. */
 export const unitLabel = (p: UnitProduct, unit: string | null) => findUnit(p, unit)?.name ?? p.unit ?? 'pcs'
 
+/** "12 pcs" for a line sold by a bigger unit, so the cart matches the tile's stock count; null for the base unit. */
+export function baseEquivalent(p: UnitProduct, unit: string | null, qty: number): string | null {
+  const per = unitQtyOf(p, unit)
+  return per > 1 ? `${qty * per} ${p.unit ?? 'pcs'}` : null
+}
+
 export type UnitOption = {
   /** null = base unit. */
   unit: string | null
