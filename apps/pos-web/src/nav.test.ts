@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NAV, activeNav, helperMayOpen, visibleNav } from './nav'
+import { PAIR_MENU_LABEL } from './lib/pairing'
 
 describe('nav config', () => {
   const all = (to: string) => NAV.flatMap((g) => g.items).some((i) => i.to === to)
@@ -92,7 +93,7 @@ describe('solo-owner mode (UMK-2121)', () => {
   const owner = ['staff.manage', 'reports.view', 'catalog.manage', 'sales.create', 'sales.void']
   const shown = (solo?: { active: boolean; storeCash: boolean } | null) =>
     visibleNav(NAV, all, owner, solo).flatMap((g) => g.items.map((i) => i.to))
-  const TEAM = ['/staf', '/staf/peran', '/staf/perangkat', '/kas-toko/setoran', '/pengaturan/log-aktivitas']
+  const TEAM = ['/staf', '/staf/peran', '/kas-toko/setoran', '/pengaturan/log-aktivitas']
 
   it('hides the team screens while the store has no staff', () => {
     const solo = shown({ active: true, storeCash: false })
@@ -100,6 +101,12 @@ describe('solo-owner mode (UMK-2121)', () => {
     expect(solo).not.toContain('/kas-toko')
     expect(solo).toContain('/kasir')
     expect(solo).toContain('/pengaturan/keamanan')
+  })
+
+  it('keeps Perangkat, where the pairing screen sends a solo owner (UMK-2152)', () => {
+    expect(shown({ active: true, storeCash: false })).toContain('/staf/perangkat')
+    const entry = NAV.flatMap((g) => g.items).find((i) => i.to === '/staf/perangkat')
+    expect(entry?.label).toBe(PAIR_MENU_LABEL)
   })
 
   it('keeps Kas toko while it still holds cash', () => {

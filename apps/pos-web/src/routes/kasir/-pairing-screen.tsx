@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
+import { PAIR_BUTTON_LABEL, PAIR_MENU_LABEL, WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
 import { currentPairing, pairingStatus, startPairing, type PairingResult, type PairingStatus } from '../staf/-pairing-api'
 import { ActionRow } from '@/components/action-row'
 
@@ -21,7 +21,8 @@ const down = (): PairingResult => ({ ok: false, status: 0, error: 'Tidak bisa te
 
 /**
  * What a signed-out, unpaired device shows at /kasir/masuk (UMK-2022): a 6-digit code with its countdown. The owner
- * types the code on their own signed-in device (Pengguna > Perangkat); this screen polls and moves on by itself.
+ * types the code on their own signed-in device (the Perangkat menu, also in solo-owner mode: UMK-2152); this screen
+ * polls and moves on by itself.
  */
 export function PairingScreen() {
   const router = useRouter()
@@ -150,11 +151,14 @@ export function PairingScreen() {
 
   return (
     <Frame title="Pasang perangkat">
-      <p className="text-sm text-default-secondary">Perangkat ini belum terhubung ke toko.</p>
-      <p className="text-sm text-default-secondary">
-        Minta pemilik membuka <b>Pengguna, Perangkat, Hubungkan perangkat</b> di perangkatnya sendiri, lalu ketik kode
-        ini.
-      </p>
+      <p className="text-sm text-default-secondary">HP ini belum terhubung ke toko. Sambungkan dengan 3 langkah:</p>
+      <ol className="flex w-full list-decimal flex-col gap-1 pl-5 text-left text-sm text-default-primary">
+        <li>Di HP pemilik, buka POS dan masuk sebagai pemilik.</li>
+        <li>
+          Buka menu <b>{PAIR_MENU_LABEL}</b>, lalu tekan <b>{PAIR_BUTTON_LABEL}</b>.
+        </li>
+        <li>Ketik kode di bawah ini.</li>
+      </ol>
       <p
         className="font-mono text-5xl font-bold tracking-widest text-default-primary tabular-nums"
         aria-label={`Kode pasang ${phase.code.split('').join(' ')}`}

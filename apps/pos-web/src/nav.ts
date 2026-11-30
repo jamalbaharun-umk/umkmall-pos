@@ -30,6 +30,7 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react'
+import { PAIR_MENU_LABEL } from './lib/pairing'
 
 /**
  * THE navigation of the signed-in app, in Lakasir's order (TenantPanelProvider). One line per screen: a session
@@ -85,7 +86,8 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/staf', label: 'Staf', icon: Users, permission: 'staff.manage', team: true },
       { to: '/staf/peran', label: 'Peran', icon: ListChecks, permission: 'staff.manage', team: true },
-      { to: '/staf/perangkat', label: 'Perangkat', icon: MonitorSmartphone, permission: 'staff.manage', team: true },
+      // UMK-2152: not a team screen; a solo owner pairs a cashier's phone here (the pairing screen points to it).
+      { to: '/staf/perangkat', label: PAIR_MENU_LABEL, icon: MonitorSmartphone, permission: 'staff.manage' },
     ],
   },
   {
