@@ -1,5 +1,4 @@
-import { Button, Chip, Dialog, Skeleton } from '@umkmall/ui/primitives'
-import { Check } from 'lucide-react'
+import { Button, Chip, Dialog, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { useEffect, useMemo, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/lib/rupiah'
@@ -170,7 +169,7 @@ function Options({
               key={o}
               // The library's selected chip is a pale tint: the till fills it, and a check mark says it without colour.
               className={`min-h-11 min-w-11${value === o ? ' border-default-brand! bg-default-brand! text-default-invert!' : ''}`}
-              iconLeft={value === o ? <Check className="size-4" aria-hidden /> : undefined}
+              iconLeft={value === o ? <Icon name="check" size="sm" aria-hidden /> : undefined}
               state={value === o ? 'active' : 'default'}
               disabled={!can && value !== o}
               aria-label={can ? o : `${o}, habis`}
