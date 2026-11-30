@@ -60,6 +60,9 @@ export const shifts = pos
       openingCheckedAt: ts('opening_checked_at'),
       // The automatic opening cash the owner corrected ("Modal dibetulkan dari Rp…"); null when not corrected.
       openingCashCorrectedFrom: rupiah('opening_cash_corrected_from'),
+      // Why the count differs from the expected cash (a code from shifts/difference-reasons.ts); the note only for `other`.
+      differenceReason: text('difference_reason'),
+      differenceNote: text('difference_note'),
     },
     (t) => [
       unique().on(t.tenantId, t.id),
