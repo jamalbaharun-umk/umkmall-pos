@@ -167,6 +167,9 @@ export const ProductQuery = z.object({
   q: z.string().trim().max(100).optional(),
   // Exact SKU (UMKMall's HPP import finds its UMK-<ref> product by it).
   sku: z.string().trim().min(1).max(64).optional(),
+  // Exact barcode (the till's scan lookup): `q` matches a substring, so a short code such as "1234" would also find
+  // every longer code that contains it.
+  barcode: z.string().trim().min(1).max(64).optional(),
   categoryId: Uuid.optional(),
   // UMK-1967: line pickers list stock-tracked products only.
   type: z.enum(PRODUCT_TYPES).optional(),

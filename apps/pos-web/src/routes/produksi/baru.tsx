@@ -14,6 +14,7 @@ import {
   newKey,
   newRunSearch,
   type Plan,
+  maxBatchesInStock,
   planBlocker,
   planMatches,
   planQuery,
@@ -165,7 +166,13 @@ function NewRunPage() {
               onChange={(e) => set({ batches: e.target.value }, 'batches')}
             />
           </div>
-          <PlanView state={plan} current={current} blocker={blocker} onRetry={() => setReload((n) => n + 1)} />
+          <PlanView
+            state={plan}
+            current={current}
+            blocker={blocker}
+            onRetry={() => setReload((n) => n + 1)}
+            onSetBatches={(n) => set({ batches: String(n) }, 'batches')}
+          />
         </Panel>
 
         <Panel className="p-4 md:p-6">
@@ -205,7 +212,19 @@ function NewRunPage() {
   )
 }
 
-function PlanView({ state, current, blocker, onRetry }: { state: PlanState; current: Plan | null; blocker: string | null; onRetry: () => void }) {
+function PlanView({
+  state,
+  current,
+  blocker,
+  onRetry,
+  onSetBatches,
+}: {
+  state: PlanState
+  current: Plan | null
+  blocker: string | null
+  onRetry: () => void
+  onSetBatches: (n: number) => void
+}) {
   if (state.kind === 'idle')
     return <p className="mt-4 text-sm text-default-secondary">Pilih resep dan isi jumlah batch untuk melihat bahan yang akan terpakai.</p>
   if (state.kind === 'loading' || (state.kind === 'ready' && !current))
@@ -231,6 +250,7 @@ function PlanView({ state, current, blocker, onRetry }: { state: PlanState; curr
       </div>
     )
   const plan = current!
+  const fits = maxBatchesInStock(plan)
   return (
     <div className="mt-4 flex flex-col gap-3">
       <p className="text-sm text-default-secondary">
@@ -280,9 +300,18 @@ function PlanView({ state, current, blocker, onRetry }: { state: PlanState; curr
         </>
       )}
       {blocker ? (
-        <Alert variant="warning" size="small" role="alert">
-          {blocker}
-        </Alert>
+        <>
+          <Alert variant="warning" size="small" role="alert">
+            {blocker}
+          </Alert>
+          {fits !== null && (
+            <ActionRow align="start">
+              <Button width="auto" type="outline" color="primary" onClick={() => onSetBatches(fits)}>
+                Pakai {fits.toLocaleString('id-ID')} batch
+              </Button>
+            </ActionRow>
+          )}
+        </>
       ) : (
         <p className="text-sm text-default-secondary">Stok cukup. Isi hasil sebenarnya di bawah, lalu catat produksi.</p>
       )}

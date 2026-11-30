@@ -183,9 +183,9 @@ export function exactMatch<P extends { barcodes: readonly string[] }>(rows: read
   )
 }
 
-/** pos-api path that finds a product by barcode among what the till sells (tenant from the session, server side). */
+/** pos-api path that finds a product by its exact barcode among what the till sells (tenant from the session, server side). */
 export function barcodePath(code: string, use: 'sale' | 'all' = 'sale'): string {
-  const params = new URLSearchParams({ perPage: '20', q: normalizeCode(code) })
+  const params = new URLSearchParams({ perPage: '20', barcode: normalizeCode(code) })
   if (use === 'sale') params.set('use', 'sale')
   return `/catalog/products?${params.toString()}`
 }
