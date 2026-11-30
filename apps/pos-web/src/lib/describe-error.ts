@@ -69,7 +69,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
   // a cancel, a refund retry or a manual mark got no answer: the request may have reached payment-api
   payment_unclear: {
     what: 'Layanan pembayaran tidak menjawab. Permintaan Anda mungkin sudah sampai, jadi belum pasti apa yang berubah.',
-    todo: 'Periksa statusnya dulu (Cek status atau muat ulang halaman), baru ulangi bila perlu.',
+    todo: 'Periksa statusnya dulu (tekan Cek status, atau tutup halaman lalu buka lagi), baru ulangi bila perlu.',
     primary: 'none',
   },
   // the switch to cash got no answer: the bill may already be closed

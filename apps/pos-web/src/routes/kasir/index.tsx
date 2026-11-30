@@ -86,6 +86,7 @@ import {
 import { getSalePayment, loadAwaitingSales } from './-online-api'
 import { SinceNotices } from './-since-notices'
 import { AdminPinReminder } from './-approver-fields'
+import { UnpricedReminder } from './-unpriced-reminder'
 import { AwaitingList, OnlineWait, ResumeGate, useResumeChecks, type OnlineFinish } from './-online-pay'
 import { closedLabel, holdLabel, keepPolling, parsePayment, receiptLabel, saleFailure, type ResumeDecision, type SalePayment } from './-online'
 import {
@@ -622,7 +623,7 @@ function Register({
     if (!keyDedupe.current.accept(code, Date.now())) return
     try {
       const r = await scanCode(code)
-      if (r.kind === 'unknown') return setSoldOut(unknownTypedText(code))
+      if (r.kind === 'unknown') return setSoldOut(unknownTypedText(code, canQuick))
       if (r.kind === 'warn') return setSoldOut(r.detail)
       setSoldOut(undefined)
       notifySuccess(r.detail)
@@ -845,6 +846,7 @@ function Register({
           </div>
           <SinceNotices ownIds={pend.state.sales.map((t) => t.id)} />
           <AdminPinReminder />
+          <UnpricedReminder />
         </div>
         {solo && <CloseYesterday shift={shift} />}
         <OpeningCard shift={shift} />

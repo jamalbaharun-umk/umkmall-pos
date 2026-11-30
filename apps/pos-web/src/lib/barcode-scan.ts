@@ -247,8 +247,12 @@ export function fieldScanResult(code: string, others: readonly string[], holderN
 
 export const unknownResult = (code: string): ScanResult => ({ kind: 'unknown', code })
 
-/** The sentence at the till when a typed or keyboard-scanner code is not in the store (Enter in the search field). */
-export const unknownTypedText = (code: string) => `Barcode ${code} belum ada di toko Anda.`
+/**
+ * The sentence at the till when a typed or keyboard-scanner code is not in the store (Enter in the search field).
+ * a2-13: it says who can add the product, so a cashier is not left at a dead end.
+ */
+export const unknownTypedText = (code: string, canAdd = false) =>
+  `Barcode ${code} belum ada di toko Anda. ${canAdd ? 'Tambahkan lewat tombol Produk cepat.' : 'Minta pemilik atau admin menambahkan produk ini.'}`
 
 /** Enter in the till's search field is a barcode lookup only when the grid found nothing and the text is one token. */
 export function looksLikeTypedBarcode(raw: string, gridMatches: number): boolean {

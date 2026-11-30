@@ -332,7 +332,7 @@ export function BarcodeScanSheet({
               Barcode {unknown} belum ada. Belum ada produk dengan kode ini di toko Anda. Tidak ada yang dimasukkan ke keranjang.
             </Alert>
             {!onAddUnknown && (
-              <p className="text-sm text-default-secondary">Anda tidak boleh menambah produk. Minta pemilik menambahkannya.</p>
+              <p className="text-sm text-default-secondary">Minta pemilik atau admin menambahkan produk ini, lalu pindai lagi.</p>
             )}
           </div>
         ) : (
