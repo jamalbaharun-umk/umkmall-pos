@@ -88,7 +88,11 @@ export type ReceiptSource = {
  * design. The date is the day the sale counted (`paidAt`, else its creation).
  */
 export function receiptMessage(r: ReceiptSource, storeName: string, at: string, timeZone?: string): string {
-  const out = [storeName.trim() ? `Terima kasih sudah belanja di ${storeName.trim()}.` : 'Terima kasih sudah belanja.', `Struk #${r.number} · ${shortDate(at, timeZone)}`]
+  const store = storeName.trim()
+  const out = [
+    store ? `Terima kasih sudah belanja di ${store}.` : 'Terima kasih sudah belanja.',
+    `Struk #${r.number} · ${shortDate(at, timeZone)}`,
+  ]
   for (const l of r.lines) {
     // The unit is named only for a larger pack (a dus, not the base "pcs"), like the design's plain lines.
     out.push(`${l.name} ${l.qty}${l.unit && (l.unitQty ?? 1) > 1 ? ` ${l.unit}` : ''} × ${idr(l.unitPrice)}`)
