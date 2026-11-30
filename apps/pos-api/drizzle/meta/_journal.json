@@ -470,6 +470,13 @@
       "when": 1796041164418,
       "tag": "0066_recipe_deduct_on_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796042873630,
+      "tag": "0067_gorgeous_whiplash",
+      "breakpoints": true
     }
   ]
 }
