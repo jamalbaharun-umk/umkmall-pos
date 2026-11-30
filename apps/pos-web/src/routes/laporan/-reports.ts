@@ -215,3 +215,7 @@ export function quickRange(key: QuickRange, now = Date.now()): { from: string; t
       return { from: `${iso(today).slice(0, 8)}01`, to: iso(today) }
   }
 }
+
+/** UMK-2161: net profit with nothing recorded as expenses is just the profit from sales; say so instead of leaving it unexplained. */
+export const noExpensesNote = (expenses: number): string | undefined =>
+  expenses === 0 ? 'Belum ada biaya yang dicatat' : undefined

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cashDiff, cashierSummary, change, checkRange, costMissingText, quickRange, REPORTS, soloReport } from './-reports'
+import { cashDiff, cashierSummary, change, checkRange, costMissingText, noExpensesNote, quickRange, REPORTS, soloReport } from './-reports'
 
 describe('change', () => {
   it('rounds the percentage and refuses a zero base', () => {
@@ -121,5 +121,12 @@ describe('quickRange (design 59)', () => {
   })
   it('uses the store day, not the UTC day, after 17:00 UTC', () => {
     expect(quickRange('today', Date.parse('2026-12-01T18:00:00Z')).to).toBe('2026-12-02')
+  })
+})
+
+describe('noExpensesNote (UMK-2161)', () => {
+  it('speaks only when no expense is recorded', () => {
+    expect(noExpensesNote(0)).toBe('Belum ada biaya yang dicatat')
+    expect(noExpensesNote(1)).toBeUndefined()
   })
 })

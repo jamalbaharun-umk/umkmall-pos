@@ -37,6 +37,7 @@ import {
   type Scale,
   type TrendReport,
 } from './-trend'
+import { noExpensesNote } from './-reports'
 import { loadTrend } from './-visuals-api'
 import { ReportError, ReportLayout } from './-ui'
 
@@ -172,7 +173,7 @@ function Summary({ r, metric }: { r: TrendReport; metric: Metric }) {
         {metric !== 'expenses' && <Tile label="Penjualan (tanpa pajak)" value={t.sales} />}
         {metric !== 'sales' && <Tile label="Pengeluaran" value={t.expenses} />}
         <Tile label="Untung dari jualan" value={t.grossProfit} />
-        <Tile label="Untung setelah biaya toko" value={t.netProfit} tone={t.netProfit < 0 ? 'error' : undefined} />
+        <Tile label="Untung setelah biaya toko" value={t.netProfit} tone={t.netProfit < 0 ? 'error' : undefined} note={noExpensesNote(t.expenses)} />
       </div>
       <p className="text-sm text-default-secondary">{comparison(r)}</p>
       <p className="text-xs text-default-secondary">
