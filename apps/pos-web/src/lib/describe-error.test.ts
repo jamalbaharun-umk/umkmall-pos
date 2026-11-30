@@ -27,6 +27,19 @@ describe('describeError', () => {
     expect(d.primary).toBe('reload')
   })
 
+  it('a6-11: a 409 that says what to change does not send the person to reload the page', () => {
+    const cat = describeError(
+      { status: 409, code: 'category_in_use', error: 'Kategori ini masih dipakai 3 produk. Pindahkan produknya ke kategori lain dulu.' },
+      FALLBACK,
+    )
+    expect(cat).toMatchObject({ code: 'CATEGORY_IN_USE', primary: 'none' })
+    expect(cat.what).toMatch(/3 produk/)
+    expect(cat.todo).not.toMatch(/muat ulang/i)
+    const sku = describeError({ status: 409, error: 'SKU sudah dipakai Teh Botol', errors: { sku: 'SKU sudah dipakai Teh Botol' } }, FALLBACK)
+    expect(sku).toMatchObject({ what: 'SKU sudah dipakai Teh Botol', primary: 'none' })
+    expect(sku.todo).not.toMatch(/muat ulang/i)
+  })
+
   it('409 uses the refusal text when safe, a generic one otherwise', () => {
     expect(describeError({ status: 409, error: 'Stok Minyak tinggal 3 pcs.' }, FALLBACK).what).toBe(
       'Stok Minyak tinggal 3 pcs.',
