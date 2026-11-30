@@ -138,15 +138,23 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     if (NO_AUTO_START.some((r) => r.test(pathname))) return
     const guide = guideForSession(pathname, helper)
     if (!guide || progress.has(guide.key) || startedHere.current.has(guide.key)) return
-    const timer = setInterval(() => {
-      if (!onPage(guide.steps[0].target)) return
-      clearInterval(timer)
+    // No time limit: the till's search field can appear minutes later, when the shift is opened. A DOM observer
+    // instead of a timer, so a screen that never shows the element costs nothing while it waits.
+    const tryStart = () => {
+      // A dialog that opened in this same render is not in `blocked` yet: read the page itself.
+      if (!onPage(guide.steps[0].target) || blocksGuide(document)) return false
       startedHere.current.add(guide.key)
       autoStartedHere.current = true
       markAutoStarted(sessionOrUndefined())
       setActive({ guide, step: 0 })
-    }, 700)
-    return () => clearInterval(timer)
+      return true
+    }
+    if (tryStart()) return
+    const observer = new MutationObserver(() => {
+      if (tryStart()) observer.disconnect()
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
   }, [enabled, progress, active, blocked, pathname, helper])
 
   // Leaving the screen ends its guide without saving anything (it starts again next visit).

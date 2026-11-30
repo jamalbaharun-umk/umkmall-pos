@@ -53,3 +53,11 @@ and the first sign-in shows one window and one toast.
 - `apps/pos-web/src/components/feedback-host.tsx`, `lib/describe-error.ts`, `routes/index.tsx`
 - `packages/ui/src/primitives/CoachMark/` (`CoachMark.tsx`, its test, `index.ts`). `POS-COPY.md` still lists only
   `placeBubble`; it is outside the folder the owner allowed, so it waits for the owner's word.
+
+## Follow-up (PR 138 review nit)
+
+The auto start waited for its first step's element with a 700 ms timer that never stopped on a screen without it.
+A time cap would break the till, whose search field appears only when the shift is opened, minutes later. It now
+waits with a DOM observer (no timer), and reads the page for an open dialog at the moment it starts, since a dialog
+opened in the same render is not in `blocked` yet. QA at 360x640 repeated: dashboard auto start, no till tour
+before the shift (also in a new session), till tour after the shift, 0 console errors.
