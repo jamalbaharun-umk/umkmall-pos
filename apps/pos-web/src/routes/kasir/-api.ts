@@ -420,8 +420,9 @@ export const createQuickProduct = createServerFn({ method: 'POST' })
 
 /**
  * UMK-1986: the active product the till sells whose barcode equals `data`, or null (an unknown code is a normal answer,
- * not an error). pos-api's own catalogue search does the lookup, scoped to the session's store; the search matches a
- * substring, so only an exact barcode counts here.
+ * not an error). pos-api's own catalogue list does the lookup, scoped to the session's store, with its exact `barcode`
+ * filter (a short code such as "1234" no longer matches every longer code that contains it); the match is checked
+ * here again.
  */
 export const findProductByBarcode = createServerFn()
   .validator((code: string) => code)

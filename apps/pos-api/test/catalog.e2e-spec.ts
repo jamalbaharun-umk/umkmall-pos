@@ -225,6 +225,16 @@ describe('catalog (U2)', () => {
       ]);
       expect(names(await list({ q: 'jrk-1' }))).toEqual(['Es Jeruk']);
       expect(names(await list({ q: '345' }))).toEqual(['Es Teh']);
+      // The till's scan lookup asks for the exact code: a fragment finds nothing, the whole code finds the product.
+      expect(names(await list({ barcode: '345' }))).toEqual([]);
+      expect(names(await list({ barcode: '12345678' }))).toEqual(['Es Teh']);
+      const stranger = await createStore();
+      await http()
+        .get('/catalog/products')
+        .query({ barcode: '12345678' })
+        .set('Authorization', stranger.auth)
+        .expect(200)
+        .then((r) => expect(r.body.data).toEqual([]));
       expect(names(await list({ q: '%' }))).toEqual([]);
       // UMK-1967: the line pickers ask for stock-tracked products only, searched and paged.
       expect(names(await list({ q: 'es', type: 'product' }))).toEqual([

@@ -138,8 +138,8 @@ describe('matching a code to a product', () => {
     expect(exactMatch([], '8991')).toBeNull()
   })
   it('builds the existing catalogue search path, tenant from the session on the server', () => {
-    expect(barcodePath(' 8991 ')).toBe('/catalog/products?perPage=20&q=8991&use=sale')
-    expect(barcodePath('a b&c=d', 'all')).toBe('/catalog/products?perPage=20&q=ab%26c%3Dd')
+    expect(barcodePath(' 8991 ')).toBe('/catalog/products?perPage=20&barcode=8991&use=sale')
+    expect(barcodePath('a b&c=d', 'all')).toBe('/catalog/products?perPage=20&barcode=ab%26c%3Dd')
   })
   it('treats Enter in the till search as a barcode only when the grid found nothing', () => {
     expect(looksLikeTypedBarcode('8991234567890', 0)).toBe(true)
