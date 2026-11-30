@@ -6,11 +6,18 @@ export const CODE_LENGTH = 6
 export const WARN_SECONDS = 60
 
 /**
- * UMK-2152: the words the cashier device's steps name, shared with the screens they point at so the steps stay true:
- * the menu entry in `nav.ts` (shown in solo-owner mode too) and the button of the code card on `/staf/perangkat`.
+ * UMK-2152 (design 53): the words the cashier phone's instruction names, shared with the screens it points at so it
+ * stays true: the menu entry in `nav.ts` under Pengaturan (shown in solo-owner mode too) and the one primary button
+ * of `/staf/perangkat`.
  */
-export const PAIR_MENU_LABEL = 'Perangkat'
-export const PAIR_BUTTON_LABEL = 'Sambungkan pakai kode'
+export const PAIR_MENU_LABEL = 'Perangkat kasir'
+export const PAIR_BUTTON_LABEL = 'Pasang perangkat kasir'
+/** The phone's one-line instruction: the real path on the owner's phone. */
+export const PAIR_INSTRUCTION = `Di HP pemilik: buka Pengaturan, ${PAIR_MENU_LABEL}, ${PAIR_BUTTON_LABEL}, lalu ketik kode ini.`
+
+/** A lock after wrong codes, in whole minutes (at least 1): "Coba lagi dalam N menit". */
+export const lockMinutes = (retryAfterSeconds: unknown) =>
+  typeof retryAfterSeconds === 'number' && retryAfterSeconds > 0 ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : null
 
 export const isPairingCode = (v: string) => /^[0-9]{6}$/.test(v)
 

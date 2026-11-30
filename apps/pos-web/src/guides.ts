@@ -156,17 +156,22 @@ const STEPS: Record<string, GuideStep[]> = {
     'Ubah izin sebuah peran, dan semua staf dengan peran itu ikut berubah.',
   ),
   // UMK-2152: one step per way of connecting a cashier's phone.
+  // Design 53: the one primary path first, the computer option under "Lainnya" after it.
   '/staf/perangkat': [
-    { target: 'page-title', title: 'Perangkat', text: 'Hubungkan HP atau tablet kasir ke toko, lalu kasir masuk dengan PIN.' },
     {
-      target: 'bind-this',
-      title: 'HP ini jadi HP kasir',
-      text: 'Sedang memegang HP kasir? Beri nama, lalu jadikan HP kasir dari sini.',
+      target: 'page-title',
+      title: 'Perangkat kasir',
+      text: 'Pasang HP atau tablet kasir ke toko, lalu kasir masuk dengan PIN.',
     },
     {
       target: 'pair-code',
-      title: 'HP kasir lain',
-      text: 'Ketik kode 6 angka yang tampil di HP kasir pada halaman /kasir/masuk.',
+      title: 'Pasang perangkat kasir',
+      text: 'Tekan tombol ini, lalu ketik kode 6 angka yang tampil di HP kasir.',
+    },
+    {
+      target: 'bind-this',
+      title: 'Tanpa HP kasir',
+      text: 'Di bawah Lainnya, komputer ini bisa dipakai sebagai kasir.',
     },
     replay,
   ],

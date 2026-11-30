@@ -3,7 +3,8 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { PAIR_BUTTON_LABEL, PAIR_MENU_LABEL, WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
+import { describeCodeRequestError } from '@/lib/pair-errors'
+import { PAIR_INSTRUCTION, WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
 import { currentPairing, pairingStatus, startPairing, type PairingResult, type PairingStatus } from '../staf/-pairing-api'
 import { ActionRow } from '@/components/action-row'
 
@@ -42,7 +43,11 @@ export function PairingScreen() {
     setAsking(false)
     if (!res.ok) {
       setPhase({ kind: 'failed' })
-      return showError(res, { action: 'meminta kode pasang', retry: () => void ask(true), fallback: 'Kode pasang belum bisa dibuat.' })
+      return showError(
+        res,
+        { action: 'meminta kode pasang', retry: () => void ask(true), fallback: 'Kode pasang belum bisa dibuat.' },
+        describeCodeRequestError,
+      )
     }
     setNow(Date.now())
     setPhase({ kind: 'showing', code: res.code, deadline: Date.now() + res.remaining * 1000 })
@@ -141,7 +146,7 @@ export function PairingScreen() {
     return (
       <Frame title="Kode sudah berakhir">
         <p className="text-sm text-default-secondary">
-          Kode berlaku 10 menit dan hanya sekali pakai. Minta kode baru, lalu ketik di perangkat pemilik.
+          Kode berlaku 10 menit dan hanya sekali pakai. Minta kode baru, lalu ketik di HP pemilik.
         </p>
         <Button type="primary" color="primary" size="large" isLoading={asking} onClick={() => void ask(true)}>
           Kode baru
@@ -151,20 +156,14 @@ export function PairingScreen() {
 
   return (
     <Frame title="Pasang perangkat">
-      <p className="text-sm text-default-secondary">HP ini belum terhubung ke toko. Sambungkan dengan 3 langkah:</p>
-      <ol className="flex w-full list-decimal flex-col gap-1 pl-5 text-left text-sm text-default-primary">
-        <li>Di HP pemilik, buka POS dan masuk sebagai pemilik.</li>
-        <li>
-          Buka menu <b>{PAIR_MENU_LABEL}</b>, lalu tekan <b>{PAIR_BUTTON_LABEL}</b>.
-        </li>
-        <li>Ketik kode di bawah ini.</li>
-      </ol>
+      <p className="text-sm text-default-secondary">HP ini belum terhubung ke toko.</p>
       <p
         className="font-mono text-5xl font-bold tracking-widest text-default-primary tabular-nums"
         aria-label={`Kode pasang ${phase.code.split('').join(' ')}`}
       >
         {groupCode(phase.code)}
       </p>
+      <p className="text-sm text-default-primary">{PAIR_INSTRUCTION}</p>
       <Alert variant={left <= WARN_SECONDS ? 'warning' : 'info'} className="w-full">
         <span role="timer" aria-live="off">
           Berlaku <b>{formatCountdown(left)}</b> lagi · sekali pakai

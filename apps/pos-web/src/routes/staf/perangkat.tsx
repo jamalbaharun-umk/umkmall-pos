@@ -2,6 +2,7 @@ import {
   Alert,
   Badge,
   Button,
+  Disclosure,
   Table,
   TableBody,
   TableCell,
@@ -18,9 +19,14 @@ import { ActionRow } from '@/components/action-row'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { required } from '@/lib/validate'
-import { PAIR_BUTTON_LABEL } from '@/lib/pairing'
+import { PAIR_BUTTON_LABEL, PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairDialog } from './-pair-dialog'
 import { bindThisDevice, loadDevicesPage, revokeDevice, revokeSession, type Result } from './-api'
+
+/**
+ * POS-only (U4, no Lakasir counterpart; design 53, UMK-2152): pair a cashier phone by its code (the one primary
+ * action), list and revoke devices and live cashier sessions, and, under "Lainnya", use this computer as a till.
+ */
 
 export const Route = createFileRoute('/staf/perangkat')({
   loader: () => loadDevicesPage(),
@@ -29,7 +35,6 @@ export const Route = createFileRoute('/staf/perangkat')({
   component: DevicesPage,
 })
 
-/** POS-only (U4, no Lakasir counterpart): bind this browser as a cashier device, revoke devices and live sessions. */
 function DevicesPage() {
   const { devices, sessions, thisDeviceId } = Route.useLoaderData()
   const router = useRouter()
@@ -55,10 +60,10 @@ function DevicesPage() {
       const placed = placeErrors(res, ['name'])
       setNameError(placed.byField.name)
       setError(placed.formError)
-      return showError(res, 'menghubungkan perangkat')
+      return showError(res, 'memakai komputer ini sebagai kasir')
     }
     setName('')
-    notifySuccess('Perangkat terhubung')
+    notifySuccess('Komputer ini dipakai sebagai kasir')
     await router.invalidate()
   }
 
@@ -75,75 +80,37 @@ function DevicesPage() {
     )
 
   return (
-    <Page title="Perangkat kasir" crumbs={[{ label: 'Perangkat', to: '/staf/perangkat' }, { label: 'Daftar' }]}>
+    <Page
+      title={PAIR_MENU_LABEL}
+      crumbs={[{ label: 'Pengaturan', to: '/pengaturan' }, { label: PAIR_MENU_LABEL }]}
+      actions={
+        // Design 53: the one primary action, named as the cashier phone's instruction names it. With no device yet
+        // it sits in the empty state instead, so the screen never shows it twice.
+        devices.length > 0 && (
+          <Button type="primary" color="primary" size="medium" width="auto" data-guide="pair-code" onClick={() => setPairOpen(true)}>
+            {PAIR_BUTTON_LABEL}
+          </Button>
+        )
+      }
+    >
       <PairDialog open={pairOpen} onClose={() => setPairOpen(false)} />
-      {/* UMK-2152: the two ways to get a cashier's phone onto the store, each a card named by what it does. */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Panel className="flex flex-col gap-4 p-6">
-          <div>
-            <h2 className="font-semibold text-default-primary" data-guide="bind-this">
-              HP ini jadi HP kasir
-            </h2>
-            <p className="mt-1 text-sm text-default-secondary">
-              Pakai ini kalau Anda sedang memegang HP atau tablet yang akan dipakai kasir. Kasir hanya bisa masuk dengan
-              PIN di HP yang terhubung.
-            </p>
-          </div>
-          {thisBound ? (
-            <Alert variant="success">
-              HP ini sudah terhubung. Kasir masuk di halaman{' '}
-              <a className="font-semibold underline" href="/kasir/masuk">
-                Masuk kasir
-              </a>
-              .
-            </Alert>
-          ) : (
-            <form noValidate onSubmit={(e) => void bind(e)} className="flex flex-col gap-3">
-              <TextField
-                label="Nama perangkat"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value)
-                  setNameError(undefined)
-                }}
-                placeholder="Contoh: Kasir depan"
-                maxLength={60}
-                required
-                error={nameError}
-              />
-              <ActionRow>
-                <Button htmlType="submit" type="primary" color="primary" width="auto" isLoading={busy}>
-                  Jadikan HP kasir
-                </Button>
-              </ActionRow>
-            </form>
-          )}
-          {error && <Alert variant="danger">{error}</Alert>}
-        </Panel>
-
-        <Panel className="flex flex-col gap-4 p-6">
-          <div>
-            <h2 className="font-semibold text-default-primary" data-guide="pair-code">
-              Sambungkan HP kasir lain pakai kode
-            </h2>
-            <p className="mt-1 text-sm text-default-secondary">
-              Di HP kasir, buka <b>/kasir/masuk</b>. Layarnya menampilkan kode 6 angka. Tekan tombol di bawah, lalu ketik
-              kode itu.
-            </p>
-          </div>
-          <ActionRow>
-            <Button type="primary" color="primary" width="auto" onClick={() => setPairOpen(true)}>
-              {PAIR_BUTTON_LABEL}
-            </Button>
-          </ActionRow>
-        </Panel>
-      </div>
-
       <Panel>
-        <h2 className="border-b border-border-light p-4 font-semibold text-default-primary">Perangkat terhubung</h2>
+        <div className="border-b border-border-light p-4">
+          <h2 className="font-semibold text-default-primary">Perangkat terpasang</h2>
+          <p className="mt-1 text-sm text-default-secondary">
+            Buka <b>/kasir/masuk</b> di HP yang mau dijadikan kasir, lalu tekan {PAIR_BUTTON_LABEL} dan ketik kodenya.
+          </p>
+        </div>
         {devices.length === 0 ? (
-          <Empty title="Belum ada perangkat">
-            Pakai salah satu kartu di atas untuk menghubungkan HP atau tablet kasir.
+          <Empty
+            title="Belum ada perangkat kasir"
+            action={
+              <Button type="primary" color="primary" size="medium" width="auto" data-guide="pair-code" onClick={() => setPairOpen(true)}>
+                {PAIR_BUTTON_LABEL}
+              </Button>
+            }
+          >
+            Kasir masuk dengan PIN hanya di HP atau tablet yang sudah dipasang.
           </Empty>
         ) : (
           <Table density="comfortable" containerClassName="border-0" className="whitespace-nowrap">
@@ -249,6 +216,50 @@ function DevicesPage() {
           </Table>
         )}
       </Panel>
+
+      {/* Design 53: the second way is folded under "Lainnya", so the screen has one primary path. */}
+      <Disclosure title="Lainnya" data-guide="bind-this" defaultOpen={thisBound}>
+        <div className="flex flex-col gap-3">
+          <div>
+            <h2 className="font-semibold text-default-primary">Pakai komputer ini sebagai kasir</h2>
+            <p className="mt-1 text-sm text-default-secondary">
+              Hanya untuk komputer yang tidak punya HP kasir. Kasir lalu masuk dengan PIN di komputer ini.
+            </p>
+          </div>
+          {thisBound ? (
+            <Alert variant="success">
+              Komputer ini sudah dipakai sebagai kasir. Kasir masuk di halaman{' '}
+              <a className="font-semibold underline" href="/kasir/masuk">
+                Masuk kasir
+              </a>
+              .
+            </Alert>
+          ) : (
+            <form noValidate onSubmit={(e) => void bind(e)} className="flex flex-col gap-3 md:flex-row md:items-end">
+              <div className="md:w-96">
+                <TextField
+                  label="Nama perangkat"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value)
+                    setNameError(undefined)
+                  }}
+                  placeholder="Contoh: Komputer kasir depan"
+                  maxLength={60}
+                  required
+                  error={nameError}
+                />
+              </div>
+              <ActionRow align="start" className="md:w-auto">
+                <Button htmlType="submit" type="outline" color="primary" width="auto" isLoading={busy}>
+                  Pakai sebagai kasir
+                </Button>
+              </ActionRow>
+            </form>
+          )}
+          {error && <Alert variant="danger">{error}</Alert>}
+        </div>
+      </Disclosure>
       {confirm.dialog}
     </Page>
   )

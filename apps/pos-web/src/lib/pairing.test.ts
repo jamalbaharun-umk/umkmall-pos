@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { describePairError } from './pair-errors'
+import { describeCodeRequestError, describePairError } from './pair-errors'
 import {
+  PAIR_INSTRUCTION,
   buildForwardedFor,
   encodePairingCookie,
   formatCountdown,
@@ -70,17 +71,35 @@ describe('the pairing cookie', () => {
 describe('describePairError (owner enters the code)', () => {
   it('422: wrong, used and expired codes read the same', () => {
     const d = describePairError({ status: 422, error: 'Kode pasang salah atau sudah tidak berlaku' }, 'x')
-    expect(d.what).toMatch(/salah, sudah dipakai, atau lewat 10 menit/)
+    expect(d.what).toMatch(/tidak cocok, sudah dipakai, atau sudah kedaluwarsa/)
     expect(d.code).toBe('PAIRING_CODE_INVALID')
   })
-  it('429: locked, with the wait in seconds or minutes', () => {
-    expect(describePairError({ status: 429, retryAfter: 30 }, 'x').todo).toMatch(/30 detik/)
-    expect(describePairError({ status: 429, retryAfter: 300 }, 'x').todo).toMatch(/5 menit/)
-    expect(describePairError({ status: 429 }, 'x').todo).toMatch(/beberapa saat/)
+  it('429: "Coba lagi dalam N menit", whole minutes and at least 1 (design 53)', () => {
+    expect(describePairError({ status: 429, retryAfter: 30 }, 'x').todo).toBe('Coba lagi dalam 1 menit.')
+    expect(describePairError({ status: 429, retryAfter: 300 }, 'x').todo).toBe('Coba lagi dalam 5 menit.')
+    expect(describePairError({ status: 429, retryAfter: 301 }, 'x').todo).toBe('Coba lagi dalam 6 menit.')
+    expect(describePairError({ status: 429 }, 'x').todo).toBe('Coba lagi dalam beberapa menit.')
   })
   it('403 names the missing right without server text; others use the shared mapping', () => {
-    expect(describePairError({ status: 403, error: 'Forbidden' }, 'x').what).toMatch(/tidak boleh menghubungkan/)
+    expect(describePairError({ status: 403, error: 'Forbidden' }, 'x').what).toMatch(/tidak boleh memasang/)
     expect(describePairError({ status: 0 }, 'x').code).toBe('OFFLINE')
     expect(describePairError({ status: 503 }, 'x').primary).toBe('retry')
+  })
+})
+
+describe('describeCodeRequestError (the cashier phone asks for a code)', () => {
+  it('429 says when to try again in minutes; the rest is the shared mapping', () => {
+    const d = describeCodeRequestError({ status: 429, retryAfter: 120 }, 'x')
+    expect(d.todo).toBe('Coba lagi dalam 2 menit.')
+    expect(d.code).toBe('PAIRING_RATE_LIMITED')
+    expect(describeCodeRequestError({ status: 0 }, 'x').code).toBe('OFFLINE')
+  })
+})
+
+describe('the phone instruction (design 53)', () => {
+  it('names the real path: Pengaturan, the menu entry, the button', () => {
+    expect(PAIR_INSTRUCTION).toBe(
+      'Di HP pemilik: buka Pengaturan, Perangkat kasir, Pasang perangkat kasir, lalu ketik kode ini.',
+    )
   })
 })

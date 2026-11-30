@@ -86,8 +86,6 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/staf', label: 'Staf', icon: Users, permission: 'staff.manage', team: true },
       { to: '/staf/peran', label: 'Peran', icon: ListChecks, permission: 'staff.manage', team: true },
-      // UMK-2152: not a team screen; a solo owner pairs a cashier's phone here (the pairing screen points to it).
-      { to: '/staf/perangkat', label: PAIR_MENU_LABEL, icon: MonitorSmartphone, permission: 'staff.manage' },
     ],
   },
   {
@@ -103,6 +101,9 @@ export const NAV: NavGroup[] = [
   {
     items: [
       { to: '/pengaturan', label: 'Pengaturan', icon: Settings, permission: 'catalog.manage' },
+      // UMK-2152 (design 53): under Pengaturan and not a team screen; a solo owner pairs a cashier's phone here, and
+      // the phone's instruction names this entry.
+      { to: '/staf/perangkat', label: PAIR_MENU_LABEL, icon: MonitorSmartphone, permission: 'staff.manage' },
       // UMK-1962: each admin's own void PIN; owners hold every permission, so they always see it.
       // UMK-2020: the store's account at a payment gateway; owner only (Admin lacks payments.manage).
       { to: '/pengaturan/pembayaran-online', label: 'Pembayaran Online', icon: Globe, permission: 'payments.manage' },
