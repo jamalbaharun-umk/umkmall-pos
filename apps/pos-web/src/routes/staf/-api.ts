@@ -28,6 +28,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'staff.manage': 'Mengelola staf, peran dan perangkat',
   'purchasing.manage': 'Mengelola pemasok, pembelian dan stok opname',
   'members.manage': 'Mengelola pelanggan',
+  'members.add': 'Menambah pelanggan baru di kasir',
   'vouchers.manage': 'Mengelola voucher',
   'receivables.manage': 'Mengelola piutang',
   'sales.void': 'Menyetujui pembatalan struk (dengan PIN)',

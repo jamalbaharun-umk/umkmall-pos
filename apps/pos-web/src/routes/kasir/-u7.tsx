@@ -2,7 +2,8 @@ import { Button, Dialog, TextField } from '@umkmall/ui'
 import { useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { ErrorText, rupiah } from '@/components/pos-page'
-import { checkVoucher, pickMembers, type MemberOption } from './-api'
+import { addMember, checkVoucher, pickMembers, type MemberOption } from './-api'
+import { useCan } from '@/components/shell'
 import { ActionRow } from '@/components/action-row'
 
 // U7 pieces of the cashier (member picker, voucher field), kept out of index.tsx so the cashier screen
@@ -16,6 +17,40 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
   const [q, setQ] = useState('')
   const [options, setOptions] = useState<MemberOption[]>()
   const [error, setError] = useState<string>()
+  const canAdd = useCan('members.add')
+  // UMK-2153: "Tambah pelanggan baru" swaps the list for a two-field form inside the same dialog.
+  const [adding, setAdding] = useState(false)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [duplicate, setDuplicate] = useState<MemberOption>()
+  const [saving, setSaving] = useState(false)
+  const saveLock = useRef(false)
+
+  async function saveNew(e: React.FormEvent) {
+    e.preventDefault()
+    if (saveLock.current) return
+    if (!name.trim()) return setFieldErrors({ name: 'Nama wajib diisi' })
+    saveLock.current = true
+    setSaving(true)
+    setFieldErrors({})
+    setDuplicate(undefined)
+    const res = await addMember({ data: { name: name.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}) } }).catch(
+      () => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }),
+    )
+    saveLock.current = false
+    setSaving(false)
+    if (res.ok) {
+      onChange(res.member)
+      notifySuccess(`Pelanggan ${res.member.name} ditambahkan`)
+      setAdding(false)
+      setOpen(false)
+      return
+    }
+    if ('errors' in res && res.errors) setFieldErrors(res.errors)
+    if ('existing' in res) setDuplicate(res.existing)
+    showError(res, { action: 'menambah pelanggan', fallback: 'Pelanggan belum bisa ditambahkan. Isian Anda tetap ada.' })
+  }
 
   useEffect(() => {
     if (!open) return
@@ -44,7 +79,56 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
           </button>
         )}
       </dd>
-      <Dialog open={open} onOpenChange={setOpen} centered title="Pilih pelanggan">
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o)
+          if (!o) setAdding(false)
+        }}
+        centered
+        title={adding ? 'Pelanggan baru' : 'Pilih pelanggan'}
+      >
+        {adding ? (
+          <form noValidate onSubmit={saveNew} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 pb-6">
+            <TextField
+              label="Nama"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              error={fieldErrors.name}
+              autoFocus
+              required
+            />
+            <TextField
+              label="Nomor HP (opsional)"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              error={fieldErrors.phone}
+            />
+            <p className="text-sm text-default-secondary">Kode pelanggan dibuat otomatis.</p>
+            {duplicate && (
+              <Button
+                width="full"
+                type="outline"
+                color="light"
+                onClick={() => {
+                  setQ(duplicate.name)
+                  setAdding(false)
+                }}
+              >
+                Pilih {duplicate.name}
+              </Button>
+            )}
+            <ActionRow>
+              <Button width="auto" type="outline" color="light" disabled={saving} onClick={() => setAdding(false)}>
+                Batal
+              </Button>
+              <Button width="auto" htmlType="submit" isLoading={saving} disabled={saving}>
+                Simpan dan pilih
+              </Button>
+            </ActionRow>
+          </form>
+        ) : (
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 pb-6">
           <TextField
             aria-label="Cari pelanggan"
@@ -59,7 +143,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
               Memuat…
             </p>
           ) : options.length === 0 ? (
-            <p className="text-sm text-default-secondary">Pelanggan tidak ditemukan. Tambahkan di menu Pelanggan.</p>
+            <p className="text-sm text-default-secondary">Belum ada pelanggan yang cocok. Tambahkan pelanggan agar kasbonnya tercatat.</p>
           ) : (
             <ul className="max-h-72 divide-y divide-default-primary overflow-y-auto">
               {options.map((m) => (
@@ -79,7 +163,24 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
               ))}
             </ul>
           )}
+          {canAdd && (
+            <Button
+              width="full"
+              type="outline"
+              color="light"
+              onClick={() => {
+                setName(q.trim())
+                setPhone('')
+                setFieldErrors({})
+                setDuplicate(undefined)
+                setAdding(true)
+              }}
+            >
+              Tambah pelanggan baru
+            </Button>
+          )}
         </div>
+        )}
       </Dialog>
     </div>
   )
