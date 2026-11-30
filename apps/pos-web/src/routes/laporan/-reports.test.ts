@@ -134,6 +134,19 @@ describe('quickRange (design 59)', () => {
   it('uses the store day, not the UTC day, after 17:00 UTC', () => {
     expect(quickRange('today', Date.parse('2026-12-01T18:00:00Z')).to).toBe('2026-12-02')
   })
+  it("follows the store's timezone: Makassar (WITA) and Jayapura (WIT) are ahead of WIB, Jakarta is not", () => {
+    const at = Date.parse('2026-12-01T16:30:00Z') // 23:30 WIB, 00:30 WITA on the 2nd, 01:30 WIT on the 2nd
+    expect(quickRange('today', at).to).toBe('2026-12-01')
+    expect(quickRange('today', at, 'Asia/Makassar')).toEqual({ from: '2026-12-02', to: '2026-12-02' })
+    expect(quickRange('yesterday', at, 'Asia/Jayapura')).toEqual({ from: '2026-12-01', to: '2026-12-01' })
+    expect(quickRange('month', at, 'Asia/Makassar').from).toBe('2026-12-01')
+  })
+  it('crosses a month edge in the store zone and survives an unknown zone', () => {
+    const at = Date.parse('2026-11-30T16:30:00Z')
+    expect(quickRange('today', at, 'Asia/Makassar')).toEqual({ from: '2026-12-01', to: '2026-12-01' })
+    expect(quickRange('week', at, 'Asia/Makassar')).toEqual({ from: '2026-11-25', to: '2026-12-01' })
+    expect(quickRange('today', at, 'Not/AZone')).toEqual(quickRange('today', at))
+  })
 })
 
 describe('cardLayout (design 58 phone cards)', () => {

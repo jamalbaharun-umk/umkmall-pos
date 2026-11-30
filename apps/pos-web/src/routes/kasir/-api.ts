@@ -532,7 +532,17 @@ export const findProductByBarcode = createServerFn()
   })
 
 /** UMK-2155 "Tahan keranjang": a cart put aside on the server (POST /holds). Not a sale: no stock, no number of a receipt. */
-export type HeldCart = { id: string; number: number; itemCount: number; createdAt: string; stale: boolean; heldBy: string }
+export type HeldCart = {
+  id: string
+  number: number
+  itemCount: number
+  createdAt: string
+  stale: boolean
+  heldBy: string
+  /** Name of the first item and the list-price total (before discounts), to tell holds apart. */
+  firstItem: string | null
+  estimatedTotal: number
+}
 export type TakenHold = {
   id: string
   number: number

@@ -748,10 +748,10 @@ describe('report PDFs and visuals', () => {
       expect(bridge.categories).toEqual([
         'Hasil jualan',
         'Modal barang',
-        'Untung kotor',
+        'Untung dari jualan',
         'Susut stok',
         'Pengeluaran',
-        'Untung bersih',
+        'Untung setelah biaya toko',
       ]);
       expect(bridge.series[0].values).toEqual([
         43_000, -24_000, 19_000, 0, -100_000, -81_000,

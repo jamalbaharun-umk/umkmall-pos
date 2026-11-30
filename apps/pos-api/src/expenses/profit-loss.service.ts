@@ -6,8 +6,8 @@ import { ExpensesService, resolvePeriod } from './expenses.service';
 
 /**
  * The simple profit and loss report (UMK-1984), in the design's words:
- *   revenue ("Hasil jualan") − cost ("Modal barang terjual") = grossProfit ("Untung kotor");
- *   grossProfit − shrinkage ("Susut stok") − expenses ("Pengeluaran") = netProfit ("Untung bersih").
+ *   revenue ("Hasil jualan") − cost ("Modal barang terjual") = grossProfit ("Untung dari jualan");
+ *   grossProfit − shrinkage ("Susut stok") − expenses ("Pengeluaran") = netProfit ("Untung setelah biaya toko").
  * `shrinkage` (UMK-2072, owner ruling 2026-11-26) is the batch cost of the units approved stock opnames took out
  * less the cost of units they found in surplus in the same period, never below 0 (`ReportsService.shrinkage`,
  * owner ruling on PR 72): a loss of the store, not of its sales, so it is not in grossProfit. The floor is per
@@ -25,10 +25,10 @@ import { ExpensesService, resolvePeriod } from './expenses.service';
 export const PROFIT_LOSS_LABELS = {
   revenue: 'Hasil jualan (tanpa pajak)',
   cost: 'Modal barang terjual',
-  grossProfit: 'Untung kotor (tanpa pajak)',
+  grossProfit: 'Untung dari jualan (tanpa pajak)',
   shrinkage: 'Susut stok (selisih stok opname)',
   expenses: 'Pengeluaran',
-  netProfit: 'Untung bersih (tanpa pajak)',
+  netProfit: 'Untung setelah biaya toko (tanpa pajak)',
   tax: 'Pajak (titipan, di luar hasil jualan)',
   rounding: 'Pembulatan tunai (di luar hasil jualan)',
   supplierPayments: 'Bayar pemasok (bukan pengeluaran)',

@@ -176,7 +176,7 @@ function RecipePage() {
             boxed
             title="Komposisi biaya"
             unit="rupiah"
-            centerLabel="Biaya per batch"
+            centerLabel="Per batch"
             total={r.batchCost}
             parts={shares}
             state={shares.length === 0 ? 'empty' : 'ready'}

@@ -11,6 +11,7 @@ import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import {
   products,
+  recipes,
   stockBatches,
   stockMovements,
   type StockReason,
@@ -136,6 +137,25 @@ export class StockService {
     if (!Number.isSafeInteger(input.unitCost) || input.unitCost < 0)
       throw new UnprocessableEntityException('Harga modal tidak valid');
     await this.tracked(tx, input.tenantId, input.productId);
+    // UMK-2162: a product whose recipe deducts on sale sells from its ingredients, so stock of its own would never
+    // be drawn. The recipe's switch refuses a product that holds stock for the same reason (PRODUCT_HAS_STOCK).
+    const [deducting] = await tx
+      .select({ id: recipes.id })
+      .from(recipes)
+      .where(
+        and(
+          eq(recipes.tenantId, input.tenantId),
+          eq(recipes.productId, input.productId),
+          eq(recipes.deductOnSale, true),
+        ),
+      )
+      .limit(1);
+    if (deducting)
+      throw codedError(
+        'PRODUCT_DEDUCTS_INGREDIENTS',
+        'productId',
+        `Produk ini dijual dari bahannya, jadi stoknya tidak diisi sendiri. Isi stok bahannya, atau matikan "Potong bahan saat terjual" dulu`,
+      );
     if (!input.savedExpiry)
       await this.assertNotExpired(tx, input.tenantId, input.expiresAt);
     const [batch] = await tx

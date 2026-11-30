@@ -2,6 +2,7 @@ import { Button, Dialog, Select, TextField } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { MoneyPreview } from '@/components/money-shortcuts'
 import { Empty, NoAccess, Page, PageError, PageLoading, Panel, RequiredLabel, rupiah } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -127,15 +128,18 @@ function OptionsStep({
           emptyMessage="Kategori tidak ditemukan"
           error={errors.categoryId}
         />
-        <TextField
-          label="Harga modal per barang (opsional)"
-          prefix="Rp"
-          inputMode="text"
-          value={draft.cost}
-          placeholder="Belum diisi"
-          onChange={(e) => set('cost', formatMoneyInput(e.target.value, draft.cost))}
-          error={errors.cost ?? moneyTextError(draft.cost)}
-        />
+        <div className="flex flex-col gap-1">
+          <TextField
+            label="Harga modal per barang (opsional)"
+            prefix="Rp"
+            inputMode="text"
+            value={draft.cost}
+            placeholder="Belum diisi"
+            onChange={(e) => set('cost', formatMoneyInput(e.target.value, draft.cost))}
+            error={errors.cost ?? moneyTextError(draft.cost)}
+          />
+          <MoneyPreview value={draft.cost} />
+        </div>
       </div>
       <OptionChips label="Ukuran" placeholder="Ketik ukuran, misalnya XL" list={draft.sizes} onChange={(l) => set('sizes', l)} />
       <OptionChips label="Warna" placeholder="Ketik warna, misalnya Hitam" list={draft.colors} onChange={(l) => set('colors', l)} />
