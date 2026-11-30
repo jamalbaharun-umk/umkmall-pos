@@ -733,20 +733,20 @@ function Register({
             Rincian pesanan
           </Text>
           <div className="flex flex-wrap gap-1">
-            <Button width="auto" type="text" size="compact" onClick={() => setListing(true)}>
+            <Button width="auto" type="text" size="compact" className="min-h-11" onClick={() => setListing(true)}>
               Menunggu
             </Button>
-            <Button width="auto" asChild type="text" size="compact">
+            <Button width="auto" asChild type="text" size="compact" className="min-h-11">
               <Link to="/kasir/riwayat">Riwayat</Link>
             </Button>
-            <Button width="auto" asChild type="text" size="compact">
+            <Button width="auto" asChild type="text" size="compact" className="min-h-11">
               <Link to="/kasir/kas-laci">Kas laci</Link>
             </Button>
             {/* UMK-2124: the owner hands the till to a helper behind the owner PIN. */}
             {owner && <HandoverButton />}
             {/* UMK-2172: a cashier hands the till over without closing the shift, or signs out. */}
             {cashier && <LeaveTillButton leave="kasir" hasCart={cart.length > 0} onHold={holdThisCart} />}
-            <Button width="auto" asChild type="text" size="compact" color="danger">
+            <Button width="auto" asChild type="text" size="compact" color="danger" className="min-h-11">
               <Link to="/kasir/tutup">{solo ? 'Tutup hari' : 'Tutup shift'}</Link>
             </Button>
             {cashier && <LeaveTillButton leave="keluar" hasCart={cart.length > 0} onHold={holdThisCart} />}
@@ -770,6 +770,7 @@ function Register({
               type="text"
               size="compact"
               color="danger"
+              className="min-h-11"
               onClick={() => {
                 clearOrder()
                 // The order is given up, not the sales made from it: those stay remembered until pos-api ends them.
@@ -866,7 +867,7 @@ function Register({
                           width="auto"
                           type="text"
                           size="compact"
-                          className="ml-auto"
+                          className="ml-auto min-h-11"
                           aria-label={`${d ? 'Ubah diskon' : 'Beri diskon'} ${name}`}
                           onClick={() =>
                             setDiscounting({
@@ -912,7 +913,7 @@ function Register({
               <button
                 type="button"
                 onClick={() => setEditingNote(true)}
-                className="max-w-48 truncate text-default-brand hover:underline"
+                className="min-h-11 max-w-48 truncate text-default-brand hover:underline"
               >
                 {note || 'Tambah catatan'}
               </button>

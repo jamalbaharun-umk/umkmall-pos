@@ -20,6 +20,7 @@ import { Empty, Page, PageError, PageLoading, type Crumb } from '@/components/pa
 import { checkFields, toBody, visibleFields, type Errors, type Field, type Values } from './-form'
 import { removeResource, saveResource, type Resource, type Result } from './-api'
 import { ActionRow } from '@/components/action-row'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 
 // Page pieces for the U7 screens (pelanggan, voucher, metode pembayaran, piutang): Filament's page header,
 // loading / empty / error states, and the list + modal form Lakasir's simple resources use.
@@ -196,6 +197,40 @@ export function ResourcePage<T extends { id: string }>(props: {
         {props.rows.length === 0 ? (
           <Empty title={`Belum ada ${props.singular}`}>{props.emptyHint}</Empty>
         ) : (
+          <>
+          <CardList label={props.title}>
+            {props.rows.map((row) => {
+              const [first, ...rest] = props.columns
+              return (
+                <MobileCard
+                  key={row.id}
+                  title={first.cell(row)}
+                  facts={rest.map((c) => ({ label: c.label, value: c.cell(row) }))}
+                  actions={
+                    manage(row) ? (
+                      <>
+                        <Button type="outline" color="primary" className="min-h-11" onClick={() => open(row)}>
+                          Ubah
+                        </Button>
+                        <Button
+                          type="outline"
+                          color="danger"
+                          className="min-h-11"
+                          onClick={() => {
+                            setError(undefined)
+                            setDeleting(row)
+                          }}
+                        >
+                          Hapus
+                        </Button>
+                      </>
+                    ) : undefined
+                  }
+                />
+              )
+            })}
+          </CardList>
+          <WideTable>
           <Table>
             <TableHeader>
               <TableRow>
@@ -236,6 +271,8 @@ export function ResourcePage<T extends { id: string }>(props: {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
         {props.paging && props.paging.total > 0 && (
           <ListFooter {...props.paging} shown={props.rows.length} noun={props.singular} />

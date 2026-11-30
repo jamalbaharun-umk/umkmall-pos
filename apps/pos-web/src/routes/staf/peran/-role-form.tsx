@@ -1,4 +1,4 @@
-import { Alert, Button, CheckBox, Icon, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Icon, Switch, TextField } from '@umkmall/ui/primitives'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -8,7 +8,7 @@ import { required } from '@/lib/validate'
 import { PERMISSION_HELP, PERMISSION_LABELS, saveRole, type Role } from '../-api'
 import { ActionRow } from '@/components/action-row'
 
-/** Lakasir's role form: a name, then the permissions as a searchable checkbox grid with select/deselect all. */
+/** Lakasir's role form: a name, then the permissions as a searchable grid of Boleh/Tidak switches with select/deselect all. */
 export function RoleForm({ role, permissions }: { role?: Role; permissions: string[] }) {
   const navigate = useNavigate()
   const [name, setName] = useState(role?.name ?? '')
@@ -72,7 +72,7 @@ export function RoleForm({ role, permissions }: { role?: Role; permissions: stri
           />
           <button
             type="button"
-            className="self-start text-sm font-semibold text-default-brand hover:underline"
+            className="min-h-11 self-start text-sm font-semibold text-default-brand hover:underline"
             onClick={() =>
               setGranted((g) => (all ? g.filter((p) => !shown.includes(p)) : [...new Set([...g, ...shown])]))
             }
@@ -87,13 +87,19 @@ export function RoleForm({ role, permissions }: { role?: Role; permissions: stri
                 const help = PERMISSION_HELP[p]
                 return (
                   <li key={p} className="flex min-h-11 flex-col gap-1 rounded-lg border border-default-primary p-3">
-                    <CheckBox
-                      label={label(p)}
-                      checked={granted.includes(p)}
-                      onChange={(e) => setGranted((g) => (e.target.checked ? [...g, p] : g.filter((x) => x !== p)))}
-                    />
+                    <div className="flex items-center justify-between gap-3">
+                      <Switch
+                        label={label(p)}
+                        checked={granted.includes(p)}
+                        onCheckedChange={(on) => setGranted((g) => (on ? [...g, p] : g.filter((x) => x !== p)))}
+                      />
+                      {/* The state in words as well as position and colour: Boleh / Tidak. */}
+                      <span className="shrink-0 text-sm font-semibold text-default-secondary" aria-hidden>
+                        {granted.includes(p) ? 'Boleh' : 'Tidak'}
+                      </span>
+                    </div>
                     {help && (
-                      <p className="pl-7 text-sm text-default-secondary">
+                      <p className="text-sm text-default-secondary">
                         {help.risky && <span className="font-semibold text-default-danger">Hati-hati. </span>}
                         {help.help}
                       </p>

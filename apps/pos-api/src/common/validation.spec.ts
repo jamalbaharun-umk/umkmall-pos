@@ -43,7 +43,7 @@ describe('validate', () => {
       day: 'Tanggal tidak valid',
       extra: 'Isian tidak dikenal',
     });
-    expect(r.body.message).toBe('Periksa kembali isian kamu');
+    expect(r.body.message).toBe('Periksa kembali isian Anda');
   });
 
   it('names a missing field and a wrong type', () => {

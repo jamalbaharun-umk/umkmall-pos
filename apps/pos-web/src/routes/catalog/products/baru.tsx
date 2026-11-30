@@ -1,6 +1,5 @@
-import { Button } from '@umkmall/ui/primitives'
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { Empty, NoAccess, Page, PageError, PageLoading, Panel } from '@/components/page'
+import { createFileRoute } from '@tanstack/react-router'
+import { NoAccess, Page, PageError, PageLoading } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { listCategories } from '../-api'
 import { ProductForm } from './-form'
@@ -19,19 +18,6 @@ function CreateProduct() {
     <Page title="Tambah produk" crumbs={[{ label: 'Produk', to: '/catalog/products' }, { label: 'Tambah' }]}>
       {!canEdit ? (
         <NoAccess permission="Mengelola katalog" />
-      ) : categories.length === 0 ? (
-        <Panel>
-          <Empty
-            title="Belum ada kategori"
-            action={
-              <Button asChild type="primary" color="primary" size="small" width="auto">
-                <Link to="/catalog/categories">Buat kategori</Link>
-              </Button>
-            }
-          >
-            Setiap produk masuk satu kategori. Buat kategori dulu, misalnya “Minuman”.
-          </Empty>
-        </Panel>
       ) : (
         <ProductForm categories={categories} />
       )}

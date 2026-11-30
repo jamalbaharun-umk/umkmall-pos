@@ -2,8 +2,10 @@ import { Alert, Button, Dialog, SegmentedControl, Spinner, TextField } from '@um
 import { useCallback, useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'
+import { useIsOwner } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { ApproverPinFields } from './-approver-fields'
+import { OwnerPinStep } from './-owner-pin-step'
 import { approveDiscount, loadDiscountApprovers } from './-discount-api'
 import {
   approvalBps,
@@ -66,6 +68,7 @@ export function DiscountDialog({
   const [pinErrors, setPinErrors] = useState<{ approverId?: string; pin?: string }>({})
   const [busy, setBusy] = useState(false)
   const [approvers, setApprovers] = useState<Approvers>({ state: 'loading' })
+  const isOwner = useIsOwner()
 
   useEffect(() => {
     setKind(target?.current?.kind ?? 'percent')
@@ -263,9 +266,10 @@ export function DiscountDialog({
               {approvers.error}
             </Alert>
           )}
-          {approvers.state === 'ready' && !list.some((a) => a.hasPin) && (
+          {approvers.state === 'ready' && !list.some((a) => a.hasPin) && isOwner && <OwnerPinStep onDone={reloadApprovers} />}
+          {approvers.state === 'ready' && !list.some((a) => a.hasPin) && !isOwner && (
             <Alert variant="warning" size="small" role="alert">
-              Belum ada pemilik atau admin berizin diskon yang punya PIN. Minta pemilik membuat PIN di menu Keamanan.
+              Belum ada PIN pemilik atau admin berizin diskon. Pemilik perlu membuat PIN dulu.
             </Alert>
           )}
           <ApproverPinFields

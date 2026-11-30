@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearRowErrors, formatRp, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
+import { clearRowErrors, profitText, formatRp, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
 
 describe('unit rows', () => {
   it('accepts the design example (dus of 24 at Rp78.000)', () => {
@@ -101,5 +101,14 @@ describe('clearRowErrors', () => {
   })
   it('returns the same object when nothing matches', () => {
     expect(clearRowErrors(errors, 'priceTiers')).toBe(errors)
+  })
+})
+
+describe('profitText', () => {
+  const money = (n: number) => `Rp${n}`
+  it('says "Belum diketahui" while no cost was filled, never the selling price', () => {
+    expect(profitText(15000, 0, money)).toBe('Belum diketahui')
+    expect(profitText(15000, undefined, money)).toBe('Belum diketahui')
+    expect(profitText(15000, 9000, money)).toBe('Rp6000')
   })
 })

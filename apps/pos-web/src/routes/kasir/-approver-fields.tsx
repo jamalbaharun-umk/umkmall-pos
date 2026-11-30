@@ -1,5 +1,7 @@
 import { Alert, Button, Select, Spinner, TextField } from '@umkmall/ui/primitives'
 import { useCallback, useEffect, useState } from 'react'
+import { useIsOwner } from '@/components/shell'
+import { OwnerPinStep } from './-owner-pin-step'
 import { type ApproversAnswer, loadApprovers } from './-void-api'
 import { approverOptions, pinDigits, type Approver } from './-void-helpers'
 
@@ -27,6 +29,7 @@ export function useApprovers(open: boolean, load: () => Promise<ApproversAnswer>
 
 /** The state of the approver list as the void and refund-retry dialogs show it: loading, error with a retry, no approver. */
 export function ApproverStatus({ approvers, anyApprover, reload }: { approvers: Approvers; anyApprover: boolean; reload: () => void }) {
+  const isOwner = useIsOwner()
   return (
     <>
       {approvers.state === 'loading' && (
@@ -48,10 +51,10 @@ export function ApproverStatus({ approvers, anyApprover, reload }: { approvers: 
           {approvers.error}
         </Alert>
       )}
-      {approvers.state === 'ready' && !anyApprover && (
+      {approvers.state === 'ready' && !anyApprover && isOwner && <OwnerPinStep onDone={reload} />}
+      {approvers.state === 'ready' && !anyApprover && !isOwner && (
         <Alert variant="warning" size="small" role="alert">
-          Belum ada pemilik atau admin dengan PIN pembatalan. Minta pemilik membuat PIN di menu Keamanan sebelum ada
-          struk yang bisa dibatalkan.
+          Belum ada PIN pemilik atau admin. Pemilik perlu membuat PIN dulu, lalu struk bisa dibatalkan.
         </Alert>
       )}
     </>

@@ -118,7 +118,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
       {store ? (
         <span className="truncate">{store}</span>
       ) : canEditStore ? (
-        <Link to="/pengaturan" className="truncate underline">
+        <Link to="/pengaturan" className="inline-flex min-h-11 items-center truncate underline">
           Isi nama toko
         </Link>
       ) : (
@@ -179,7 +179,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
               <button
                 type="button"
                 aria-label="Buka navigasi"
-                className="rounded-lg p-2 text-default-primary hover:bg-hover-neutral md:hidden"
+                className="inline-flex size-11 items-center justify-center rounded-lg text-default-primary hover:bg-hover-neutral md:hidden"
                 onClick={() => setOpen(true)}
               >
                 <Icon name="menu" className="size-5" aria-hidden />

@@ -1,7 +1,7 @@
 import { Alert, Button } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { notifySuccess } from '@/lib/feedback'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
@@ -9,9 +9,7 @@ import { api } from '@/lib/api.server'
 import { getSessionToken } from '@/lib/session.server'
 import { devSignInUser } from '@/lib/sign-in'
 import { OwnerSignIn } from './-owner-sign-in'
-import { useCan, useSoloStatus } from '@/components/shell'
-import { OwnerPinPrompt } from '@/components/owner-pin-prompt'
-import { shouldAskOwnerPin } from '@/lib/owner-pin'
+import { useCan } from '@/components/shell'
 import { DashboardWidgets } from './-dashboard'
 
 const getHome = createServerFn().handler(async () => {
@@ -45,9 +43,8 @@ function Home() {
   const home = Route.useLoaderData()
   const { gagal, masuk, keluar } = Route.useSearch()
   const navigate = useNavigate({ from: '/' })
-  // Design 40: the owner without a PIN is asked for one right after signing in. Read once: the flag is stripped below.
-  const solo = useSoloStatus()
-  const [askPin, setAskPin] = useState(() => shouldAskOwnerPin(solo, Boolean(masuk)))
+  // Design 40 (owner ruling 2026-11-30): the owner's PIN is asked the first time it is needed (a void, a discount
+  // approval, "Serahkan ke pembantu"), never right after signing in.
   // Sign-in and sign-out are full-page POSTs; they land here with a one-shot flag for the toast.
   // UMK-2154: once per landing. The effect runs twice for one flag (React's double effect run in development, and
   // again when the flag is stripped below), so the ref remembers that this page already said it.
@@ -61,10 +58,7 @@ function Home() {
     void navigate({ search: ({ masuk: _m, keluar: _k, ...rest }) => rest, replace: true })
   }, [masuk, keluar, navigate])
   return home.signedIn ? (
-    <>
-      <Dashboard products={home.products} unpriced={home.unpriced} />
-      <OwnerPinPrompt open={askPin} onClose={() => setAskPin(false)} />
-    </>
+    <Dashboard products={home.products} unpriced={home.unpriced} />
   ) : (
     <OwnerSignIn failed={gagal} devSignIn={home.devSignIn} />
   )
@@ -111,7 +105,7 @@ function QuickStartPanel({ products }: { products: number }) {
             }
           >
             {canEdit
-              ? 'Pilih template usaha, pindahkan data dari CSV, atau mulai dari HPP.'
+              ? 'Pilih template usaha, pindahkan data dari Excel, atau mulai dari resep.'
               : 'Pemilik toko belum menambahkan produk.'}
           </Empty>
         ) : (

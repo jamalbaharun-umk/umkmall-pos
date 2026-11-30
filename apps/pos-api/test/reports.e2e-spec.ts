@@ -510,7 +510,7 @@ describe('reports and dashboard (U5)', () => {
   const message = (errors: Record<string, string>) =>
     Object.keys(errors).length === 1
       ? Object.values(errors)[0]
-      : 'Periksa kembali isian kamu';
+      : 'Periksa kembali isian Anda';
 
   const RANGE_ENDPOINTS = [
     'sales',

@@ -385,7 +385,7 @@ describe('validation: catalog, staff, roles, error filter', () => {
             { ...a, auth: cashier.auth },
           ).expect(403)
         ).body,
-      ).toEqual({ message: 'Kamu tidak punya izin untuk ini' });
+      ).toEqual({ message: 'Anda tidak punya izin untuk ini' });
     });
 
     it('a device header with a non-UUID id is refused, not a 500', async () => {

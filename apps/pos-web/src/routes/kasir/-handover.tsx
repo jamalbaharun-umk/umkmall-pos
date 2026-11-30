@@ -1,11 +1,13 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { Alert, Button, Dialog, TextField } from '@umkmall/ui'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { useSoloStatus } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { switchSessionAndReload } from '@/lib/session-signal'
 import { closeHelper, startHelper } from './-api'
 import { CLOSED_TOAST, HANDOVER_TOAST, nameError, pinFailure, pinInputError } from './-helper'
+import { OwnerPinStep } from './-owner-pin-step'
 import { pinDigits } from './-void-helpers'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42), the owner's side: the owner's PIN parks this device's owner session and
@@ -34,6 +36,9 @@ function SignInAgain({ kembali, label, onCancel }: { kembali: 'pembantu' | 'kasi
 
 /** "Serahkan ke pembantu" on the owner's till, with its dialog (optional name, owner PIN). */
 export function HandoverButton() {
+  const router = useRouter()
+  // The owner who never made a PIN makes it here, the first time it is needed: the form comes after.
+  const needsPin = useSoloStatus()?.ownerPin === false
   const [open, setOpen] = useState(false)
   const [mode, setMode] = useState<Mode>({ kind: 'form' })
   const [name, setName] = useState('')
@@ -84,11 +89,18 @@ export function HandoverButton() {
 
   return (
     <>
-      <Button width="auto" type="text" size="compact" onClick={() => setOpen(true)} data-guide="kasir-handover">
+      <Button width="auto" type="text" size="compact" className="min-h-11" onClick={() => setOpen(true)} data-guide="kasir-handover">
         Serahkan ke pembantu
       </Button>
       <Dialog open={open} onOpenChange={(o) => !o && close()} title="Serahkan ke pembantu" size="small" centered>
-        {mode.kind === 'form' ? (
+        {mode.kind === 'form' && needsPin ? (
+          <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
+            <p className="text-sm text-default-secondary">
+              Pembantu masuk memakai kasir ini, dan hanya PIN pemilik yang membukanya kembali. Buat PIN dulu.
+            </p>
+            <OwnerPinStep onDone={() => void router.invalidate()} />
+          </div>
+        ) : mode.kind === 'form' ? (
           <form noValidate onSubmit={submit} className="flex flex-col gap-4 px-6 pt-2 pb-6">
             <p className="text-sm text-default-secondary">
               Pembantu hanya bisa berjualan: tanpa diskon, ubah harga, batal struk, atau ambil uang laci. Penjualannya masuk
