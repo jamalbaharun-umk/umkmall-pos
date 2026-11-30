@@ -15,12 +15,14 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { NoAccess, Page, Panel, rupiah } from '@/components/page'
+import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { previewImport, runImport, type ImportPreview, type ImportResult } from '../-api'
 import { doneText, importFileError, importToast, previewSummary, SAMPLE_CSV, saveLabel } from './-import'
 
 export const Route = createFileRoute('/catalog/products/impor')({
+  loader: () => requireSession(),
   component: ImportProducts,
 })
 

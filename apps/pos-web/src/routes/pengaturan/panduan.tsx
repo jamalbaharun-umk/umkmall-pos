@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { useGuides } from '@/components/guide'
 import { Page, PageLoading, Panel } from '@/components/page'
+import { requireSession } from '@/lib/session-gate'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { GUIDES } from '@/guides'
 import { seenText } from './-guides'
 
 export const Route = createFileRoute('/pengaturan/panduan')({
+  loader: () => requireSession(),
   component: GuideCenter,
 })
 

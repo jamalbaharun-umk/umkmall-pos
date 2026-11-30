@@ -2,9 +2,11 @@ import { SelectionCard } from '@umkmall/ui/primitives'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { FileSpreadsheet, LayoutTemplate, Calculator } from 'lucide-react'
 import { NoAccess, Page, Panel } from '@/components/page'
+import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
 
 export const Route = createFileRoute('/mulai/')({
+  loader: () => requireSession(),
   component: StartScreen,
 })
 
