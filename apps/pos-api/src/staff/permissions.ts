@@ -7,6 +7,8 @@ export const PERMISSIONS = [
   'staff.manage',
   'purchasing.manage',
   'members.manage',
+  // UMK-2153: add a customer at the till (name and phone only); change and delete stay with members.manage.
+  'members.add',
   'vouchers.manage',
   'receivables.manage',
   'sales.void',
@@ -80,5 +82,5 @@ export const DEFAULT_ROLES: {
 }[] = [
   { name: 'Pemilik', permissions: PERMISSIONS },
   { name: ADMIN_ROLE_NAME, permissions: ADMIN_PERMISSIONS },
-  { name: 'Kasir', permissions: ['sales.create'] },
+  { name: 'Kasir', permissions: ['sales.create', 'members.add'] },
 ];
