@@ -16,6 +16,7 @@ import {
 } from '@umkmall/ui'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { WhatsappReminderDialog } from '@/components/whatsapp-dialogs'
 import { useCan } from '@/components/shell'
 import { isCollectorOnly } from '../kasir/-home'
@@ -127,6 +128,42 @@ function ReceivablesPage() {
             {q || status ? 'Ubah pencarian atau filter status.' : 'Penjualan dengan metode kasbon akan muncul di sini.'}
           </Empty>
         ) : (
+          <>
+          <CardList label="Piutang">
+            {rows.map((r) => (
+              <MobileCard
+                key={r.id}
+                title={r.memberName}
+                subtitle={`Penjualan #${r.saleNumber}`}
+                to={{ to: '/piutang/$id', params: { id: r.id } }}
+                facts={[
+                  { label: 'Sisa', value: rupiah(r.rest) },
+                  { label: 'Jatuh tempo', value: formatDay(r.dueDate) },
+                ]}
+                status={
+                  <>
+                    {r.rest === 0 ? <Badge color="success">Lunas</Badge> : <Badge color="warning">Belum lunas</Badge>}
+                    {r.overdueDays > 0 && <Badge color="danger">Terlambat {r.overdueDays} hari</Badge>}
+                  </>
+                }
+                actions={
+                  <ActionRow stacked>
+                    {r.rest > 0 && !r.memberDeleted && (
+                      <Button type="outline" color="light" width="auto" onClick={() => setReminder({ ids: [r.memberId], index: 0 })}>
+                        Kirim pengingat
+                      </Button>
+                    )}
+                    <Button asChild type={r.rest > 0 ? 'primary' : 'outline'} color={r.rest > 0 ? 'primary' : 'light'} width="auto">
+                      <Link to="/piutang/$id" params={{ id: r.id }}>
+                        {r.rest > 0 ? 'Bayar' : 'Lihat'}
+                      </Link>
+                    </Button>
+                  </ActionRow>
+                }
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table>
             <TableHeader>
               <TableRow>
@@ -199,6 +236,8 @@ function ReceivablesPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
         {list.total > 0 && (
           <ListFooter
