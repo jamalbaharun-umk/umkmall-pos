@@ -1,3 +1,4 @@
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { useRouter } from '@tanstack/react-router'
 import { Button, TextField } from '@umkmall/ui'
 import { Dialog } from '@umkmall/ui/primitives'
@@ -105,6 +106,7 @@ export function OpeningCard({ shift }: { shift: OpeningShift }) {
             placeholder="0"
             autoFocus
           />
+          <MoneyShortcuts value={text} onChange={(t) => { setText(t); setError(undefined) }} />
           <p className="text-sm text-default-secondary">Bisa dibetulkan sekali. Setelah itu, catat lewat Kas laci.</p>
           <ActionRow>
             <Button type="outline" color="light" size="small" width="auto" disabled={busy} onClick={() => setEditing(false)}>

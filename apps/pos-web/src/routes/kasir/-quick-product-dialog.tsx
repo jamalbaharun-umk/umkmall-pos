@@ -1,3 +1,5 @@
+import { MoneyPreview } from '@/components/money-shortcuts'
+import { formatMoneyInput, moneyTextError } from '@/lib/money-input'
 import { Button, Dialog, TextField } from '@umkmall/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
@@ -88,20 +90,24 @@ export function QuickProductDialog({
         />
         <TextField
           label="Harga jual"
-          inputMode="numeric"
-          placeholder="Rp0"
+          prefix="Rp"
+          inputMode="text"
+          placeholder="0"
           value={price}
-          onChange={(e) => setPrice(e.target.value)}
-          error={errors.sellingPrice}
+          onChange={(e) => setPrice(formatMoneyInput(e.target.value, price))}
+          error={errors.sellingPrice ?? moneyTextError(price)}
         />
+        <MoneyPreview value={price} />
         <TextField
           label="Harga modal (opsional)"
-          inputMode="numeric"
+          prefix="Rp"
+          inputMode="text"
           placeholder="Belum diisi"
           value={cost}
-          onChange={(e) => setCost(e.target.value)}
-          error={errors.costPrice}
+          onChange={(e) => setCost(formatMoneyInput(e.target.value, cost))}
+          error={errors.costPrice ?? moneyTextError(cost)}
         />
+        <MoneyPreview value={cost} />
         {barcode && <p className="text-sm text-default-secondary">Barcode {barcode} disimpan bersama produk ini.</p>}
         <p className="text-sm text-default-secondary">Produk ini muncul di kasir sekarang. Lengkapi modal nanti.</p>
         <ActionRow>

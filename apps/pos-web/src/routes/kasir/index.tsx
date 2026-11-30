@@ -1569,8 +1569,8 @@ function PayDialog({
                         : rupiah(change)}
                 </span>
               </p>
-              {/* UMK-2150: one scrolling row, every chip on one line and 44px tall ("Uang pas" first). */}
-              <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Nominal cepat">
+              {/* UMK-2150: chips wrap (no hidden ones at 360 px), each on one line and 44px tall ("Uang pas" first). */}
+              <div className="flex flex-wrap gap-2" aria-label="Nominal cepat">
                 <Button
                   width="auto"
                   className="min-h-11 shrink-0 whitespace-nowrap"
@@ -1597,7 +1597,7 @@ function PayDialog({
                     </Button>
                   ))}
               </div>
-              <div className="grid grid-cols-3 gap-2" aria-label="Papan angka">
+              <div className="grid grid-cols-3 gap-2 pb-2" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"

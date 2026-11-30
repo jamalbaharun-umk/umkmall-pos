@@ -4,7 +4,13 @@ import { ActionRow } from '@/components/action-row'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { ApproverPinFields, ApproverStatus, useApprovers } from '../kasir/-approver-fields'
 import { correctPayment, loadCorrectionApprovers, type OpenShift, type PaymentMethod, type Receivable } from '../pelanggan/-api'
-import { parseRupiah } from '../pelanggan/-form'
+import { MoneyShortcuts } from '@/components/money-shortcuts'
+import { formatMoneyInput, readMoney } from '@/lib/money-input'
+
+const parseRupiah = (raw: string): number => {
+  const r = readMoney(raw)
+  return r.ok && raw.trim() ? r.value : Number.NaN
+}
 import { formatMomentDay, rupiah } from '../pelanggan/-ui'
 import {
   CORRECTION_NOTE_MAX,
@@ -178,14 +184,22 @@ export function CorrectionDialog({ receivable: r, payment, methods, shift, canOp
           <>
             <TextField
               label="Jumlah yang benar (Rp)"
-              inputMode="numeric"
+              prefix="Rp"
+              inputMode="text"
               value={amount}
               onChange={(e) => {
-                setAmount(e.target.value)
+                setAmount(formatMoneyInput(e.target.value, amount))
                 setErrors((x) => ({ ...x, amount: undefined }))
               }}
               error={errors.amount}
               placeholder="Contoh: 3.000"
+            />
+            <MoneyShortcuts
+              value={amount}
+              onChange={(t) => {
+                setAmount(t)
+                setErrors((x) => ({ ...x, amount: undefined }))
+              }}
             />
             {methodOptions.length <= 3 ? (
               <div className="flex flex-col gap-1">

@@ -1,3 +1,4 @@
+import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { Plus, X } from 'lucide-react'
@@ -398,6 +399,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           required
           error={errors.costPrice ?? moneyTextError(form.costPrice)}
         />
+        <MoneyPreview value={form.costPrice} />
         <TextField
           label="Harga jual"
           prefix="Rp"
@@ -408,6 +410,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           required
           error={errors.sellingPrice ?? moneyTextError(form.sellingPrice)}
         />
+        <MoneyPreview value={form.sellingPrice} />
 
         <Select
           label="Jenis"

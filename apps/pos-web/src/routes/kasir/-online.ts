@@ -195,12 +195,12 @@ export function closedText(why: 'expired' | 'failed' | 'cancelled', own = true):
     case 'failed':
       return {
         title: 'Pembayaran gagal',
-        body: `Gateway menolak tagihan. Stok sudah dikembalikan dan tidak ada uang yang ditagih.${own ? ' Isi keranjang tetap ada.' : ''}`,
+        body: `Layanan pembayaran menolak kode bayar. Stok sudah dikembalikan dan tidak ada uang yang ditagih.${own ? ' Isi keranjang tetap ada.' : ''}`,
       }
     default:
       return {
         title: 'Pembayaran dibatalkan',
-        body: 'Tagihan ditutup di gateway. Stok dikembalikan. Pembatalan tagihan bukan void: tanpa PIN dan tanpa catatan void.',
+        body: 'Kode bayar ditutup di layanan pembayaran. Stok dikembalikan. Membatalkan kode bayar tidak memakai PIN dan tidak dicatat sebagai pembatalan struk.',
       }
   }
 }
@@ -261,7 +261,7 @@ export function lateReceiptText(r: LateReceipt, rupiah: (n: number) => string): 
       ? `Pembayaran ganda ${rupiah(r.amount)}`
       : r.kind === 'amount_mismatch'
         ? `Pembayaran ${rupiah(r.amount)} dengan jumlah yang tidak cocok`
-        : `Pembayaran ${rupiah(r.amount)} masuk setelah tagihan ditutup`
+        : `Pembayaran ${rupiah(r.amount)} masuk setelah kode bayar ditutup`
   if (r.refundStatus === 'refunded') return `${what} sudah dikembalikan otomatis ke pelanggan.`
   if (r.refundStatus === 'pending') return `${what} sedang dikembalikan ke pelanggan.`
   if (r.refundStatus === 'failed' || r.needsReview)
@@ -280,7 +280,7 @@ export function cancelBody(p: SalePayment, rupiah: (n: number) => string): strin
       ? ' Uang tunai yang sudah Anda terima untuk penjualan ini tidak akan tercatat: kembalikan ke pelanggan.'
       : ''
   if (p.canCloseAtGateway) return base + cash
-  return `${base}${cash} Kode ini tidak bisa ditutup di gateway dan masih bisa dibayar sampai habis waktu. Bila pelanggan tetap membayar, uang ${rupiah(p.amount)} dikembalikan otomatis.`
+  return `${base}${cash} Kode ini tidak bisa ditutup di layanan pembayaran dan masih bisa dibayar sampai habis waktu. Bila pelanggan tetap membayar, uang ${rupiah(p.amount)} dikembalikan otomatis.`
 }
 
 /** Whether the time a sale was paid is worth showing next to the time it was rung up (more than a minute apart). */
@@ -424,7 +424,7 @@ export function agoText(iso: string | null, now: number): string | null {
 export function cashSwitchWarning(p: SalePayment): string | null {
   if (p.canCloseAtGateway) return null
   const until = clockText(p.expiresAt)
-  return `Gateway ini tidak bisa menutup kode. Kode masih berlaku${until ? ` sampai ${until}` : ''}. Bila pelanggan tetap membayar, uangnya dikembalikan otomatis dan tampil sebagai pembayaran terlambat.`
+  return `Layanan pembayaran ini tidak bisa menutup kode. Kode masih berlaku${until ? ` sampai ${until}` : ''}. Bila pelanggan tetap membayar, uangnya dikembalikan otomatis dan tampil sebagai pembayaran terlambat.`
 }
 
 // ---- Change and paid amount, read from the server's sale ----

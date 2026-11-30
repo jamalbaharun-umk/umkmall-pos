@@ -249,7 +249,7 @@ export function OnlineWait({
     apply(r.data)
     setFails(0)
     setNow(Date.now())
-    notifySuccess('Kode bayar baru dibuat. Tagihan lama sudah ditutup.')
+    notifySuccess('Kode bayar baru dibuat. Kode bayar lama sudah ditutup.')
   }
 
   async function refetch() {
@@ -419,7 +419,7 @@ export function OnlineWait({
                       <dd className="font-semibold">{method}</dd>
                     </div>
                     <div className="flex justify-between gap-3">
-                      <dt>Biaya gateway</dt>
+                      <dt>Biaya layanan pembayaran</dt>
                       <dd className="text-right">dicatat terpisah, tidak mengurangi total</dd>
                     </div>
                   </dl>
@@ -550,7 +550,7 @@ export function OnlineWait({
                   : isQris(payment.checkout)
                     ? 'Pelanggan scan dari aplikasi bank atau e-wallet mana pun. '
                     : isLink(payment.checkout)
-                      ? 'Pelanggan membayar di halaman gateway dengan cara yang dipilihnya di sana. '
+                      ? 'Pelanggan membayar di halaman layanan pembayaran dengan cara yang dipilihnya di sana. '
                       : ''}
                 Status dicek otomatis tiap {POLL_MS / 1000} detik
                 {ago ? `. Terakhir dicek ${ago}` : ''}. Jangan tutup layar ini. Tanpa pembulatan: pembulatan hanya untuk tunai.
@@ -579,7 +579,7 @@ export function OnlineWait({
                     Ganti ke tunai?
                   </Text>
                   <p className="text-sm text-default-secondary">
-                    Tagihan ditutup dan stok tetap ditahan. Total tunai dibulatkan ke atas ke Rp100:{' '}
+                    Kode bayar ditutup dan stok tetap ditahan. Total tunai dibulatkan ke atas ke Rp100:{' '}
                     <b>{rupiah(cashDue(payment.amount))}</b>.
                   </p>
                   {cashSwitchWarning(payment) && (

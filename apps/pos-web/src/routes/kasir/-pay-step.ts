@@ -122,7 +122,7 @@ export function bankRefusalText(code: string | undefined): string {
     case 'bank_required':
       return 'Bank belum dipilih. Penjualan dibatalkan, stok kembali. Pilih bank, lalu buat nomor VA.'
     case 'bank_unknown':
-      return 'Bank itu tidak dikenal gateway. Penjualan dibatalkan, stok kembali. Pilih bank lain, lalu buat nomor VA.'
+      return 'Bank itu tidak dikenal layanan pembayaran. Penjualan dibatalkan, stok kembali. Pilih bank lain, lalu buat nomor VA.'
     case 'bank_not_supported':
       return 'Metode ini tidak memakai bank. Penjualan dibatalkan, stok kembali. Pilih metode lagi, lalu bayar.'
     default:

@@ -19,7 +19,7 @@ describe('quick product form (UMK-2130)', () => {
       errors: { name: 'Nama produk wajib diisi', sellingPrice: 'Harga jual wajib diisi' },
     })
     expect(quickProductBody({ name: 'X', price: '1,5', cost: '' })).toMatchObject({
-      errors: { sellingPrice: expect.stringContaining('bilangan bulat') },
+      errors: { sellingPrice: expect.stringContaining('pecahan') },
     })
     expect(quickProductBody({ name: 'X', price: '0', cost: '' })).toMatchObject({
       errors: { sellingPrice: 'Harga jual harus lebih dari 0' },
