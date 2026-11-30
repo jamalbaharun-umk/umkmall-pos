@@ -131,7 +131,11 @@ describe('PostHog server events (UMK-1960)', () => {
       $process_person_profile: false,
       $lib: 'pos-api',
     });
-    expect(JSON.stringify(sold)).not.toMatch(/Siti|0812|10000|20000|5000/);
+    // Only the properties: distinct_id is a random tenant uuid and timestamp a date, either of which can hold
+    // these digit runs.
+    expect(JSON.stringify(sold.map((e) => e.properties))).not.toMatch(
+      /Siti|0812|10000|20000|5000/,
+    );
 
     await post(s.auth, '/shifts/current/close', {
       countedCash: 10_000,
