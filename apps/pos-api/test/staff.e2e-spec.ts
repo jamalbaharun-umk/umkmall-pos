@@ -62,7 +62,8 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
         'Kasir',
         'Pemilik',
       ]);
-      expect(list.body[1].permissions).toEqual(['sales.create']);
+      // UMK-2153: a new store's cashier may also add a customer at the till.
+      expect(list.body[1].permissions).toEqual(['members.add', 'sales.create']);
       // Admin (UMK-2021): everything but staff management and online payments; it holds sales.void.
       expect(ADMIN_EXCLUDED_PERMISSIONS).toEqual([
         'staff.manage',
@@ -170,7 +171,13 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
 
       expect(await rolesOf(old.tenantId)).toEqual([
         // The snapshot in the migration is the constant's set (change both, or new and old stores differ).
-        { name: 'Admin', permissions: [...ADMIN_PERMISSIONS].sort() },
+        // 0030 is a snapshot of the set at that time: it has no members.add (UMK-2153, migration 0063).
+        {
+          name: 'Admin',
+          permissions: ADMIN_PERMISSIONS.filter(
+            (p) => p !== 'members.add',
+          ).sort(),
+        },
         { name: 'Kasir', permissions: ['sales.create'] },
         // Pemilik is not touched: it does not gain payments.manage.
         { name: 'Pemilik', permissions: ['sales.create', 'staff.manage'] },
@@ -190,6 +197,47 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
         'Kasir',
         'Pemilik',
       ]);
+    });
+  });
+
+  describe('members.add backfill (migration 0063, UMK-2153)', () => {
+    const migration = readFileSync(
+      path.join(__dirname, '..', 'drizzle', '0063_members_add_permission.sql'),
+      'utf8',
+    );
+
+    it('gives Kasir, Admin and Pemilik the permission once and leaves a role the owner made alone', async () => {
+      const s = await createStore();
+      const other = await createStore();
+      const seed = async (tenantId: string, name: string, perms: string[]) => {
+        const [role] = await admin<{ id: string }[]>`
+          insert into pos.roles (tenant_id, name) values (${tenantId}, ${name}) returning id`;
+        for (const permission of perms)
+          await admin`insert into pos.role_permissions (tenant_id, role_id, permission)
+                      values (${tenantId}, ${role.id}, ${permission})`;
+      };
+      await seed(s.tenantId, 'Kasir', ['sales.create']);
+      await seed(s.tenantId, 'admin', ['reports.view']);
+      await seed(s.tenantId, 'Gudang', ['sales.create']);
+      await seed(other.tenantId, 'KASIR', ['sales.create']);
+      const app = postgres(APP_DATABASE_URL, { max: 1 });
+      try {
+        await app.unsafe(migration);
+        await app.unsafe(migration); // a second run adds nothing
+      } finally {
+        await app.end();
+      }
+      const has = async (tenantId: string) =>
+        admin<{ name: string; n: number }[]>`
+          select r.name, count(p.*)::int as n from pos.roles r
+          left join pos.role_permissions p on p.role_id = r.id and p.permission = 'members.add'
+          where r.tenant_id = ${tenantId} group by r.name order by lower(r.name)`;
+      expect(await has(s.tenantId)).toEqual([
+        { name: 'admin', n: 1 },
+        { name: 'Gudang', n: 0 },
+        { name: 'Kasir', n: 1 },
+      ]);
+      expect(await has(other.tenantId)).toEqual([{ name: 'KASIR', n: 1 }]);
     });
   });
 

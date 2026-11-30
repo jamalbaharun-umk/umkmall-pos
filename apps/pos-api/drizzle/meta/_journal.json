@@ -442,6 +442,13 @@
       "when": 1795922852572,
       "tag": "0062_product_awaiting_price",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796034551628,
+      "tag": "0063_members_add_permission",
+      "breakpoints": true
     }
   ]
 }

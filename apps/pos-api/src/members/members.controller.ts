@@ -4,6 +4,8 @@ import {
   Delete,
   Get,
   HttpCode,
+  HttpException,
+  HttpStatus,
   Injectable,
   Module,
   NotFoundException,
@@ -12,7 +14,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { and, asc, count, eq, ilike, isNull, or } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { fieldError, Paging, Phone, validate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
@@ -51,6 +53,11 @@ const MemberUpdate = MemberInput.partial().refine(
   (o) => Object.keys(o).length > 0,
   'Tidak ada yang diubah',
 );
+
+// UMK-2153: what a cashier may send to add a customer at the till; the code is made here, never typed.
+const QuickMemberInput = z
+  .object({ name: z.string().trim().min(1).max(120), phone: optional(Phone) })
+  .strict();
 
 const MemberQuery = z.object({ q: z.string().trim().max(60).optional() });
 const MemberListQuery = MemberQuery.extend(Paging);
@@ -122,6 +129,61 @@ export class MembersService {
       .limit(20);
   }
 
+  /**
+   * A customer added at the till (UMK-2153): name and optional phone, code "PLG001", "PLG002", ... after the highest
+   * one in the store. A phone another live customer already has is refused with that customer's id and name, so the
+   * cashier can pick them instead. Two cashiers racing for one code retry on the unique index.
+   */
+  async quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
+    const digits = input.phone ? input.phone.replace(/\D/g, '') : null;
+    if (digits) {
+      const [same] = await this.db
+        .select({ id: members.id, name: members.name })
+        .from(members)
+        .where(
+          and(
+            live(tenantId),
+            sql`regexp_replace(${members.phone}, '[^0-9]', '', 'g') = ${digits}`,
+          ),
+        )
+        .limit(1);
+      if (same) {
+        const message = `Nomor HP sudah dipakai pelanggan lain: ${same.name}.`;
+        throw new HttpException(
+          {
+            message,
+            errors: { phone: message },
+            code: 'PHONE_DUPLICATE',
+            existing: { id: same.id, name: same.name },
+          },
+          HttpStatus.CONFLICT,
+        );
+      }
+    }
+    for (let attempt = 0; ; attempt++) {
+      const [{ top }] = await this.db
+        .select({
+          top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]+)$'))::int), 0)`,
+        })
+        .from(members)
+        .where(live(tenantId));
+      const code = `PLG${String(Number(top) + 1).padStart(3, '0')}`;
+      try {
+        const [row] = await this.db
+          .insert(members)
+          .values({ tenantId, name: input.name, code, phone: input.phone })
+          .returning({
+            id: members.id,
+            name: members.name,
+            code: members.code,
+          });
+        return row;
+      } catch (e) {
+        if (!isUniqueViolation(e) || attempt >= 4) throw e;
+      }
+    }
+  }
+
   async get(tenantId: string, id: string) {
     const [row] = await this.db
       .select(columns)
@@ -191,6 +253,13 @@ export class MembersController {
   async picker(@CurrentSession() s: PosSession, @Query() query: unknown) {
     const { q } = validate(MemberQuery, query);
     return { data: await this.members.pick(s.tenantId, q) };
+  }
+
+  /** The till's "Tambah pelanggan baru": adds only, answers the picker's fields, never lists or changes anyone. */
+  @Post('quick')
+  @RequirePermission('members.add')
+  quick(@CurrentSession() s: PosSession, @Body() body: unknown) {
+    return this.members.quickAdd(s.tenantId, validate(QuickMemberInput, body));
   }
 
   @AgentRoute()

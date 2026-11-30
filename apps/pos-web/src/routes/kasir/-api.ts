@@ -414,6 +414,43 @@ export const pickMembers = createServerFn()
     async ({ data }) => (await load<{ data: MemberOption[] }>(`/members/picker?q=${encodeURIComponent(data)}`)).data,
   )
 
+/** A customer added at the till (UMK-2153, POST /members/quick): the same fields as the picker's rows. */
+export type QuickMemberResult =
+  | { ok: true; member: MemberOption }
+  | { ok: false; status: number; error: string; errors?: Record<string, string>; existing?: MemberOption }
+
+export const addMember = createServerFn({ method: 'POST' })
+  .validator((d: { name: string; phone?: string }) => d)
+  .handler(async ({ data }): Promise<QuickMemberResult> => {
+    const res = await api('/members/quick', { method: 'POST', body: JSON.stringify(data) }).catch((e: unknown) => {
+      if (isRedirect(e)) throw e
+      return null
+    })
+    if (!res) return { ok: false, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
+    if (res.ok) return { ok: true, member: (await res.json()) as MemberOption }
+    const body = (await res.json().catch(() => null)) as {
+      message?: unknown
+      errors?: unknown
+      existing?: { id?: unknown; name?: unknown; code?: unknown }
+    } | null
+    const existing =
+      res.status === 409 && typeof body?.existing?.id === 'string' && typeof body.existing.name === 'string'
+        ? { id: body.existing.id, name: body.existing.name, code: '' }
+        : undefined
+    return {
+      ok: false,
+      status: res.status,
+      error:
+        typeof body?.message === 'string' && (res.status === 409 || res.status === 422)
+          ? body.message
+          : res.status === 403
+            ? 'Anda tidak punya izin menambah pelanggan.'
+            : 'Pelanggan belum bisa ditambahkan. Coba lagi.',
+      errors: body?.errors && typeof body.errors === 'object' ? (body.errors as Record<string, string>) : undefined,
+      existing,
+    }
+  })
+
 /** The discount `code` gives on `amount`, without taking quota; the sale re-validates and takes it. */
 export const checkVoucher = createServerFn({ method: 'POST' })
   .validator((d: { code: string; amount: number }) => d)
