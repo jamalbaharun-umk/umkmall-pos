@@ -17,6 +17,7 @@ import {
   STOCKED_TYPES,
 } from '../db/schema';
 import { StockService } from '../stock/stock.service';
+import { type AuditActor, recordAudit } from '../audit/record';
 import {
   debtFromRow,
   dueInDaysSql,
@@ -260,20 +261,26 @@ export class PurchasingService {
    * body under the key is 422. Used by UMKMall's agent (`stock_in`), so nothing is ever left half done.
    */
   async stockIn(
-    tenantId: string,
-    actorId: string,
+    actor: AuditActor,
     key: string,
     input: z.infer<typeof OrderCreate>,
   ) {
     const requestHash = createHash('sha256')
       .update(JSON.stringify(input))
       .digest('hex');
+    const { tenantId, actorId } = actor;
     const id = await this.db.transaction(async (tx) => {
       const id = await this.insertOrder(tx, tenantId, actorId, input, {
         key,
         requestHash,
       });
-      await this.receiveOrder(tx, tenantId, actorId, id);
+      const wasDraft = await this.receiveOrder(tx, tenantId, actorId, id);
+      // UMK-2171: goods UMKMall's agent booked in show in Log aktivitas (once: a replay receives nothing).
+      if (wasDraft && actor.kind === 'agent')
+        await recordAudit(tx, actor, 'agent_stock_in', {
+          target: { type: 'purchase', id },
+          details: { orderId: id, lines: input.lines.length },
+        });
       return id;
     });
     return this.get(tenantId, id);
@@ -400,9 +407,9 @@ export class PurchasingService {
     tenantId: string,
     actorId: string,
     id: string,
-  ) {
+  ): Promise<boolean> {
     const status = await this.lock(tx, tenantId, id);
-    if (status === 'approved') return;
+    if (status === 'approved') return false;
     if (status === 'cancelled')
       throw new ConflictException('Pembelian sudah dibatalkan');
     const lines = await tx
@@ -431,6 +438,7 @@ export class PurchasingService {
         updatedAt: new Date(),
       })
       .where(eq(purchaseOrders.id, id));
+    return true;
   }
 
   /** Draft → cancelled; cancelled stays cancelled; approved → 409 (its stock is already in). */

@@ -57,7 +57,7 @@ export class AgentAccessController {
     if (s.kind !== 'owner') throw new ForbiddenException();
     return {
       enabled: false,
-      revokedBefore: await this.usage.revokeAll(s.tenantId),
+      revokedBefore: await this.usage.revokeAll(s),
     };
   }
 
@@ -65,7 +65,7 @@ export class AgentAccessController {
   @HttpCode(200)
   async enable(@CurrentSession() s: PosSession) {
     if (s.kind !== 'owner') throw new ForbiddenException();
-    await this.usage.enable(s.tenantId);
+    await this.usage.enable(s);
     return { enabled: true };
   }
 

@@ -48,7 +48,7 @@ describe('Log aktivitas (UMK-1969)', () => {
   it('names who did what to what', () => {
     expect(actorLabel(row().actor)).toBe('Rina')
     expect(actorLabel({ id: 'o', kind: 'owner', name: null })).toBe('Pemilik')
-    expect(actorLabel({ id: 'g', kind: 'agent', name: null })).toBe('Agen UMKMall')
+    expect(actorLabel({ id: 'g', kind: 'agent', name: null })).toBe('Asisten UMKMall')
     expect(actorLabel({ id: 'h', kind: 'helper', name: null })).toBe('Pembantu')
     expect(actorLabel({ id: 'x', kind: 'cashier', name: null })).toBe('Staf yang sudah dihapus')
     expect(actionLabel('shift_close')).toBe('Tutup shift')
@@ -58,6 +58,9 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(actionLabel('helper_start')).toBe('Serahkan ke pembantu')
     expect(detailText(row({ event: 'helper_end', details: { reason: 'signin' } }))).toContain('Diakhiri pemilik lewat WhatsApp')
     expect(actionLabel('kasbon_limit_approval')).toBe('Kasbon melewati batas disetujui')
+    expect(actionLabel('agent_sale')).toBe('Catat penjualan')
+    expect(detailText(row({ event: 'agent_sale', details: { total: 28000 } }))).toBe('Rp28.000')
+    expect(parseSearch({ group: 'agent' })).toEqual({ group: 'agent' })
     expect(detailText(row({ event: 'kasbon_limit_approval', details: { amount: 45000, approval: 'owner_pin' } }))).toBe(
       'Kasbon Rp45.000 · PIN pemilik',
     )
