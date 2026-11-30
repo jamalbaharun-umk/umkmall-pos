@@ -242,7 +242,12 @@ export class CashCorrectionsService {
         .from(tenants)
         .where(eq(tenants.id, s.tenantId));
       approvedBy = (
-        await this.pins.verifyOwner(s.tenantId, t.userId, input.pin)
+        await this.pins.verifyOwner(
+          s.tenantId,
+          t.userId,
+          input.pin,
+          s.kind === 'owner' ? 'owner' : 'till',
+        )
       ).id;
     }
 
