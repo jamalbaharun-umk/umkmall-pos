@@ -342,12 +342,15 @@ export const quoteCart = createServerFn({ method: 'POST' })
   .validator((lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]) => lines)
   .handler(({ data }) => send<Quote>('/sales/quote', { lines: data }))
 
+/** The store's printed header (UMK-2147); `null` when the profile could not be read, so the page says so. */
+export type StoreHeaderData = { name: string | null; address: string | null; hasLogo: boolean }
+
 /** The receipt, dated by when the sale was paid (`paidAt`, UMK-1991) when `GET /sales/:id` says so; else by creation. */
 export const loadReceipt = createServerFn()
   .validator((id: string) => id)
-  .handler(async ({ data }): Promise<Receipt & { paidAt: string | null }> => {
+  .handler(async ({ data }): Promise<Receipt & { paidAt: string | null; store: StoreHeaderData | null }> => {
     const id = encodeURIComponent(data)
-    const [receipt, meta] = await Promise.all([
+    const [receipt, meta, store] = await Promise.all([
       load<Receipt>(`/sales/${id}/receipt`),
       // A helper reads its own receipt only (UMK-2124); its sale was paid when rung up, so `createdAt` dates it.
       helperSession()
@@ -355,8 +358,15 @@ export const loadReceipt = createServerFn()
         : api(`/sales/${id}`)
             .then((r) => (r.ok ? (r.json() as Promise<{ paidAt?: unknown }>) : null))
             .catch(() => null),
+      api('/store/profile')
+        .then((r) => (r.ok ? (r.json() as Promise<StoreHeaderData>) : null))
+        .catch(() => null),
     ])
-    return { ...receipt, paidAt: typeof meta?.paidAt === 'string' ? meta.paidAt : null }
+    return {
+      ...receipt,
+      paidAt: typeof meta?.paidAt === 'string' ? meta.paidAt : null,
+      store: store ? { name: store.name, address: store.address, hasLogo: Boolean(store.hasLogo) } : null,
+    }
   })
 
 export type HistoryQuery = { page: number; from?: string; to?: string }

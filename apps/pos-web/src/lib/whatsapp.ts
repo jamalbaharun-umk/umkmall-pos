@@ -88,7 +88,7 @@ export type ReceiptSource = {
  * design. The date is the day the sale counted (`paidAt`, else its creation).
  */
 export function receiptMessage(r: ReceiptSource, storeName: string, at: string, timeZone?: string): string {
-  const out = [`Terima kasih sudah belanja di ${storeName}.`, `Struk #${r.number} · ${shortDate(at, timeZone)}`]
+  const out = [storeName.trim() ? `Terima kasih sudah belanja di ${storeName.trim()}.` : 'Terima kasih sudah belanja.', `Struk #${r.number} · ${shortDate(at, timeZone)}`]
   for (const l of r.lines) {
     // The unit is named only for a larger pack (a dus, not the base "pcs"), like the design's plain lines.
     out.push(`${l.name} ${l.qty}${l.unit && (l.unitQty ?? 1) > 1 ? ` ${l.unit}` : ''} × ${idr(l.unitPrice)}`)
@@ -126,7 +126,7 @@ export type ReminderSource = {
  */
 export function reminderMessage(r: ReminderSource, storeName: string, year: number): string {
   const due = dayMonth(r.dueDate, year)
-  const head = `Halo ${r.memberName}, kami dari ${storeName}.`
+  const head = storeName.trim() ? `Halo ${r.memberName}, kami dari ${storeName.trim()}.` : `Halo ${r.memberName}.`
   return r.overdueDays > 0
     ? `${head} Mengingatkan kasbon ${idr(r.rest)} yang jatuh tempo ${due}. Terima kasih, mohon konfirmasi bila sudah dibayar.`
     : `${head} Mengingatkan jatuh tempo kasbon ${idr(r.rest)} pada ${due}. Terima kasih.`

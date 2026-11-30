@@ -22,10 +22,10 @@ import { loadReminder, markReminded, type Reminder } from '../routes/piutang/-re
 
 const root = getRouteApi('__root__')
 
-/** The store's name for the message's greeting. */
+/** The store's name for the message's greeting; empty when the profile has none (the message then names no store). */
 function useStoreName(): string {
   const me = root.useLoaderData() as Me | null
-  return me?.tenant.name?.trim() || 'Toko Anda'
+  return me?.tenant.name?.trim() ?? ''
 }
 
 const EXAMPLE = '0812 3456 7890'
