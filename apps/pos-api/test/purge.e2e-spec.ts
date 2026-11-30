@@ -213,6 +213,17 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       code: `M${Math.random().toString(36).slice(2, 8)}`,
       phone: '081234567890',
     }).expect(201);
+    // UMK-2163: a product with variants (product_variant_groups, its products and their opening stock).
+    await post('/catalog/variant-groups', {
+      id: randomUUID(),
+      categoryId: cat.body.id,
+      name: 'Kaos',
+      sizes: ['S', 'M'],
+      variants: [
+        { size: 'S', sellingPrice: 50_000, stock: 2 },
+        { size: 'M', sellingPrice: 50_000 },
+      ],
+    }).expect(201);
     // UMK-2155: a held cart is a tenant table too.
     await post('/holds', { lines: [{ productId, qty: 1 }] }).expect(201);
     const credit = await post(

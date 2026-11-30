@@ -49,6 +49,7 @@ describe('repo guards', () => {
       [
         'GET /catalog/products',
         'GET /catalog/products/:id/images/:imageId',
+        'GET /catalog/variant-groups/:id',
         'GET /payment-methods',
         'GET /sales/:id/receipt',
         'GET /sales/settings',
