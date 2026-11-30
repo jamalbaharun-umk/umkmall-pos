@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dismissError, errorDialogState, showError } from './feedback'
 import {
+  helpWhatsAppUrl,
   setupSteps,
   stepWait,
   canEditDraft,
@@ -52,6 +53,17 @@ describe('setup steps (a3-07)', () => {
     expect(states('active')).toEqual(['done', 'done', 'done'])
     expect(stepWait('submitted')).toMatch(/1 sampai 3 hari kerja/)
     expect(stepWait('active')).toBeNull()
+  })
+})
+
+describe('WhatsApp help link (a3-07)', () => {
+  it('comes from the setting only and is hidden without a usable number', () => {
+    expect(helpWhatsAppUrl(undefined)).toBeNull()
+    expect(helpWhatsAppUrl('')).toBeNull()
+    expect(helpWhatsAppUrl('bukan nomor')).toBeNull()
+    expect(helpWhatsAppUrl('0812')).toBeNull()
+    expect(helpWhatsAppUrl('0812-3456-7890')).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/)
+    expect(helpWhatsAppUrl('+62 812 3456 7890')).toMatch(/^https:\/\/wa\.me\/6281234567890\?/)
   })
 })
 

@@ -50,7 +50,7 @@ const POLL_MS = 30_000
 
 /** "Pembayaran Online" (UMK-2020, owner only): register the store at a payment gateway, then switch QRIS and VA on. */
 function OnlinePaymentsPage() {
-  const { enabled, mode, accounts } = Route.useLoaderData()
+  const { enabled, mode, accounts, helpUrl } = Route.useLoaderData()
   const canManage = useCan(PERMISSION)
   const router = useRouter()
   const waiting = accounts.some((a) => a.status === 'submitted')
@@ -89,6 +89,14 @@ function OnlinePaymentsPage() {
         </Panel>
       ) : (
         accounts.map((a) => <AccountView key={a.provider} account={a} />)
+      )}
+      {helpUrl && (
+        <p className="text-sm text-default-secondary">
+          Bingung di salah satu langkah?{' '}
+          <a href={helpUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-default-brand underline">
+            Tanya bantuan lewat WhatsApp
+          </a>
+        </p>
       )}
     </Page>
   )

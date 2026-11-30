@@ -102,6 +102,18 @@ export function stepWait(status: string): string | null {
   return null
 }
 
+/**
+ * a3-07: the WhatsApp help link, from the app setting `POS_HELP_WHATSAPP` (no number is written in the code). A local
+ * "08..." becomes "628..."; anything that is not 8 to 15 digits after that gives no link, and the page hides it.
+ */
+export function helpWhatsAppUrl(raw: string | undefined): string | null {
+  const digits = (raw ?? '').replace(/[\s+()-]/g, '')
+  if (!/^\d+$/.test(digits)) return null
+  const intl = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+  if (intl.length < 8 || intl.length > 15) return null
+  return `https://wa.me/${intl}?text=${encodeURIComponent('Halo, saya butuh bantuan menyiapkan Pembayaran Online di POS.')}`
+}
+
 /** The small line under a method's name. */
 export function methodHint(m: MerchantMethod, status: string): string {
   if (!canSwitchMethods(status)) return 'Belum bisa dinyalakan'

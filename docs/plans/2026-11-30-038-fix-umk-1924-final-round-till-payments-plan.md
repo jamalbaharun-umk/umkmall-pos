@@ -26,6 +26,8 @@ every way to pay, plain words for void and refund, and an owner who can switch o
   struk opens the print dialog at once (a2-11).
 - [qa] 800 px: history search, Hari ini/Kemarin chips, stat cards not cut (a2-12, F2-03); sale lines stacked on a
   phone (F2-04).
+- [test] a3-07: the WhatsApp help link comes only from pos-web's `POS_HELP_WHATSAPP` setting and is hidden when it is
+  empty or not a number (`online-payments.test.ts`).
 - [cmd] `npm run lint && npm run typecheck && npm test && npm run build`.
 
 ## Files
@@ -38,12 +40,11 @@ every way to pay, plain words for void and refund, and an owner who can switch o
 
 ## Not in this part
 
-- a2-09 "Minta persetujuan" for a cashier without discount permission: a policy change in money code (a discount by
-  someone who may not give one, approved by PIN) and a phone notification that does not exist. Needs an owner or
-  persona ruling first.
+- a2-09 "Minta persetujuan": coordinator ruling 2026-11-30: the existing rule stands (a cashier without the discount
+  permission asks an admin or the owner at the till; above 30% combined is approved by another admin's or the owner's
+  PIN). A request sent to the owner's phone is deferred: no notification channel exists yet.
 - a3-13 offline sales queue: a sale changes stock and money under locks, so a queued sale needs its own design. This
   part only replaces "muat ulang halaman" with plain words.
 - a3-10 booking a void to the original shift: the 2026-11-24 ruling books it to the shift open at void time; the dialog
   now says so.
-- a3-07 WhatsApp help link: needs the help number from the owner.
 - a3-03 approval-code field: optional in the finding; it needs a column and receipt line, left for later.
