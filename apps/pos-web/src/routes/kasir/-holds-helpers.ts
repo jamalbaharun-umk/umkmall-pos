@@ -17,3 +17,15 @@ export function openedNotice(number: number, kept: number, asked: number): strin
     ? `Tahan #${number} dibuka. ${dropped} barang tidak dijual lagi dan tidak ikut dibuka.`
     : `Tahan #${number} dibuka.`
 }
+
+/**
+ * The key of one tap on "Tahan keranjang": the same cart tapped again after a lost answer keeps its key (so pos-api
+ * makes one hold); a changed cart gets a new one.
+ */
+export function holdTapFor(
+  previous: { sig: string; key: string } | null,
+  body: unknown,
+): { sig: string; key: string } {
+  const sig = JSON.stringify(body)
+  return previous?.sig === sig ? previous : { sig, key: crypto.randomUUID() }
+}

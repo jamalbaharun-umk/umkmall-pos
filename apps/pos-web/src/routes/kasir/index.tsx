@@ -34,7 +34,7 @@ import {
 import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { HoldRow } from './-holds'
-import { openedNotice } from './-holds-helpers'
+import { holdTapFor, openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
 import { overStock, stockOverMessage, stockState } from './-stock'
 import {
@@ -376,11 +376,16 @@ function Register({
     setDiscounts({})
   }
   // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
+  const holdTap = useRef<{ sig: string; key: string } | null>(null)
   const holdThisCart = async () => {
+    const body = { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null }
+    // The same cart tapped again after a lost answer keeps its key (one hold); a changed cart gets a new one.
+    holdTap.current = holdTapFor(holdTap.current, body)
     const res = await holdCart({
-      data: { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null },
+      data: { ...body, key: holdTap.current.key },
     }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
     if (!res.ok) return showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+    holdTap.current = null
     clearOrder()
     notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
   }

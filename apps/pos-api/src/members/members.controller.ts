@@ -139,6 +139,26 @@ export class MembersService {
    * are one number. The answer carries the customer so the till can ask "pelanggan yang sama?"; the number was typed
    * by the caller, so showing it back reveals nothing new.
    */
+  /**
+   * Check-then-write is not atomic on its own: two requests with one new number could both pass the check. An
+   * advisory lock per (store, number), held by a transaction that stays open while `op` runs, makes the second wait
+   * until the first has committed, and then see it. Without a number there is nothing to lock.
+   */
+  private async withPhoneLock<T>(
+    tenantId: string,
+    phone: string | null | undefined,
+    op: () => Promise<T>,
+  ): Promise<T> {
+    const digits = phone ? phone.replace(/\D/g, '').replace(/^62/, '0') : null;
+    if (!digits) return op();
+    return this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`${tenantId}:member-phone:${digits}`}, 0))`,
+      );
+      return op();
+    });
+  }
+
   private async assertPhoneFree(
     tenantId: string,
     phone: string | null | undefined,
@@ -185,7 +205,16 @@ export class MembersService {
    * one in the store. A phone another live customer already has is refused with that customer's id and name, so the
    * cashier can pick them instead. Two cashiers racing for one code retry on the unique index.
    */
-  async quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
+  quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
+    return this.withPhoneLock(tenantId, input.phone, () =>
+      this.quickAddLocked(tenantId, input),
+    );
+  }
+
+  private async quickAddLocked(
+    tenantId: string,
+    input: z.infer<typeof QuickMemberInput>,
+  ) {
     await this.assertPhoneFree(tenantId, input.phone);
     for (let attempt = 0; ; attempt++) {
       const code = await this.nextCode(tenantId);
@@ -226,32 +255,34 @@ export class MembersService {
 
   create(tenantId: string, input: MemberInput) {
     const { code, ...rest } = input;
-    return this.write(async () => {
-      await this.assertPhoneFree(tenantId, rest.phone);
-      if (!code) {
-        // No typed code: the next PLG code, retried when two cashiers race for it.
-        for (let attempt = 0; ; attempt++) {
-          try {
-            const [row] = await this.db
-              .insert(members)
-              .values({
-                tenantId,
-                ...rest,
-                code: await this.nextCode(tenantId),
-              })
-              .returning(columns);
-            return row;
-          } catch (e) {
-            if (!isUniqueViolation(e) || attempt >= 4) throw e;
+    return this.write(() =>
+      this.withPhoneLock(tenantId, rest.phone, async () => {
+        await this.assertPhoneFree(tenantId, rest.phone);
+        if (!code) {
+          // No typed code: the next PLG code, retried when two cashiers race for it.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              const [row] = await this.db
+                .insert(members)
+                .values({
+                  tenantId,
+                  ...rest,
+                  code: await this.nextCode(tenantId),
+                })
+                .returning(columns);
+              return row;
+            } catch (e) {
+              if (!isUniqueViolation(e) || attempt >= 4) throw e;
+            }
           }
         }
-      }
-      const [row] = await this.db
-        .insert(members)
-        .values({ tenantId, ...rest, code })
-        .returning(columns);
-      return row;
-    });
+        const [row] = await this.db
+          .insert(members)
+          .values({ tenantId, ...rest, code })
+          .returning(columns);
+        return row;
+      }),
+    );
   }
 
   private async nextCode(tenantId: string) {
@@ -267,16 +298,18 @@ export class MembersService {
   update(tenantId: string, id: string, input: Partial<MemberInput>) {
     // An empty code on an edit keeps the code.
     const { code, ...rest } = input;
-    return this.write(async () => {
-      await this.assertPhoneFree(tenantId, rest.phone, id);
-      const [row] = await this.db
-        .update(members)
-        .set({ ...rest, ...(code ? { code } : {}), updatedAt: new Date() })
-        .where(live(tenantId, id))
-        .returning(columns);
-      if (!row) throw new NotFoundException();
-      return row;
-    });
+    return this.write(() =>
+      this.withPhoneLock(tenantId, rest.phone, async () => {
+        await this.assertPhoneFree(tenantId, rest.phone, id);
+        const [row] = await this.db
+          .update(members)
+          .set({ ...rest, ...(code ? { code } : {}), updatedAt: new Date() })
+          .where(live(tenantId, id))
+          .returning(columns);
+        if (!row) throw new NotFoundException();
+        return row;
+      }),
+    );
   }
 
   // Soft delete: sales and receivables keep pointing at it. The U8 purge removes the row.

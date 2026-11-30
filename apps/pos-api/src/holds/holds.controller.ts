@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   HttpCode,
   Injectable,
   Module,
@@ -16,13 +17,18 @@ import { z } from 'zod';
 import { type Db, InjectDb } from '../db/db.module';
 import { cartHolds, members, products, staff } from '../db/schema';
 import { takeNumber } from '../sales/numbers';
-import { parseBody, parseId } from '../staff/http';
+import { isUniqueViolation, parseBody, parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
 import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 
 /** A store keeps this many held carts at once: a till is not a filing cabinet. */
 export const MAX_LIVE_HOLDS = 30;
+
+/** A taken hold can be opened again for this long (a lost answer must not lose the cart). */
+export const TAKEN_GRACE_MINUTES = 10;
+
+const IdempotencyKey = z.string().trim().min(8).max(100);
 
 const HoldLine = z
   .object({
@@ -60,13 +66,48 @@ const summary = {
 };
 
 const alive = (tenantId: string) =>
-  and(eq(cartHolds.tenantId, tenantId), gt(cartHolds.expiresAt, sql`now()`));
+  and(
+    eq(cartHolds.tenantId, tenantId),
+    gt(cartHolds.expiresAt, sql`now()`),
+    isNull(cartHolds.takenAt),
+  );
 
 @Injectable()
 export class HoldsService {
   constructor(@InjectDb() private readonly db: Db) {}
 
-  async create(s: PosSession, input: Held) {
+  async create(s: PosSession, input: Held, key?: string) {
+    try {
+      return await this.createOnce(s, input, key);
+    } catch (e) {
+      // Two taps of one request raced: the second one answers the first one's hold.
+      if (key && isUniqueViolation(e)) {
+        const again = await this.byKey(s.tenantId, key);
+        if (again) return again;
+      }
+      throw e;
+    }
+  }
+
+  private async byKey(tenantId: string, key: string) {
+    const [row] = await this.db
+      .select(summary)
+      .from(cartHolds)
+      .where(
+        and(
+          eq(cartHolds.tenantId, tenantId),
+          eq(cartHolds.idempotencyKey, key),
+        ),
+      )
+      .limit(1);
+    return row;
+  }
+
+  private async createOnce(s: PosSession, input: Held, key?: string) {
+    if (key) {
+      const first = await this.byKey(s.tenantId, key);
+      if (first) return first;
+    }
     const ids = [...new Set(input.lines.map((l) => l.productId))];
     return this.db.transaction(async (tx) => {
       const found = await tx
@@ -104,7 +145,7 @@ export class HoldsService {
         .where(
           and(
             eq(cartHolds.tenantId, s.tenantId),
-            sql`${cartHolds.expiresAt} <= now()`,
+            sql`(${cartHolds.expiresAt} <= now() or ${cartHolds.takenAt} <= now() - make_interval(mins => ${TAKEN_GRACE_MINUTES}))`,
           ),
         );
       const [{ live }] = await tx
@@ -131,6 +172,7 @@ export class HoldsService {
             discounts: input.discounts,
             memberId: input.memberId ?? null,
           },
+          idempotencyKey: key ?? null,
           itemCount: input.lines.reduce((sum, l) => sum + l.qty, 0),
           // The end of the next store day: day + 2 at 00:00 Jakarta.
           expiresAt: sql`(((now() at time zone 'Asia/Jakarta')::date + 2)::timestamp at time zone 'Asia/Jakarta')`,
@@ -172,14 +214,35 @@ export class HoldsService {
   }
 
   /**
-   * Opening a hold takes it: one statement deletes the row and answers its cart, so two cashiers who tap the same
+   * Opening a hold takes it: one statement marks the row taken and answers its cart, so two cashiers who tap the same
    * hold never both get it. The cart goes into the till's own saved cart at once.
    */
-  async take(tenantId: string, id: string) {
-    const [row] = await this.db
-      .delete(cartHolds)
+  async take(s: PosSession, id: string) {
+    const tenantId = s.tenantId;
+    const [taken] = await this.db
+      .update(cartHolds)
+      .set({ takenAt: sql`now()`, takenBy: s.actorId })
       .where(and(alive(tenantId), eq(cartHolds.id, id)))
       .returning({ ...summary, cart: cartHolds.cart });
+    // Already taken a moment ago (the answer never reached the till): the same cart again, for a short grace.
+    const [again] = taken
+      ? []
+      : await this.db
+          .select({ ...summary, cart: cartHolds.cart })
+          .from(cartHolds)
+          .where(
+            and(
+              eq(cartHolds.tenantId, tenantId),
+              eq(cartHolds.id, id),
+              eq(cartHolds.takenBy, s.actorId),
+              gt(
+                cartHolds.takenAt,
+                sql`now() - make_interval(mins => ${TAKEN_GRACE_MINUTES})`,
+              ),
+            ),
+          )
+          .limit(1);
+    const row = taken ?? again;
     if (!row) throw new NotFoundException('Tahanan tidak ditemukan.');
     // The customer is read again: one who was deleted meanwhile is simply not on the reopened cart.
     const memberId = (row.cart as { memberId?: string | null }).memberId;
@@ -222,8 +285,16 @@ export class HoldsController {
 
   @Post()
   @RequirePermission('sales.create')
-  create(@CurrentSession() s: PosSession, @Body() body: unknown) {
-    return this.holds.create(s, parseBody(HoldInput, body));
+  create(
+    @CurrentSession() s: PosSession,
+    @Body() body: unknown,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.holds.create(
+      s,
+      parseBody(HoldInput, body),
+      key === undefined ? undefined : parseBody(IdempotencyKey, key),
+    );
   }
 
   @Get()
@@ -236,7 +307,7 @@ export class HoldsController {
   @HttpCode(200)
   @RequirePermission('sales.create')
   take(@CurrentSession() s: PosSession, @Param('id') id: string) {
-    return this.holds.take(s.tenantId, parseId(id));
+    return this.holds.take(s, parseId(id));
   }
 
   @Delete(':id')

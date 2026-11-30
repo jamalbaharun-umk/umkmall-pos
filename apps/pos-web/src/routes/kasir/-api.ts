@@ -497,9 +497,10 @@ export type TakenHold = {
 }
 type HoldResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
 
-const holdCall = async <T>(path: string, init?: { method: string; body?: unknown }): Promise<HoldResult<T>> => {
+const holdCall = async <T>(path: string, init?: { method: string; body?: unknown; headers?: Record<string, string> }): Promise<HoldResult<T>> => {
   const res = await api(path, {
     method: init?.method ?? 'GET',
+    ...(init?.headers ? { headers: init.headers } : {}),
     ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   }).catch((e: unknown) => {
     if (isRedirect(e)) throw e
@@ -526,9 +527,13 @@ export const holdCart = createServerFn({ method: 'POST' })
       note: string
       discounts: Record<string, { kind: string; value: number }>
       memberId: string | null
+      /** One per tap: a retry of the same tap returns the first hold instead of making a second. */
+      key?: string
     }) => d,
   )
-  .handler(({ data }) => holdCall<{ id: string; number: number }>('/holds', { method: 'POST', body: data }))
+  .handler(({ data: { key, ...body } }) =>
+    holdCall<{ id: string; number: number }>('/holds', { method: 'POST', body, ...(key && { headers: { 'idempotency-key': key } }) }),
+  )
 
 export const takeHold = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
