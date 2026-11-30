@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
 import type { CollectorCash } from './-deposit-helpers'
+import type { CorrectionMark, CorrectionMode } from '../kasir/-cash-correction'
 
 // Server function for the store cash page (UMK-1963, GET /store-cash, `reports.view`). Read only: pos-api writes
 // every entry (a cash kasbon instalment taken outside a shift).
@@ -16,6 +17,10 @@ export type StoreCashEntry = {
   actorKind: 'owner' | 'cashier'
   actorName: string
   createdAt: string
+  /** UMK-2173: a deposit's line offers cancel (its shift is open) or correct (closed); null otherwise. */
+  action?: CorrectionMode | null
+  correction?: CorrectionMark | null
+  correctionOf?: CorrectionMark | null
 }
 export type StoreCashPage = {
   data: StoreCashEntry[]
