@@ -26,6 +26,7 @@ export function HoldRow({
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState<string>()
   const [count, setCount] = useState<number>()
+  const [confirming, setConfirming] = useState<string>()
 
   const refresh = async () => {
     const res = await listHolds().catch(() => null)
@@ -46,7 +47,7 @@ export function HoldRow({
 
   return (
     <div className="flex items-start justify-between gap-3">
-      <dt className="text-default-secondary">Tahanan</dt>
+      <dt className="text-default-secondary">Ditahan</dt>
       <dd className="flex flex-wrap items-center justify-end gap-x-4 text-right">
         {hasCart && (
           <button
@@ -58,8 +59,9 @@ export function HoldRow({
             Tahan keranjang
           </button>
         )}
+        {hasCart && !count && <span className="w-full text-xs text-default-secondary">Simpan dulu, layani pelanggan lain.</span>}
         <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-default-brand hover:underline">
-          Daftar tahanan{count ? ` (${count})` : ''}
+          Keranjang ditahan{count ? ` (${count})` : ''}
         </button>
       </dd>
       <Dialog open={open} onOpenChange={setOpen} centered title={`Ditahan${rows ? ` (${rows.length})` : ''}`}>
@@ -68,7 +70,7 @@ export function HoldRow({
           {!rows && !error && <p className="text-sm text-default-secondary">Memuat…</p>}
           {rows && rows.length === 0 && <p className="text-sm text-default-secondary">Tidak ada keranjang yang ditahan.</p>}
           {hasCart && rows && rows.length > 0 && (
-            <p className="text-sm text-default-secondary">Tahan atau kosongkan keranjang yang sekarang dulu sebelum membuka tahanan.</p>
+            <p className="text-sm text-default-secondary">Tahan atau kosongkan keranjang yang sekarang dulu sebelum membuka keranjang yang ditahan.</p>
           )}
           <ul className="space-y-3">
             {rows?.map((h) => (
@@ -89,15 +91,18 @@ export function HoldRow({
                     color="light"
                     disabled={busy === h.id}
                     onClick={async () => {
+                      // One tap asks, the second deletes: a held cart cannot be got back.
+                      if (confirming !== h.id) return setConfirming(h.id)
+                      setConfirming(undefined)
                       setBusy(h.id)
                       const res = await deleteHold({ data: h.id }).catch(() => null)
                       setBusy(undefined)
                       if (res && !res.ok && res.status !== 404)
-                        return showError(res, { action: 'menghapus tahanan', fallback: 'Tahanan belum bisa dihapus.' })
+                        return showError(res, { action: 'menghapus keranjang ditahan', fallback: 'Keranjang ditahan belum bisa dihapus.' })
                       void refresh()
                     }}
                   >
-                    Hapus tahanan
+                    {confirming === h.id ? 'Yakin hapus?' : 'Hapus'}
                   </Button>
                   <Button
                     width="auto"
@@ -118,7 +123,7 @@ export function HoldRow({
             ))}
           </ul>
           <p className="text-xs text-default-secondary">
-            Total dihitung ulang saat dibuka. Tahanan tidak mengurangi stok sampai dibayar.
+            Total dihitung ulang saat dibuka. Keranjang yang ditahan tidak mengurangi stok sampai dibayar.
           </p>
         </div>
       </Dialog>

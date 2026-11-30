@@ -387,7 +387,7 @@ function Register({
   const openHold = async (id: string) => {
     const res = await takeHold({ data: id }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
     if (!res.ok) {
-      showError(res, { action: 'membuka tahanan', fallback: 'Tahanan belum bisa dibuka.' })
+      showError(res, { action: 'membuka keranjang ditahan', fallback: 'Keranjang ditahan belum bisa dibuka.' })
       return false
     }
     const taken = res.data
@@ -1673,7 +1673,8 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          <ActionRow>
+          {/* Bayar is never off-screen: the row sticks to the bottom of the sheet and the keypad scrolls above it. */}
+          <ActionRow className="sticky bottom-0 z-10 -mx-4 flex-row! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>
