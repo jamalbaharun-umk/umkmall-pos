@@ -335,6 +335,16 @@ export class VoidPins {
     return { id: approverId, kind: 'owner', name: 'Pemilik' };
   }
 
+  /**
+   * As `verifyOwner`, when the till does not name the approver (UMK-2167: a kasbon past the customer's limit is
+   * approved by the owner's PIN only). Same count, lock and answers as the owner's other approvals.
+   */
+  async verifyStoreOwner(tenantId: string, pin: string): Promise<Approver> {
+    const ownerId = await this.ownerId(tenantId);
+    if (!ownerId) throw wrongPin('pin');
+    return this.verifyOwner(tenantId, ownerId, pin);
+  }
+
   /** The owner's own PIN row is touched without the old PIN only after a fresh sign-in (UMK-2054). */
   private needsFreshSignIn(s: PosSession) {
     if (!freshSignIn(s))

@@ -21,6 +21,8 @@ import { useCan, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
+  type CreditLimitRefusal,
+  loadMemberCredit,
   findProductByBarcode,
   holdCart,
   takeHold,
@@ -33,6 +35,8 @@ import {
 } from './-api'
 import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
+import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
+import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText } from './-kasbon'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
@@ -1297,13 +1301,41 @@ function PayDialog({
   const payable = due + rounding
   const paid = parseRupiah(paidText)
   const change = Number.isNaN(paid) ? null : paid - payable
+  // Design 60 (UMK-2166/2167): the picked customer's debt, the due days the cashier may change for this sale, and the
+  // "Melewati batas utang" screen with the owner's PIN.
+  const [credit, setCredit] = useState<CreditState>({ state: 'idle' })
+  const [dueDaysText, setDueDaysText] = useState<string | null>(null)
+  const [limit, setLimit] = useState<CreditLimitRefusal>()
+  const [limitPinError, setLimitPinError] = useState<string>()
+  const creditOf = (id: string) => {
+    setCredit({ state: 'loading' })
+    loadMemberCredit({ data: id }).then(
+      (c) => setCredit({ state: 'ready', credit: c }),
+      (e: unknown) => {
+        lost(e)
+        setCredit({ state: 'error' })
+      },
+    )
+  }
+  const memberId = member?.id
+  useEffect(() => {
+    setDueDaysText(null)
+    if (isCredit && memberId) creditOf(memberId)
+    else setCredit({ state: 'idle' })
+    // creditOf only sets state; the customer and the method decide when it is read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCredit, memberId])
+  const defaultDueDays = credit.state === 'ready' ? credit.credit.defaultDueDays : 14
+  const dueDays = dueDaysText === null ? defaultDueDays : Number(dueDaysText)
 
-  async function pay(amount: number) {
+  async function pay(amount: number, ownerPin?: string) {
     if (lock.current) return
     if (isCredit) {
-      if (!member) return setError('Pilih member untuk kasbon.')
+      if (!member) return setError('Pilih pelanggan untuk kasbon.')
       if (!paidText.trim()) amount = 0 // no down payment
-      if (Number.isNaN(amount) || amount >= due) return setError('Kasbon harus menyisakan sisa tagihan.')
+      const problem = downPaymentProblem(due, amount)
+      if (problem) return setError(DOWN_PAYMENT_TEXT[problem])
+      if (dueDaysText !== null && dueDaysError(dueDaysText)) return setError(dueDaysError(dueDaysText))
     } else if (isExact) {
       amount = due
     } else if (!paidText.trim()) return setError('Wajib diisi: masukkan uang diterima')
@@ -1331,6 +1363,8 @@ function PayDialog({
         voucherCode: voucher?.code,
         paymentMethodId: methodId || undefined,
         bank: bank ?? undefined,
+        dueDays: isCredit && dueDaysText !== null ? dueDays : undefined,
+        ownerPin,
       },
     }).catch((e: unknown) => {
       lost(e) // a sign-in redirect is followed; any other failure is "no answer"
@@ -1342,6 +1376,7 @@ function PayDialog({
       status: 0,
       code: undefined,
       saleId: undefined,
+      creditLimit: undefined,
       }
     })
     lock.current = false
@@ -1357,6 +1392,16 @@ function PayDialog({
     const ev = saleAnswerEvent(pend.current(), { key: sendKey, methodId, online, bank }, answer)
     if (!res.ok) {
       pend.dispatch(ev)
+      // UMK-2167: past the customer's limit the sheet turns into "Melewati batas utang" (its own screen, no dialog);
+      // a wrong or locked owner PIN is said on that screen's PIN field.
+      if (res.status === 409 && res.creditLimit) {
+        setLimitPinError(undefined)
+        return setLimit(res.creditLimit)
+      }
+      if (ownerPin && (res.status === 422 || res.status === 429) && (res.errors?.pin || res.code)) {
+        setLimitPinError(res.errors?.pin ?? res.error)
+        return
+      }
       if (ev.type === 'sale_mismatch') {
         // The first sale exists (or may): never a silent dead end. The dialog and the notice above the button say so.
         showError(res, { action: 'menyimpan penjualan' }, () => recordedDescription(res.error))
@@ -1435,7 +1480,8 @@ function PayDialog({
     })
     // Only what THIS answer produced: for a key the order moved on from, `completed` is an older sale's (UMK-2053).
     if (paidBy(before, after)?.clearCart) writeCart({ lines: [], note: '' })
-    notifySuccess(saleToast(amount, res.data.receivableRest, rupiah))
+    setLimit(undefined)
+    notifySuccess(isCredit && member ? `Kasbon dicatat untuk ${member.name}` : saleToast(amount, res.data.receivableRest, rupiah))
   }
   const notice = orderNotice(pend.state)
 
@@ -1448,6 +1494,23 @@ function PayDialog({
       label="Pembayaran"
       closeDisabled={busy}
     >
+      {limit && member ? (
+        <div className="max-h-[88dvh] overflow-y-auto p-4 sm:p-6">
+          <LimitScreen
+            memberName={member.name}
+            refusal={limit}
+            busy={busy}
+            pinError={limitPinError}
+            onApprove={(pin) => void pay(paidText.trim() ? paid : 0, pin)}
+            onShrink={() => {
+              setPaidText(String(downPaymentForMax(due, limit.maxAllowed)))
+              setLimit(undefined)
+              setError(undefined)
+            }}
+            onBack={() => setLimit(undefined)}
+          />
+        </div>
+      ) : (
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -1456,6 +1519,7 @@ function PayDialog({
         className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
         <div className="min-w-0 space-y-3">
+          {isCredit && <KasbonSummary due={due} downPayment={paidText.trim() ? paid : 0} credit={credit} />}
           <SegmentedControl
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
@@ -1473,9 +1537,8 @@ function PayDialog({
               <dl>
                 <MemberRow member={member} onChange={onMemberChange} />
               </dl>
-              <p className={member ? 'text-default-secondary' : 'text-default-error'}>
-                {member ? 'Uang muka boleh 0; sisanya menjadi piutang.' : 'Pilih member untuk kasbon.'}
-              </p>
+              {!member && <p className="text-default-error">Pilih pelanggan untuk kasbon.</p>}
+              {member && <DebtNotice credit={credit} onRetry={() => creditOf(member.id)} />}
             </div>
           )}
           <dl className="space-y-1 text-sm">
@@ -1588,14 +1651,23 @@ function PayDialog({
           {step !== 'confirm' && step !== 'online' && (
             <>
               <TextField
-                label="Uang diterima"
+                label={isCredit ? 'Bayar di muka (boleh kosong)' : 'Uang diterima'}
                 prefix="Rp"
                 inputMode="numeric"
                 value={paidText}
                 onChange={(e) => setPaidText(e.target.value)}
                 placeholder="0"
-                autoFocus
+                autoFocus={!isCredit}
               />
+              {isCredit && (
+                <DueDays
+                  days={dueDays}
+                  text={dueDaysText}
+                  onText={setDueDaysText}
+                  disabled={busy}
+                />
+              )}
+              {!isCredit && (
               <p className="flex justify-between text-sm">
                 <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'}</span>
                 <span
@@ -1610,7 +1682,10 @@ function PayDialog({
                         : rupiah(change)}
                 </span>
               </p>
-              {/* UMK-2150: chips wrap (no hidden ones at 360 px), each on one line and 44px tall ("Uang pas" first). */}
+              )}
+              {/* UMK-2150: chips wrap (no hidden ones at 360 px), each on one line and 44px tall ("Uang pas" first). A
+                  kasbon has none (design 60): a down payment is typed, never "the whole bill". */}
+              {!isCredit && (
               <div className="flex flex-wrap gap-2" aria-label="Nominal cepat">
                 <Button
                   width="auto"
@@ -1638,6 +1713,7 @@ function PayDialog({
                     </Button>
                   ))}
               </div>
+              )}
               <div className="grid grid-cols-3 gap-2 pb-2" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
@@ -1708,6 +1784,19 @@ function PayDialog({
             </Alert>
           )}
           <ErrorText>{error}</ErrorText>
+          {isCredit && error === DOWN_PAYMENT_TEXT.pay_cash && methods.some((m) => m.kind === 'cash') && (
+            <Button
+              type="outline"
+              color="light"
+              width="auto"
+              onClick={() => {
+                setMethodId(methods.find((m) => m.kind === 'cash')!.id)
+                setError(undefined)
+              }}
+            >
+              Pakai Tunai
+            </Button>
+          )}
           {busy && step === 'online' && (
             <p className="text-center text-xs text-default-secondary" role="status">
               Membuat {method?.gatewayMethod === 'fake_va' ? 'nomor VA' : 'QRIS'}… tombol dikunci supaya tidak tertagih
@@ -1749,7 +1838,42 @@ function PayDialog({
           )}
         </ul>
       </form>
+      )}
     </Dialog>
+  )
+}
+
+/** Design 60: "Jatuh tempo 14 hari. Ubah jatuh tempo" opens a days field for this sale only. */
+function DueDays({
+  days,
+  text,
+  onText,
+  disabled,
+}: {
+  days: number
+  text: string | null
+  onText: (t: string | null) => void
+  disabled: boolean
+}) {
+  if (text === null)
+    return (
+      <p className="flex flex-wrap items-center gap-x-1 text-xs text-default-secondary">
+        {dueText(days)}
+        <Button type="text" size="small" width="auto" className="min-h-11" disabled={disabled} onClick={() => onText(String(days))}>
+          Ubah jatuh tempo
+        </Button>
+      </p>
+    )
+  return (
+    <TextField
+      label="Jatuh tempo (hari)"
+      inputMode="numeric"
+      maxLength={3}
+      value={text}
+      disabled={disabled}
+      error={dueDaysError(text)}
+      onChange={(e) => onText(e.target.value.replace(/\D/g, ''))}
+    />
   )
 }
 

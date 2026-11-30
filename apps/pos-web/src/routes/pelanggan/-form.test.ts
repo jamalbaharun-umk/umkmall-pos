@@ -113,3 +113,15 @@ describe('a field that exists only for some values (UMK-1991: the gateway method
     expect(checkFields(method, { name: 'QRIS', kind: 'online', gatewayMethod: '' })).toEqual({ gatewayMethod: 'Wajib diisi' })
   })
 })
+
+describe('customer kasbon fields (design 60)', () => {
+  const fields: Field[] = [
+    { name: 'creditLimit', label: 'Batas utang (boleh kosong)', type: 'number', optional: true, blankIsNull: true },
+    { name: 'defaultDueDays', label: 'Jatuh tempo bawaan', type: 'number', initial: '14' },
+  ]
+  it('a blank limit clears it (null); a typed one is rupiah; due days are a number', () => {
+    expect(toBody(fields, { creditLimit: '', defaultDueDays: '14' })).toEqual({ creditLimit: null, defaultDueDays: 14 })
+    expect(toBody(fields, { creditLimit: '200.000', defaultDueDays: '30' })).toEqual({ creditLimit: 200000, defaultDueDays: 30 })
+    expect(checkFields(fields, { creditLimit: '-5', defaultDueDays: '14' })).toEqual({ creditLimit: 'Tidak boleh negatif' })
+  })
+})

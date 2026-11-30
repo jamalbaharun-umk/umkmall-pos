@@ -1,5 +1,5 @@
 {
-  "id": "43f9b105-7441-4617-a5ca-3c21c4a9b28a",
+  "id": "37aadc5b-5ec0-41f3-8fd0-4a45da291077",
   "prevId": "ce5a799c-55fb-4a5d-9da4-1efabba8dbe7",
   "version": "7",
   "dialect": "postgresql",
@@ -2104,30 +2104,6 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
-        },
-        "unit_name": {
-          "name": "unit_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit_qty": {
-          "name": "unit_qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit_count": {
-          "name": "unit_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit_price": {
-          "name": "unit_price",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -2198,10 +2174,6 @@
         "purchase_order_lines_ck": {
           "name": "purchase_order_lines_ck",
           "value": "\"pos\".\"purchase_order_lines\".\"qty\" > 0 and \"pos\".\"purchase_order_lines\".\"unit_cost\" >= 0"
-        },
-        "purchase_order_lines_unit_ck": {
-          "name": "purchase_order_lines_unit_ck",
-          "value": "(\"pos\".\"purchase_order_lines\".\"unit_name\" is null and \"pos\".\"purchase_order_lines\".\"unit_qty\" is null and \"pos\".\"purchase_order_lines\".\"unit_count\" is null and \"pos\".\"purchase_order_lines\".\"unit_price\" is null)\n          or (\"pos\".\"purchase_order_lines\".\"unit_name\" is not null and \"pos\".\"purchase_order_lines\".\"unit_qty\" >= 2 and \"pos\".\"purchase_order_lines\".\"unit_count\" > 0 and \"pos\".\"purchase_order_lines\".\"unit_price\" >= 0\n              and \"pos\".\"purchase_order_lines\".\"qty\" = \"pos\".\"purchase_order_lines\".\"unit_count\" * \"pos\".\"purchase_order_lines\".\"unit_qty\")"
         }
       },
       "isRLSEnabled": true
@@ -5073,6 +5045,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "credit_limit": {
+          "name": "credit_limit",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "default_due_days": {
+          "name": "default_due_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 14
+        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -5146,7 +5131,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "members_credit_ck": {
+          "name": "members_credit_ck",
+          "value": "(\"pos\".\"members\".\"credit_limit\" is null or \"pos\".\"members\".\"credit_limit\" >= 0) and \"pos\".\"members\".\"default_due_days\" between 1 and 365"
+        }
+      },
       "isRLSEnabled": true
     },
     "pos.vouchers": {

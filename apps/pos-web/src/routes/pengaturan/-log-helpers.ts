@@ -93,6 +93,7 @@ const ACTIONS: Record<string, string> = {
   device_revoke: 'Cabut perangkat',
   session_revoke: 'Akhiri sesi staf',
   production_run: 'Produksi dicatat',
+  kasbon_limit_approval: 'Kasbon melewati batas disetujui',
 }
 export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 
@@ -237,6 +238,11 @@ export function detailText(row: Pick<LogRow, 'event' | 'details'>, permissionLab
       if (num(d.actualYield) !== null) parts.push(`Hasil ${num(d.actualYield)!.toLocaleString('id-ID')}`)
       if (num(d.plannedYield) !== null) parts.push(`rencana ${num(d.plannedYield)!.toLocaleString('id-ID')}`)
       if (num(d.costPerPortion) !== null) parts.push(`${rupiah(num(d.costPerPortion)!)} per porsi`)
+      break
+    // UMK-2167: a kasbon past the customer's limit: its amount and who allowed it.
+    case 'kasbon_limit_approval':
+      if (num(d.amount) !== null) parts.push(`Kasbon ${rupiah(num(d.amount)!)}`)
+      parts.push(d.approval === 'solo_owner' ? 'Pemilik sendiri' : 'PIN pemilik')
       break
     default:
   }

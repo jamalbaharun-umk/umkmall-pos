@@ -1,0 +1,3 @@
+ALTER TABLE "pos"."members" ADD COLUMN "credit_limit" bigint;--> statement-breakpoint
+ALTER TABLE "pos"."members" ADD COLUMN "default_due_days" integer DEFAULT 14 NOT NULL;--> statement-breakpoint
+ALTER TABLE "pos"."members" ADD CONSTRAINT "members_credit_ck" CHECK (("pos"."members"."credit_limit" is null or "pos"."members"."credit_limit" >= 0) and "pos"."members"."default_due_days" between 1 and 365);
