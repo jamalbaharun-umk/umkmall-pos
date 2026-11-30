@@ -138,7 +138,12 @@ export class MembersService {
     const digits = input.phone ? input.phone.replace(/\D/g, '') : null;
     if (digits) {
       const [same] = await this.db
-        .select({ id: members.id, name: members.name })
+        .select({
+          id: members.id,
+          name: members.name,
+          code: members.code,
+          phone: members.phone,
+        })
         .from(members)
         .where(
           and(
@@ -154,7 +159,13 @@ export class MembersService {
             message,
             errors: { phone: message },
             code: 'PHONE_DUPLICATE',
-            existing: { id: same.id, name: same.name },
+            // The cashier typed this number, so showing it back (with the name) lets them confirm it is the same person.
+            existing: {
+              id: same.id,
+              name: same.name,
+              code: same.code,
+              phone: same.phone,
+            },
           },
           HttpStatus.CONFLICT,
         );
@@ -163,7 +174,7 @@ export class MembersService {
     for (let attempt = 0; ; attempt++) {
       const [{ top }] = await this.db
         .select({
-          top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]+)$'))::int), 0)`,
+          top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]{1,9})$'))::int), 0)`,
         })
         .from(members)
         .where(live(tenantId));

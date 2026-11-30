@@ -81,6 +81,9 @@ describe('quick customer at the till (UMK-2153)', () => {
       .expect(409);
     expect(dup.body.code).toBe('PHONE_DUPLICATE');
     expect(dup.body.existing.name).toBe('Bu Sari');
+    // The cashier confirms the person by name, phone and code (no points exist for members yet).
+    expect(dup.body.existing.phone).toBe('0812-5550-1234');
+    expect(dup.body.existing.code).toMatch(/^PLG\d{3,}$/);
     expect(dup.body.errors.phone).toContain('Bu Sari');
   });
 
@@ -161,5 +164,24 @@ describe('quick customer at the till (UMK-2153)', () => {
     ]);
     expect([x.status, y.status]).toEqual([201, 201]);
     expect(new Set([x.body.code, y.body.code]).size).toBe(2);
+  });
+
+  it('a long manual code like PLG99999999999 does not break the next quick add', async () => {
+    const s = await createStore();
+    const cashier = await createCashier(app, s, [
+      'sales.create',
+      'members.add',
+    ]);
+    await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Lama', code: 'PLG99999999999' })
+      .expect(201);
+    const added = await http()
+      .post('/members/quick')
+      .set('Authorization', cashier.auth)
+      .send({ name: 'Baru' })
+      .expect(201);
+    expect(added.body.code).toBe('PLG001');
   });
 });

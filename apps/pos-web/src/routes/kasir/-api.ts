@@ -417,7 +417,7 @@ export const pickMembers = createServerFn()
 /** A customer added at the till (UMK-2153, POST /members/quick): the same fields as the picker's rows. */
 export type QuickMemberResult =
   | { ok: true; member: MemberOption }
-  | { ok: false; status: number; error: string; errors?: Record<string, string>; existing?: MemberOption }
+  | { ok: false; status: number; error: string; errors?: Record<string, string>; existing?: MemberOption & { phone: string | null } }
 
 export const addMember = createServerFn({ method: 'POST' })
   .validator((d: { name: string; phone?: string }) => d)
@@ -431,11 +431,16 @@ export const addMember = createServerFn({ method: 'POST' })
     const body = (await res.json().catch(() => null)) as {
       message?: unknown
       errors?: unknown
-      existing?: { id?: unknown; name?: unknown; code?: unknown }
+      existing?: { id?: unknown; name?: unknown; code?: unknown; phone?: unknown }
     } | null
     const existing =
       res.status === 409 && typeof body?.existing?.id === 'string' && typeof body.existing.name === 'string'
-        ? { id: body.existing.id, name: body.existing.name, code: '' }
+        ? {
+            id: body.existing.id,
+            name: body.existing.name,
+            code: typeof body.existing.code === 'string' ? body.existing.code : '',
+            phone: typeof body.existing.phone === 'string' ? body.existing.phone : null,
+          }
         : undefined
     return {
       ok: false,

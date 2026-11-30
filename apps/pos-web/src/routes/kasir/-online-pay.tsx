@@ -58,7 +58,15 @@ export type OnlineFinish =
   | { kind: 'closed'; saleId: string; again: boolean }
 
 /** The QR of a dynamic QRIS, drawn from its string on a white card (a scanner needs the light margin in dark mode too). */
-export function QrCode({ value, label = 'Kode QRIS pembayaran' }: { value: string; label?: string }) {
+export function QrCode({
+  value,
+  label = 'Kode QRIS pembayaran',
+  className = '',
+}: {
+  value: string
+  label?: string
+  className?: string
+}) {
   const drawn = useMemo(() => {
     try {
       const m = qrMatrix(value)
@@ -81,7 +89,7 @@ export function QrCode({ value, label = 'Kode QRIS pembayaran' }: { value: strin
       aria-label={label}
       viewBox={`${-pad} ${-pad} ${box} ${box}`}
       shapeRendering="crispEdges"
-      className="mx-auto aspect-square w-full max-w-64 shrink-0 rounded-lg bg-white text-black"
+      className={`mx-auto aspect-square w-full max-w-64 shrink-0 rounded-lg bg-white text-black ${className}`}
     >
       <path d={drawn.d} fill="currentColor" />
     </svg>
@@ -333,6 +341,8 @@ export function OnlineWait({
           ? OPEN_PAST_CODE_TIME.title
           : 'Menunggu pembayaran'
   const method = payment.paymentMethodName || gatewayLabel(payment.method)
+  // A dynamic QRIS on the waiting screen: in a short landscape phone the QR moves beside the text (UMK-2146).
+  const qrWait = waiting && mode === 'wait' && isQris(payment.checkout)
 
   return (
     <>
@@ -343,7 +353,13 @@ export function OnlineWait({
         size="medium"
         label={title}
       >
-        <div className="flex max-h-[100dvh] flex-col gap-4 overflow-y-auto p-6 sm:max-h-[88dvh]">
+        <div
+          className={`flex max-h-[100dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-h-[88dvh] sm:gap-4 sm:p-6 ${
+            qrWait
+              ? '[@media(max-height:480px)_and_(orientation:landscape)]:grid [@media(max-height:480px)_and_(orientation:landscape)]:grid-cols-[15rem_minmax(0,1fr)] [@media(max-height:480px)_and_(orientation:landscape)]:items-start [@media(max-height:480px)_and_(orientation:landscape)]:gap-x-4 [@media(max-height:480px)_and_(orientation:landscape)]:[&>*]:col-start-2'
+              : ''
+          }`}
+        >
           {/* Only the state changes are announced; the clock text ("Terakhir dicek") is outside any live region. */}
           <p className="sr-only" role="status" aria-live="polite">
             {outcome.kind === 'paid' ? (outcome.completed ? 'Pembayaran diterima' : 'Pembayaran masuk, menyelesaikan penjualan') : outcome.kind === 'closed' ? closedText(outcome.why, own).title : ''}
@@ -440,7 +456,10 @@ export function OnlineWait({
               </div>
 
               {isQris(payment.checkout) ? (
-                <QrCode value={payment.checkout.qrString} />
+                <QrCode
+                  value={payment.checkout.qrString}
+                  className="[@media(max-height:480px)_and_(orientation:landscape)]:col-start-1 [@media(max-height:480px)_and_(orientation:landscape)]:row-span-8 [@media(max-height:480px)_and_(orientation:landscape)]:row-start-1"
+                />
               ) : isLink(payment.checkout) ? (
                 <div className="space-y-2 rounded-lg border border-default-primary p-4" aria-label="Halaman bayar gateway">
                   <p className="text-sm text-default-secondary">Bayar lewat halaman gateway: pelanggan scan kode ini atau buka tautannya</p>
@@ -654,7 +673,7 @@ export function OnlineWait({
           )}
 
           {/* UMK-2146: on a 360x640 phone the actions stay in reach under the scrolling QR. */}
-          <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-col gap-2 bg-default-primary px-6 pb-6 pt-3">
+          <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-col gap-2 bg-default-primary px-4 pb-4 pt-2 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 sm:pt-3">
             {waiting && mode === 'wait' && (
               <>
                 {showRenew(payment, left) && (
@@ -673,33 +692,28 @@ export function OnlineWait({
                 >
                   Cek status pembayaran
                 </Button>
-                {!notMine && (
-                  <Button
-                    width="auto"
-                    className="w-full"
-                    type="outline"
-                    color="light"
-                    disabled={busy !== null}
-                    onClick={() => setMode('cash')}
-                  >
-                    Ganti ke tunai
-                  </Button>
-                )}
                 {notMine && (
                   <p className="text-center text-xs text-default-secondary">
                     Penjualan kasir lain: hanya kasirnya yang bisa menggantinya ke tunai. Anda tetap bisa mengecek atau membatalkannya.
                   </p>
                 )}
-                <Button
-                  width="auto"
-                  className="w-full"
-                  type="text"
-                  color="danger"
-                  disabled={busy !== null}
-                  onClick={askCancel}
-                >
-                  {expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran'}
-                </Button>
+                {/* The two secondary actions share one row so the whole screen fits a 360x640 phone (UMK-2146). */}
+                <ActionRow className="flex-row! [&>*]:flex-1 [&>*]:px-2!">
+                  {!notMine && (
+                    <Button
+                      width="auto"
+                      type="outline"
+                      color="light"
+                      disabled={busy !== null}
+                      onClick={() => setMode('cash')}
+                    >
+                      Ganti ke tunai
+                    </Button>
+                  )}
+                  <Button width="auto" type="text" color="danger" disabled={busy !== null} onClick={askCancel}>
+                    {expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran'}
+                  </Button>
+                </ActionRow>
               </>
             )}
             {waiting && mode === 'cash' && (

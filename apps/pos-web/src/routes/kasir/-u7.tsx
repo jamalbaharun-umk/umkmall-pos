@@ -23,7 +23,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [duplicate, setDuplicate] = useState<MemberOption>()
+  const [duplicate, setDuplicate] = useState<MemberOption & { phone: string | null }>()
   const [saving, setSaving] = useState(false)
   const saveLock = useRef(false)
 
@@ -107,17 +107,22 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
             />
             <p className="text-sm text-default-secondary">Kode pelanggan dibuat otomatis.</p>
             {duplicate && (
-              <Button
-                width="full"
-                type="outline"
-                color="light"
-                onClick={() => {
-                  setQ(duplicate.name)
-                  setAdding(false)
-                }}
-              >
-                Pilih {duplicate.name}
-              </Button>
+              <div className="space-y-2 rounded-lg border border-default-primary p-3 text-sm">
+                <p className="text-default-secondary">Nomor ini sudah terdaftar. Apakah ini pelanggan yang sama?</p>
+                <p className="font-medium">{duplicate.name}</p>
+                {duplicate.phone && <p className="text-default-secondary">{duplicate.phone}</p>}
+                <Button
+                  width="full"
+                  onClick={() => {
+                    onChange(duplicate)
+                    notifySuccess(`Pelanggan ${duplicate.name} dipilih`)
+                    setAdding(false)
+                    setOpen(false)
+                  }}
+                >
+                  Pilih pelanggan ini
+                </Button>
+              </div>
             )}
             <ActionRow>
               <Button width="auto" type="outline" color="light" disabled={saving} onClick={() => setAdding(false)}>
