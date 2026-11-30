@@ -4,6 +4,9 @@ import { actionLabel, type LogRow } from './-log-helpers'
 
 export const AGENT_CAN = 'Asisten bisa mencatat penjualan dan stok atas perintah Anda. Tidak bisa void atau mengubah harga.'
 
+export const AGENT_OFF_CONFIRM =
+  'Asisten langsung berhenti dan tidak bisa mencatat apa pun di toko ini sampai Anda menyalakannya lagi.'
+
 export const todayText = (count: number) => (count === 0 ? 'Belum ada aksi asisten hari ini.' : `Hari ini ${count} aksi`)
 
 /** "14.05" in the store's timezone; the device's own when the timezone is unknown. */

@@ -1,3 +1,4 @@
+import { Dialog } from '@umkmall/ui'
 import { Button, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -5,7 +6,7 @@ import { ActionRow } from '@/components/action-row'
 import { Empty, Page, Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadAgentStatus, setAgentAccess, type AgentStatus } from './-asisten-api'
-import { AGENT_CAN, lastText, todayText } from './-asisten'
+import { AGENT_CAN, AGENT_OFF_CONFIRM, lastText, todayText } from './-asisten'
 
 // "Asisten UMKMall" (UMK-2171, design 64): whether UMKMall's agent may act in this store, what it did today, and the
 // owner's switch. Turning it off ends every agent session at once; every action it takes is in "Log aktivitas".
@@ -36,6 +37,8 @@ function AgentScreen() {
   const status = Route.useLoaderData()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  // L9-01 (design 64): turning the agent off ends its sessions at once, so the owner confirms it first.
+  const [confirmOff, setConfirmOff] = useState(false)
 
   if (!status.ok)
     return (
@@ -66,6 +69,7 @@ function AgentScreen() {
     setBusy(true)
     const res = await setAgentAccess({ data: { enabled: next } }).catch(() => ({ ok: false, status: 0 }))
     setBusy(false)
+    setConfirmOff(false)
     if (!res.ok) {
       showError(res, {
         action: next ? 'menyalakan asisten' : 'mematikan asisten',
@@ -108,7 +112,7 @@ function AgentScreen() {
             </Link>
           </Button>
           {enabled ? (
-            <Button color="danger" width="auto" isLoading={busy} onClick={() => void toggle(false)}>
+            <Button color="danger" width="auto" onClick={() => setConfirmOff(true)}>
               Matikan asisten
             </Button>
           ) : (
@@ -118,6 +122,25 @@ function AgentScreen() {
           )}
         </ActionRow>
       </Panel>
+      <Dialog
+        open={confirmOff}
+        onOpenChange={(o) => !o && !busy && setConfirmOff(false)}
+        title="Matikan asisten?"
+        size="small"
+        centered
+      >
+        <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
+          <p className="text-sm text-default-secondary">{AGENT_OFF_CONFIRM}</p>
+          <ActionRow>
+            <Button type="outline" color="light" width="auto" disabled={busy} onClick={() => setConfirmOff(false)}>
+              Batal
+            </Button>
+            <Button color="danger" width="auto" isLoading={busy} onClick={() => void toggle(false)}>
+              Matikan
+            </Button>
+          </ActionRow>
+        </div>
+      </Dialog>
     </Page>
   )
 }
