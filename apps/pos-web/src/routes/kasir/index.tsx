@@ -31,6 +31,7 @@ import {
   type PaymentMethod,
   type Product,
 } from './-api'
+import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { HoldRow } from './-holds'
 import { openedNotice } from './-holds-helpers'
@@ -181,8 +182,9 @@ function OpenShift() {
     e.preventDefault()
     if (lock.current) return
     if (!cash.trim()) return setError('Wajib diisi (isi 0 bila laci kosong)')
-    const amount = parseRupiah(cash)
-    if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 100.000')
+    const letters = moneyTextError(cash)
+    if (letters) return setError(letters)
+    const amount = moneyValue(cash)
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -204,10 +206,13 @@ function OpenShift() {
             label="Uang awal di laci"
             required
             prefix="Rp"
-            inputMode="numeric"
+            inputMode="text"
             value={cash}
-            onChange={(e) => setCash(e.target.value)}
-            error={error}
+            onChange={(e) => {
+              setCash(formatMoneyInput(e.target.value, cash))
+              setError(undefined)
+            }}
+            error={error ?? moneyTextError(cash)}
             placeholder="0"
             autoFocus
           />

@@ -41,8 +41,8 @@ describe('client validation mirrors the API', () => {
     // typos get a message, never a silently different number
     expect(productErrors({ ...product, stock: '-2', costPrice: '1,5', sellingPrice: '5.5' }, false)).toEqual({
       stock: 'Stok awal tidak boleh negatif',
-      costPrice: 'Harga modal harus bilangan bulat',
-      sellingPrice: 'Harga jual harus bilangan bulat',
+      costPrice: 'Rupiah tidak memakai pecahan. Contoh: 20.000 atau 1,5jt',
+      sellingPrice: 'Rupiah tidak memakai pecahan. Contoh: 20.000 atau 1,5jt',
     })
     // correctly grouped thousand dots are fine, like the cashier's money fields
     expect(productErrors({ ...product, stock: '1.000', costPrice: '3.000', sellingPrice: '1.250.000' }, false)).toEqual({})

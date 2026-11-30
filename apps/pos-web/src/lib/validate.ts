@@ -1,4 +1,5 @@
 import { check } from './form-checks'
+import { moneyTextError, readMoney } from './money-input'
 
 /**
  * Client checks that mirror pos-api's zod rules and messages, so a form answers before the round trip. The server
@@ -24,6 +25,20 @@ export const plainNumber = (text: string) => {
   return /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t
 }
 
+/**
+ * A price or amount field as plain digits: "20rb", "1,5jt" and "20.000" read like everywhere else (UMK-2149); text that
+ * does not read stays as typed, so `moneyBad` names it.
+ */
+export const moneyPlain = (text: string) => {
+  const t = text.trim()
+  if (!t) return ''
+  const r = readMoney(t)
+  return r.ok ? String(r.value) : t
+}
+/** The message for a money field that does not read, else the whole-number rule of the field. */
+export const moneyBad = (text: string, rule: Parameters<typeof check.wholeNumber>[1]) =>
+  moneyTextError(text) ?? check.wholeNumber(moneyPlain(text), rule)
+
 const compact = (e: Record<string, string | undefined>): Errors =>
   Object.fromEntries(Object.entries(e).filter((kv): kv is [string, string] => Boolean(kv[1])))
 
@@ -44,10 +59,10 @@ export type ProductFields = {
  * cleaned: "-2" or "1,5" gets a message instead of becoming 2 or 15.
  */
 export function productErrors(f: ProductFields, editing: boolean): Errors {
-  const sellingText = plainNumber(f.sellingPrice)
-  const costText = plainNumber(f.costPrice) || '0'
-  const sellingBad = sellingText === '' ? 'Harga jual wajib diisi' : check.wholeNumber(sellingText, { min: 1, label: 'Harga jual' })
-  const costBad = check.wholeNumber(costText, { label: 'Harga modal' })
+  const sellingText = moneyPlain(f.sellingPrice)
+  const costText = moneyPlain(f.costPrice) || '0'
+  const sellingBad = sellingText === '' ? 'Harga jual wajib diisi' : moneyBad(f.sellingPrice, { min: 1, label: 'Harga jual' })
+  const costBad = moneyBad(f.costPrice || '0', { label: 'Harga modal' })
   const selling = Number(sellingText)
   const cost = Number(costText)
   const e: Record<string, string | undefined> = {

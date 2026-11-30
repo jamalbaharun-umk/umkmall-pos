@@ -443,7 +443,7 @@ export function OnlineWait({
               )}
               <div className="text-center">
                 <p className="text-sm text-default-secondary">
-                  {holdLabel(payment.holdNumber)} · {method}
+                  {method}
                 </p>
                 <Text variant="h3" weight="bold">
                   {rupiah(payment.amount)}
