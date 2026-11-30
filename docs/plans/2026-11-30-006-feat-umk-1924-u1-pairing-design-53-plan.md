@@ -42,3 +42,17 @@ The cashier phone tells the owner exactly where to go, and the owner's screen ha
 
 - `apps/pos-web/src/lib/pairing.ts`, `lib/pair-errors.ts`, `lib/pairing.test.ts`, `nav.ts`, `nav.test.ts`, `guides.ts`
 - `apps/pos-web/src/routes/kasir/-pairing-screen.tsx`, `routes/staf/perangkat.tsx`, `routes/staf/-pair-dialog.tsx`
+
+## Follow-up: the wait on a refused code request (Mac QA 2026-11-30)
+
+A refused request for a code (429) named no wait, so the dialog said "coba lagi dalam beberapa menit" while the
+banner behind it said to check the connection.
+
+- pos-api answers every refused code request with `retryAfter` (seconds) in the body and `Retry-After`: the
+  per-minute limit until the next minute (`AddressRateLimiter.retryAfter`), the per-address cap until that address's
+  first open code ends, the overall cap until the first open code ends, 60 s after five clashing draws.
+- `/kasir/masuk`: the banner of a failed request says the same wait as the dialog on a 429
+  (`codeRequestBanner`); "Periksa sambungan" only when the server was not reached.
+- [test] `device-pairing.e2e-spec.ts` (the three waits, header equals body; the per-address wait proven red by
+  using the overall one), `address-limits.spec.ts`, `pairing.test.ts`.
+- [qa] 360x640: the sixth code request from one address shows "Coba lagi dalam 8 menit" in the dialog and the banner.

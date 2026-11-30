@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeCodeRequestError, describePairError } from './pair-errors'
+import { codeRequestBanner, describeCodeRequestError, describePairError } from './pair-errors'
 import {
   PAIR_INSTRUCTION,
   buildForwardedFor,
@@ -93,6 +93,16 @@ describe('describeCodeRequestError (the cashier phone asks for a code)', () => {
     expect(d.todo).toBe('Coba lagi dalam 2 menit.')
     expect(d.code).toBe('PAIRING_RATE_LIMITED')
     expect(describeCodeRequestError({ status: 0 }, 'x').code).toBe('OFFLINE')
+  })
+
+  it('the banner says the wait on a 429, and the connection only when the server was not reached', () => {
+    expect(codeRequestBanner({ status: 429, retryAfter: 45 })).toBe(
+      'Terlalu banyak permintaan kode dari jaringan ini. Coba lagi dalam 1 menit.',
+    )
+    expect(codeRequestBanner({ status: 429 })).toBe(
+      'Terlalu banyak permintaan kode dari jaringan ini. Coba lagi dalam beberapa menit.',
+    )
+    expect(codeRequestBanner({ status: 0 })).toContain('Periksa sambungan')
   })
 })
 

@@ -444,9 +444,14 @@ describe('device pairing code (UMK-2022)', () => {
       select 'cap-' || g, 'x', now() + interval '10 minutes'
       from generate_series(1, ${MAX_LIVE_PAIRINGS}) g`;
     const res = await http().post('/auth/device/pairing').expect(429);
+    // The wait is until the first open code ends (10 minutes here), in the body and the header (UMK-2152).
     expect(res.body).toEqual({
       message: 'Terlalu banyak permintaan kode, coba lagi nanti',
+      retryAfter: expect.any(Number),
     });
+    expect(res.body.retryAfter).toBeGreaterThan(590);
+    expect(res.body.retryAfter).toBeLessThanOrEqual(600);
+    expect(res.headers['retry-after']).toBe(String(res.body.retryAfter));
     // Expired and used ones do not count.
     await admin`update pos.device_pairings set expires_at = now() - interval '1 second'
                 where code_hash = 'cap-1'`;
@@ -458,10 +463,21 @@ describe('device pairing code (UMK-2022)', () => {
     const codes: string[] = [];
     for (let i = 0; i < MAX_LIVE_PAIRINGS_PER_ADDRESS; i++)
       codes.push((await startFrom('203.0.113.7').expect(201)).body.code);
+    // The first of this address's codes is made to end sooner: the wait named is until it ends.
+    await admin`update pos.device_pairings set expires_at = now() + interval '90 seconds'
+                where code_hash = ${sha256(codes[2])}`;
+    // Another address's code that ends even sooner is not this address's wait.
+    await admin`insert into pos.device_pairings (code_hash, secret_hash, requester_hash, expires_at)
+                values ('other-address', 'x', ${sha256('198.51.100.1')}, now() + interval '30 seconds')`;
     const res = await startFrom('203.0.113.7').expect(429);
     expect(res.body).toEqual({
       message: 'Terlalu banyak permintaan kode, coba lagi nanti',
+      retryAfter: expect.any(Number),
     });
+    expect(res.body.retryAfter).toBeGreaterThan(80);
+    expect(res.body.retryAfter).toBeLessThanOrEqual(90);
+    expect(res.headers['retry-after']).toBe(String(res.body.retryAfter));
+    await admin`delete from pos.device_pairings where code_hash = 'other-address'`;
     // Another address (another shop) still gets its code.
     await startFrom('203.0.113.8').expect(201);
     // Only hashes: the address itself is not stored.
@@ -539,6 +555,15 @@ describe('device pairing code (UMK-2022)', () => {
           new Array(PAIRING_STARTS_PER_MINUTE).fill(429),
         );
         expect(reached).toHaveBeenCalledTimes(PAIRING_STARTS_PER_MINUTE);
+        // The in-memory refusal names the wait until the next minute, at most 60 seconds.
+        const refused = await startFrom(`192.0.2.${50 + tries}`);
+        if (Math.floor(Date.now() / 60_000) !== minute) break; // the count started again
+        expect(refused.status).toBe(429);
+        expect(refused.body.retryAfter).toBeGreaterThanOrEqual(1);
+        expect(refused.body.retryAfter).toBeLessThanOrEqual(60);
+        expect(refused.headers['retry-after']).toBe(
+          String(refused.body.retryAfter),
+        );
         break;
       }
       // Another address is not held back.

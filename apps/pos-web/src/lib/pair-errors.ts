@@ -40,6 +40,16 @@ export function describePairError(failure: unknown, fallback: string): ErrorDesc
   return describeError(failure, fallback)
 }
 
+/**
+ * The banner behind the dialog when no code could be asked for. A 429 is no connection problem, so it says the same
+ * wait as the dialog instead of "Periksa sambungan" (Mac QA 2026-11-30).
+ */
+export function codeRequestBanner(failure: unknown): string {
+  const f = asFailure(failure)
+  if (f.status === 429) return `Terlalu banyak permintaan kode dari jaringan ini. ${tryAgainIn(f.retryAfter)}`
+  return 'Kode pasang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'
+}
+
 /** The cashier phone asking for a code: too many requests from this network answer 429 with `retryAfter`. */
 export function describeCodeRequestError(failure: unknown, fallback: string): ErrorDescription {
   const f = asFailure(failure)

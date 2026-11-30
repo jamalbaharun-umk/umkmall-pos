@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { describeCodeRequestError } from '@/lib/pair-errors'
+import { codeRequestBanner, describeCodeRequestError } from '@/lib/pair-errors'
 import { PAIR_INSTRUCTION, WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
 import { currentPairing, pairingStatus, startPairing, type PairingResult, type PairingStatus } from '../staf/-pairing-api'
 import { ActionRow } from '@/components/action-row'
@@ -15,7 +15,7 @@ type Phase =
   | { kind: 'loading' }
   | { kind: 'showing'; code: string; deadline: number }
   | { kind: 'ended' } // the code ran out, or its pairing is gone: ask for a new one
-  | { kind: 'failed' } // no code could be asked for
+  | { kind: 'failed'; banner: string } // no code could be asked for
   | { kind: 'paired'; deviceName: string }
 
 const down = (): PairingResult => ({ ok: false, status: 0, error: 'Tidak bisa terhubung ke server kasir.' })
@@ -42,7 +42,7 @@ export function PairingScreen() {
     lock.current = false
     setAsking(false)
     if (!res.ok) {
-      setPhase({ kind: 'failed' })
+      setPhase({ kind: 'failed', banner: codeRequestBanner(res) })
       return showError(
         res,
         { action: 'meminta kode pasang', retry: () => void ask(true), fallback: 'Kode pasang belum bisa dibuat.' },
@@ -134,7 +134,7 @@ export function PairingScreen() {
     return (
       <Frame title="Pasang perangkat">
         <Alert variant="danger" className="w-full text-left">
-          Kode pasang belum bisa dibuat. Periksa sambungan, lalu coba lagi.
+          {phase.banner}
         </Alert>
         <Button type="primary" color="primary" size="large" isLoading={asking} onClick={() => void ask(true)}>
           Coba lagi
