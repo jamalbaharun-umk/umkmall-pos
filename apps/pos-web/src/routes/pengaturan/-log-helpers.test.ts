@@ -57,6 +57,10 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(actionLabel('shift_opening_correct')).toBe('Modal awal dibetulkan')
     expect(actionLabel('helper_start')).toBe('Serahkan ke pembantu')
     expect(detailText(row({ event: 'helper_end', details: { reason: 'signin' } }))).toContain('Diakhiri pemilik lewat WhatsApp')
+    expect(actionLabel('kasbon_limit_approval')).toBe('Kasbon melewati batas disetujui')
+    expect(detailText(row({ event: 'kasbon_limit_approval', details: { amount: 45000, approval: 'owner_pin' } }))).toBe(
+      'Kasbon Rp45.000 · PIN pemilik',
+    )
     expect(detailText(row({ event: 'helper_end_refused', details: { reason: 'locked' } }))).toContain('PIN terkunci')
     expect(targetLabel(row())).toBe('Struk #139')
     expect(targetLabel(row({ target: { type: 'device', id: 'd', label: 'Tablet lama' } }))).toBe('Tablet lama')

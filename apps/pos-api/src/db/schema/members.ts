@@ -34,12 +34,21 @@ export const members = pos
       // UMK-1973: when the owner last opened a WhatsApp reminder for this customer's kasbon. A date only: the
       // message is never stored.
       lastRemindedAt: timestamp('last_reminded_at', { withTimezone: true }),
+      // UMK-2167 (design 60): the most this customer may owe in all; null = no limit. A kasbon past it needs the
+      // owner's PIN (the solo owner's own sale does not).
+      creditLimit: rupiah('credit_limit'),
+      // Days from the sale's store day to a new kasbon's due date, unless the till changes it for one sale.
+      defaultDueDays: integer('default_due_days').notNull().default(14),
       deletedAt: deletedAt(),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
     },
     (t) => [
       unique().on(t.tenantId, t.id),
+      check(
+        'members_credit_ck',
+        sql`(${t.creditLimit} is null or ${t.creditLimit} >= 0) and ${t.defaultDueDays} between 1 and 365`,
+      ),
       uniqueIndex('members_tenant_code_uq')
         .on(t.tenantId, t.code)
         .where(sql`${t.deletedAt} is null`),

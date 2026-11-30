@@ -155,6 +155,8 @@ export async function createReceivable(
     cashMethodId: string;
     /** UMK-1991: payment-api is on, so the down payment gets its number (`seq` 1) and is recorded there. */
     recordInPaymentApi: boolean;
+    /** Days from the store's today to the due date (UMK-2166: the customer's default, or the till's choice). */
+    dueDays: number;
   },
 ): Promise<string | null> {
   const [r] = await tx
@@ -165,8 +167,8 @@ export async function createReceivable(
       memberId: sale.memberId,
       total: sale.total,
       rest: sale.total - sale.paid,
-      // Lakasir's default: two weeks after the sale's day in the store's timezone; a date, no time.
-      dueDate: sql`(${storeToday(s.tenantId)} + 14)`,
+      // Days after the sale's day in the store's timezone (Lakasir's two weeks unless set); a date, no time.
+      dueDate: sql`(${storeToday(s.tenantId)} + ${sale.dueDays}::int)`,
       lastPaymentAt: sale.paid > 0 ? new Date() : null,
     })
     .returning({ id: receivables.id });

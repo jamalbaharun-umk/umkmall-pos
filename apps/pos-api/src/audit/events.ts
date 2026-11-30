@@ -22,6 +22,8 @@ export const AUDIT_EVENTS = {
   purchase_refund: 'money',
   purchase_refund_void: 'money',
   purchase_return_undo: 'money',
+  // UMK-2167 (design 60): a kasbon past the customer's credit limit, approved by the owner's PIN (or the solo owner).
+  kasbon_limit_approval: 'money',
   // UMK-2132: a production run (ingredients out, the finished batch in at its real cost).
   production_run: 'money',
   shift_open: 'shift',

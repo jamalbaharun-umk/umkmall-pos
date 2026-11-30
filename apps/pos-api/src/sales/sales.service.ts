@@ -79,6 +79,11 @@ import {
 } from './line-discount';
 import { saleNumbers, takeNumber } from './numbers';
 import { createReceivable } from '../receivables/receivables.controller';
+import {
+  creditLimitExceeded,
+  lockMemberCredit,
+  overLimit,
+} from '../receivables/credit-limit';
 import { isUniqueViolation } from '../staff/http';
 import { recordAudit } from '../audit/record';
 import { hasPermission } from '../staff/require-permission';
@@ -136,7 +141,13 @@ export const requestHash = (input: SaleInput) => {
   const order = (l: { productId: string; unit?: string }) =>
     `${l.productId}:${(l.unit ?? '').toLowerCase()}`;
   const lines = [...input.lines].sort((x, y) => (order(x) < order(y) ? -1 : 1));
-  const norm = { ...input, lines, note: input.note || undefined };
+  // The owner's PIN approves the sale; it is not what the sale is (and a PIN is never fingerprinted into a row).
+  const norm = {
+    ...input,
+    lines,
+    note: input.note || undefined,
+    ownerPin: undefined,
+  };
   const stable = JSON.stringify(norm, (_k, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(
@@ -461,10 +472,14 @@ export class SalesService {
     if (prior) return prior;
     assertMayDiscount(s, input.lines);
     await this.checkBank(s, input);
+    // UMK-2167: the owner's PIN is checked (and a wrong one counted) before the sale's transaction, like every PIN.
+    const ownerApproved = input.ownerPin
+      ? !!(await this.pins.verifyStoreOwner(s.tenantId, input.ownerPin))
+      : false;
     let created: Awaited<ReturnType<SalesService['insert']>>;
     try {
       created = await this.db.transaction((tx) =>
-        this.insert(tx, s, key, input, hash),
+        this.insert(tx, s, key, input, hash, ownerApproved),
       );
     } catch (e) {
       // A concurrent request with the same key won: return its sale (same body only). It may have won the
@@ -543,6 +558,7 @@ export class SalesService {
     key: string,
     input: SaleInput,
     hash: string,
+    ownerApproved = false,
   ): Promise<{ id: string; downPaymentId: string | null; completed: boolean }> {
     // The shift row lock serializes this actor's sales with closing the shift. A solo owner's first sale
     // opens the shift here, in this transaction (UMK-2120).
@@ -699,11 +715,25 @@ export class SalesService {
           'Mode pembantu hanya menerima tunai, kartu debit, atau QRIS toko.',
         code: HELPER_NOT_ALLOWED,
       });
+    let credit: { dueDays: number; limitApproval: string | null } | null = null;
+    if (!method.isCredit && input.dueDays !== undefined)
+      throw fail('Jatuh tempo hanya untuk kasbon', {}, 'dueDays');
     if (method.isCredit) {
       // Kasbon: the rest becomes the member's receivable; paid may be 0.
       if (!memberId) throw fail('Pilih member untuk kasbon', {}, 'memberId');
       if (input.paid >= total)
         throw fail('Kasbon harus menyisakan sisa tagihan', { total }, 'paid');
+      // UMK-2167: past the customer's limit only with the owner's PIN, or when the solo owner rings it up.
+      const c = await lockMemberCredit(tx, s.tenantId, memberId);
+      const amount = total - input.paid;
+      let limitApproval: string | null = null;
+      if (overLimit(c, amount)) {
+        if (await soloOwnerSelfApproves(tx, s))
+          limitApproval = SOLO_OWNER_APPROVAL;
+        else if (ownerApproved) limitApproval = 'owner_pin';
+        else throw creditLimitExceeded(c, amount);
+      }
+      credit = { dueDays: input.dueDays ?? c.defaultDueDays, limitApproval };
     } else if (method.isCash) {
       if (input.paid < amountDue)
         throw fail(
@@ -972,8 +1002,19 @@ export class SalesService {
           paid: input.paid,
           cashMethodId: await cashMethodId(tx, s.tenantId),
           recordInPaymentApi: this.payments.enabled,
+          dueDays: credit!.dueDays,
         })
       : null;
+    if (credit?.limitApproval)
+      await recordAudit(tx, s, 'kasbon_limit_approval', {
+        target: { type: 'sale', id: sale.id },
+        details: {
+          saleId: sale.id,
+          memberId,
+          amount: total - input.paid,
+          approval: credit.limitApproval,
+        },
+      });
     return { id: sale.id, downPaymentId, completed: !charged };
   }
 

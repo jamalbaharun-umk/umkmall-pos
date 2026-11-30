@@ -87,6 +87,8 @@ export function ResourcePage<T extends { id: string }>(props: {
   summary?: ReactNode
   /** Server paging (Lakasir's table footer: "Menampilkan X–Y dari Z" and page buttons). */
   paging?: { page: number; perPage: number; total: number; onPage: (page: number) => void }
+  /** A refused delete that has a way forward (design 60: a customer who owes opens their kasbon): the dialog's button. */
+  deleteRefused?: (res: Extract<Result, { ok: false }>, row: T) => { label: string; go: () => void } | undefined
 }) {
   const router = useRouter()
   const [form, setForm] = useState<{ id?: string; values: Values }>()
@@ -100,7 +102,13 @@ export function ResourcePage<T extends { id: string }>(props: {
   const Singular = props.singular[0].toUpperCase() + props.singular.slice(1)
 
   /** Runs one save/delete: no double submit, server field errors onto fields, a toast on success, the error dialog on failure. */
-  async function run(action: () => Promise<Result>, success: string, failing: string, done: () => void) {
+  async function run(
+    action: () => Promise<Result>,
+    success: string,
+    failing: string,
+    done: () => void,
+    refused?: (res: Extract<Result, { ok: false }>) => { label: string; go: () => void } | undefined,
+  ) {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
@@ -113,7 +121,11 @@ export function ResourcePage<T extends { id: string }>(props: {
         // What no field shows goes to the form-level alert.
         const rest = Object.entries(res.errors ?? {}).filter(([k]) => !names.has(k))
         setError(Object.keys(onFields).length && !rest.length ? undefined : (rest[0]?.[1] ?? res.error))
-        showError(res, failing)
+        const next = refused?.(res)
+        if (next) {
+          done()
+          showError(res, { action: failing, retry: next.go, retryLabel: next.label })
+        } else showError(res, failing)
         return
       }
       // Fresh list first, then close and toast together: no moment showing the old rows.
@@ -137,7 +149,10 @@ export function ResourcePage<T extends { id: string }>(props: {
       id: row?.id,
       // A select starts on its first option, like Filament's default.
       values: Object.fromEntries(
-        props.fields.map((f) => [f.name, r?.[f.name] == null ? (f.options?.[0]?.value ?? '') : String(r[f.name])]),
+        props.fields.map((f) => [
+          f.name,
+          r?.[f.name] == null ? (f.initial ?? f.options?.[0]?.value ?? '') : String(r[f.name]),
+        ]),
       ),
     })
   }
@@ -309,6 +324,7 @@ export function ResourcePage<T extends { id: string }>(props: {
                   `${Singular} dihapus`,
                   `menghapus ${props.singular}`,
                   () => setDeleting(undefined),
+                  props.deleteRefused && ((res) => props.deleteRefused!(res, deleting)),
                 )
               }
             >

@@ -154,7 +154,21 @@ export type Result<T = undefined> =
       retryAfter?: number
       /** UMK-2162: the ingredient of an `INGREDIENT_SHORT` refusal. */
       ingredient?: string
+      /** UMK-2167: a kasbon past the customer's limit (a 409 `credit_limit_exceeded`). */
+      creditLimit?: CreditLimitRefusal
     }
+
+/** What "Melewati batas utang" shows (design 60 screen 3). */
+export type CreditLimitRefusal = { limit: number; owed: number; amount: number; maxAllowed: number }
+
+const creditLimitOf = (body: Record<string, unknown> | null): CreditLimitRefusal | undefined => {
+  if (body?.code !== 'credit_limit_exceeded') return undefined
+  const n = (k: string) => (typeof body[k] === 'number' && Number.isSafeInteger(body[k]) ? (body[k] as number) : null)
+  const [limit, owed, amount, maxAllowed] = ['limit', 'owed', 'amount', 'maxAllowed'].map(n)
+  return limit === null || owed === null || amount === null || maxAllowed === null
+    ? undefined
+    : { limit, owed, amount, maxAllowed }
+}
 
 const ERRORS: Record<number, string> = {
   403: 'Anda tidak punya izin untuk berjualan.',
@@ -171,6 +185,7 @@ type Refusal = {
   waiting?: WaitingSale[]
   retryAfter?: number
   ingredient?: string
+  creditLimit?: CreditLimitRefusal
 }
 
 /** pos-api's 409/422 bodies are Indonesian and internals-free (`{ message, errors, total? }`): pass them on. */
@@ -202,6 +217,7 @@ async function refusalOf(res: Response): Promise<Refusal> {
       retryAfter: res.status === 429 && typeof body?.retryAfter === 'number' ? body.retryAfter : undefined,
       // UMK-2162: the ingredient a recipe sale ran short of, for "Tambah stok telur di Pembelian".
       ingredient: typeof body?.ingredient === 'string' ? body.ingredient.slice(0, 100) : undefined,
+      creditLimit: res.status === 409 ? creditLimitOf(body as Record<string, unknown> | null) : undefined,
     }
   }
   return { status: res.status, error: ERRORS[res.status] ?? 'Gagal terhubung ke server, coba lagi.' }
@@ -342,6 +358,10 @@ type SaleInput = {
   paymentMethodId?: string
   /** UMK-2037: the bank of a virtual account sale (a code of `GET /online-payments/methods`); none for any other. */
   bank?: string
+  /** UMK-2166: a kasbon's due date in days, when the cashier changed it for this sale. */
+  dueDays?: number
+  /** UMK-2167: the owner's PIN that lets a kasbon pass the customer's limit. */
+  ownerPin?: string
 }
 export const createSale = createServerFn({ method: 'POST' })
   .validator((d: SaleInput) => d)
@@ -433,6 +453,13 @@ export const pickMembers = createServerFn()
   .handler(
     async ({ data }) => (await load<{ data: MemberOption[] }>(`/members/picker?q=${encodeURIComponent(data)}`)).data,
   )
+
+/** The kasbon summary of a picked customer (UMK-2166/2167, GET /members/:id/credit): amounts only. */
+export type MemberCredit = { owed: number; overdueDays: number; creditLimit: number | null; defaultDueDays: number }
+
+export const loadMemberCredit = createServerFn()
+  .validator((id: string) => id)
+  .handler(({ data }) => load<MemberCredit>(`/members/${encodeURIComponent(data)}/credit`))
 
 /** A customer added at the till (UMK-2153, POST /members/quick): the same fields as the picker's rows. */
 export type QuickMemberResult =

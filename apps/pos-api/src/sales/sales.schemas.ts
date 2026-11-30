@@ -93,6 +93,19 @@ export const SaleInput = z
       .optional(),
     paid: rupiah,
     note: z.string().trim().max(200).optional(),
+    // UMK-2166 (design 60): a kasbon's due date in days from today, when the till changes it for this sale ("Ubah
+    // jatuh tempo"); else the customer's default. Refused for any other method.
+    dueDays: z
+      .number({ invalid_type_error: 'Jatuh tempo harus berupa angka' })
+      .int('Jatuh tempo harus bilangan bulat')
+      .min(1, 'Jatuh tempo paling cepat 1 hari')
+      .max(365, 'Jatuh tempo paling lama 365 hari')
+      .optional(),
+    // UMK-2167: the owner's 6-digit PIN that approves a kasbon past the customer's limit.
+    ownerPin: z
+      .string({ invalid_type_error: 'PIN harus 6 angka' })
+      .regex(/^\d{6}$/, 'PIN harus 6 angka')
+      .optional(),
   })
   .strict();
 

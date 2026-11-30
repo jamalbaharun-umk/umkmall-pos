@@ -244,10 +244,17 @@ describe('WhatsApp receipt and kasbon reminder (UMK-1987, UMK-1973)', () => {
       const kept = await member(s, 'Masih Ada', '081234567891');
       await owe(s, gone.body.id, 1, -5);
       await owe(s, kept.body.id, 1, -2);
+      // Since UMK-2168 a customer who owes cannot be deleted (409); one deleted before that rule still exists.
       await http()
         .delete(`/members/${gone.body.id}`)
         .set('Authorization', s.auth)
-        .expect(204);
+        .expect(409);
+      const admin = postgres(ADMIN_DATABASE_URL, { max: 1 });
+      try {
+        await admin`update pos.members set deleted_at = now() where id = ${gone.body.id}`;
+      } finally {
+        await admin.end();
+      }
       await get(s.auth, `/receivables/reminders/${gone.body.id}`).expect(404);
       await post(s.auth, `/receivables/reminders/${gone.body.id}`).expect(404);
       const list = await get(s.auth, '/receivables?status=open').expect(200);

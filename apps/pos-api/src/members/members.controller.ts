@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -14,15 +15,27 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { and, asc, count, eq, ilike, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, ilike, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { fieldError, Paging, Phone, validate } from '../common/validation';
+import {
+  fieldError,
+  formatRupiah,
+  Paging,
+  Phone,
+  Rupiah,
+  validate,
+} from '../common/validation';
+import { storeToday } from '../common/store-day';
 import { type Db, InjectDb } from '../db/db.module';
-import { members } from '../db/schema';
+import { members, receivables } from '../db/schema';
+import { openBalance } from '../receivables/credit-limit';
 import { isUniqueViolation, parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
+
+/** UMK-2168: a customer who still owes cannot be deleted. */
+export const MEMBER_HAS_DEBT = 'member_has_debt';
 
 /** Optional text: blank is stored as null. */
 const optional = <T extends z.ZodTypeAny>(schema: T) =>
@@ -51,6 +64,15 @@ const MemberInput = z
     ),
     phone: optional(Phone),
     address: optional(z.string().trim().max(500)),
+    // UMK-2167 (design 60): "Batas utang (boleh kosong)"; null or empty = no limit.
+    creditLimit: Rupiah.nullable().optional(),
+    // "Jatuh tempo bawaan": a new kasbon's due date in days.
+    defaultDueDays: z
+      .number({ invalid_type_error: 'Jatuh tempo harus berupa angka' })
+      .int('Jatuh tempo harus bilangan bulat')
+      .min(1, 'Jatuh tempo paling cepat 1 hari')
+      .max(365, 'Jatuh tempo paling lama 365 hari')
+      .optional(),
   })
   .strict();
 type MemberInput = z.infer<typeof MemberInput>;
@@ -73,6 +95,8 @@ const columns = {
   code: members.code,
   phone: members.phone,
   address: members.address,
+  creditLimit: members.creditLimit,
+  defaultDueDays: members.defaultDueDays,
   createdAt: members.createdAt,
 };
 
@@ -322,14 +346,68 @@ export class MembersService {
     );
   }
 
-  // Soft delete: sales and receivables keep pointing at it. The U8 purge removes the row.
+  /**
+   * What the till shows once a kasbon customer is picked (UMK-2166/2167): the open balance, how late its oldest due
+   * date is, the limit and the default due days. Amounts only, no phone or address.
+   */
+  async credit(tenantId: string, id: string) {
+    const [m] = await this.db
+      .select({
+        creditLimit: members.creditLimit,
+        defaultDueDays: members.defaultDueDays,
+      })
+      .from(members)
+      .where(live(tenantId, id));
+    if (!m) throw new NotFoundException();
+    const [r] = await this.db
+      .select({
+        owed: sql<string>`coalesce(sum(${receivables.rest}), 0)`,
+        overdueDays: sql<
+          number | null
+        >`(${storeToday(tenantId)} - min(${receivables.dueDate}))::int`,
+      })
+      .from(receivables)
+      .where(
+        and(
+          eq(receivables.tenantId, tenantId),
+          eq(receivables.memberId, id),
+          gt(receivables.rest, 0),
+        ),
+      );
+    const owed = Number(r.owed);
+    return {
+      owed,
+      overdueDays: owed > 0 ? Math.max(0, r.overdueDays ?? 0) : 0,
+      creditLimit: m.creditLimit,
+      defaultDueDays: m.defaultDueDays,
+    };
+  }
+
+  /**
+   * Soft delete: sales and receivables keep pointing at it. The U8 purge removes the row. A customer who still owes
+   * is refused (UMK-2168: the kasbon would be left without anyone to collect from), under the customer's row lock,
+   * which a kasbon sale takes too.
+   */
   async remove(tenantId: string, id: string) {
-    const [row] = await this.db
-      .update(members)
-      .set({ deletedAt: new Date() })
-      .where(live(tenantId, id))
-      .returning({ id: members.id });
-    if (!row) throw new NotFoundException();
+    await this.db.transaction(async (tx) => {
+      const [m] = await tx
+        .select({ id: members.id, name: members.name })
+        .from(members)
+        .where(live(tenantId, id))
+        .for('update');
+      if (!m) throw new NotFoundException();
+      const owed = await openBalance(tx, tenantId, id);
+      if (owed > 0)
+        throw new ConflictException({
+          message: `${m.name} masih berutang ${formatRupiah(owed)}.`,
+          code: MEMBER_HAS_DEBT,
+          owed,
+        });
+      await tx
+        .update(members)
+        .set({ deletedAt: new Date() })
+        .where(live(tenantId, id));
+    });
   }
 }
 
@@ -364,6 +442,13 @@ export class MembersController {
   @RequirePermission('members.manage')
   create(@CurrentSession() s: PosSession, @Body() body: unknown) {
     return this.members.create(s.tenantId, validate(MemberInput, body));
+  }
+
+  /** The till's kasbon summary for one customer (UMK-2166/2167): amounts only, for whoever may sell. */
+  @Get(':id/credit')
+  @RequirePermission('sales.create')
+  credit(@CurrentSession() s: PosSession, @Param('id') id: string) {
+    return this.members.credit(s.tenantId, parseId(id));
   }
 
   @Get(':id')
