@@ -542,6 +542,7 @@ function UnitsEditor({
               required
               error={errors[`units.${i}.price`] ?? moneyTextError(r.price)}
             />
+            <MoneyPreview value={r.price} />
             <div className="flex items-center justify-between gap-2 md:col-span-3">
               <span className="text-xs text-default-secondary">{hint}</span>
               <Button
@@ -618,6 +619,7 @@ function TiersEditor({
             required
             error={errors[`priceTiers.${i}.price`] ?? moneyTextError(r.price)}
           />
+          <MoneyPreview value={r.price} />
           <Button
             type="text"
             color="danger"

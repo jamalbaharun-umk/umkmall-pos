@@ -47,6 +47,8 @@ import {
   type SalePayment,
 } from './-online'
 import { parseRupiah, quickAmounts } from './-money'
+import { MoneyPreview } from '@/components/money-shortcuts'
+import { formatMoneyInput } from '@/lib/money-input'
 import { NOT_STORED_TEXT } from './-pending'
 import { QUIET_ZONE, qrMatrix, qrPath } from './-qr'
 import { useLost } from './-use-lost'
@@ -617,16 +619,19 @@ export function OnlineWait({
                 label="Uang diterima"
                 aria-label="Uang diterima dari pelanggan, dalam rupiah"
                 prefix="Rp"
-                inputMode="numeric"
+                inputMode="text"
                 value={cashText}
                 onChange={(e) => {
-                  setCashText(e.target.value)
+                  setCashText(formatMoneyInput(e.target.value, cashText))
                   setCashError(undefined)
                 }}
                 error={cashError}
                 placeholder="0"
                 autoFocus
               />
+              )}
+              {!cashPending && (
+                <MoneyPreview value={cashText} />
               )}
               {cashPending && (
                 <p className="text-sm text-default-secondary">

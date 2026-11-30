@@ -4,6 +4,8 @@ import { useRef, useState } from 'react'
 import { act, Empty, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
 import { closeShift, loadCurrentShift, type Shift } from './-api'
 import { cashDifference, parseRupiah } from './-money'
+import { MoneyPreview } from '@/components/money-shortcuts'
+import { formatMoneyInput } from '@/lib/money-input'
 import { clockText, dayText, holdLabel } from './-online'
 import { awaitingCloseText } from '@/lib/describe-error'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -119,12 +121,13 @@ function CloseShiftPage() {
                 required
                 error={error}
                 prefix="Rp"
-                inputMode="numeric"
+                inputMode="text"
                 value={counted}
-                onChange={(e) => setCounted(e.target.value)}
+                onChange={(e) => setCounted(formatMoneyInput(e.target.value, counted))}
                 placeholder="0"
                 autoFocus
               />
+              <MoneyPreview value={counted} />
               <LiveDifference counted={counted} expected={shift.expectedCash} />
               <Button htmlType="submit" width="full" color="danger" isLoading={busy}>
                 Tutup shift
@@ -291,15 +294,16 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   required
                   error={countError}
                   prefix="Rp"
-                  inputMode="numeric"
+                  inputMode="text"
                   value={counted}
                   onChange={(e) => {
-                    setCounted(e.target.value)
+                    setCounted(formatMoneyInput(e.target.value, counted))
                     setCountError(undefined)
                   }}
                   placeholder="0"
                   autoFocus
                 />
+                <MoneyPreview value={counted} />
                 <dl className="space-y-1 text-sm">
                   <Row label="Seharusnya ada" value={rupiah(shift.expectedCash)} />
                 </dl>
@@ -343,20 +347,23 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   </div>
                 </fieldset>
                 {keep === 'take' && (
-                  <TextField
-                    label="Jumlah diambil"
-                    required
-                    error={takeError}
-                    prefix="Rp"
-                    inputMode="numeric"
-                    value={takeText}
-                    onChange={(e) => {
-                      setTakeText(e.target.value)
-                      setTakeError(undefined)
-                    }}
-                    placeholder="0"
-                    autoFocus
-                  />
+                  <>
+                    <TextField
+                      label="Jumlah diambil"
+                      required
+                      error={takeError}
+                      prefix="Rp"
+                      inputMode="text"
+                      value={takeText}
+                      onChange={(e) => {
+                        setTakeText(formatMoneyInput(e.target.value, takeText))
+                        setTakeError(undefined)
+                      }}
+                      placeholder="0"
+                      autoFocus
+                    />
+                    <MoneyPreview value={takeText} />
+                  </>
                 )}
                 <dl className="space-y-1 text-sm">
                   <Row label="Tinggal di laci untuk besok" value={rupiah(amount - take.amount)} strong />

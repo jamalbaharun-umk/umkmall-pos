@@ -42,6 +42,12 @@ export class CashCorrectionsController {
     return this.corrections.reasons();
   }
 
+  // The approver picker of Koreksi (a closed shift's correction needs a second person's PIN).
+  @Get('cash-corrections/approvers')
+  approvers(@CurrentSession() s: PosSession) {
+    return this.corrections.approvers(s);
+  }
+
   @Get('shifts/cash-entries/:id')
   @RequirePermission('sales.create')
   readEntry(@CurrentSession() s: PosSession, @Param('id') id: string) {

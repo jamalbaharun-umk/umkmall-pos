@@ -54,6 +54,8 @@ describe('summary helpers', () => {
     expect(parseTarget('  ')).toBeNull()
     expect(parseTarget('2.000.000')).toBe(2_000_000)
     expect(parseTarget('Rp 2.000.000')).toBe(2_000_000)
+    expect(parseTarget('2jt')).toBe(2_000_000)
+    expect(parseTarget('1.5')).toBe('invalid')
     expect(parseTarget('0')).toBe('invalid')
     expect(parseTarget('12,5')).toBe('invalid')
     expect(parseTarget('-5')).toBe('invalid')

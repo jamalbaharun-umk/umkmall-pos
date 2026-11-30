@@ -67,7 +67,8 @@ export const cashCorrections = pos
         enum: CASH_CORRECTION_REASONS,
       }).notNull(),
       note: text('note'),
-      // The owner whose PIN approved it; null when no PIN was needed.
+      // Who approved it with their PIN: the owner (a Batalkan above the limit) or another admin or the owner (every
+      // Koreksi of a closed shift); null when no PIN was needed.
       approvedBy: uuid('approved_by'),
       actorId: uuid('actor_id').notNull(),
       actorKind: text('actor_kind', { enum: ACTOR_KINDS }).notNull(),

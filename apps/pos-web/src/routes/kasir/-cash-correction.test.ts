@@ -9,6 +9,7 @@ import {
   describeCorrectionError,
   difference,
   differenceText,
+  needsApprover,
   needsOwnerPin,
   rowAction,
   targetOfRow,
@@ -103,8 +104,9 @@ describe('the owner PIN threshold', () => {
   it('asks above Rp100.000 of the amount cancelled or the difference corrected, not at exactly Rp100.000', () => {
     expect(needsOwnerPin(out(100_000), 'cancel', 0)).toBe(false)
     expect(needsOwnerPin(out(100_001), 'cancel', 0)).toBe(true)
-    expect(needsOwnerPin(out(150_000), 'correct', 40_000)).toBe(true)
-    expect(needsOwnerPin(out(150_000), 'correct', 60_000)).toBe(false)
+    expect(needsOwnerPin(out(150_000), 'correct', 40_000)).toBe(false) // a Koreksi has an approver instead
+    expect(needsApprover('correct')).toBe(true)
+    expect(needsApprover('cancel')).toBe(false)
     expect(difference(out(50_000), 'correct', 30_000)).toBe(20_000)
     expect(difference({ direction: 'in', amount: 50_000 }, 'correct', 30_000)).toBe(-20_000)
   })
@@ -126,14 +128,23 @@ describe('the correction form', () => {
       'Jumlahnya sama dengan yang tercatat',
     )
     expect(correctionErrors(form({ mode: 'correct', amountText: '20,5' }), t).amount).toBeDefined()
-    expect(correctionErrors(form({ mode: 'correct', amountText: '30rb' }), t)).toEqual({})
-    expect(correctionErrors(form({ mode: 'correct', amountText: '0' }), t)).toEqual({})
+    const approved = { approverId: 'boss', pin: '246810' }
+    expect(correctionErrors(form({ mode: 'correct', amountText: '30rb', ...approved }), t)).toEqual({})
+    expect(correctionErrors(form({ mode: 'correct', amountText: '0', ...approved }), t)).toEqual({})
+    // A Koreksi always needs the approver and a 6-digit PIN.
+    const bare = correctionErrors(form({ mode: 'correct', amountText: '30rb' }), t)
+    expect(bare.approverId).toBeDefined()
+    expect(bare.pin).toBeDefined()
     expect(correctionErrors(form({ reasonCode: '' }), t).reasonCode).toBe('Pilih alasan')
     expect(correctionErrors(form({ reasonCode: 'other' }), t).note).toBeDefined()
-    expect(correctionBody(form({ mode: 'correct', amountText: '30.000', note: ' tombol ' }), t)).toEqual({
+    expect(
+      correctionBody(form({ mode: 'correct', amountText: '30.000', note: ' tombol ', ...approved }), t),
+    ).toEqual({
       amount: 30_000,
       reasonCode: 'typo',
       note: 'tombol',
+      approverId: 'boss',
+      pin: '246810',
     })
   })
 

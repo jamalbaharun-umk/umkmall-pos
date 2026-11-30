@@ -6,7 +6,7 @@ import { ReportVisuals } from '@/components/report-visual'
 import { CsvButton } from './-csv-button'
 import { PdfButton } from './-pdf-button'
 import { rangeLabel } from './-pdf'
-import { costMissingText } from './-reports'
+import { costMissingText, noExpensesNote } from './-reports'
 import { asPeriod, barPercent, PERIODS, periodNoun, profitChangeText } from '../pengeluaran/-helpers'
 import { loadProfitLoss, rupiah, type ProfitLoss } from './-api'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
@@ -59,6 +59,9 @@ function NetProfit({ r, period }: { r: ProfitLoss; period: 'today' | 'week' | 'm
       <p className="text-sm text-default-secondary">Untung bersih {periodNoun(period)} (tanpa pajak)</p>
       <p className={`text-3xl font-bold ${loss ? 'text-default-error' : 'text-default-success'}`}>{money(r.current.netProfit)}</p>
       <p className="text-sm text-default-secondary">{profitChangeText(r.netProfitChange, period)}</p>
+      {noExpensesNote(r.current.expenses) && (
+        <p className="text-sm text-default-secondary">{noExpensesNote(r.current.expenses)}</p>
+      )}
     </Card>
   )
 }
