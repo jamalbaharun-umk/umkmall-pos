@@ -326,6 +326,8 @@ function Register({
   const [editingNote, setEditingNote] = useState(false)
   const [paying, setPaying] = useState(false)
   const [soldOut, setSoldOut] = useState<string>()
+  // a7-02: the empty product is cooked in Produksi; the owner gets a way there.
+  const [soldOutProduce, setSoldOutProduce] = useState(false)
   const [paid, setPaid] = useState<PaidSale>()
   // UMK-1991: a PG sale waits for its payment on its own screen; a reload brings the screen back. Which sales are
   // remembered, which one is the cart's own and which Idempotency-Key the next sale sends is all in `-pending.ts`:
@@ -588,15 +590,17 @@ function Register({
   const over = overStock(stockLines(cart))
   useEffect(() => {
     if (!soldOut) return
-    const t = setTimeout(() => setSoldOut(undefined), 4000)
+    const t = setTimeout(() => (setSoldOut(undefined), setSoldOutProduce(false)), 4000)
     return () => clearTimeout(t)
   }, [soldOut])
   const add = (product: Product) => {
     if (stockState(product.stock, product.lowStockThreshold) === 'out') {
       setSoldOut(soldOutMessage(product))
+      setSoldOutProduce(product.madeInProduction === true && !product.deductsIngredients)
       return
     }
     setSoldOut(undefined)
+    setSoldOutProduce(false)
     // A product with other units asks which one first; the base unit is the default choice.
     if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
@@ -608,7 +612,7 @@ function Register({
   const scanCode = async (code: string): Promise<ScanResult> => {
     const product = await findProductByBarcode({ data: code })
     if (!product) return unknownResult(code)
-    if (stockState(product.stock, product.lowStockThreshold) === 'out') return soldOutResult(product.name, product.deductsIngredients)
+    if (stockState(product.stock, product.lowStockThreshold) === 'out') return soldOutResult(product.name, product.deductsIngredients, product.madeInProduction)
     // A scan adds the base unit; the unit picker is not stacked on the camera sheet.
     const next = addEntry(cartNow.current, product, null, 1)
     cartNow.current = next
@@ -623,6 +627,7 @@ function Register({
     if (!keyDedupe.current.accept(code, Date.now())) return
     try {
       const r = await scanCode(code)
+      setSoldOutProduce(false)
       if (r.kind === 'unknown') return setSoldOut(unknownTypedText(code, canQuick))
       if (r.kind === 'warn') return setSoldOut(r.detail)
       setSoldOut(undefined)
@@ -724,6 +729,11 @@ function Register({
           </div>
         )}
         {soldOut && <ErrorText>{soldOut}</ErrorText>}
+        {soldOut && soldOutProduce && canQuick && (
+          <Link to="/produksi" className="flex min-h-11 items-center text-sm font-semibold text-default-brand underline">
+            Buka Produksi
+          </Link>
+        )}
         {products.length === 0 ? (
           <Card>
             <Empty

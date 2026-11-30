@@ -265,7 +265,7 @@ export class CatalogService {
         .from(products)
         .where(countsWhere),
     ]);
-    const [codes, pricing, onHand, makeable] = await Promise.all([
+    const [codes, pricing, onHand, makeable, produced] = await Promise.all([
       this.barcodesOf(rows.map((r) => r.id)),
       loadPricing(
         this.db,
@@ -280,6 +280,10 @@ export class CatalogService {
         tenantId,
         rows.map((r) => r.id),
       ),
+      this.recipeStock.produced(
+        tenantId,
+        rows.map((r) => r.id),
+      ),
     ]);
     return {
       data: rows.map((r) => ({
@@ -290,6 +294,8 @@ export class CatalogService {
         // 0 = "Bahan kurang"), or null while no ingredient has stock yet ("Stok bahan belum diisi").
         deductsIngredients: makeable.has(r.id),
         makeable: makeable.get(r.id) ?? null,
+        // a7-02: its stock is made in Produksi from a recipe.
+        madeInProduction: produced.has(r.id),
       })),
       page: q.page,
       perPage: q.perPage,

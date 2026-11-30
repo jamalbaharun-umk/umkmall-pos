@@ -194,6 +194,7 @@ describe('recipe ingredients deducted on sale (UMK-2162)', () => {
     // 6 eggs ÷ 1.5 = 4 portions; 1.000 g ÷ 200 = 5: eggs decide.
     expect(await tile(a, nasi)).toMatchObject({
       deductsIngredients: true,
+      madeInProduction: false,
       makeable: 4,
     });
   });
@@ -324,7 +325,11 @@ describe('recipe ingredients deducted on sale (UMK-2162)', () => {
   it('is turned off again, and the product sells from its own stock', async () => {
     const off = await toggle(a, recipeId, false).expect(200);
     expect(off.body.deductOnSale).toBe(false);
-    expect((await tile(a, nasi)).deductsIngredients).toBe(false);
+    // a7-02: made ahead in Produksi now, so the till sends an empty one to Produksi.
+    expect(await tile(a, nasi)).toMatchObject({
+      deductsIngredients: false,
+      madeInProduction: true,
+    });
     const eggs = await onHand(a, telur);
     await sell(a, nasi, 1).expect(422);
     expect(await onHand(a, telur)).toBe(eggs);

@@ -107,7 +107,7 @@ export function HelperTill({
   const { tax, total } = breakdown({ subtotal, lineDiscount: 0, voucherDiscount: 0, taxBps })
 
   const add = (product: Product) => {
-    if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : `${product.name} habis.`)
+    if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : product.madeInProduction ? `${product.name} belum ada stok jadi.` : `${product.name} habis.`)
     setSoldOut(undefined)
     if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
