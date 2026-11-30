@@ -46,8 +46,8 @@ function OpnamePage() {
 
   return (
     <Page
-      crumbs={[{ label: 'Stok opname', to: '/stok-opname' }, { label: 'Detail' }]}
-      title={`Stok opname ${formatDate(opname.createdAt)}`}
+      crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Detail' }]}
+      title={`Hitung stok ${formatDate(opname.createdAt)}`}
       actions={
         <>
           <Button width="auto" asChild type="outline" color="light">
@@ -59,7 +59,7 @@ function OpnamePage() {
                 Hapus draf
               </Button>
               <Button width="auto" onClick={() => run('approve')}>
-                Setujui dan sesuaikan stok
+                Simpan hasil hitung
               </Button>
             </>
           )}
@@ -97,7 +97,7 @@ function OpnamePage() {
         <Text as="h2" variant="h6" weight="bold" className="p-4">
           Item
         </Text>
-        <CardList label="Item stok opname">
+        <CardList label="Barang yang dihitung">
           {opname.lines.map((l) => (
             <MobileCard
               key={l.id}

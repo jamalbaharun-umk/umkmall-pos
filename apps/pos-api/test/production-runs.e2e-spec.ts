@@ -555,7 +555,7 @@ describe('production runs (UMK-2132)', () => {
       expect(res.body).toMatchObject({
         code: 'RECIPE_USED_AS_SUB_RECIPE',
         message:
-          'Bumbu balado dipakai sebagai sub-resep di Keripik balado. Catat produksi resep itu saja: bahan mentah Bumbu balado ikut terpakai di sana',
+          'Bumbu balado dipakai sebagai resep dasar di Keripik balado. Catat produksi resep itu saja: bahan mentah Bumbu balado ikut terpakai di sana',
       });
       expect(res.body.errors).toHaveProperty('recipeId');
       expect(await snapshot(a.tenantId)).toEqual(before);

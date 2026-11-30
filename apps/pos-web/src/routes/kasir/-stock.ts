@@ -55,7 +55,7 @@ export function stockLabel(p: TillStock): StockLabel {
 export const soldOutMessage = (p: { name: string; deductsIngredients?: boolean }) =>
   p.deductsIngredients
     ? `Bahan ${p.name} kurang. Tambah stok bahannya di Pembelian.`
-    : `${p.name} habis. Perbarui stok di Pembelian atau Stok opname.`
+    : `${p.name} habis. Perbarui stok di Pembelian atau Hitung stok.`
 
 /** The cart's hint when a line asks for more than the stock, or more portions than the ingredients make. */
 export const overStockMessage = (l: { stock: number | null | undefined; deductsIngredients?: boolean }) =>

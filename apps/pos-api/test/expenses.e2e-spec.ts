@@ -453,6 +453,7 @@ describe('expense log and profit and loss (UMK-1984)', () => {
       expect(
         (cats.body.data as { label: string }[]).map((c) => c.label),
       ).toEqual([
+        'Belanja pasar/bahan',
         'Bayar pemasok',
         'Listrik & air',
         'Sewa',
@@ -460,6 +461,42 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         'Transport',
         'Lainnya',
       ]);
+    });
+  });
+
+  describe('market shopping (F7-01)', () => {
+    it('"Belanja pasar/bahan" is an expense: it lowers the profit, unlike "Bayar pemasok"', async () => {
+      const s = await createStore();
+      await spend(s.auth, {
+        amount: 75_000,
+        category: 'belanja_bahan',
+        source: 'outside',
+      }).expect(201);
+      await spend(s.auth, {
+        amount: 20_000,
+        category: 'bayar_pemasok',
+        source: 'outside',
+      }).expect(201);
+      const pl = await get(s.auth, '/reports/profit-loss').expect(200);
+      expect(pl.body.current).toMatchObject({
+        expenses: 75_000,
+        supplierPayments: 20_000,
+        netProfit: -75_000,
+      });
+      expect(pl.body.topExpenses).toEqual([
+        {
+          category: 'belanja_bahan',
+          label: 'Belanja pasar/bahan',
+          total: 75_000,
+          count: 1,
+        },
+      ]);
+      const cats = await get(s.auth, '/expenses/categories').expect(200);
+      expect(cats.body.data[0]).toEqual({
+        category: 'belanja_bahan',
+        label: 'Belanja pasar/bahan',
+        kind: 'expense',
+      });
     });
   });
 

@@ -50,13 +50,13 @@ function RecipesPage() {
         <BarChart
           boxed
           title="Biaya per porsi"
-          description="Biaya bahan dan HPP lengkap (dengan upah) per porsi, resep termahal di atas."
+          description="Biaya bahan dan modal lengkap (dengan upah) per porsi, resep termahal di atas."
           unit="rupiah"
           orientation="horizontal"
           categories={top.map((r) => clip(r.product.name))}
           series={[
             { label: 'Biaya bahan', values: top.map((r) => r.costPerPortion) },
-            { label: 'HPP lengkap', values: top.map((r) => r.fullCostPerPortion) },
+            { label: 'Modal lengkap', values: top.map((r) => r.fullCostPerPortion) },
           ]}
         />
       )}
@@ -83,7 +83,7 @@ function RecipesPage() {
                     <TableHead>Produk</TableHead>
                     <TableHead className="text-right">Hasil</TableHead>
                     <TableHead className="text-right">Biaya per porsi</TableHead>
-                    <TableHead className="text-right">HPP lengkap</TableHead>
+                    <TableHead className="text-right">Modal lengkap</TableHead>
                     <TableHead>Keadaan</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -117,7 +117,7 @@ function RecipesPage() {
                       <span className="font-semibold whitespace-nowrap">{rupiah(r.costPerPortion)}</span>
                     </span>
                     <span className="text-sm text-default-secondary">
-                      Hasil {r.yieldQty} {r.yieldUnit} · HPP lengkap {rupiah(r.fullCostPerPortion)}
+                      Hasil {r.yieldQty} {r.yieldUnit} · Modal lengkap {rupiah(r.fullCostPerPortion)}
                     </span>
                     <Flags r={r} />
                   </Link>

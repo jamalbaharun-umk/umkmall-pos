@@ -616,7 +616,7 @@ export function ReverseReturnDialog({
       body={`Retur ${ret ? rupiah(ret.total) : ''} tetap tercatat di riwayat, lalu dibalik dengan catatan pembatalan. Barangnya kembali ke stok pembelian ini dan sisa hutang bertambah lagi.`}
       warning={
         ret?.countedSince
-          ? 'Stok barang ini sudah dihitung ulang (stok opname) setelah retur. Bila dibatalkan, barang ditambahkan lagi di atas hasil hitungan itu: periksa stoknya setelah ini.'
+          ? 'Stok barang ini sudah dihitung ulang (Hitung stok) setelah retur. Bila dibatalkan, barang ditambahkan lagi di atas hasil hitungan itu: periksa stoknya setelah ini.'
           : undefined
       }
       confirm="Batalkan retur"

@@ -97,8 +97,11 @@ describe('stock expiry dates (UMK-2087)', () => {
       await opening(s, without, 5).expect(201);
       const a = await get(s.auth, `/stock/products/${withDate}`).expect(200);
       expect(a.body.batches[0].expiresAt).toBe(await day(10));
+      // F6-03: the batch tab shows how many days are left, counted on the store's calendar.
+      expect(a.body.batches[0].daysLeft).toBe(10);
       const b = await get(s.auth, `/stock/products/${without}`).expect(200);
       expect(b.body.batches[0].expiresAt).toBeNull();
+      expect(b.body.batches[0].daysLeft).toBeNull();
       expect(b.body.onHand).toBe(5);
     });
 

@@ -552,6 +552,10 @@ export class StockService {
         source: stockBatches.source,
         receivedAt: stockBatches.receivedAt,
         expiresAt: stockBatches.expiresAt,
+        // F6-03: whole days from the store's today to the batch's expiry (negative = past); null without a date.
+        daysLeft: sql<
+          number | null
+        >`(${stockBatches.expiresAt} - ${storeToday(tenantId)}::date)::int`,
       })
       .from(stockBatches)
       .where(

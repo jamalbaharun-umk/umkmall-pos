@@ -50,7 +50,17 @@ export type ProductPage = {
   costMissingCount?: number
 }
 export type Movement = { id: string; delta: number; reason: string; createdAt: string }
-export type Batch = { id: string; qtyInitial: number; qtyRemaining: number; unitCost: number; source: string; receivedAt: string }
+export type Batch = {
+  id: string
+  qtyInitial: number
+  qtyRemaining: number
+  unitCost: number
+  source: string
+  receivedAt: string
+  /** F6-03: the store calendar day the batch expires, and the days left (negative = past); null without a date. */
+  expiresAt: string | null
+  daysLeft: number | null
+}
 export type ProductStock = { tracked: boolean; onHand: number | null; batches: Batch[] }
 export type ProductInput = {
   categoryId: string

@@ -2,6 +2,7 @@ import { Link, useRouter } from '@tanstack/react-router'
 import { Alert, Button } from '@umkmall/ui'
 import { Switch } from '@umkmall/ui/primitives'
 import { useRef, useState } from 'react'
+import { useHydrated } from '@/lib/use-hydrated'
 import { Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { type MissingStock, setDeductOnSale } from './-api'
@@ -16,8 +17,11 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [missing, setMissing] = useState<MissingStock[]>([])
+  const [ownStock, setOwnStock] = useState<number | null>(null)
   const lock = useRef(false)
   const empty = r.lines.length === 0
+  // F7-06: before the page is ready a tap on the switch does nothing; it stays disabled until then.
+  const ready = useHydrated()
 
   async function change(enabled: boolean) {
     if (lock.current) return
@@ -32,19 +36,35 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
     setBusy(false)
     if (res.ok) {
       setMissing([])
+      setOwnStock(null)
       notifySuccess(enabled ? 'Bahan dipotong saat terjual' : 'Potong bahan dimatikan')
       await router.invalidate()
       return
     }
     if ('missing' in res) return setMissing(res.missing)
     setMissing([])
+    if ('onHand' in res) return setOwnStock(res.onHand)
+    setOwnStock(null)
     showError(res, enabled ? 'menyalakan potong bahan' : 'mematikan potong bahan')
   }
 
   return (
     <Panel className="flex flex-col gap-3 p-4">
-      <Switch label="Potong bahan saat terjual" checked={r.deductOnSale} loading={busy} disabled={empty && !r.deductOnSale} onCheckedChange={(on) => void change(on)} />
+      <Switch label="Potong bahan saat terjual" checked={r.deductOnSale} loading={busy} disabled={!ready || (empty && !r.deductOnSale)} onCheckedChange={(on) => void change(on)} />
       <p className="text-sm text-default-secondary">{deductHint(r)}</p>
+      {ownStock !== null && (
+        <Alert variant="warning" size="small" role="alert">
+          <div className="flex flex-col gap-2">
+            <p className="font-semibold">Produk ini masih punya stok sendiri ({ownStock.toLocaleString('id-ID')})</p>
+            <p>Habiskan stoknya dulu, atau ubah stoknya jadi 0 lewat Hitung stok. Setelah itu nyalakan lagi.</p>
+            <div>
+              <Button width="auto" size="small" type="outline" color="primary" asChild>
+                <Link to="/stok-opname">Ke Hitung stok</Link>
+              </Button>
+            </div>
+          </div>
+        </Alert>
+      )}
       {missing.length > 0 && (
         <Alert variant="warning" size="small" role="alert">
           <div className="flex flex-col gap-2">

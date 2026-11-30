@@ -128,7 +128,11 @@ export const loadProductionRefusal = createServerFn()
 
 /** An ingredient pos-api named as never stocked, when "Potong bahan saat terjual" was refused (UMK-2162). */
 export type MissingStock = { id: string; name: string }
-export type DeductResult = Result<Recipe> | { ok: false; error: string; status: number; code: 'INGREDIENT_STOCK_MISSING'; missing: MissingStock[] }
+export type DeductResult =
+  | Result<Recipe>
+  | { ok: false; error: string; status: number; code: 'INGREDIENT_STOCK_MISSING'; missing: MissingStock[] }
+  /** F7-02: the product holds stock of its own; said next to the switch with what to do. */
+  | { ok: false; error: string; status: number; code: 'PRODUCT_HAS_STOCK'; onHand: number }
 
 /**
  * UMK-2162 "Potong bahan saat terjual". A refusal for ingredients without stock comes back with their names, so the
@@ -153,6 +157,9 @@ export const setDeductOnSale = createServerFn({ method: 'POST' })
           code: 'INGREDIENT_STOCK_MISSING',
           missing: (body.missing as MissingStock[]).filter((m) => typeof m?.id === 'string' && typeof m?.name === 'string').map((m) => ({ id: m.id, name: m.name })),
         }
+      const onHand = (body as { onHand?: unknown }).onHand
+      if (body.code === 'PRODUCT_HAS_STOCK' && typeof onHand === 'number' && typeof body.message === 'string')
+        return { ok: false, error: body.message, status: 422, code: 'PRODUCT_HAS_STOCK', onHand }
     }
     return { ok: false, ...(await refusalOf(res)) }
   })

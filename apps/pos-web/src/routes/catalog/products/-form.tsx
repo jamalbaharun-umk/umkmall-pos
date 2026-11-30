@@ -6,6 +6,7 @@ import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { Panel, RequiredLabel } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
+import { firstFieldMessage, focusFirstInvalid } from '@/lib/field-focus'
 import { IMAGE_ERROR, moneyPlain, plainNumber, productErrors, splitImages, type Errors } from '@/lib/validate'
 import { formatMoneyInput, moneyTextError } from '@/lib/money-input'
 import {
@@ -49,6 +50,22 @@ export const TYPE_LABEL: Record<ProductType, string> = {
 const TYPES = (Object.keys(TYPE_LABEL) as ProductType[]).map((value) => ({ value, label: TYPE_LABEL[value] }))
 
 const DEFAULT_CATEGORY = 'Umum'
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nama produk',
+  categoryId: 'Kategori',
+  sku: 'SKU',
+  unit: 'Satuan',
+  costPrice: 'Harga modal',
+  sellingPrice: 'Harga jual',
+  stock: 'Stok awal',
+  lowStockThreshold: 'Batas stok menipis',
+  barcodes: 'Barcode',
+  units: 'Satuan lain',
+  priceTiers: 'Harga grosir',
+  file: 'Foto',
+}
+const FIELD_ORDER = ['file', 'name', 'barcodes', 'sku', 'categoryId', 'stock', 'lowStockThreshold', 'unit', 'costPrice', 'sellingPrice', 'units', 'priceTiers']
+
 const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers'] as const
 
 /**
@@ -122,7 +139,10 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       ...tierErrors(form.priceTiers, form.sellingPrice),
     }
     setErrors(found)
-    if (Object.keys(found).length) return showError({ status: 422, error: 'Beberapa isian belum benar. Periksa yang ditandai merah.' }, verb)
+    if (Object.keys(found).length) {
+      focusFirstInvalid()
+      return showError({ status: 422, error: firstFieldMessage(found, FIELD_ORDER, FIELD_LABELS) ?? 'Beberapa isian belum benar.' }, verb)
+    }
     const costPrice = Number(moneyPlain(form.costPrice) || '0')
     const sellingPrice = Number(moneyPlain(form.sellingPrice))
     const input: ProductInput = {
@@ -146,7 +166,9 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         const placed = placeErrors({ error: saved.error, errors: saved.errors }, FIELDS)
         setErrors(placed.byField)
         if (placed.formError) setError(placed.formError)
-        showError(saved, verb)
+        const field = firstFieldMessage(placed.byField, FIELD_ORDER, FIELD_LABELS)
+        if (field) focusFirstInvalid()
+        showError(field ? { ...saved, error: field } : saved, verb)
         return
       }
       const id = product?.id ?? saved.id

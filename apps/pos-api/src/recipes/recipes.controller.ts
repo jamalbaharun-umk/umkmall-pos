@@ -50,7 +50,7 @@ const wholeQuery = (
   );
 const GetQuery = z.object({
   targetMargin: wholeQuery(
-    'Target margin',
+    'Target untung',
     MIN_TARGET_MARGIN,
     MAX_TARGET_MARGIN,
     DEFAULT_TARGET_MARGIN,

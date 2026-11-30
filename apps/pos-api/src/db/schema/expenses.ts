@@ -28,6 +28,9 @@ export const EXPENSE_KINDS = ['expense', 'supplier_payment'] as const;
 
 /** The fixed category list (owner-approved design); the label is what screens and CSV show. */
 export const EXPENSE_CATEGORIES = [
+  // F7-01: market shopping for what is cooked or sold out the same day. An expense, so it counts in Untung rugi;
+  // goods whose stock is kept go through Pembelian (their cost counts when sold).
+  'belanja_bahan',
   'bayar_pemasok',
   'listrik_air',
   'sewa',
@@ -38,6 +41,7 @@ export const EXPENSE_CATEGORIES = [
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+  belanja_bahan: 'Belanja pasar/bahan',
   bayar_pemasok: 'Bayar pemasok',
   listrik_air: 'Listrik & air',
   sewa: 'Sewa',

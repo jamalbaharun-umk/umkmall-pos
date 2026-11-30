@@ -6,7 +6,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   'catalog.manage': 'Mengelola katalog',
   'reports.view': 'Melihat laporan',
   'staff.manage': 'Mengelola staf, peran dan perangkat',
-  'purchasing.manage': 'Mengelola pemasok, pembelian dan stok opname',
+  'purchasing.manage': 'Mengelola pemasok, pembelian dan hitung stok',
   'members.manage': 'Mengelola pelanggan',
   'members.add': 'Menambah pelanggan baru di kasir',
   'vouchers.manage': 'Mengelola voucher',

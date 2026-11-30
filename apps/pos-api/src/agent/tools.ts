@@ -1660,7 +1660,7 @@ export function buildAgentServer(
               return {
                 error:
                   r.status === 404
-                    ? `Baris ${i + 1}: sub-resep tidak ditemukan.`
+                    ? `Baris ${i + 1}: resep dasar tidak ditemukan.`
                     : r.message,
               };
             const sub = r.data as { product: { name: string } };

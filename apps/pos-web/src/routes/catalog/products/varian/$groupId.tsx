@@ -8,7 +8,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { formatMoneyInput, moneyTextError, readMoney } from '@/lib/money-input'
 import { addVariants, getVariantGroup, updateVariant, type VariantGroup, type VariantRow } from '../../-api'
 import { combos, comboLabel, MAX_VARIANTS, takenKeys } from '../-variants'
-import { OptionChips, VariantRowButton } from './-parts'
+import { OptionChips, VariantRowButton, variantStockText } from './-parts'
 
 export const Route = createFileRoute('/catalog/products/varian/$groupId')({
   loader: ({ params }) => getVariantGroup({ data: params.groupId }),
@@ -27,14 +27,8 @@ function ManageVariants() {
       <Panel className="flex flex-col gap-3 p-4 sm:p-6">
         <p className="text-default-secondary">
           {group.categoryName} · {group.variants.length} kombinasi
-          {canEdit && '. Ketuk baris untuk mengubah harga atau stok satu varian.'}
+          {canEdit && '. Ketuk baris untuk mengubah harga atau stok.'}
         </p>
-        {canEdit && (
-          <p className="text-sm text-default-secondary">
-            Tiap varian adalah produk sendiri. Mengganti nama satu varian di halaman produknya tidak mengubah nama
-            varian lain.
-          </p>
-        )}
         {group.variants.length === 0 ? (
           <Empty title="Belum ada varian">Produk ini dijual tanpa ukuran atau warna.</Empty>
         ) : (
@@ -58,7 +52,7 @@ function ManageVariants() {
                     <span>{comboLabel(v.size, v.color)}</span>
                     <span className="tabular-nums">
                       {rupiah(v.sellingPrice)}
-                      {v.stock !== null && <> · {v.stock === 0 ? 'Habis' : v.stock}</>}
+                      {v.stock !== null && <> · {variantStockText(v.stock)}</>}
                     </span>
                   </Link>
                 )}

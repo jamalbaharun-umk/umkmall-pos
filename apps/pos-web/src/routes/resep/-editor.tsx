@@ -23,7 +23,7 @@ export type Choices = { recipes: RecipeSummary[]; ingredients: PickerProduct[]; 
 
 const KIND = [
   { value: 'ingredient', label: 'Bahan' },
-  { value: 'sub_recipe', label: 'Sub-resep' },
+  { value: 'sub_recipe', label: 'Resep dasar' },
 ] as const
 
 /**
@@ -127,7 +127,7 @@ export function RecipeEditor({
       )}
 
       <Panel className="p-4 md:p-6">
-        <h2 className="mb-3 font-semibold text-default-primary">Bahan dan sub-resep</h2>
+        <h2 className="mb-3 font-semibold text-default-primary">Bahan dan resep dasar</h2>
         <ul ref={listRef} className="flex flex-col gap-4">
           {d.lines.map((l, i) => (
             <li key={l.key} className="flex flex-col gap-3 rounded-lg border border-default-secondary p-3 md:p-4">
@@ -153,10 +153,10 @@ export function RecipeEditor({
                   />
                 ) : (
                   <Select
-                    aria-label={`Sub-resep ${i + 1}`}
+                    aria-label={`Resep dasar ${i + 1}`}
                     size="small"
                     showSearch
-                    placeholder="Pilih sub-resep"
+                    placeholder="Pilih resep dasar"
                     emptyMessage="Belum ada resep lain"
                     error={errors[`lines.${i}.subRecipeId`]}
                     options={subOptions}
@@ -165,14 +165,14 @@ export function RecipeEditor({
                   />
                 )}
                 <TextField
-                  label={l.kind === 'ingredient' ? `Takaran${l.unit ? ` (${l.unit})` : ' (satuan pakai)'}` : 'Takaran (porsi)'}
+                  label={l.kind === 'ingredient' ? `Takaran${l.unit ? ` (${l.unit})` : ' (gram, ml, atau pcs)'}` : 'Takaran (porsi)'}
                   inputMode="numeric"
                   value={l.quantity}
                   error={errors[`lines.${i}.quantity`]}
                   onChange={(e) => setLine(l.key, { quantity: e.target.value }, i)}
                 />
                 <TextField
-                  label="Susut (%)"
+                  label="Terbuang (%)"
                   inputMode="numeric"
                   value={l.wastePercent}
                   error={errors[`lines.${i}.wastePercent`]}
@@ -205,19 +205,19 @@ export function RecipeEditor({
               Tambah bahan
             </Button>
             <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => addLine('sub_recipe')}>
-              Tambah sub-resep
+              Tambah resep dasar
             </Button>
           </ActionRow>
         </div>
-        <p className="mt-3 text-sm text-default-secondary">Takaran dalam satuan pakai bahan (gram, ml, pcs). Sub-resep maksimal 3 tingkat.</p>
+        <p className="mt-3 text-sm text-default-secondary">Takaran dalam gram, ml, atau pcs. Resep dasar (misalnya sambal yang dipakai di menu lain) boleh dipakai sampai 3 lapis.</p>
       </Panel>
 
       <Panel className="p-4 md:p-6">
         <h2 className="mb-3 font-semibold text-default-primary">Hasil dan upah</h2>
         <div className="grid gap-3 md:grid-cols-3">
-          <TextField label="Hasil per batch" required inputMode="numeric" value={d.yieldQty} error={errors.yieldQty} onChange={(e) => set({ yieldQty: e.target.value }, 'yieldQty')} />
+          <TextField label="Hasil sekali masak (porsi)" required inputMode="numeric" value={d.yieldQty} error={errors.yieldQty} onChange={(e) => set({ yieldQty: e.target.value }, 'yieldQty')} />
           <TextField label="Satuan hasil" value={d.yieldUnit} maxLength={20} error={errors.yieldUnit} onChange={(e) => set({ yieldUnit: e.target.value }, 'yieldUnit')} />
-          <TextField label="Upah per batch (Rp)" inputMode="numeric" value={d.laborCost} error={errors.laborCost} onChange={(e) => set({ laborCost: e.target.value }, 'laborCost')} />
+          <TextField label="Upah sekali masak (Rp)" inputMode="numeric" value={d.laborCost} error={errors.laborCost} onChange={(e) => set({ laborCost: e.target.value }, 'laborCost')} />
         </div>
         <div className="mt-3">
           <TextField label="Catatan" multiline rows={2} maxLength={500} value={d.note} error={errors.note} onChange={(e) => set({ note: e.target.value }, 'note')} />

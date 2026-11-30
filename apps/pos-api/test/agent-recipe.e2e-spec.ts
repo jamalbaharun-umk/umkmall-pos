@@ -311,7 +311,7 @@ describe('agent recipes (UMK-2127)', () => {
           { ingredientId: cabai, quantity: 1, wastePercent: 99999 },
         ])
       ).error,
-    ).toMatch(/Susut/);
+    ).toMatch(/Terbuang/);
     expect((await make('X', okLines, { yieldQty: 0 })).error).toMatch(/Hasil/);
   });
 

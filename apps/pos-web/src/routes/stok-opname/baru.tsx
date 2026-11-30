@@ -57,11 +57,11 @@ function NewOpnamePage() {
 
   if (!canManage)
     return (
-      <Page crumbs={[{ label: 'Stok opname', to: '/stok-opname' }, { label: 'Buat' }]} title="Stok opname baru">
+      <Page crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Buat' }]} title="Hitung stok baru">
         <Card variant="outlined">
           <Empty
             title="Anda tidak punya izin"
-            hint="Membuat stok opname butuh izin Kelola pembelian. Minta pemilik toko menambahkannya ke peran Anda."
+            hint="Hitung stok butuh izin Kelola pembelian. Minta pemilik toko menambahkannya ke peran Anda."
           />
         </Card>
       </Page>
@@ -69,7 +69,7 @@ function NewOpnamePage() {
 
   if (productTotal === 0)
     return (
-      <Page crumbs={[{ label: 'Stok opname', to: '/stok-opname' }, { label: 'Buat' }]} title="Stok opname baru">
+      <Page crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Buat' }]} title="Hitung stok baru">
         <Card variant="outlined">
           <Empty
             title="Belum ada produk berstok"
@@ -112,7 +112,7 @@ function NewOpnamePage() {
           },
         }),
       'Opname disimpan sebagai draf',
-      'menyimpan stok opname',
+      'menyimpan hitung stok',
     )
     lock.current = false
     setBusy(false)
@@ -124,7 +124,7 @@ function NewOpnamePage() {
   }
 
   return (
-    <Page crumbs={[{ label: 'Stok opname', to: '/stok-opname' }, { label: 'Buat' }]} title="Stok opname baru">
+    <Page crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Buat' }]} title="Hitung stok baru">
       <Alert variant="info" treatment="accent">
         Jumlah yang Anda hitung menggantikan stok saat opname disetujui; penjualan sebelum itu ikut terhitung.
       </Alert>

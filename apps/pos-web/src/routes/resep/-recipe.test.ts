@@ -23,11 +23,15 @@ import {
   type Recipe,
   type RecipeLine,
   unitCostText,
+  stockText,
+  packText,
   validateDraft,
   validateManualCost,
 } from './-recipe'
 
 const line = (over: Partial<RecipeLine> = {}): RecipeLine => ({
+  stock: null,
+  pack: null,
   id: 'l1',
   kind: 'ingredient',
   ingredientId: 'i1',
@@ -138,7 +142,7 @@ describe('validateDraft', () => {
     expect(e.laborCost).toBe('Upah harus bilangan bulat')
     expect(e['lines.0.ingredientId']).toBe('Pilih bahan')
     expect(e['lines.0.quantity']).toBe('Takaran harus lebih dari 0')
-    expect(e['lines.0.wastePercent']).toBe('Susut maksimal 100')
+    expect(e['lines.0.wastePercent']).toBe('Terbuang maksimal 100')
     expect(e['lines.2.ingredientId']).toBe('Sudah ada di resep ini')
   })
   it('needs no product when editing and refuses an empty recipe', () => {
@@ -259,5 +263,18 @@ describe('deductHint (UMK-2162)', () => {
     expect(deductHint({ deductOnSale: true, lines: [line()] })).toContain('memotong stok bahan')
     expect(deductHint({ deductOnSale: false, lines: [] })).toBe('Tambahkan bahan ke resep dulu, lalu nyalakan.')
     expect(deductHint({ deductOnSale: false, lines: [line()] })).toContain('belum memotong')
+  })
+})
+
+describe('stockText and packText (final persona round)', () => {
+  it('says the stock in the ingredient unit, or that it ran out', () => {
+    expect(stockText({ stock: 6, unit: 'PCS' })).toBe('Stok 6 PCS')
+    expect(stockText({ stock: 12500, unit: 'GRAM' })).toBe('Stok 12.500 GRAM')
+    expect(stockText({ stock: 0, unit: 'PCS' })).toBe('Stok habis')
+    expect(stockText({ stock: null, unit: 'PCS' })).toBeNull()
+  })
+  it('prices the pack the ingredient is bought in', () => {
+    expect(packText({ pack: { name: 'Rak', qty: 30, amount: 75000 }, unit: 'PCS' })).toBe('Rp75.000 per Rak (isi 30 PCS)')
+    expect(packText({ pack: null, unit: 'PCS' })).toBeNull()
   })
 })

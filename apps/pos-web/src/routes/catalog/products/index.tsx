@@ -17,7 +17,7 @@ import {
   TextField,
   } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { ActionRow } from '@/components/action-row'
@@ -49,6 +49,8 @@ export const Route = createFileRoute('/catalog/products/')({
   component: ProductsPage,
 })
 
+const SEARCH_DEBOUNCE_MS = 300
+
 /** Lakasir's product table: search (name, SKU, barcode) and filters above, the product columns, row actions, pages. */
 function ProductsPage() {
   const { page, categories } = Route.useLoaderData()
@@ -63,6 +65,17 @@ function ProductsPage() {
   const first = (page.page - 1) * page.perPage + 1
   // pos-api omits cost for actors who may not see margins; their table has no cost or profit columns.
   const showCost = page.data.some((p) => p.costPrice !== undefined)
+
+  // Filter while typing (it used to wait for Enter): the list follows the box after a short pause.
+  useEffect(() => {
+    const next = q.trim()
+    if (next === (search.q ?? '')) return
+    const t = setTimeout(
+      () => void navigate({ search: (s) => ({ ...s, q: next || undefined, page: undefined }), replace: true }),
+      SEARCH_DEBOUNCE_MS,
+    )
+    return () => clearTimeout(t)
+  }, [q, search.q, navigate])
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -99,7 +112,8 @@ function ProductsPage() {
         )
       }
     >
-      <ProductsSummary />
+      {/* Final persona round: the list and its search come first (the search sat ~1.150 px down on a phone, under the
+          charts); the summary follows the list. */}
       <Panel>
         <div className="flex flex-col gap-3 border-b border-border-light p-4 md:flex-row md:items-center md:justify-end">
           <SegmentedControl
@@ -139,7 +153,7 @@ function ProductsPage() {
               }
             />
           </div>
-          <form onSubmit={submit} role="search" className="md:w-72">
+          <form onSubmit={submit} role="search" className="order-first md:order-none md:w-72">
             <TextField
               aria-label="Cari produk"
               size="xsmall"
@@ -312,6 +326,7 @@ function ProductsPage() {
           </div>
         )}
       </Panel>
+      <ProductsSummary />
       {confirm.dialog}
     </Page>
   )

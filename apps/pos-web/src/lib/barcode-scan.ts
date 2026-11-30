@@ -217,7 +217,7 @@ export const soldOutResult = (name: string, fromIngredients = false): ScanResult
     : {
         kind: 'warn',
         title: `${name} habis`,
-        detail: 'Tidak ada yang dimasukkan ke keranjang. Perbarui stok di Pembelian atau Stok opname.',
+        detail: 'Tidak ada yang dimasukkan ke keranjang. Perbarui stok di Pembelian atau Hitung stok.',
       }
 
 /** Product form: the code is free, so it fills the field. */

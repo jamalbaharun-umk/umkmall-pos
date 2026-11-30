@@ -195,7 +195,7 @@ function PricesStep({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) =>
         return
       }
       clearDraft()
-      notifySuccess(`Varian dibuat: ${res.data.variants.length} produk`)
+      notifySuccess(`Varian dibuat: ${res.data.variants.length}`)
       await navigate({ to: '/catalog/products/varian/$groupId', params: { groupId: res.data.id } })
     } catch (e) {
       showError(e, {

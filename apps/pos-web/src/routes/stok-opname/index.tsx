@@ -45,16 +45,18 @@ function OpnamesPage() {
 
   return (
     <Page
-      crumbs={[{ label: 'Stok opname', to: '/stok-opname' }, { label: 'Daftar' }]}
-      title="Stok opname"
+      crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Daftar' }]}
+      title="Hitung stok"
       actions={
         canManage && (
           <Button width="auto" asChild>
-            <Link to="/stok-opname/baru">Stok opname baru</Link>
+            <Link to="/stok-opname/baru">Hitung stok baru</Link>
           </Button>
         )
       }
     >
+      {/* a6-09: "opname" is not a word every owner knows. */}
+      <p className="-mt-3 text-default-secondary">Cocokkan jumlah barang di rak dengan stok di aplikasi.</p>
       <StockOpnameSummary />
       <Card variant="outlined" padding="none">
         <div className="flex flex-wrap items-end gap-3 p-4">
@@ -83,7 +85,7 @@ function OpnamesPage() {
         </div>
         {shown.length === 0 ? (
           <Empty
-            title={opnames.length === 0 ? 'Belum ada stok opname' : 'Tidak ada opname yang cocok'}
+            title={opnames.length === 0 ? 'Belum ada hitung stok' : 'Tidak ada hitungan yang cocok'}
             hint={
               opnames.length === 0 ? 'Hitung stok fisik di toko, lalu samakan dengan stok di sistem.' : 'Ubah filter.'
             }

@@ -204,7 +204,7 @@ export class ProductionService {
       return {
         code: 'RECIPE_USED_AS_SUB_RECIPE',
         field: 'recipeId',
-        message: `${p.recipe.productName} dipakai sebagai sub-resep di ${p.parents
+        message: `${p.recipe.productName} dipakai sebagai resep dasar di ${p.parents
           .map((r) => r.productName)
           .join(', ')}. Catat produksi resep itu saja: bahan mentah ${
           p.recipe.productName
