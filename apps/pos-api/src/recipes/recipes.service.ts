@@ -300,7 +300,11 @@ export class RecipesService {
     ]);
     for (const o of own)
       if (o.costPrice > 0)
-        out.set(o.productId, { amount: o.costPrice, per: 1, source: 'product' });
+        out.set(o.productId, {
+          amount: o.costPrice,
+          per: 1,
+          source: 'product',
+        });
     for (const m of manual)
       out.set(m.productId, { amount: m.cost, per: m.perQty, source: 'manual' });
     for (const b of bought)
