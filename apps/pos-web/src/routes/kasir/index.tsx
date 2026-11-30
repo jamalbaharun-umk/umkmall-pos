@@ -924,10 +924,10 @@ function Register({
       {/* UMK-2150: on a phone the cart sits below the product grid, so the total and the pay button stay in reach. */}
       {cart.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-default-primary bg-default-primary p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-          <div className="flex gap-2">
+          {/* A row at every width (the bar is two buttons wide on a phone); the pay button takes the rest. */}
+          <ActionRow className="flex-row! [&>*:last-child]:flex-1">
             <Button
               width="auto"
-              className="min-h-11 shrink-0 whitespace-nowrap"
               type="outline"
               color="light"
               size="large"
@@ -939,7 +939,6 @@ function Register({
             </Button>
             <Button
               width="auto"
-              className="min-h-11 flex-1 whitespace-nowrap"
               size="large"
               disabled={
                 !canProceedToPayment({ cartSize: cart.length, overCount: over.length, quoteState }) || !!discountProblem
@@ -948,7 +947,7 @@ function Register({
             >
               Bayar {rupiah(total + cashTotalRounding)}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
 
