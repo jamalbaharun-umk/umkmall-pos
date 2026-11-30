@@ -1,7 +1,7 @@
 // UMK-1985: pure logic of the product form's "Satuan lain" and "Harga grosir" editors. The rules mirror
 // pos-api's catalog/pricing.ts so an obviously wrong list never reaches the server; the server stays the authority.
 import { check, compact, type FieldErrors } from '../../../lib/form-checks'
-import { plainNumber } from '../../../lib/validate'
+import { moneyBad, moneyPlain, plainNumber } from '../../../lib/validate'
 import { rupiah } from '../../../lib/rupiah'
 
 /** What the form holds: raw text, so "1,5" gets a message instead of silently becoming 15. */
@@ -23,6 +23,7 @@ export const tierRowsOf = (tiers: readonly TierInput[] | undefined): TierRow[] =
   (tiers ?? []).map((t) => ({ minQty: String(t.minQty), price: String(t.price) }))
 
 const num = (text: string) => Number(plainNumber(text))
+const moneyNum = (text: string) => Number(moneyPlain(text))
 
 /** Rupiah with Indonesian thousand dots, independent of the runtime's locale data. */
 export const formatRp = (n: number) => rupiah(Math.round(n))
@@ -46,7 +47,7 @@ export function unitErrors(rows: readonly UnitRow[], baseUnit: string): FieldErr
           : undefined
     seen.add(key)
     e[`units.${i}.unitQty`] = check.wholeNumber(plainNumber(r.unitQty), { min: 2, max: 10_000, label: 'Isi per satuan' })
-    e[`units.${i}.price`] = check.wholeNumber(plainNumber(r.price), { min: 1, label: 'Harga satuan' })
+    e[`units.${i}.price`] = moneyBad(r.price, { min: 1, label: 'Harga satuan' })
   })
   return compact(e)
 }
@@ -57,15 +58,15 @@ export function unitErrors(rows: readonly UnitRow[], baseUnit: string): FieldErr
  */
 export function tierErrors(rows: readonly TierRow[], sellingPrice: string): FieldErrors {
   const e: Record<string, string | undefined> = {}
-  const base = num(sellingPrice)
+  const base = moneyNum(sellingPrice)
   const baseOk = Number.isFinite(base) && base > 0
   let prevQty: number | undefined
   let prevPrice: number | undefined
   rows.forEach((r, i) => {
     const qtyBad = check.wholeNumber(plainNumber(r.minQty), { min: 2, max: 1_000_000, label: 'Jumlah minimal' })
-    const priceBad = check.wholeNumber(plainNumber(r.price), { min: 1, label: 'Harga grosir' })
+    const priceBad = moneyBad(r.price, { min: 1, label: 'Harga grosir' })
     const qty = num(r.minQty)
-    const price = num(r.price)
+    const price = moneyNum(r.price)
     e[`priceTiers.${i}.minQty`] =
       qtyBad ?? (prevQty !== undefined && qty <= prevQty ? 'Jumlah minimal harus lebih besar dari baris di atasnya' : undefined)
     e[`priceTiers.${i}.price`] =
@@ -82,9 +83,9 @@ export function tierErrors(rows: readonly TierRow[], sellingPrice: string): Fiel
 }
 
 export const unitsToInput = (rows: readonly UnitRow[]): UnitInput[] =>
-  rows.map((r) => ({ name: r.name.trim(), unitQty: num(r.unitQty), price: num(r.price) }))
+  rows.map((r) => ({ name: r.name.trim(), unitQty: num(r.unitQty), price: moneyNum(r.price) }))
 export const tiersToInput = (rows: readonly TierRow[]): TierInput[] =>
-  rows.map((r) => ({ minQty: num(r.minQty), price: num(r.price) }))
+  rows.map((r) => ({ minQty: num(r.minQty), price: moneyNum(r.price) }))
 
 /**
  * The hint under a unit's price: what one base unit costs in the pack and what the pack saves against buying loose
@@ -92,8 +93,8 @@ export const tiersToInput = (rows: readonly TierRow[]): TierInput[] =>
  */
 export function unitHint(row: UnitRow, baseUnit: string, sellingPrice: string): string | null {
   const qty = num(row.unitQty)
-  const price = num(row.price)
-  const base = num(sellingPrice)
+  const price = moneyNum(row.price)
+  const base = moneyNum(sellingPrice)
   if (!Number.isInteger(qty) || qty < 2 || !Number.isInteger(price) || price < 1) return null
   const each = price / qty
   const per = Number.isInteger(each) ? formatRp(each) : `sekitar ${formatRp(each)}`

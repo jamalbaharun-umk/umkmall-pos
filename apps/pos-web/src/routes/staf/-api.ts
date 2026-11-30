@@ -164,3 +164,15 @@ export const pinSignIn = createServerFn({ method: 'POST' })
     if (res.status === 401) return { ok: false, code: 'PIN_INVALID', error: 'PIN salah.' }
     return { ok: false, status: res.status, error: 'Gagal masuk, coba lagi.' }
   })
+
+/**
+ * The signed-in actor's permissions, read from pos-api with the session just opened (UMK-2151). A separate request
+ * after the sign-in, so the cookie it set is there; null when they cannot be read.
+ */
+export const myPermissions = createServerFn().handler(async (): Promise<string[] | null> => {
+  const res = await api('/tenant/me').catch(() => null)
+  if (!res || !res.ok) return null
+  const me = (await res.json().catch(() => null)) as { actor?: { permissions?: unknown } } | null
+  const p = me?.actor?.permissions
+  return Array.isArray(p) ? p.filter((x): x is string => typeof x === 'string') : null
+})

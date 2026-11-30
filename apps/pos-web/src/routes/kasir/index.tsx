@@ -22,6 +22,8 @@ import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
   findProductByBarcode,
+  holdCart,
+  takeHold,
   loadCashier,
   openShift,
   quoteCart,
@@ -29,7 +31,10 @@ import {
   type PaymentMethod,
   type Product,
 } from './-api'
+import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
+import { HoldRow } from './-holds'
+import { openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
 import { overStock, stockOverMessage, stockState } from './-stock'
 import {
@@ -177,8 +182,9 @@ function OpenShift() {
     e.preventDefault()
     if (lock.current) return
     if (!cash.trim()) return setError('Wajib diisi (isi 0 bila laci kosong)')
-    const amount = parseRupiah(cash)
-    if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 100.000')
+    const letters = moneyTextError(cash)
+    if (letters) return setError(letters)
+    const amount = moneyValue(cash)
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -200,10 +206,13 @@ function OpenShift() {
             label="Uang awal di laci"
             required
             prefix="Rp"
-            inputMode="numeric"
+            inputMode="text"
             value={cash}
-            onChange={(e) => setCash(e.target.value)}
-            error={error}
+            onChange={(e) => {
+              setCash(formatMoneyInput(e.target.value, cash))
+              setError(undefined)
+            }}
+            error={error ?? moneyTextError(cash)}
             placeholder="0"
             autoFocus
           />
@@ -365,6 +374,30 @@ function Register({
     setMember(null)
     setVoucher(null)
     setDiscounts({})
+  }
+  // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
+  const holdThisCart = async () => {
+    const res = await holdCart({
+      data: { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null },
+    }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
+    if (!res.ok) return showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+    clearOrder()
+    notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
+  }
+  const openHold = async (id: string) => {
+    const res = await takeHold({ data: id }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
+    if (!res.ok) {
+      showError(res, { action: 'membuka keranjang ditahan', fallback: 'Keranjang ditahan belum bisa dibuka.' })
+      return false
+    }
+    const taken = res.data
+    const back = restoreCart(taken.cart, products)
+    setCart(back.lines)
+    setNote(back.note)
+    setDiscounts(back.discounts)
+    setMember(taken.member)
+    notifySuccess(openedNotice(taken.number, back.lines.length, taken.cart.lines.length))
+    return true
   }
   // The answers about the sales that had to be checked (after a reload, or put aside): a completed one is rung up (its
   // order leaves the cart only when the cart is still its order, and its receipt is offered), an ended one only says so.
@@ -848,6 +881,7 @@ function Register({
             </dd>
           </div>
           <VoucherRow voucher={voucher} amount={subtotal - lineDiscount} onChange={setVoucher} />
+          <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={holdThisCart} onOpen={openHold} />
         </dl>
 
         <dl className="space-y-2 rounded-2xl border border-default-primary p-3 text-sm" data-guide="kasir-total">
@@ -925,7 +959,7 @@ function Register({
       {cart.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-default-primary bg-default-primary p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           {/* A row at every width (the bar is two buttons wide on a phone); the pay button takes the rest. */}
-          <ActionRow className="flex-row! [&>*:last-child]:flex-1">
+          <ActionRow className="flex-row! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
             <Button
               width="auto"
               type="outline"
@@ -1378,9 +1412,9 @@ function PayDialog({
           e.preventDefault()
           void pay(paid)
         }}
-        className="grid max-h-[88dvh] gap-6 overflow-y-auto p-6 md:grid-cols-[1fr_minmax(0,0.8fr)]"
+        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <SegmentedControl
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
@@ -1639,7 +1673,8 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          <ActionRow>
+          {/* Bayar is never off-screen: the row sticks to the bottom of the sheet and the keypad scrolls above it. */}
+          <ActionRow className="sticky bottom-0 z-10 -mx-4 flex-row! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>
@@ -1648,7 +1683,7 @@ function PayDialog({
             </Button>
           </ActionRow>
         </div>
-        <ul className="hidden space-y-3 md:block" aria-label="Item pesanan">
+        <ul className="hidden min-w-0 space-y-3 md:block" aria-label="Item pesanan">
           {cart.map((l, i) => (
             <li key={entryKey(l)} className="flex justify-between gap-3 text-sm">
               <span>

@@ -6,7 +6,8 @@ import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { Panel, RequiredLabel } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
-import { IMAGE_ERROR, plainNumber, productErrors, splitImages, type Errors } from '@/lib/validate'
+import { IMAGE_ERROR, moneyPlain, plainNumber, productErrors, splitImages, type Errors } from '@/lib/validate'
+import { formatMoneyInput, moneyTextError } from '@/lib/money-input'
 import {
   deleteImage,
   findBarcodeHolder,
@@ -121,8 +122,8 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     }
     setErrors(found)
     if (Object.keys(found).length) return showError({ status: 422, error: 'Beberapa isian belum benar. Periksa yang ditandai merah.' }, verb)
-    const costPrice = Number(plainNumber(form.costPrice) || '0')
-    const sellingPrice = Number(plainNumber(form.sellingPrice))
+    const costPrice = Number(moneyPlain(form.costPrice) || '0')
+    const sellingPrice = Number(moneyPlain(form.sellingPrice))
     const input: ProductInput = {
       categoryId: form.categoryId,
       name: form.name.trim(),
@@ -391,21 +392,21 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         <TextField
           label="Harga modal"
           prefix="Rp"
-          inputMode="numeric"
+          inputMode="text"
           value={form.costPrice}
-          onChange={(e) => set('costPrice', e.target.value)}
+          onChange={(e) => set('costPrice', formatMoneyInput(e.target.value, form.costPrice))}
           required
-          error={errors.costPrice}
+          error={errors.costPrice ?? moneyTextError(form.costPrice)}
         />
         <TextField
           label="Harga jual"
           prefix="Rp"
-          inputMode="numeric"
+          inputMode="text"
           value={form.sellingPrice}
-          onChange={(e) => set('sellingPrice', e.target.value)}
+          onChange={(e) => set('sellingPrice', formatMoneyInput(e.target.value, form.sellingPrice))}
           placeholder="5000"
           required
-          error={errors.sellingPrice}
+          error={errors.sellingPrice ?? moneyTextError(form.sellingPrice)}
         />
 
         <Select
@@ -523,12 +524,12 @@ function UnitsEditor({
             <TextField
               label="Harga per satuan"
               prefix="Rp"
-              inputMode="numeric"
+              inputMode="text"
               value={r.price}
-              onChange={(e) => patch(i, { price: e.target.value })}
+              onChange={(e) => patch(i, { price: formatMoneyInput(e.target.value, r.price) })}
               placeholder="78000"
               required
-              error={errors[`units.${i}.price`]}
+              error={errors[`units.${i}.price`] ?? moneyTextError(r.price)}
             />
             <div className="flex items-center justify-between gap-2 md:col-span-3">
               <span className="text-xs text-default-secondary">{hint}</span>
@@ -599,12 +600,12 @@ function TiersEditor({
           <TextField
             label={`Harga per ${unit}`}
             prefix="Rp"
-            inputMode="numeric"
+            inputMode="text"
             value={r.price}
-            onChange={(e) => patch(i, { price: e.target.value })}
+            onChange={(e) => patch(i, { price: formatMoneyInput(e.target.value, r.price) })}
             placeholder="3300"
             required
-            error={errors[`priceTiers.${i}.price`]}
+            error={errors[`priceTiers.${i}.price`] ?? moneyTextError(r.price)}
           />
           <Button
             type="text"

@@ -17,7 +17,10 @@ import {
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { WhatsappReminderDialog } from '@/components/whatsapp-dialogs'
-import { loadReceivables } from '../pelanggan/-api'
+import { useCan } from '@/components/shell'
+import { isCollectorOnly } from '../kasir/-home'
+import { loadHeldByMe, loadReceivables } from '../pelanggan/-api'
+import { CollectorHome } from './-collector'
 import { Empty, formatDay, formatMomentDay, ListFooter, LoadError, Page, Pending, rupiah } from '../pelanggan/-ui'
 
 type Status = 'open' | 'settled' | undefined
@@ -31,7 +34,7 @@ export const Route = createFileRoute('/piutang/')({
     page: Number(s.page) >= 1 ? Math.floor(Number(s.page)) : undefined,
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadReceivables({ data: deps }),
+  loader: async ({ deps }) => ({ list: await loadReceivables({ data: deps }), held: await loadHeldByMe() }),
   pendingComponent: Pending,
   errorComponent: LoadError,
   component: ReceivablesPage,
@@ -41,7 +44,10 @@ export const Route = createFileRoute('/piutang/')({
 const next = (q: { ids: string[]; index: number }) => (q.index + 1 < q.ids.length ? { ...q, index: q.index + 1 } : null)
 
 function ReceivablesPage() {
-  const list = Route.useLoaderData()
+  const { list, held } = Route.useLoaderData()
+  // Read all three first: a hook must run on every render.
+  const permits = { 'receivables.manage': useCan('receivables.manage'), 'sales.create': useCan('sales.create'), 'reports.view': useCan('reports.view') }
+  const collectorOnly = isCollectorOnly((p) => permits[p as keyof typeof permits] ?? false)
   const rows = list.data
   const { status, q } = Route.useSearch()
   const navigate = useNavigate({ from: '/piutang/' })
@@ -50,6 +56,7 @@ function ReceivablesPage() {
   // UMK-1973: one customer's reminder, or the queue of late customers (one chat opens at a time).
   const [reminder, setReminder] = useState<{ ids: string[]; index: number } | null>(null)
   const late = list.summary.overdueMemberIds
+  if (collectorOnly) return <CollectorHome rows={rows} held={held} />
   return (
     <Page title="Piutang" crumbs={[{ label: 'Piutang' }, { label: 'Daftar' }]}>
       {/* Lakasir's StatsReceivable: what members still owe, over the search (any page, any tab). */}

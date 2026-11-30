@@ -1,4 +1,5 @@
 import { check, compact, type FieldErrors } from '../../lib/form-checks'
+import { moneyTextError, readMoney } from '../../lib/money-input'
 
 /** `expiresAt` is `YYYY-MM-DD` or empty (UMK-2087: the batch does not expire). */
 export type OrderLine = { productId: string; qty: string; unitCost: string; expiresAt?: string }
@@ -12,6 +13,11 @@ export function checkExpiry(v: string | undefined): string | undefined {
     : 'Tanggal kedaluwarsa tidak valid'
 }
 export const toInt = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN)
+/** A rupiah field ("20rb", "1,5jt", "20.000") as a number; NaN when empty or it does not read (UMK-2149). */
+export const toMoney = (s: string) => {
+  const r = readMoney(s)
+  return s.trim() && r.ok ? r.value : NaN
+}
 
 // Mirrors pos-api's OrderCreate: supplier required, qty 1–100.000, unit cost Rp0–1.000.000.000, one line per
 // product, total ≤ Rp1 triliun. Field keys match the server's (`lines.0.qty`) so both land on the same field.
@@ -26,10 +32,11 @@ export function validateOrder(v: { supplierId: string; lines: OrderLine[] }): Fi
         : undefined
     seen.add(l.productId)
     e[`lines.${i}.qty`] = check.wholeNumber(l.qty, { min: 1, max: 100_000 })
-    e[`lines.${i}.unitCost`] = check.wholeNumber(l.unitCost, { max: 1_000_000_000, label: 'Harga beli' })
+    e[`lines.${i}.unitCost`] =
+      moneyTextError(l.unitCost) ?? check.wholeNumber(String(toMoney(l.unitCost)).replace('NaN', l.unitCost), { max: 1_000_000_000, label: 'Harga beli' })
     e[`lines.${i}.expiresAt`] = checkExpiry(l.expiresAt)
   })
-  const total = v.lines.reduce((n, l) => n + (toInt(l.qty) * toInt(l.unitCost) || 0), 0)
+  const total = v.lines.reduce((n, l) => n + (toInt(l.qty) * toMoney(l.unitCost) || 0), 0)
   if (total > 1_000_000_000_000) e.lines = 'Total pembelian maksimal Rp1.000.000.000.000'
   return compact(e)
 }
