@@ -48,7 +48,11 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
       return
     }
     if ('errors' in res && res.errors) setFieldErrors(res.errors)
-    if ('existing' in res) setDuplicate(res.existing)
+    if ('existing' in res && res.existing) {
+      // The card below the form already asks "pelanggan yang sama?": no second, generic dialog on top of it.
+      setDuplicate(res.existing)
+      return
+    }
     showError(res, { action: 'menambah pelanggan', fallback: 'Pelanggan belum bisa ditambahkan. Isian Anda tetap ada.' })
   }
 

@@ -30,7 +30,8 @@ import {
 import { clearKeys } from '../../lib/form-checks'
 import { useCan } from '@/components/shell'
 import { createOrder, type Order, type StockProduct, type Supplier, updateOrder } from './-api'
-import { type OrderLine as Line, toInt, validateOrder } from './-validate'
+import { formatMoneyInput, moneyTextError } from '../../lib/money-input'
+import { type OrderLine as Line, toInt, toMoney, validateOrder } from './-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
 
@@ -119,7 +120,7 @@ export function OrderForm({
     setErrors((e) => clearKeys(e, [...Object.keys(patch).map((k) => `lines.${i}.${k}`), 'lines']))
   }
   // Preview only: pos-api computes the stored total.
-  const total = lines.reduce((sum, l) => sum + (toInt(l.qty) * toInt(l.unitCost) || 0), 0)
+  const total = lines.reduce((sum, l) => sum + (toInt(l.qty) * toMoney(l.unitCost) || 0), 0)
   // A saved line's product shows by name before any search (it may not be on the first page).
   const savedProducts: StockProduct[] =
     order?.lines.map((l) => ({ id: l.productId, name: l.productName, sku: l.sku, costPrice: l.unitCost ?? 0 })) ?? []
@@ -145,7 +146,7 @@ export function OrderForm({
             lines: lines.map((l) => ({
               productId: l.productId,
               qty: toInt(l.qty),
-              unitCost: toInt(l.unitCost),
+              unitCost: toMoney(l.unitCost),
               expiresAt: l.expiresAt || null,
             })),
           },
@@ -264,11 +265,11 @@ export function OrderForm({
                       aria-label={`Harga beli baris ${i + 1}`}
                       size="small"
                       prefix="Rp"
-                      inputMode="numeric"
+                      inputMode="text"
                       required
-                      error={errors[`lines.${i}.unitCost`]}
+                      error={errors[`lines.${i}.unitCost`] ?? moneyTextError(l.unitCost)}
                       value={l.unitCost}
-                      onChange={(e) => set(i, { unitCost: e.target.value })}
+                      onChange={(e) => set(i, { unitCost: formatMoneyInput(e.target.value, l.unitCost) })}
                     />
                   </TableCell>
                   <TableCell className="max-lg:col-span-full max-lg:block">
@@ -284,7 +285,7 @@ export function OrderForm({
                   </TableCell>
                   <TableCell className="text-right max-lg:order-last max-lg:col-span-full max-lg:block">
                     <span className="text-xs text-default-secondary lg:hidden">Subtotal </span>
-                    {rupiah(toInt(l.qty) * toInt(l.unitCost) || 0)}
+                    {rupiah(toInt(l.qty) * toMoney(l.unitCost) || 0)}
                   </TableCell>
                   <TableCell className="max-lg:block">
                     <Button

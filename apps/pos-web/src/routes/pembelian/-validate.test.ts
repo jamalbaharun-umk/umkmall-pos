@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { check, clearKeys } from '../../lib/form-checks'
-import { validateOpname, validateOrder } from './-validate'
+import { toMoney, validateOpname, validateOrder } from './-validate'
 
 // The client checks mirror pos-api's zod rules and use the same field keys, so both land on the same field.
 describe('purchase and opname form checks', () => {
@@ -18,7 +18,7 @@ describe('purchase and opname form checks', () => {
       supplierId: 'Pilih pemasok',
       'lines.0.productId': 'Pilih produk',
       'lines.0.qty': 'Jumlah harus lebih dari 0',
-      'lines.0.unitCost': 'Harga beli harus bilangan bulat',
+      'lines.0.unitCost': 'Rupiah tidak memakai pecahan. Contoh: 20.000 atau 1,5jt',
       'lines.2.productId': 'Satu produk cukup satu baris',
     })
   })
@@ -67,5 +67,17 @@ describe('purchase and opname form checks', () => {
   it('wholeNumber', () => {
     expect(check.wholeNumber(' 7 ', { min: 1 })).toBeUndefined()
     expect(check.wholeNumber('abc')).toBe('Jumlah harus bilangan bulat')
+  })
+})
+
+describe('rupiah shorthand in the purchase form (UMK-2149)', () => {
+  it('reads 20rb as 20000 and 1,5jt as 1500000, and names letters', () => {
+    expect(toMoney('20rb')).toBe(20_000)
+    expect(toMoney('1,5jt')).toBe(1_500_000)
+    expect(Number.isNaN(toMoney('20xyz'))).toBe(true)
+    expect(Number.isNaN(toMoney(''))).toBe(true)
+    const line = { productId: 'p', qty: '1', unitCost: '20rb' }
+    expect(validateOrder({ supplierId: 's', lines: [line] })).toEqual({})
+    expect(validateOrder({ supplierId: 's', lines: [{ ...line, unitCost: '20xyz' }] })['lines.0.unitCost']).toContain('rb')
   })
 })

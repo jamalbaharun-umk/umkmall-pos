@@ -31,6 +31,7 @@ import {
   type PaymentMethod,
   type Product,
 } from './-api'
+import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { HoldRow } from './-holds'
 import { openedNotice } from './-holds-helpers'
@@ -181,8 +182,9 @@ function OpenShift() {
     e.preventDefault()
     if (lock.current) return
     if (!cash.trim()) return setError('Wajib diisi (isi 0 bila laci kosong)')
-    const amount = parseRupiah(cash)
-    if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 100.000')
+    const letters = moneyTextError(cash)
+    if (letters) return setError(letters)
+    const amount = moneyValue(cash)
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -204,10 +206,13 @@ function OpenShift() {
             label="Uang awal di laci"
             required
             prefix="Rp"
-            inputMode="numeric"
+            inputMode="text"
             value={cash}
-            onChange={(e) => setCash(e.target.value)}
-            error={error}
+            onChange={(e) => {
+              setCash(formatMoneyInput(e.target.value, cash))
+              setError(undefined)
+            }}
+            error={error ?? moneyTextError(cash)}
             placeholder="0"
             autoFocus
           />
@@ -382,7 +387,7 @@ function Register({
   const openHold = async (id: string) => {
     const res = await takeHold({ data: id }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
     if (!res.ok) {
-      showError(res, { action: 'membuka tahanan', fallback: 'Tahanan belum bisa dibuka.' })
+      showError(res, { action: 'membuka keranjang ditahan', fallback: 'Keranjang ditahan belum bisa dibuka.' })
       return false
     }
     const taken = res.data
@@ -1668,7 +1673,8 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          <ActionRow>
+          {/* Bayar is never off-screen: the row sticks to the bottom of the sheet and the keypad scrolls above it. */}
+          <ActionRow className="sticky bottom-0 z-10 -mx-4 flex-row! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>

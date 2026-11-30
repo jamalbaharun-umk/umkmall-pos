@@ -58,10 +58,8 @@ describe('U7 validation: status and field message per refusal', () => {
 
   describe('members', () => {
     it('POST: missing, wrong type, too long, bad format, unknown field → 422', async () => {
-      await refused(post('/members', {}), 422, {
-        name: 'Wajib diisi',
-        code: 'Wajib diisi',
-      });
+      // UMK-2153: the code is optional now (the server makes the next PLG code), the name is not.
+      await refused(post('/members', {}), 422, { name: 'Wajib diisi' });
       await refused(
         post('/members', {
           name: 5,
@@ -79,14 +77,6 @@ describe('U7 validation: status and field message per refusal', () => {
           email: 'Isian tidak dikenal',
         },
       );
-      const one = await refused(
-        post('/members', { name: 'Sari', code: '' }),
-        422,
-        {
-          code: 'Wajib diisi',
-        },
-      );
-      expect(one.body.message).toBe('Wajib diisi');
     });
 
     it('POST/PATCH duplicate code → 409 on the code field; blank optionals stored as null', async () => {

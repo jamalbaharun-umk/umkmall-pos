@@ -177,6 +177,12 @@ export const loadReceivables = createServerFn()
   .validator((d: { status?: 'open' | 'settled'; q?: string; page?: number }) => d)
   .handler(({ data }) => load<ReceivablePage>(`/receivables${query({ status: data.status, q: data.q, page: data.page })}`))
 
+/** What the actor holds from instalments taken outside a shift and has not handed over (GET /store-cash/mine, own rows). */
+export const loadHeldByMe = createServerFn().handler(async () => {
+  const res = await load<{ outstanding?: number }>('/store-cash/mine?perPage=1').catch(() => null)
+  return typeof res?.outstanding === 'number' ? res.outstanding : null
+})
+
 export const loadReceivable = createServerFn()
   .validator((id: string) => id)
   .handler(async ({ data }) => {

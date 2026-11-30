@@ -6,6 +6,7 @@ import { Panel } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { staffErrors, type Errors } from '@/lib/validate'
 import { saveStaff, type Role, type Staff } from './-api'
+import { nextRoleIds } from './-role-pick'
 import { ActionRow } from '@/components/action-row'
 
 /**
@@ -105,7 +106,7 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
           multiple
           options={roles.map((r) => ({ value: r.id, label: r.name }))}
           value={roleIds}
-          onValueChange={setRoleIds}
+          onValueChange={(next) => setRoleIds((prev) => (member ? next : nextRoleIds(prev, next, defaults, roles)))}
           placeholder="Tanpa peran"
           emptyMessage="Belum ada peran"
           error={errors.roleIds}

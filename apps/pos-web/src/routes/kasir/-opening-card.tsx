@@ -6,7 +6,7 @@ import { ActionRow } from '@/components/action-row'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { rupiah } from '@/lib/rupiah'
 import { checkOpening } from './-api'
-import { parseRupiah } from './-money'
+import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { openingToast, showOpeningCard } from './-opening'
 
 type OpeningShift = { id: string; openingCash: number; openedAutomatically?: boolean; openingCheckedAt?: string | null }
@@ -55,8 +55,9 @@ export function OpeningCard({ shift }: { shift: OpeningShift }) {
   function save(e: React.FormEvent) {
     e.preventDefault()
     if (!text.trim()) return setError('Wajib diisi')
-    const amount = parseRupiah(text)
-    if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 150.000')
+    const letters = moneyTextError(text)
+    if (letters) return setError(letters)
+    const amount = moneyValue(text)
     setError(undefined)
     void send(amount)
   }
@@ -93,12 +94,12 @@ export function OpeningCard({ shift }: { shift: OpeningShift }) {
           <TextField
             label="Modal awal"
             required
-            error={error}
+            error={error ?? moneyTextError(text)}
             prefix="Rp"
-            inputMode="numeric"
+            inputMode="text"
             value={text}
             onChange={(e) => {
-              setText(e.target.value)
+              setText(formatMoneyInput(e.target.value, text))
               setError(undefined)
             }}
             placeholder="0"
