@@ -103,7 +103,7 @@ export function staffErrors(f: { name: string; pin: string; pin2: string }, edit
   return compact({
     name: required(f.name, 'Nama wajib diisi') ?? (f.name.trim().length > 100 ? 'Maksimal 100 karakter' : undefined),
     pin: editing && f.pin === '' ? undefined : /^\d{4,8}$/.test(f.pin) ? undefined : 'PIN harus 4 sampai 8 angka',
-    pin2: f.pin !== f.pin2 ? 'Konfirmasi PIN tidak sama' : undefined,
+    pin2: f.pin !== f.pin2 ? 'PIN kedua tidak sama dengan yang pertama' : undefined,
   })
 }
 
@@ -130,7 +130,8 @@ export function storeProfileErrors(f: {
       f.businessType === 'other' ? required(f.otherBusinessType, 'Jenis usaha lainnya wajib diisi') : undefined,
     phone: storePhoneError(f.phone ?? ''),
     address:
-      required(f.address, 'Alamat toko wajib diisi') ?? (f.address.trim().length > 500 ? 'Maksimal 500 karakter' : undefined),
+      // a1-05: the address may wait; the first save needs only the name and the business type.
+      f.address.trim().length > 500 ? 'Maksimal 500 karakter' : undefined,
   })
 }
 

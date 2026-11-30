@@ -10,6 +10,7 @@ import { ActionRow } from '@/components/action-row'
 import { useIsHelper } from '@/components/shell'
 import { ReceiptMark } from './-receipt-mark'
 import { StoreHeader } from './-store-header'
+import { receiptFooterText } from './-store-header-lines'
 import { receiptDiscounts, soldDiscountLabel } from './-discount'
 
 // Printable receipt (Lakasir's browser printer): the browser's print dialog, sized for 58/80 mm paper.
@@ -75,7 +76,7 @@ function ReceiptPage() {
           {r.receivableRest !== null && <Line label="Sisa kasbon" value={r.receivableRest} />}
           {r.note && <p className="mt-2">Catatan: {r.note}</p>}
           <hr className="my-2 border-dashed border-black/40" />
-          <p className="text-center">Terima kasih</p>
+          <p className="whitespace-pre-line text-center">{receiptFooterText(r.store)}</p>
         </article>
         <ActionRow stacked className="max-w-[320px] print:hidden">
           <Button width="auto" asChild size="large" type="outline" color="light">

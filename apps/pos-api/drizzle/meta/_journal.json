@@ -512,6 +512,13 @@
       "when": 1796077505922,
       "tag": "0072_expense_custom_category_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796079364433,
+      "tag": "0073_receipt_footer",
+      "breakpoints": true
     }
   ]
 }

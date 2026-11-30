@@ -57,11 +57,25 @@ const ProfileInput = z
       .trim()
       .max(60, 'Maksimal 60 karakter')
       .optional(),
-    address: text('Alamat toko', 500),
+    // a1-05: optional, so the first save needs only the name and business type; empty is stored as '' (the receipt
+    // prints no address line then).
+    address: z
+      .string()
+      .trim()
+      .max(500, 'Maksimal 500 karakter')
+      .optional()
+      .transform((v) => v ?? ''),
     // Empty clears it.
     // Left out keeps the saved phone (a client that does not know the field must not clear it); an empty one clears it.
     phone: z
       .union([z.literal(''), Phone])
+      .optional()
+      .transform((v) => (v === '' ? null : v)),
+    // F9-08: like the phone, left out keeps the saved line and an empty one clears it.
+    receiptFooter: z
+      .string()
+      .trim()
+      .max(200, 'Maksimal 200 karakter')
       .optional()
       .transform((v) => (v === '' ? null : v)),
   })
@@ -98,6 +112,7 @@ export class StoreController {
       otherBusinessType: row?.otherBusinessType ?? null,
       address: row?.address ?? null,
       phone: row?.phone ?? null,
+      receiptFooter: row?.receiptFooter ?? null,
       hasLogo: Boolean(row?.logoKey),
       // UMK-1992: the cashier's wallet step needs to know whether a QRIS image exists.
       qrisConfigured: Boolean(row?.qrisKey),
@@ -124,6 +139,7 @@ export class StoreController {
         input.businessType === 'other' ? input.otherBusinessType : null,
       address: input.address,
       phone: input.phone,
+      receiptFooter: input.receiptFooter,
     };
     await this.db
       .insert(storeProfiles)

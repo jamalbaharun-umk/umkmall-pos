@@ -27,6 +27,8 @@ export const storeProfiles = pos
       address: text('address').notNull(),
       // UMK-2147: printed under the address on a receipt; optional.
       phone: text('phone'),
+      // F9-08: the store's own line at the bottom of a receipt ("Terima kasih. IG @tokosari"); null prints the default.
+      receiptFooter: text('receipt_footer'),
       // Stored under tenants/<id>/ so the U8 purge's prefix delete removes it.
       logoKey: text('logo_key'),
       logoContentType: text('logo_content_type'),

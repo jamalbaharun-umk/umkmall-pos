@@ -82,6 +82,25 @@ describe('store profile (settings)', () => {
     // A save that leaves `phone` out keeps it.
     const kept = await put({ ...profile, name: 'Toko Baru' }, s).expect(200);
     expect((kept.body as { phone: string }).phone).toBe('0812-5550-1234');
+    // F9-08: the receipt's last line is saved, kept when left out, and cleared when empty.
+    const footer = await put(
+      { ...profile, receiptFooter: ' Follow IG @tokosari ' },
+      s,
+    ).expect(200);
+    expect(footer.body.receiptFooter).toBe('Follow IG @tokosari');
+    expect((await put(profile, s).expect(200)).body.receiptFooter).toBe(
+      'Follow IG @tokosari',
+    );
+    expect(
+      (await put({ ...profile, receiptFooter: '' }, s).expect(200)).body
+        .receiptFooter,
+    ).toBeNull();
+    await refused(
+      put({ ...profile, receiptFooter: 'x'.repeat(201) }, s),
+      422,
+      'receiptFooter',
+      'Maksimal 200 karakter',
+    );
     const cleared = await put({ ...profile, phone: '' }, s).expect(200);
     expect((cleared.body as { phone: string | null }).phone).toBeNull();
     await refused(
@@ -94,7 +113,9 @@ describe('store profile (settings)', () => {
 
   it('refuses missing and invalid fields with their messages', async () => {
     await refused(put({}), 422, 'name', 'Nama toko wajib diisi');
-    await refused(put({}), 422, 'address', 'Alamat toko wajib diisi');
+    // a1-05: the address may be left for later.
+    const noAddress = await put({ ...profile, address: undefined }).expect(200);
+    expect((noAddress.body as { address: string }).address).toBe('');
     await refused(
       put({ ...profile, businessType: undefined }),
       422,
