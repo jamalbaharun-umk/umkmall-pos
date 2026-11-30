@@ -184,4 +184,51 @@ describe('quick customer at the till (UMK-2153)', () => {
       .expect(201);
     expect(added.body.code).toBe('PLG001');
   });
+
+  it('treats +62, 62 and 0 as one phone number', async () => {
+    const s = await createStore();
+    const cashier = await createCashier(app, s, [
+      'sales.create',
+      'members.add',
+    ]);
+    await http()
+      .post('/members/quick')
+      .set('Authorization', cashier.auth)
+      .send({ name: 'Bu Sari', phone: '0812-5550-9999' })
+      .expect(201);
+    const dup = await http()
+      .post('/members/quick')
+      .set('Authorization', cashier.auth)
+      .send({ name: 'Pak Joko', phone: '+62 812 5550 9999' })
+      .expect(409);
+    expect(dup.body.code).toBe('PHONE_DUPLICATE');
+  });
+
+  it('lets the owner add a customer without a code (the next PLG code) and keeps the code on an empty edit', async () => {
+    const s = await createStore();
+    const a = await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Bu Sari', code: '', phone: null })
+      .expect(201);
+    expect(a.body.code).toBe('PLG001');
+    const b = await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Pak Joko' })
+      .expect(201);
+    expect(b.body.code).toBe('PLG002');
+    const typed = await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Bu Ani', code: 'vip1' })
+      .expect(201);
+    expect(typed.body.code).toBe('VIP1');
+    const edited = await http()
+      .patch(`/members/${b.body.id}`)
+      .set('Authorization', s.auth)
+      .send({ name: 'Pak Joko B', code: null })
+      .expect(200);
+    expect(edited.body).toMatchObject({ name: 'Pak Joko B', code: 'PLG002' });
+  });
 });

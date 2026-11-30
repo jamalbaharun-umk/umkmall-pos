@@ -36,14 +36,19 @@ const optional = <T extends z.ZodTypeAny>(schema: T) =>
 const MemberInput = z
   .object({
     name: z.string().trim().min(1).max(120),
-    // Upper-cased like voucher codes: "plg001" and "PLG001" are one code.
-    code: z
-      .string()
-      .trim()
-      .min(1)
-      .max(40)
-      .regex(/^\S+$/, 'Kode tanpa spasi')
-      .transform((c) => c.toUpperCase()),
+    // Upper-cased like voucher codes: "plg001" and "PLG001" are one code. Left empty on a new customer, the server
+    // makes the next PLG code (UMK-2153); left empty on an edit, the code stays.
+    code: z.preprocess(
+      (v) => (v === '' ? null : v),
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(40)
+        .regex(/^\S+$/, 'Kode tanpa spasi')
+        .transform((c) => c.toUpperCase())
+        .nullish(),
+    ),
     phone: optional(Phone),
     address: optional(z.string().trim().max(500)),
   })
@@ -135,7 +140,10 @@ export class MembersService {
    * cashier can pick them instead. Two cashiers racing for one code retry on the unique index.
    */
   async quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
-    const digits = input.phone ? input.phone.replace(/\D/g, '') : null;
+    // "+62 812…", "62812…" and "0812…" are one number.
+    const digits = input.phone
+      ? input.phone.replace(/\D/g, '').replace(/^62/, '0')
+      : null;
     if (digits) {
       const [same] = await this.db
         .select({
@@ -148,7 +156,7 @@ export class MembersService {
         .where(
           and(
             live(tenantId),
-            sql`regexp_replace(${members.phone}, '[^0-9]', '', 'g') = ${digits}`,
+            sql`regexp_replace(regexp_replace(${members.phone}, '[^0-9]', '', 'g'), '^62', '0') = ${digits}`,
           ),
         )
         .limit(1);
@@ -172,13 +180,7 @@ export class MembersService {
       }
     }
     for (let attempt = 0; ; attempt++) {
-      const [{ top }] = await this.db
-        .select({
-          top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]{1,9})$'))::int), 0)`,
-        })
-        .from(members)
-        .where(live(tenantId));
-      const code = `PLG${String(Number(top) + 1).padStart(3, '0')}`;
+      const code = await this.nextCode(tenantId);
       try {
         const [row] = await this.db
           .insert(members)
@@ -215,20 +217,51 @@ export class MembersService {
   }
 
   create(tenantId: string, input: MemberInput) {
+    const { code, ...rest } = input;
     return this.write(async () => {
+      if (!code) {
+        // No typed code: the next PLG code, retried when two cashiers race for it.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            const [row] = await this.db
+              .insert(members)
+              .values({
+                tenantId,
+                ...rest,
+                code: await this.nextCode(tenantId),
+              })
+              .returning(columns);
+            return row;
+          } catch (e) {
+            if (!isUniqueViolation(e) || attempt >= 4) throw e;
+          }
+        }
+      }
       const [row] = await this.db
         .insert(members)
-        .values({ tenantId, ...input })
+        .values({ tenantId, ...rest, code })
         .returning(columns);
       return row;
     });
   }
 
+  private async nextCode(tenantId: string) {
+    const [{ top }] = await this.db
+      .select({
+        top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]{1,9})$'))::int), 0)`,
+      })
+      .from(members)
+      .where(live(tenantId));
+    return `PLG${String(Number(top) + 1).padStart(3, '0')}`;
+  }
+
   update(tenantId: string, id: string, input: Partial<MemberInput>) {
+    // An empty code on an edit keeps the code.
+    const { code, ...rest } = input;
     return this.write(async () => {
       const [row] = await this.db
         .update(members)
-        .set({ ...input, updatedAt: new Date() })
+        .set({ ...rest, ...(code ? { code } : {}), updatedAt: new Date() })
         .where(live(tenantId, id))
         .returning(columns);
       if (!row) throw new NotFoundException();
