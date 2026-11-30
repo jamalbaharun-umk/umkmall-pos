@@ -4,10 +4,10 @@ import postgres from 'postgres';
 import request from 'supertest';
 import { signSession } from '../src/tenancy/session';
 import { ADMIN_DATABASE_URL } from './support/env';
-import { createApp, createStore } from './support/fixtures';
+import { createApp, createStore as baseStore } from './support/fixtures';
 import { createCashier } from './support/staff';
 
-type Store = Awaited<ReturnType<typeof createStore>>;
+type Store = Awaited<ReturnType<typeof baseStore>>;
 
 const OWNER_PIN = '582047';
 
@@ -23,6 +23,20 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
     await app.close();
     await admin.end();
   });
+
+  // Every Koreksi of a closed shift needs a second person's PIN, or the owner's own: a store's owner session
+  // approves with the owner's PIN unless a test says otherwise, so every store here starts with that PIN.
+  const ownerOf = new Map<string, Store>();
+  const createStore = async () => {
+    const s = await baseStore();
+    await http()
+      .put('/void-pin')
+      .set('Authorization', s.freshAuth)
+      .send({ pin: OWNER_PIN })
+      .expect(200);
+    ownerOf.set(s.auth, s);
+    return s;
+  };
 
   const post = (auth: string, url: string, body: object, key?: string) => {
     const r = http().post(url).set('Authorization', auth);
@@ -63,7 +77,14 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
     body: object,
     key: string = randomUUID(),
     type: 'shifts/cash-entries' | 'store-cash/deposits' = 'shifts/cash-entries',
-  ) => post(auth, `/${type}/${id}/correct`, body, key);
+  ) => {
+    const owner = ownerOf.get(auth);
+    const approval =
+      owner && !('approverId' in body)
+        ? { approverId: owner.userId, pin: OWNER_PIN }
+        : {};
+    return post(auth, `/${type}/${id}/correct`, { ...approval, ...body }, key);
+  };
   const shiftOf = async (auth: string, id: string) =>
     (await get(auth, `/shifts/${id}`).expect(200)).body as Record<
       string,
@@ -84,12 +105,6 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
     admin<{ details: Record<string, unknown> }[]>`
       select details from pos.audit_log
        where tenant_id = ${tenantId} and event = 'cash_correction' order by occurred_at`;
-  const setOwnerPin = (s: Store) =>
-    http()
-      .put('/void-pin')
-      .set('Authorization', s.freshAuth)
-      .send({ pin: OWNER_PIN })
-      .expect(200);
   /** Puts cash into the store cash directly, as an earlier movement would have. */
   const seedStoreCash = (s: Store, amount: number) =>
     admin`insert into pos.store_cash_entries (tenant_id, direction, kind, amount, actor_id, actor_kind)
@@ -281,7 +296,6 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
 
   it('needs the owner’s PIN above Rp100.000 (the owner may type their own), refused without or with a wrong one', async () => {
     const s = await createStore();
-    await setOwnerPin(s);
     const k = await createCashier(app, s, ['sales.create']);
     await open(k.auth, 500_000);
     const big = await entry(k.auth, 'out', 150_000);
@@ -314,14 +328,71 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
     const later = await entry(k.auth, 'out', 150_000);
     await close(k.auth, 400_000);
     await seedStoreCash(s, 1);
-    await correct(s.auth, later.id, { amount: 40_000, reasonCode: 'typo' })
-      .expect(422)
-      .expect((r) => expect(r.body.code).toBe('OWNER_PIN_REQUIRED'));
     await correct(s.auth, later.id, {
       amount: 40_000,
       reasonCode: 'typo',
+    }).expect(201);
+  });
+
+  it('every Koreksi of a closed shift needs a second person’s PIN; only the owner may approve their own', async () => {
+    const s = await createStore();
+    const k = await createCashier(app, s, ['sales.create']);
+    const boss = await createCashier(app, s, ['sales.create', 'sales.void']);
+    await http()
+      .put('/void-pin')
+      .set('Authorization', boss.auth)
+      .send({ pin: '246810' })
+      .expect(200);
+    await open(k.auth, 100_000);
+    const small = await entry(k.auth, 'out', 5000);
+    const other = await entry(k.auth, 'out', 6000);
+    await close(k.auth, 89_000);
+    const fix = { amount: 4000, reasonCode: 'typo' };
+    const at = (id: string, body: object) =>
+      post(k.auth, `/shifts/cash-entries/${id}/correct`, body, randomUUID());
+
+    // No approver, even for Rp1.000: refused before any PIN is counted.
+    await at(small.id, fix)
+      .expect(422)
+      .expect((r) => expect(r.body.code).toBe('APPROVAL_REQUIRED'));
+    // The cashier cannot approve their own correction.
+    await at(small.id, { ...fix, approverId: k.staffId, pin: '246810' })
+      .expect(422)
+      .expect((r) => expect(r.body.code).toBe('CASH_CORRECTION_SELF_APPROVAL'));
+    // A wrong PIN of the other admin.
+    await at(small.id, {
+      ...fix,
+      approverId: boss.staffId,
+      pin: '000000',
+    }).expect(422);
+    expect(await corrections(s.tenantId)).toEqual([]);
+    // Another admin's PIN approves; the owner's PIN does too.
+    const ok = await at(small.id, {
+      ...fix,
+      approverId: boss.staffId,
+      pin: '246810',
+    }).expect(201);
+    expect(ok.body.correction.approvedBy).toBe(boss.staffId);
+    const byOwner = await at(other.id, {
+      amount: 5000,
+      reasonCode: 'typo',
+      approverId: s.userId,
       pin: OWNER_PIN,
     }).expect(201);
+    expect(byOwner.body.correction.approvedBy).toBe(s.userId);
+
+    // The owner corrects their own entry with their own PIN (the default of `correct`), never without it.
+    const list = await get(k.auth, '/cash-corrections/approvers').expect(200);
+    const ids = (list.body as { id: string }[]).map((a) => a.id);
+    expect(ids).toContain(boss.staffId);
+    expect(ids).toContain(s.userId);
+    expect(ids).not.toContain(k.staffId);
+    const ownerList = await get(s.auth, '/cash-corrections/approvers').expect(
+      200,
+    );
+    expect((ownerList.body as { id: string }[]).map((a) => a.id)).toContain(
+      s.userId,
+    );
   });
 
   it('another store gets 404 for read, cancel and correct; a cashier only reaches entries of their own shifts', async () => {
