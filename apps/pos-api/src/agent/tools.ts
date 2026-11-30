@@ -566,7 +566,7 @@ export function buildAgentServer(
     async (a) => {
       // Only the dates: the report's `cashier` filter is not offered to the agent.
       const { from, to } = a as { from: string; to: string };
-      const r = await get('/reports/sales', { from, to } as Query);
+      const r = await get('/reports/sales', { from, to });
       if (!r.ok) return refused(r.message);
       // Staff names stay in the POS: the agent gets the figures, not who rang each line up.
       // The cashier picker's list (`cashiers`) is staff names too, so it goes with them.
