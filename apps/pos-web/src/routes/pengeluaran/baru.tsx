@@ -11,6 +11,7 @@ import {
   exceedsDrawer,
   formatAmountInput,
   parseAmount,
+  amountTextError,
   rupiah,
   SOURCES,
   type ExpenseSource,
@@ -50,7 +51,7 @@ function NewExpense() {
     e.preventDefault()
     if (inFlight.current) return
     const local: Record<string, string> = {}
-    const bad = amountError(amount)
+    const bad = amountTextError(amountText) ?? amountError(amount)
     if (bad) local.amount = bad
     if (!category) local.category = 'Pilih salah satu kategori'
     setErrors(local)

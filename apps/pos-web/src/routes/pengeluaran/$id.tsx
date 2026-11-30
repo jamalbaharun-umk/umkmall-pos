@@ -6,7 +6,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { dateTime, Page, PageError, PageLoading } from '@/components/page'
 import { placeErrors } from '@/lib/refusal'
 import { loadExpense, updateExpense, voidExpense, type Category, type ExpenseDetail } from './-api'
-import { amountError, dayLabel, describeChanges, formatAmountInput, parseAmount, rupiah, sourceLabel } from './-helpers'
+import { amountError, dayLabel, describeChanges, formatAmountInput, parseAmount, amountTextError, rupiah, sourceLabel } from './-helpers'
 import { ActionRow } from '@/components/action-row'
 
 export const Route = createFileRoute('/pengeluaran/$id')({
@@ -94,7 +94,7 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
     ev.preventDefault()
     if (inFlight.current) return
     const amount = parseAmount(amountText)
-    const bad = outside ? amountError(amount) : undefined
+    const bad = outside ? (amountTextError(amountText) ?? amountError(amount)) : undefined
     setErrors(bad ? { amount: bad } : {})
     setFormError(undefined)
     if (bad) return

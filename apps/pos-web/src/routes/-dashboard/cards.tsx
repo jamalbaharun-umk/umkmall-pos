@@ -162,7 +162,7 @@ export function TrendCard({ overview: [state, reload], period }: { overview: Ove
     <WidgetCard
       link={
         <ReportButton>
-          <Link to="/laporan/$jenis" params={{ jenis: 'sales' }}>
+          <Link to="/laporan/$jenis" params={{ jenis: 'penjualan' }}>
             Buka laporan penjualan
           </Link>
         </ReportButton>
@@ -194,7 +194,7 @@ export function HourlyCard({ ctx }: { ctx: WidgetContext }) {
     <WidgetCard
       link={
         <ReportButton>
-          <Link to="/laporan/$jenis" params={{ jenis: 'sales' }}>
+          <Link to="/laporan/$jenis" params={{ jenis: 'penjualan' }}>
             Buka laporan penjualan
           </Link>
         </ReportButton>
@@ -227,7 +227,7 @@ export function PaymentCard({ ctx }: { ctx: WidgetContext }) {
     <WidgetCard
       link={
         <ReportButton>
-          <Link to="/laporan/$jenis" params={{ jenis: 'sales' }}>
+          <Link to="/laporan/$jenis" params={{ jenis: 'penjualan' }}>
             Buka laporan penjualan
           </Link>
         </ReportButton>
@@ -257,7 +257,7 @@ export function TopProductsCard({ ctx }: { ctx: WidgetContext }) {
     <WidgetCard
       link={
         <ReportButton>
-          <Link to="/laporan/$jenis" params={{ jenis: 'products' }}>
+          <Link to="/laporan/$jenis" params={{ jenis: 'produk' }}>
             Buka laporan produk
           </Link>
         </ReportButton>

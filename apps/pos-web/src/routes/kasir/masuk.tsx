@@ -1,5 +1,6 @@
 import { Alert, Button, Spinner } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
+import { homeAfterSignIn } from './-home'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, Delete, UserRound } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -123,7 +124,9 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
     if (res.ok) {
       notifySuccess(`Selamat bertugas, ${staff.name}`)
       await router.invalidate() // the shell's "who is signed in" is cached at the root
-      return navigate({ to: '/kasir' })
+      const root = router.state.matches.find((m) => m.routeId === '__root__')
+      const permissions = (root?.loaderData as { actor?: { permissions?: string[] } } | undefined)?.actor?.permissions ?? []
+      return navigate({ to: homeAfterSignIn(permissions) })
     }
     setError(res.error)
     showError(res, 'masuk')

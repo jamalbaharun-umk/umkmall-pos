@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   amountError,
+  amountTextError,
   asPeriod,
   barPercent,
   dayLabel,
@@ -31,11 +32,17 @@ describe('amount input', () => {
     expect(formatAmountInput('45000')).toBe('45.000')
     expect(formatAmountInput('Rp 1.250.000')).toBe('1.250.000')
     expect(formatAmountInput('007')).toBe('7')
-    expect(formatAmountInput('abc')).toBe('')
+    expect(formatAmountInput('20rb')).toBe('20rb') // letters stay visible so they can be corrected
   })
   it('parses the grouped text to integer rupiah', () => {
     expect(parseAmount('45.000')).toBe(45000)
     expect(parseAmount('')).toBe(0)
+  })
+  it('reads text with letters as 0 and names the problem', () => {
+    expect(parseAmount('20rb')).toBe(0)
+    expect(amountTextError('20rb')).toBe('Ketik angka saja, tanpa huruf. Contoh: 20.000')
+    expect(amountTextError('20.000')).toBeUndefined()
+    expect(amountTextError('')).toBeUndefined()
   })
   it('asks for more than zero', () => {
     expect(amountError(0)).toBe('Harus lebih dari 0')
