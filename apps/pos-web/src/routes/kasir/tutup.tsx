@@ -102,13 +102,21 @@ function CloseShiftPage() {
             </Text>
             <dl className="mt-3 space-y-1 text-sm">
               <Row label="Dibuka" value={formatDate(shift.openedAt)} />
-              {drawerRows(shift).map((r) => (
-                <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} strong={r.strong} />
-              ))}
+              {/* Count first: the expected figures show once a number is typed, so the count is honest. */}
+              {counted.trim() &&
+                drawerRows(shift).map((r) => (
+                  <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} strong={r.strong} />
+                ))}
             </dl>
-            <p className="mt-2 text-xs text-default-secondary">
-              Kasbon tunai dari penagih masuk kas toko, bukan laci ini.
-            </p>
+            {counted.trim() ? (
+              <p className="mt-2 text-xs text-default-secondary">
+                Kasbon tunai dari penagih masuk kas toko, bukan laci ini.
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-default-secondary">
+                Hitung uang di laci dulu. Setelah Anda mengetik jumlahnya, rincian kas yang seharusnya muncul.
+              </p>
+            )}
             {blocked && (
               <Alert variant="danger" size="small" role="alert" className="mt-4">
                 {sentence(awaitingCloseText(blocked).what)} {CLOSE_BLOCKED_HINT}
@@ -304,9 +312,11 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   autoFocus
                 />
                 <MoneyShortcuts value={counted} onChange={(t) => { setCounted(t); setCountError(undefined) }} />
-                <dl className="space-y-1 text-sm">
-                  <Row label="Harusnya ada" value={rupiah(shift.expectedCash)} />
-                </dl>
+                {counted.trim() && (
+                  <dl className="space-y-1 text-sm">
+                    <Row label="Harusnya ada" value={rupiah(shift.expectedCash)} />
+                  </dl>
+                )}
                 <LiveDifference counted={counted} expected={shift.expectedCash} />
                 <p className="text-xs text-default-secondary">Untung tidak termasuk pajak.</p>
                 <ActionRow>

@@ -13,12 +13,13 @@ import { downloadPdf } from './-pdf-download'
 import { rangeLabel } from './-pdf'
 import { KIND_BY_JENIS } from './-visuals'
 
-type Search = { from?: string; to?: string }
+type Search = { from?: string; to?: string; cashier?: string }
 
 export const Route = createFileRoute('/laporan/$jenis')({
   validateSearch: (s): Search => ({
     ...(typeof s.from === 'string' ? { from: s.from } : {}),
     ...(typeof s.to === 'string' ? { to: s.to } : {}),
+    ...(typeof s.cashier === 'string' && s.cashier ? { cashier: s.cashier } : {}),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) => {
@@ -54,9 +55,18 @@ function ReportPage() {
     <ReportLayout title={def.title}>
       {result.ok ? (
         <>
-          <RangeForm key={`${result.data.from}_${result.data.to}`} jenis={jenis} from={result.data.from} to={result.data.to} timezone={result.data.timezone} />
+          <RangeForm
+            key={`${result.data.from}_${result.data.to}_${search.cashier ?? ''}`}
+            jenis={jenis}
+            from={result.data.from}
+            to={result.data.to}
+            timezone={result.data.timezone}
+            cashiers={result.data.cashiers}
+            cashier={search.cashier}
+          />
           <TopTotals def={def} report={result.data} />
-          <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />
+          {/* The charts are for the whole store; beside a one-cashier table they would not add up. */}
+          {!search.cashier && <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />}
           <Printable def={def} report={result.data} />
         </>
       ) : (
@@ -89,8 +99,8 @@ function TopTotals({ def, report }: { def: ReportDef; report: Report }) {
 }
 
 /** Downloads the CSV through the session route; says how it went in a toast. */
-async function downloadCsv(jenis: string, from: string, to: string) {
-  const res = await fetch(`/laporan/csv/${jenis}?${new URLSearchParams({ from, to })}`).catch(() => null)
+async function downloadCsv(jenis: string, from: string, to: string, cashier?: string) {
+  const res = await fetch(`/laporan/csv/${jenis}?${new URLSearchParams({ from, to, ...(cashier ? { cashier } : {}) })}`).catch(() => null)
   if (!res?.ok) {
     // Only our route's JSON `{ message }` is shown; anything else (a proxy page, a framework error) gets the generic line.
     const body = res?.headers.get('content-type')?.includes('application/json')
@@ -110,7 +120,23 @@ async function downloadCsv(jenis: string, from: string, to: string) {
   notifySuccess('Laporan CSV diunduh')
 }
 
-function RangeForm({ jenis, from: from0, to: to0, timezone, serverErrors }: { jenis: string; from: string; to: string; timezone?: string; serverErrors?: FieldErrors }) {
+function RangeForm({
+  jenis,
+  from: from0,
+  to: to0,
+  timezone,
+  serverErrors,
+  cashiers = [],
+  cashier,
+}: {
+  jenis: string
+  from: string
+  to: string
+  timezone?: string
+  serverErrors?: FieldErrors
+  cashiers?: { id: string; name: string }[]
+  cashier?: string
+}) {
   const navigate = useNavigate()
   const [from, setFrom] = useState(from0)
   const [to, setTo] = useState(to0)
@@ -152,7 +178,7 @@ function RangeForm({ jenis, from: from0, to: to0, timezone, serverErrors }: { je
               key={q.key}
               className="min-h-11"
               state={r.from === from0 && r.to === to0 ? 'active' : 'default'}
-              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: r })}
+              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { ...r, ...(cashier ? { cashier } : {}) } })}
             >
               {q.label}
             </Chip>
@@ -172,11 +198,32 @@ function RangeForm({ jenis, from: from0, to: to0, timezone, serverErrors }: { je
           Pilih tanggal
         </Chip>
       </div>
+      {jenis === 'penjualan' && (cashiers.length > 1 || cashier) && (
+        <div role="group" aria-label="Kasir" className="mb-3 flex flex-wrap gap-2">
+          <Chip
+            className="min-h-11"
+            state={!cashier ? 'active' : 'default'}
+            onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from: from0, to: to0 } })}
+          >
+            Semua kasir
+          </Chip>
+          {cashiers.map((c) => (
+            <Chip
+              key={c.id}
+              className="min-h-11"
+              state={cashier === c.id ? 'active' : 'default'}
+              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from: from0, to: to0, cashier: c.id } })}
+            >
+              {c.name}
+            </Chip>
+          ))}
+        </div>
+      )}
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          if (valid()) void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from, to } })
+          if (valid()) void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from, to, ...(cashier ? { cashier } : {}) } })
         }}
       >
         {custom ? (
@@ -200,11 +247,11 @@ function RangeForm({ jenis, from: from0, to: to0, timezone, serverErrors }: { je
               </Button>
             }
             items={[
-              { id: 'csv', label: 'Unduh CSV (Excel)', onSelect: () => void exportWith(() => downloadCsv(jenis, from, to)) },
+              { id: 'csv', label: 'Unduh CSV (Excel)', onSelect: () => void exportWith(() => downloadCsv(jenis, from, to, cashier)) },
               {
                 id: 'pdf',
                 label: 'Unduh PDF',
-                disabled: !!serverErrors,
+                disabled: !!serverErrors || !!cashier,
                 onSelect: () => void exportWith(() => downloadPdf({ jenis, query: { from, to }, label: rangeLabel(from, to) })),
               },
               { id: 'cetak', label: 'Cetak', disabled: !!serverErrors, onSelect: () => window.print() },

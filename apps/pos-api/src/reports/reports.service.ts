@@ -126,7 +126,13 @@ export class ReportsService {
    * day's figures lower (even negative) and never changes an earlier day. The reversal uses the figures
    * stored on pos.sale_voids (the sale's own, cost as stored at the sale).
    */
-  private async salesMetrics(tenantId: string, start: SQL, end: SQL) {
+  private async salesMetrics(
+    tenantId: string,
+    start: SQL,
+    end: SQL,
+    actorId?: string,
+  ) {
+    const by = actorId ? sql`and actor_id = ${actorId}` : sql``;
     const sums = (table: SQL, at: SQL, only: SQL = sql``) => sql`
       (select count(*) as n, coalesce(sum(subtotal), 0) as gross_sales,
               coalesce(sum(discount), 0) as discount,
@@ -134,7 +140,7 @@ export class ReportsService {
               coalesce(sum(total), 0) as revenue, coalesce(sum(cost_total), 0) as cost,
               coalesce(sum(rounding), 0) as rounding
          from ${table}
-        where tenant_id = ${tenantId} and ${at} >= ${start} and ${at} < ${end} ${only})`;
+        where tenant_id = ${tenantId} and ${at} >= ${start} and ${at} < ${end} ${only} ${by})`;
     const [r] = await this.rows(sql`
       select s.n - v.n as sales_count, s.gross_sales - v.gross_sales as gross_sales,
              s.discount - v.discount as discount, s.voucher - v.voucher as voucher,
@@ -149,15 +155,22 @@ export class ReportsService {
    * UMK-1964: of the revenue in `[start, end)`, the part rung up as kasbon (a sale with a receivable), by the
    * same rule as `salesMetrics` (sales by `paid_at` minus voids by the void's time). Lunas = revenue − this.
    */
-  private async creditRevenue(tenantId: string, start: SQL, end: SQL) {
+  private async creditRevenue(
+    tenantId: string,
+    start: SQL,
+    end: SQL,
+    actorId?: string,
+  ) {
+    const bySale = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
+    const byVoid = actorId ? sql`and v.actor_id = ${actorId}` : sql``;
     const [r] = await this.rows(sql`
       select (select coalesce(sum(s.total), 0) from pos.sales s
                where s.tenant_id = ${tenantId} and s.paid_at >= ${start} and s.paid_at < ${end}
-                 and s.status in (${FINAL_LIST})
+                 and s.status in (${FINAL_LIST}) ${bySale}
                  and exists (select 1 from pos.receivables r
                               where r.tenant_id = s.tenant_id and r.sale_id = s.id))
            - (select coalesce(sum(v.total), 0) from pos.sale_voids v
-               where v.tenant_id = ${tenantId} and v.created_at >= ${start} and v.created_at < ${end}
+               where v.tenant_id = ${tenantId} and v.created_at >= ${start} and v.created_at < ${end} ${byVoid}
                  and exists (select 1 from pos.receivables r
                               where r.tenant_id = v.tenant_id and r.sale_id = v.sale_id)) as credit`);
     return n(r.credit);
@@ -169,16 +182,23 @@ export class ReportsService {
    * A kasbon's down payment (the book row written with the sale, the only one without an Idempotency-Key) is part
    * of that sale and is left out. The kasbon report's "Dibayar bulan ini" is this figure for the month.
    */
-  async receivablePaid(tenantId: string, start: SQL, end: SQL) {
+  async receivablePaid(
+    tenantId: string,
+    start: SQL,
+    end: SQL,
+    actorId?: string,
+  ) {
+    const byPayment = actorId ? sql`and p.actor_id = ${actorId}` : sql``;
+    const byVoid = actorId ? sql`and v.actor_id = ${actorId}` : sql``;
     const [r] = await this.rows(sql`
       select (select coalesce(sum(p.amount), 0) from pos.receivable_payments p
                where p.tenant_id = ${tenantId} and p.idempotency_key is not null
-                 and p.created_at >= ${start} and p.created_at < ${end})
+                 and p.created_at >= ${start} and p.created_at < ${end} ${byPayment})
            - (select coalesce(sum(p.amount), 0) from pos.sale_voids v
                 join pos.receivables r on r.tenant_id = v.tenant_id and r.sale_id = v.sale_id
                 join pos.receivable_payments p on p.tenant_id = r.tenant_id and p.receivable_id = r.id
                where v.tenant_id = ${tenantId} and p.idempotency_key is not null
-                 and v.created_at >= ${start} and v.created_at < ${end}) as paid`);
+                 and v.created_at >= ${start} and v.created_at < ${end} ${byVoid}) as paid`);
     return n(r.paid);
   }
 
@@ -304,28 +324,35 @@ export class ReportsService {
    * in the range, the voided sale's lines again with negative quantity, amount and cost, dated at the void
    * and attributed to whoever started it.
    */
-  lineRows(tenantId: string, start: SQL, end: SQL) {
+  lineRows(tenantId: string, start: SQL, end: SQL, actorId?: string) {
+    const bySale = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
+    const byVoid = actorId ? sql`and v.actor_id = ${actorId}` : sql``;
     return sql`(
       select 'sale' as kind, s.paid_at as at, s.number, s.actor_kind, s.actor_id,
              l.id as line_id, l.product_id, l.name, l.qty, l.unit, l.base_qty, l.unit_price, l.line_total, l.discount, l.cost_total
         from pos.sale_lines l
         join pos.sales s on s.tenant_id = l.tenant_id and s.id = l.sale_id
        where s.tenant_id = ${tenantId} and s.paid_at >= ${start} and s.paid_at < ${end}
-         and s.status in (${FINAL_LIST})
+         and s.status in (${FINAL_LIST}) ${bySale}
       union all
       select 'void', v.created_at, s.number, v.actor_kind, v.actor_id,
              l.id, l.product_id, l.name, -l.qty, l.unit, -l.base_qty, l.unit_price, -l.line_total, -l.discount, -l.cost_total
         from pos.sale_voids v
         join pos.sales s on s.tenant_id = v.tenant_id and s.id = v.sale_id
         join pos.sale_lines l on l.tenant_id = v.tenant_id and l.sale_id = v.sale_id
-       where v.tenant_id = ${tenantId} and v.created_at >= ${start} and v.created_at < ${end})`;
+       where v.tenant_id = ${tenantId} and v.created_at >= ${start} and v.created_at < ${end} ${byVoid})`;
   }
 
-  async sales(tenantId: string, range: DateRange) {
+  /**
+   * `cashierId` narrows every figure and row to what one person rang up (and the voids they started), by the same
+   * rules as the whole store, so the filtered totals are computed, never cut from the full ones. `cashiers` always
+   * lists everyone with a row in the unfiltered range, for the picker.
+   */
+  async sales(tenantId: string, range: DateRange, cashierId?: string) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
-    const lineRows = this.lineRows(tenantId, start, end);
-    const [lines, totals, [q], credit, repaid] = await Promise.all([
+    const lineRows = this.lineRows(tenantId, start, end, cashierId);
+    const [lines, totals, [q], credit, repaid, people] = await Promise.all([
       this.rows(sql`
         select x.number, x.kind, to_char(x.at at time zone ${tz}, 'YYYY-MM-DD HH24:MI') as time,
                x.actor_kind, st.name as staff_name,
@@ -335,16 +362,23 @@ export class ReportsService {
           left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id
          order by x.at, x.number, x.kind, x.line_id
          limit ${ROW_CAP + 1}`),
-      this.salesMetrics(tenantId, start, end),
+      this.salesMetrics(tenantId, start, end, cashierId),
       // Totalled as rung up, in each line's own unit (UMK-1985); the product report counts base units.
       this.rows(sql`select coalesce(sum(x.qty), 0) as qty from ${lineRows} x`),
-      this.creditRevenue(tenantId, start, end),
-      this.receivablePaid(tenantId, start, end),
+      this.creditRevenue(tenantId, start, end, cashierId),
+      this.receivablePaid(tenantId, start, end, cashierId),
+      this.rows(sql`
+        select distinct x.actor_id, x.actor_kind, st.name as staff_name
+          from ${this.lineRows(tenantId, start, end)} x
+          left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id`),
     ]);
     return {
       ...range,
       timezone: tz,
       truncated: lines.length > ROW_CAP,
+      cashiers: people
+        .map((r) => ({ id: r.actor_id as string, name: cashierName(r) }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'id')),
       rows: lines.slice(0, ROW_CAP).map((r) => ({
         number: n(r.number),
         // `void`: the reversal of a voided receipt, at the time of the void, with negative figures.

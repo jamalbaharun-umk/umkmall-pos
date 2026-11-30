@@ -27,6 +27,8 @@ export type Report = {
   truncated?: boolean
   rows: Record<string, string | number | null>[]
   totals: Record<string, number>
+  /** Sales report: everyone with a row in the range, for the cashier filter. */
+  cashiers?: { id: string; name: string }[]
 }
 export type FieldErrors = Record<string, string>
 export type Failure = { ok: false; status: number; error: string; errors?: FieldErrors }
@@ -64,7 +66,7 @@ export const loadDashboard = createServerFn()
 
 /** A report for `from..to`; with neither date, today in the store's timezone. Bad dates go to pos-api, which names them. */
 export const loadReport = createServerFn()
-  .validator((d: { kind: Kind; from?: string; to?: string }) => d)
+  .validator((d: { kind: Kind; from?: string; to?: string; cashier?: string }) => d)
   .handler(async ({ data }) => {
     let { from, to } = data
     if (from === undefined && to === undefined) {
@@ -72,7 +74,9 @@ export const loadReport = createServerFn()
       if (!s.ok) return s
       from = to = new Intl.DateTimeFormat('en-CA', { timeZone: s.data.timezone }).format(new Date())
     }
-    return load<Report>(`/reports/${data.kind}?${new URLSearchParams({ from: from ?? '', to: to ?? '' })}`)
+    const query = new URLSearchParams({ from: from ?? '', to: to ?? '' })
+    if (data.cashier && data.kind === 'sales') query.set('cashier', data.cashier)
+    return load<Report>(`/reports/${data.kind}?${query}`)
   })
 
 export const loadSettings = createServerFn().handler(() => load<{ timezone: string }>('/reports/settings'))
