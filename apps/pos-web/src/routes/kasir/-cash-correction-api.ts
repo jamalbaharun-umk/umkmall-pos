@@ -3,6 +3,8 @@ import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
 import { GENERIC_ERROR } from '@/lib/refusal'
 import type { Failure } from './-cash-helpers'
+import type { Approver } from './-void-helpers'
+import type { ApproversAnswer } from './-void-api'
 import type { CorrectionMark, CorrectionMode, CorrectionTargetType } from './-cash-correction'
 
 // Server function for "Batalkan" / "Koreksi" of a drawer entry or a collector deposit (UMK-2173). pos-api checks every
@@ -29,7 +31,7 @@ export type CorrectionRequest = {
   mode: CorrectionMode
   /** One key per attempt: a double tap or a retry after a lost answer records one correction. */
   key: string
-  body: { amount?: number; reasonCode: string; note?: string; pin?: string }
+  body: { amount?: number; reasonCode: string; note?: string; pin?: string; approverId?: string }
 }
 
 export const sendCorrection = createServerFn({ method: 'POST' })
@@ -57,3 +59,11 @@ export const sendCorrection = createServerFn({ method: 'POST' })
       ...(typeof body.code === 'string' && /^[A-Za-z0-9_]{2,40}$/.test(body.code) ? { code: body.code } : {}),
     }
   })
+
+/** Who can approve a Koreksi (never the asking person; the owner sees themself). Never a PIN or a hash. */
+export const loadCashApprovers = createServerFn().handler(async (): Promise<ApproversAnswer> => {
+  const res = await api('/cash-corrections/approvers').catch(() => null)
+  if (!res) return { ok: false, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
+  if (!res.ok) return { ok: false, error: GENERIC_ERROR }
+  return { ok: true, approvers: (await res.json()) as Approver[] }
+})

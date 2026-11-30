@@ -5,7 +5,8 @@ import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { formatDate, rupiah } from '@/components/pos-page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { readMoney } from '@/lib/money-input'
-import { sendCorrection } from './-cash-correction-api'
+import { ApproverPinFields, ApproverStatus, useApprovers } from './-approver-fields'
+import { loadCashApprovers, sendCorrection } from './-cash-correction-api'
 import {
   CASH_CORRECTION_REASONS,
   correctionBody,
@@ -15,6 +16,7 @@ import {
   correctionToast,
   describeCorrectionError,
   differenceText,
+  needsApprover,
   needsOwnerPin,
   OWNER_PIN_ABOVE,
   SHIFT_CLOSED,
@@ -44,6 +46,9 @@ export function CashCorrectionDialog({
   const [reasonCode, setReasonCode] = useState('')
   const [note, setNote] = useState('')
   const [pin, setPin] = useState('')
+  const [approverId, setApproverId] = useState('')
+  const approval = needsApprover(mode)
+  const { approvers, reload, list, anyApprover } = useApprovers(approval, loadCashApprovers)
   const [errors, setErrors] = useState<CorrectionErrors>({})
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false) // set synchronously: a double tap sends one request
@@ -53,14 +58,14 @@ export function CashCorrectionDialog({
 
   const read = readMoney(amountText)
   const corrected = mode === 'correct' && read.ok ? read.value : 0
-  const pinNeeded = (mode === 'cancel' || amountText.trim() !== '') && needsOwnerPin(target, mode, corrected)
+  const pinNeeded = needsOwnerPin(target, mode, corrected)
   const effect = mode === 'correct' && amountText.trim() && read.ok ? differenceText(target, corrected) : undefined
   const sign = target.direction === 'in' ? '+' : '−'
 
   async function submit(e?: FormEvent) {
     e?.preventDefault()
     if (inFlight.current) return
-    const form = { mode, amountText, reasonCode, note, pin }
+    const form = { mode, amountText, reasonCode, note, pin, approverId }
     const local = correctionErrors(form, target)
     setErrors(local)
     if (Object.keys(local).length) return
@@ -177,6 +182,30 @@ export function CashCorrectionDialog({
           error={errors.note}
           onChange={(e) => setNote(e.target.value)}
         />
+        {approval && (
+          <>
+            <ApproverStatus approvers={approvers} anyApprover={anyApprover} reload={reload} />
+            <p className="text-sm text-default-secondary">
+              Koreksi shift yang sudah tutup disetujui admin lain atau pemilik dengan PIN-nya sendiri. Pemilik boleh
+              menyetujui koreksinya sendiri.
+            </p>
+            <ApproverPinFields
+              approvers={approvers}
+              list={list}
+              approverId={approverId}
+              pin={pin}
+              errors={errors}
+              onApprover={(v) => {
+                setApproverId(v)
+                setErrors((x) => ({ ...x, approverId: undefined }))
+              }}
+              onPin={(v) => {
+                setPin(v)
+                setErrors((x) => ({ ...x, pin: undefined }))
+              }}
+            />
+          </>
+        )}
         {pinNeeded && (
           <div className="flex flex-col gap-1">
             <TextField
@@ -198,7 +227,7 @@ export function CashCorrectionDialog({
           <Button htmlType="button" type="outline" color="light" width="auto" disabled={busy} onClick={onClose}>
             Batal
           </Button>
-          <Button htmlType="submit" width="auto" isLoading={busy} disabled={busy}>
+          <Button htmlType="submit" width="auto" isLoading={busy} disabled={busy || (approval && (approvers.state !== 'ready' || !anyApprover))}>
             {mode === 'cancel' ? 'Batalkan entri' : 'Simpan koreksi'}
           </Button>
         </ActionRow>

@@ -8,7 +8,13 @@ import { and, eq } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
-import { codedError, formatRupiah, Rupiah } from '../common/validation';
+import { isSelfApproval } from '../sales/line-discount';
+import {
+  codedError,
+  formatRupiah,
+  Rupiah,
+  UuidField,
+} from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
 import {
   CASH_CORRECTION_PIN_ABOVE,
@@ -44,8 +50,10 @@ const reasonFields = {
     errorMap: () => ({ message: 'Pilih alasan' }),
   }),
   note: z.string().trim().max(200).optional(),
-  // The owner's PIN, needed only above CASH_CORRECTION_PIN_ABOVE.
+  // Batalkan: the owner's PIN, needed only above CASH_CORRECTION_PIN_ABOVE.
+  // Koreksi of a closed shift: the PIN of `approverId`, a second person (owner ruling 2026-11-26).
   pin: VoidPin.optional(),
+  approverId: UuidField.optional(),
 };
 const noteForOther = (
   v: { reasonCode: string; note?: string },
@@ -102,7 +110,7 @@ type Target = {
  * `pos.cash_corrections` row plus one reversing ledger line (kind `cash_correction`), in one transaction with the
  * audit row. An entry of a still OPEN shift is cancelled in that shift (`cancel`, refused with 409 `SHIFT_CLOSED` once
  * it has closed); an entry of a CLOSED shift is corrected to the right amount through the store cash (`correct`), so
- * the closed shift keeps the figures it closed with. An amount above Rp100.000 needs the owner's PIN (`verifyOwner`:
+ * the closed shift keeps the figures it closed with. A Batalkan of more than Rp100.000 needs the owner's PIN (`verifyOwner`:
  * the owner may type their own). This file is the only writer of `pos.cash_corrections` and of the ledger kind
  * `cash_correction` (guard in src/guards.spec.ts).
  *
@@ -129,6 +137,13 @@ export class CashCorrectionsService {
   }
 
   /** The entry, what can be done with it now, and its correction if it has one. */
+  /** The approver picker of Koreksi: who holds sales.void with a PIN, never the asking person (the owner sees themself). */
+  async approvers(s: PosSession) {
+    assertPersonAtTill(s.kind);
+    const all = await this.pins.approvers(s.tenantId);
+    return all.filter((a) => !isSelfApproval(s, a.id));
+  }
+
   async read(s: PosSession, type: CashCorrectionTarget, id: string) {
     const t = await this.target(this.db, s, type, id);
     return this.view(s.tenantId, t);
@@ -197,7 +212,25 @@ export class CashCorrectionsService {
     const plan = this.plan(early, mode, input);
     await this.precheck(this.db, s, early, plan);
     let approvedBy: string | null = null;
-    if (Math.abs(plan.adjustment) > CASH_CORRECTION_PIN_ABOVE) {
+    if (mode === 'correct') {
+      // A closed shift is corrected through store cash and a second person approves it with their PIN; only the
+      // owner may approve their own. Refused before the PIN is counted.
+      if (!input.approverId || !input.pin)
+        throw codedError(
+          'APPROVAL_REQUIRED',
+          'approverId',
+          'Koreksi shift yang sudah tutup perlu PIN admin lain atau pemilik',
+        );
+      if (isSelfApproval(s, input.approverId))
+        throw codedError(
+          'CASH_CORRECTION_SELF_APPROVAL',
+          'approverId',
+          'Koreksi ini harus disetujui admin lain atau pemilik',
+        );
+      approvedBy = (
+        await this.pins.verify(s.tenantId, input.approverId, input.pin)
+      ).id;
+    } else if (Math.abs(plan.adjustment) > CASH_CORRECTION_PIN_ABOVE) {
       if (!input.pin)
         throw codedError(
           'OWNER_PIN_REQUIRED',
