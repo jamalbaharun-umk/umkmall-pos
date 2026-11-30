@@ -9,6 +9,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { DIFFERENCE_REASONS } from './difference-reasons';
 import { validate } from '../common/validation';
 import { IdempotencyKey } from '../sales/sales.schemas';
 import { parseId } from '../staff/http';
@@ -40,8 +41,21 @@ const CloseInput = z
     countedCash: cash,
     ownerTakes: cash.optional(),
     shiftId: z.string().uuid('Shift tidak dikenal').optional(),
+    // Why the count differs from the expected cash; `other` needs a note.
+    differenceReason: z
+      .enum(DIFFERENCE_REASONS, { message: 'Pilih alasan selisih dari daftar' })
+      .optional(),
+    differenceNote: z
+      .string()
+      .trim()
+      .max(200, 'Catatan paling banyak 200 huruf')
+      .optional(),
   })
   .strict()
+  .refine((i) => i.differenceReason !== 'other' || !!i.differenceNote, {
+    path: ['differenceNote'],
+    message: 'Tulis alasan selisihnya',
+  })
   .refine((i) => !i.ownerTakes || i.shiftId !== undefined, {
     path: ['shiftId'],
     message: 'Shift yang ditutup wajib disebut',
@@ -110,6 +124,9 @@ export class ShiftsController {
       input.ownerTakes ?? 0,
       recordOwnerTakeAtClose,
       input.shiftId,
+      input.differenceReason
+        ? { reason: input.differenceReason, note: input.differenceNote }
+        : undefined,
     );
   }
 
