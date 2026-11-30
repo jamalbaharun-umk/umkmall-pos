@@ -81,7 +81,7 @@ export function QrCode({ value, label = 'Kode QRIS pembayaran' }: { value: strin
       aria-label={label}
       viewBox={`${-pad} ${-pad} ${box} ${box}`}
       shapeRendering="crispEdges"
-      className="mx-auto aspect-square w-full max-w-64 rounded-lg bg-white text-black"
+      className="mx-auto aspect-square w-full max-w-64 shrink-0 rounded-lg bg-white text-black"
     >
       <path d={drawn.d} fill="currentColor" />
     </svg>
@@ -343,7 +343,7 @@ export function OnlineWait({
         size="medium"
         label={title}
       >
-        <div className="flex max-h-[88dvh] flex-col gap-4 overflow-y-auto p-6">
+        <div className="flex max-h-[100dvh] flex-col gap-4 overflow-y-auto p-6 sm:max-h-[88dvh]">
           {/* Only the state changes are announced; the clock text ("Terakhir dicek") is outside any live region. */}
           <p className="sr-only" role="status" aria-live="polite">
             {outcome.kind === 'paid' ? (outcome.completed ? 'Pembayaran diterima' : 'Pembayaran masuk, menyelesaikan penjualan') : outcome.kind === 'closed' ? closedText(outcome.why, own).title : ''}
@@ -527,7 +527,7 @@ export function OnlineWait({
               {left && (
                 <Alert variant={left.over ? 'danger' : 'warning'} size="small" role="timer">
                   <span className="block text-center">
-                    {left.over ? 'Menurut jam layar ini, batas waktu kode sudah lewat' : <>Berlaku <b>{left.text}</b> lagi</>}
+                    {left.over ? 'Menurut jam layar ini, batas waktu kode sudah lewat' : <>Sisa waktu <b>{left.text}</b></>}
                   </span>
                 </Alert>
               )}
@@ -653,7 +653,8 @@ export function OnlineWait({
             </Alert>
           )}
 
-          <div className="flex flex-col gap-2">
+          {/* UMK-2146: on a 360x640 phone the actions stay in reach under the scrolling QR. */}
+          <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-col gap-2 bg-default-primary px-6 pb-6 pt-3">
             {waiting && mode === 'wait' && (
               <>
                 {showRenew(payment, left) && (
