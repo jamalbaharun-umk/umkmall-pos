@@ -1,7 +1,6 @@
-import { Badge, Button, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui/primitives'
+import { Badge, Button, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui/primitives'
 import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from '@umkmall/ui/compositions'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { REASON } from '../-stock-reasons'
 import { notifySuccess } from '@/lib/feedback'
@@ -60,7 +59,7 @@ function ViewProduct() {
                   Aksi lain
                 </Button>
               }
-              items={[{ id: 'hapus', label: 'Hapus', danger: true, icon: <Trash2 className="size-4" />, onSelect: remove }]}
+              items={[{ id: 'hapus', label: 'Hapus', danger: true, icon: <Icon name="trash" className="size-4" />, onSelect: remove }]}
             />
             {recipeId && (
               <>

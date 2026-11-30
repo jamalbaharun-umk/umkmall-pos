@@ -2,6 +2,7 @@ import {
   Alert,
   Button,
   Dialog,
+  Icon,
   Table,
   TableBody,
   TableCell,
@@ -11,7 +12,6 @@ import {
   TextField,
 } from '@umkmall/ui/primitives'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { Pencil, Search, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useConfirm } from '@/components/confirm'
 import { useCan } from '@/components/shell'
@@ -70,7 +70,7 @@ function CategoriesPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cari"
-              leadingAdornment={<Search className="size-4 text-default-secondary" aria-hidden />}
+              leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
             />
           </div>
         </div>
@@ -107,10 +107,10 @@ function CategoriesPage() {
                     {canEdit && (
                       <div className="flex justify-end gap-1">
                         <Button type="text" color="primary" size="small" width="auto" onClick={() => setEditing(c)}>
-                          <Pencil className="size-4" aria-hidden /> Ubah
+                          <Icon name="pen" className="size-4" aria-hidden /> Ubah
                         </Button>
                         <Button type="text" color="danger" size="small" width="auto" onClick={() => remove(c)}>
-                          <Trash2 className="size-4" aria-hidden /> Hapus
+                          <Icon name="trash" className="size-4" aria-hidden /> Hapus
                         </Button>
                       </div>
                     )}

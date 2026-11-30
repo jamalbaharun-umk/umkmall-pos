@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Dialog,
+  Icon,
   Radio,
   SegmentedControl,
   Skeleton,
@@ -15,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from '@umkmall/ui/primitives'
-import { ChevronRight } from 'lucide-react'
 import { ActionRow } from '@/components/action-row'
 import { Empty, Panel } from '@/components/page'
 import { ReportVisuals } from '@/components/report-visual'
@@ -189,7 +189,7 @@ function CustomerList({ rows }: { rows: KasbonCustomer[] }) {
                 <p className={`text-sm ${r.status === 'due' ? 'text-default-error' : 'text-default-secondary'}`}>{statusLabel(r)}</p>
               </div>
               <p className="font-semibold tabular-nums text-default-primary">{rupiah(r.rest)}</p>
-              <ChevronRight className="size-4 shrink-0 text-default-secondary" aria-hidden />
+              <Icon name="chevron-right" className="size-4 shrink-0 text-default-secondary" aria-hidden />
             </Link>
           </li>
         ))}

@@ -1,7 +1,6 @@
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { Plus, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
@@ -286,7 +285,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
                   setErrors((all) => Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('barcodes'))))
                 }}
               >
-                <X className="size-4" aria-hidden />
+                <Icon name="x" className="size-4" aria-hidden />
               </Button>
             </div>
           ))}
@@ -297,7 +296,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
               width="auto"
               onClick={() => set('barcodes', [...form.barcodes, ''])}
             >
-              <Plus className="size-4" aria-hidden /> Tambah barcode
+              <Icon name="plus" className="size-4" aria-hidden /> Tambah barcode
             </Button>
             {canShowScan(scanSupport) && (
               <Button
@@ -558,7 +557,7 @@ function UnitsEditor({
         disabled={rows.length >= MAX_UNITS}
         onClick={() => onChange([...rows, blankUnit()])}
       >
-        <Plus className="size-4" aria-hidden /> Tambah satuan
+        <Icon name="plus" className="size-4" aria-hidden /> Tambah satuan
       </Button>
     </Panel>
   )
@@ -631,7 +630,7 @@ function TiersEditor({
         disabled={rows.length >= MAX_TIERS}
         onClick={() => onChange([...rows, blankTier()])}
       >
-        <Plus className="size-4" aria-hidden /> Tambah harga grosir
+        <Icon name="plus" className="size-4" aria-hidden /> Tambah harga grosir
       </Button>
     </Panel>
   )
@@ -647,7 +646,7 @@ function Thumb({ src, label, onRemove }: { src: string; label: string; onRemove:
         onClick={onRemove}
         className="absolute top-1 right-1 rounded-full bg-default-primary p-1 text-default-error shadow"
       >
-        <X className="size-3" aria-hidden />
+        <Icon name="x" className="size-3" aria-hidden />
       </button>
     </li>
   )

@@ -1,7 +1,6 @@
 import { AppShell } from '@umkmall/ui/layouts'
-import { Alert, Button, Header, Menu, Sidebar, SidebarMenuItem } from '@umkmall/ui/primitives'
+import { Alert, Button, Header, Icon, Menu, Sidebar, SidebarMenuItem } from '@umkmall/ui/primitives'
 import { Link, getRouteApi, useRouter, useRouterState } from '@tanstack/react-router'
-import { LogOut, Menu as MenuIcon, Store } from 'lucide-react'
 import { forwardRef, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { NAV, activeNav, visibleNav } from '@/nav'
 import type { SoloStatus } from '@/lib/owner-pin'
@@ -109,7 +108,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
 
   const storeName = (
     <span className="flex min-w-0 items-center gap-2 px-2 text-lg font-semibold text-default-primary">
-      <Store className="size-5 shrink-0 text-default-brand" aria-hidden />
+      <Icon name="tile-shop" className="size-5 shrink-0 text-default-brand" aria-hidden />
       {store ? (
         <span className="truncate">{store}</span>
       ) : canEditStore ? (
@@ -177,7 +176,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                 className="rounded-lg p-2 text-default-primary hover:bg-hover-neutral md:hidden"
                 onClick={() => setOpen(true)}
               >
-                <MenuIcon className="size-5" aria-hidden />
+                <Icon name="menu" className="size-5" aria-hidden />
               </button>
               {storeName}
             </span>
@@ -205,7 +204,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                   {
                     id: 'keluar',
                     label: 'Keluar',
-                    icon: <LogOut className="size-4" aria-hidden />,
+                    icon: <Icon name="logout" className="size-4" aria-hidden />,
                     danger: true,
                     onSelect: () => signOut.current?.requestSubmit(),
                   },
