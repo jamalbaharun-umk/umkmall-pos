@@ -1,6 +1,7 @@
 // Pure helpers for the shift cash screens and the cash kasbon instalment (UMK-1963). pos-api computes every figure
 // (expected cash, totals, which ledger a payment lands in); these only label, order and explain them.
 import { rupiah } from '../../lib/rupiah'
+import type { CorrectionMark } from './-cash-correction'
 
 export type CashTotals = {
   cashIn: number
@@ -120,6 +121,12 @@ export type LedgerEntry = {
   refId: string | null
   note: string | null
   createdAt: string
+  /** Manual cash in/out only: why the cash moved ("Setor ke bank"). */
+  reasonLabel?: string | null
+  /** UMK-2173: this manual entry or deposit was cancelled or corrected later. */
+  correction?: CorrectionMark | null
+  /** This line reverses such an entry. */
+  correctionOf?: CorrectionMark | null
 }
 
 const KIND_LABELS: Record<string, string> = {
@@ -133,6 +140,9 @@ const KIND_LABELS: Record<string, string> = {
   receivable_reversal: 'Koreksi kasbon (uang dikeluarkan)',
   purchase_refund: 'Uang retur dari pemasok',
   purchase_refund_reversal: 'Uang retur dari pemasok dibatalkan',
+  manual_in: 'Kas masuk',
+  manual_out: 'Kas keluar',
+  cash_correction: 'Koreksi kas',
 }
 
 /** The reason of a cash in/out entry in words; an unknown kind (a newer server) is shown as what it is. */
@@ -268,6 +278,7 @@ const STORE_KIND_LABELS: Record<string, string> = {
   receivable_reversal_closed_shift: 'Koreksi kasbon dari shift yang sudah ditutup',
   purchase_refund: 'Uang retur dari pemasok',
   purchase_refund_void: 'Uang retur dari pemasok dibatalkan',
+  cash_correction: 'Koreksi kas',
 }
 export const storeKindLabel = (kind: string) => STORE_KIND_LABELS[kind] ?? 'Kas toko lain'
 

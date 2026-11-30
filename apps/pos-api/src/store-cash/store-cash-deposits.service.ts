@@ -250,7 +250,11 @@ export class StoreCashDepositsService {
            group by c.actor_id, c.actor_kind) x
         left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id
         left join lateral (
-          select sum(dep.amount) as handed_over from pos.store_cash_deposits dep
+          -- UMK-2173: a corrected deposit counts at its corrected amount (0 when cancelled).
+          select sum(dep.amount - coalesce(cc.original_amount - cc.corrected_amount, 0)) as handed_over
+            from pos.store_cash_deposits dep
+            left join pos.cash_corrections cc on cc.tenant_id = dep.tenant_id
+             and cc.target_type = 'collector_deposit' and cc.target_id = dep.id
            where dep.tenant_id = ${tenantId} and dep.collector_id = x.actor_id
              and x.actor_kind = 'cashier') h on true
        where true ${only}

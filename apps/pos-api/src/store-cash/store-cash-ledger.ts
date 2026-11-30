@@ -53,7 +53,8 @@ export async function lockStoreCash(tx: Tx, tenantId: string): Promise<void> {
 
 /**
  * The cash actually in the store: Σ in − Σ out (a `transfer` moved nothing) minus what each cashier collector still
- * holds undeposited (what they collected outside a shift, less reversals of those instalments, less their deposits;
+ * holds undeposited (what they collected outside a shift, less reversals of those instalments, less their deposits at
+ * their corrected amounts, UMK-2173;
  * the figure `StoreCashDepositsService.collectors` shows as `outstanding`). Never below zero.
  */
 export async function storeCashAvailable(
@@ -81,7 +82,10 @@ export async function storeCashAvailable(
                   and p.actor_kind = 'cashier') c
             group by c.actor_id) x
          left join lateral (
-           select sum(dep.amount) as handed_over from pos.store_cash_deposits dep
+           select sum(dep.amount - coalesce(cc.original_amount - cc.corrected_amount, 0)) as handed_over
+             from pos.store_cash_deposits dep
+             left join pos.cash_corrections cc on cc.tenant_id = dep.tenant_id
+              and cc.target_type = 'collector_deposit' and cc.target_id = dep.id
             where dep.tenant_id = ${tenantId} and dep.collector_id = x.actor_id) h on true) as held`);
   return Math.max(Number(row.balance) - Number(row.held), 0);
 }

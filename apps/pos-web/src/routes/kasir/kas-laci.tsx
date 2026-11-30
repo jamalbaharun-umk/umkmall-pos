@@ -36,6 +36,8 @@ import {
 } from './-cash-helpers'
 import { ActionRow } from '@/components/action-row'
 import { VoidRefundDialog } from '../pembelian/-money-dialogs'
+import { correctionLine, rowAction, targetOfRow, type CorrectionTarget } from './-cash-correction'
+import { CashCorrectionDialog } from './-cash-correction-dialog'
 
 // Drawer cash in/out by hand (design feature 20): "Tambah uang" and "Ambil uang" for the open shift, and the shift's
 // manual entries. Entry point: the "Kas laci" button on the Kasir screen. pos-api refuses a cash-out above the drawer.
@@ -53,6 +55,7 @@ function CashDrawerPage() {
   const router = useRouter()
   const [open, setOpen] = useState<CashDirection>()
   const [voiding, setVoiding] = useState<{ id: string; amount: number } | null>(null)
+  const [undoing, setUndoing] = useState<CorrectionTarget | null>(null)
   const rows = manualEntries(entries)
   const voidable = voidableRefunds(entries)
   const voidButton = (e: (typeof rows)[number]) =>
@@ -67,7 +70,19 @@ function CashDrawerPage() {
       >
         Batalkan
       </Button>
+    ) : rowAction(e, true) ? (
+      <Button
+        type="outline"
+        color="light"
+        width="auto"
+        className="min-h-11 whitespace-nowrap"
+        aria-label={`Batalkan ${e.reasonLabel ?? entryKindLabel(e.kind)} ${rupiah(e.amount)}`}
+        onClick={() => setUndoing(targetOfRow(e))}
+      >
+        Batalkan
+      </Button>
     ) : null
+  const line = (e: (typeof rows)[number]) => correctionLine(e.reasonLabel ?? entryKindLabel(e.kind), e)
   return (
     <Page title="Kas laci" crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Kas laci' }]}>
       {!shift ? (
@@ -105,7 +120,7 @@ function CashDrawerPage() {
             <h2 className="px-4 pt-4 text-base font-bold text-default-primary">Shift ini</h2>
             {rows.length === 0 ? (
               <Empty
-                title="Belum ada uang masuk atau keluar"
+                title="Belum ada entri kas"
                 hint="Tambah modal laci, setor ke bank, setoran penagih yang Anda terima, bayar pemasok dari laci, dan uang retur dari pemasok akan muncul di sini."
               />
             ) : (
@@ -114,7 +129,9 @@ function CashDrawerPage() {
                   {rows.map((e) => (
                     <li key={e.id} className="flex items-start justify-between gap-3 px-4 py-3">
                       <div className="min-w-0">
-                        <p className="font-medium text-default-primary">{e.reasonLabel ?? entryKindLabel(e.kind)}</p>
+                        <p className="font-medium text-default-primary">
+                          {line(e).label} {line(e).tag && <Badge color="light">{line(e).tag}</Badge>}
+                        </p>
                         <p className="text-xs text-default-secondary">{formatDate(e.createdAt)}</p>
                         {e.note && <p className="text-sm text-default-secondary">{e.note}</p>}
                       </div>
@@ -147,7 +164,9 @@ function CashDrawerPage() {
                       {rows.map((e) => (
                         <TableRow key={e.id}>
                           <TableCell>{formatDate(e.createdAt)}</TableCell>
-                          <TableCell>{e.reasonLabel ?? entryKindLabel(e.kind)}</TableCell>
+                          <TableCell>
+                            {line(e).label} {line(e).tag && <Badge color="light">{line(e).tag}</Badge>}
+                          </TableCell>
                           <TableCell>
                             <Badge color={e.direction === 'in' ? 'success' : 'warning'}>
                               {e.direction === 'in' ? 'Uang masuk' : 'Uang keluar'}
@@ -170,6 +189,15 @@ function CashDrawerPage() {
             onClose={() => setVoiding(null)}
             onDone={() => router.invalidate()}
           />
+          {undoing && (
+            <CashCorrectionDialog
+              key={undoing.id}
+              target={undoing}
+              mode="cancel"
+              onClose={() => setUndoing(null)}
+              onDone={() => router.invalidate()}
+            />
+          )}
           {open && (
             <CashEntryDialog
               key={open}
