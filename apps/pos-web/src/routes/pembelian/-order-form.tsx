@@ -166,7 +166,7 @@ export function OrderForm({
     <Page crumbs={crumbs} title={title}>
       <form onSubmit={submit} noValidate className="space-y-6">
         <Card variant="outlined" padding="large">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             <Select
               label={req('Pemasok')}
               error={errors.supplierId}
@@ -193,7 +193,7 @@ export function OrderForm({
               onChange={(e) => setDueDate(e.target.value)}
               error={errors.dueDate}
             />
-            <div className="md:col-span-2">
+            <div className="lg:col-span-2">
               <TextField
                 label="Catatan"
                 multiline
@@ -221,8 +221,8 @@ export function OrderForm({
             </Button>
           </div>
           {/* In-place product picker: the scroller must not clip its list (a portalled list closes on a real click). */}
-          <Table density="comfortable" containerClassName="overflow-visible" className="max-sm:block">
-            <TableHeader className="max-sm:hidden">
+          <Table density="comfortable" containerClassName="overflow-visible" className="max-lg:block">
+            <TableHeader className="max-lg:hidden">
               <TableRow>
                 <TableHead>{req('Produk')}</TableHead>
                 <TableHead className="w-24">{req('Jumlah')}</TableHead>
@@ -232,11 +232,11 @@ export function OrderForm({
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
-            <TableBody className="max-sm:block">
+            <TableBody className="max-lg:block">
               {lines.map((l, i) => (
-                <TableRow key={i} className="max-sm:grid max-sm:grid-cols-[1fr_1fr_auto] max-sm:items-end max-sm:gap-x-3">
-                  <TableCell className="sm:min-w-44 max-sm:col-span-full max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Produk</span>
+                <TableRow key={i} className="max-lg:grid max-lg:grid-cols-[1fr_1fr_auto] max-lg:items-end max-lg:gap-x-3">
+                  <TableCell className="lg:min-w-44 max-lg:col-span-full max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Produk</span>
                     <ProductPicker
                       label={`Produk baris ${i + 1}`}
                       error={errors[`lines.${i}.productId`]}
@@ -246,8 +246,8 @@ export function OrderForm({
                       onPick={(p) => set(i, { productId: p.id, unitCost: l.unitCost || String(p.costPrice || '') })}
                     />
                   </TableCell>
-                  <TableCell className="max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Jumlah</span>
+                  <TableCell className="max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Jumlah</span>
                     <TextField
                       aria-label={`Jumlah baris ${i + 1}`}
                       size="small"
@@ -258,8 +258,8 @@ export function OrderForm({
                       onChange={(e) => set(i, { qty: e.target.value })}
                     />
                   </TableCell>
-                  <TableCell className="max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Harga beli</span>
+                  <TableCell className="max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Harga beli</span>
                     <TextField
                       aria-label={`Harga beli baris ${i + 1}`}
                       size="small"
@@ -271,8 +271,8 @@ export function OrderForm({
                       onChange={(e) => set(i, { unitCost: e.target.value })}
                     />
                   </TableCell>
-                  <TableCell className="max-sm:col-span-full max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Tanggal kedaluwarsa</span>
+                  <TableCell className="max-lg:col-span-full max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Tanggal kedaluwarsa</span>
                     <TextField
                       aria-label={`Tanggal kedaluwarsa baris ${i + 1}`}
                       size="small"
@@ -282,11 +282,11 @@ export function OrderForm({
                       onChange={(e) => set(i, { expiresAt: e.target.value })}
                     />
                   </TableCell>
-                  <TableCell className="text-right max-sm:order-last max-sm:col-span-full max-sm:block">
-                    <span className="text-xs text-default-secondary sm:hidden">Subtotal </span>
+                  <TableCell className="text-right max-lg:order-last max-lg:col-span-full max-lg:block">
+                    <span className="text-xs text-default-secondary lg:hidden">Subtotal </span>
                     {rupiah(toInt(l.qty) * toInt(l.unitCost) || 0)}
                   </TableCell>
-                  <TableCell className="max-sm:block">
+                  <TableCell className="max-lg:block">
                     <Button
                       iconOnly
                       aria-label={`Hapus baris ${i + 1}`}
