@@ -3,6 +3,7 @@ import { Badge, Button } from '@umkmall/ui/primitives'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
+import { useActorId } from '@/components/shell'
 import { notifySuccess } from '@/lib/feedback'
 import { createExpense } from './-api'
 import { rupiah } from './-helpers'
@@ -14,17 +15,18 @@ import { clearError, deviceStore, flushOutbox, readOutbox, removeFromOutbox, typ
  */
 export function OutboxPanel({ version = 0 }: { version?: number }) {
   const router = useRouter()
+  const actorId = useActorId()
   const [items, setItems] = useState<OutboxItem[]>([])
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
 
   const flush = useCallback(async () => {
     const store = deviceStore()
-    if (running.current || readOutbox(store).length === 0) return setItems(readOutbox(store))
+    if (running.current || readOutbox(store, actorId).length === 0) return setItems(readOutbox(store, actorId))
     running.current = true
     setBusy(true)
     try {
-      const r = await flushOutbox(store, async (i) => {
+      const r = await flushOutbox(store, actorId, async (i) => {
         const res = await createExpense({ data: { key: i.key, body: i.body } })
         return res.ok ? { ok: true } : { ok: false, status: res.status ?? 422, error: res.error }
       })
@@ -37,7 +39,7 @@ export function OutboxPanel({ version = 0 }: { version?: number }) {
       running.current = false
       setBusy(false)
     }
-  }, [router])
+  }, [router, actorId])
 
   // `version` changes when the form just kept another expense on the phone: read the list again.
   useEffect(() => {
@@ -81,8 +83,8 @@ export function OutboxPanel({ version = 0 }: { version?: number }) {
                       size="small"
                       width="auto"
                       onClick={() => {
-                        removeFromOutbox(deviceStore(), i.key)
-                        setItems(readOutbox(deviceStore()))
+                        removeFromOutbox(deviceStore(), actorId, i.key)
+                        setItems(readOutbox(deviceStore(), actorId))
                       }}
                     >
                       Hapus
@@ -94,7 +96,7 @@ export function OutboxPanel({ version = 0 }: { version?: number }) {
                       width="auto"
                       disabled={busy}
                       onClick={() => {
-                        clearError(deviceStore(), i.key)
+                        clearError(deviceStore(), actorId, i.key)
                         void flush()
                       }}
                     >

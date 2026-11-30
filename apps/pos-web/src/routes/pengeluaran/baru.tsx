@@ -1,5 +1,5 @@
 import { MoneyShortcuts } from '@/components/money-shortcuts'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, isRedirect, useNavigate } from '@tanstack/react-router'
 import { Alert, Button, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -21,6 +21,7 @@ import { ActionRow } from '@/components/action-row'
 import { MoneyOutConfirm } from '@/components/money-out-confirm'
 import { CategoryPicker } from './-category-picker'
 import { addToOutbox, deviceStore } from './-outbox'
+import { useActorId } from '@/components/shell'
 import { OutboxPanel } from './-outbox-panel'
 import { PhotoField } from './-photo-field'
 
@@ -36,6 +37,7 @@ const FIELDS = ['amount', 'category', 'customCategory', 'source', 'note', 'date'
 function NewExpense() {
   const { categories, customNames, today, expectedCash, hasShift } = Route.useLoaderData()
   const navigate = useNavigate()
+  const actorId = useActorId()
   const [amountText, setAmountText] = useState('')
   const [category, setCategory] = useState('')
   const [customName, setCustomName] = useState('')
@@ -64,7 +66,7 @@ function NewExpense() {
 
   /** F7-07: no signal. The expense waits on this phone under the same key and is sent when the signal is back. */
   function keepOnPhone(body: NewExpense): boolean {
-    const kept = addToOutbox(deviceStore(), { key, body, label: categoryName, savedAt: new Date().toISOString() })
+    const kept = addToOutbox(deviceStore(), { key, actorId, body, label: categoryName, savedAt: new Date().toISOString() })
     if (!kept) return false
     notifySuccess(
       `Belum ada sinyal. Pengeluaran ${rupiah(amount)} disimpan di HP ini dan dikirim otomatis${photo ? '. Foto nota ditambahkan setelah terkirim' : ''}`,
@@ -122,6 +124,7 @@ function NewExpense() {
       }
       await navigate({ to: '/pengeluaran/$id', params: { id: res.data.id } })
     } catch (e) {
+      if (isRedirect(e)) throw e // the session ended: go to sign-in, never keep it for another login
       if (keepOnPhone(body)) return
       setConfirming(false)
       setFormError('Pengeluaran belum tersimpan. Cek sinyal lalu coba lagi.')

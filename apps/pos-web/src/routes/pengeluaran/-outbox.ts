@@ -5,6 +5,9 @@ import type { NewExpense } from './-api'
 
 export type OutboxItem = {
   key: string
+  /** Who recorded it. Only that actor's session lists and sends it: a phone shared by two logins never sends one
+   * actor's expense under the other's session (or store). */
+  actorId: string
   body: NewExpense
   /** What the list shows, e.g. "Belanja pasar/bahan". */
   label: string
@@ -28,16 +31,24 @@ export function deviceStore(): Store | null {
 const valid = (x: unknown): x is OutboxItem =>
   !!x &&
   typeof (x as OutboxItem).key === 'string' &&
+  typeof (x as OutboxItem).actorId === 'string' &&
+  (x as OutboxItem).actorId !== '' &&
   typeof (x as OutboxItem).label === 'string' &&
   typeof (x as OutboxItem).body?.amount === 'number'
 
-export function readOutbox(store: Store | null): OutboxItem[] {
+/** Every kept item of every actor: only for writing the list back. */
+function readAll(store: Store | null): OutboxItem[] {
   try {
     const raw = JSON.parse(store?.getItem(KEY) ?? '[]') as unknown
     return Array.isArray(raw) ? raw.filter(valid) : []
   } catch {
     return []
   }
+}
+
+/** The items `actorId` recorded, oldest first; none for a blank actor (signed out). */
+export function readOutbox(store: Store | null, actorId: string): OutboxItem[] {
+  return actorId ? readAll(store).filter((i) => i.actorId === actorId) : []
 }
 
 function write(store: Store | null, items: OutboxItem[]): boolean {
@@ -51,13 +62,14 @@ function write(store: Store | null, items: OutboxItem[]): boolean {
 
 /** Keeps one item per key; false when the phone cannot keep it (no storage). */
 export function addToOutbox(store: Store | null, item: OutboxItem): boolean {
-  return write(store, [...readOutbox(store).filter((i) => i.key !== item.key), item])
+  if (!item.actorId) return false
+  return write(store, [...readAll(store).filter((i) => i.key !== item.key), item])
 }
 
-export function removeFromOutbox(store: Store | null, key: string) {
+export function removeFromOutbox(store: Store | null, actorId: string, key: string) {
   write(
     store,
-    readOutbox(store).filter((i) => i.key !== key),
+    readAll(store).filter((i) => !(i.key === key && i.actorId === actorId)),
   )
 }
 
@@ -68,29 +80,29 @@ export type SendResult = { ok: true } | { ok: false; status: number; error: stri
  * Sends the waiting items oldest first, one at a time. A sent item leaves the list; a refused one stays with
  * its message and is skipped next time; the first lost signal stops the run (the rest wait too).
  */
-export async function flushOutbox(store: Store | null, send: (item: OutboxItem) => Promise<SendResult>) {
+export async function flushOutbox(store: Store | null, actorId: string, send: (item: OutboxItem) => Promise<SendResult>) {
   let sent = 0
-  for (const item of readOutbox(store)) {
+  for (const item of readOutbox(store, actorId)) {
     if (item.error) continue
     const r = await send(item).catch((): SendResult => ({ ok: false, status: 0, error: '' }))
     if (r.ok) {
-      removeFromOutbox(store, item.key)
+      removeFromOutbox(store, actorId, item.key)
       sent++
       continue
     }
     if (r.status === 0) break
     write(
       store,
-      readOutbox(store).map((i) => (i.key === item.key ? { ...i, error: r.error } : i)),
+      readAll(store).map((i) => (i.key === item.key && i.actorId === actorId ? { ...i, error: r.error } : i)),
     )
   }
-  return { sent, left: readOutbox(store) }
+  return { sent, left: readOutbox(store, actorId) }
 }
 
 /** Gives a refused item another chance (after the owner fixed what was wrong, e.g. opened a shift). */
-export function clearError(store: Store | null, key: string) {
+export function clearError(store: Store | null, actorId: string, key: string) {
   write(
     store,
-    readOutbox(store).map((i) => (i.key === key ? { ...i, error: undefined } : i)),
+    readAll(store).map((i) => (i.key === key && i.actorId === actorId ? { ...i, error: undefined } : i)),
   )
 }
