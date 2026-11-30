@@ -41,6 +41,9 @@ export const STORE_CASH_DIRECTIONS = ['in', 'out', 'transfer'] as const;
  *   drawer never change, the store's cash gives it back, as expense_void does the other way. Not a collector's.
  * - purchase_refund (in): ref_id = pos.purchase_refunds.id, money a supplier handed back, into the store cash.
  *   purchase_refund_void (out): the same id, that refund voided (or a drawer refund voided after its shift closed).
+ * - cash_correction (either direction): ref_id = pos.cash_corrections.id (UMK-2173), a manual entry or collector deposit
+ *   of a closed shift corrected, or an open shift's deposit cancelled (the cash is back with the collector).
+ *   Written only by src/cash-corrections/cash-corrections.service.ts.
  */
 export const STORE_CASH_KINDS = [
   'receivable_payment',
@@ -51,6 +54,7 @@ export const STORE_CASH_KINDS = [
   'receivable_reversal_closed_shift',
   'purchase_refund',
   'purchase_refund_void',
+  'cash_correction',
 ] as const;
 
 export const storeCashEntries = pos

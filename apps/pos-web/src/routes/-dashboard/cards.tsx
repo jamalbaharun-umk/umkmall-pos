@@ -122,7 +122,15 @@ export function Headline({ overview: [state, reload], period }: { overview: Over
         label={info.heading}
         value={money(o.current.sales)}
         delta={deltaOf(period, o.delta.sales)}
-        hint={hint(o.delta.sales) ?? (o.current.salesCount === 0 ? 'Belum ada penjualan' : undefined)}
+        hint={
+          // Design 59: yesterday as a number, not only a percent.
+          [
+            o.current.salesCount === 0 ? 'Belum ada penjualan' : undefined,
+            `${capitalize(periodInfo(period).previous)}: ${money(o.previous.sales)}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }
         values={trend((b) => b.sales)}
       />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -143,7 +151,7 @@ export function Headline({ overview: [state, reload], period }: { overview: Over
         />
         <StatTile
           className={TILE}
-          label="Laba kotor"
+          label="Untung dari jualan"
           value={money(o.current.grossProfit)}
           delta={deltaOf(period, o.delta.grossProfit)}
           hint={hint(o.delta.grossProfit)}
@@ -479,3 +487,5 @@ export function CostRiseCard({ ctx }: { ctx: WidgetContext }) {
     </WidgetCard>
   )
 }
+
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)

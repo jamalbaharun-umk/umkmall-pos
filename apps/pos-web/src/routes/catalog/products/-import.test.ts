@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doneText, importFileError, importToast, previewSummary, SAMPLE_CSV, saveLabel } from './-import'
+import { columnLines, doneText, importFileError, importToast, previewSummary, SAMPLE_CSV, saveLabel } from './-import'
 
 describe('product import screen (UMK-2129)', () => {
   it('reads only a CSV that is neither empty nor too large, and says how to save an Excel sheet', () => {
@@ -28,5 +28,19 @@ describe('product import screen (UMK-2129)', () => {
 
   it('offers a sample whose header names the columns pos-api reads', () => {
     expect(SAMPLE_CSV.split('\r\n')[0]).toBe('Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok')
+  })
+})
+describe('columnLines (UMK-2177)', () => {
+  it('names the read columns and the ignored ones', () => {
+    const l = columnLines({
+      read: [
+        { header: 'Nama', field: 'name' },
+        { header: 'Quantity', field: 'stock' },
+      ],
+      ignored: ['Warna'],
+    })
+    expect(l.read).toBe('Kolom yang dibaca: Nama, Quantity → Stok awal.')
+    expect(l.ignored).toBe('Kolom yang diabaikan: Warna.')
+    expect(columnLines({ read: [], ignored: [] }).ignored).toBeUndefined()
   })
 })

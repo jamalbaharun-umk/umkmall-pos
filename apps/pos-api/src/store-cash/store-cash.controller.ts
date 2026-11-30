@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
+import { correctionMarks } from '../cash-corrections/marks';
 import { Paging, validate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
 import { staff, storeCashEntries } from '../db/schema';
@@ -40,7 +41,7 @@ export class StoreCashService {
     const where = eq(e.tenantId, tenantId);
     const sum = (direction: 'in' | 'out') =>
       sql<string>`coalesce(sum(${e.amount}) filter (where ${e.direction} = ${direction}), 0)`;
-    const [data, [totals], collectors] = await Promise.all([
+    const [rows, [totals], collectors] = await Promise.all([
       this.db
         .select({
           id: e.id,
@@ -54,6 +55,11 @@ export class StoreCashService {
           actorName: sql<string>`case when ${e.actorKind} = 'owner' then 'Pemilik'
             else coalesce(${staff.name}, 'Staf') end`,
           createdAt: e.createdAt,
+          // UMK-2173: whether a deposit's drawer is still open (it is cancelled there) or closed (corrected here).
+          depositShiftOpen: sql<boolean>`${e.kind} = 'collector_deposit' and exists (
+            select 1 from pos.store_cash_deposits d
+              join pos.shifts sh on sh.tenant_id = d.tenant_id and sh.id = d.shift_id
+             where d.tenant_id = ${e.tenantId} and d.id = ${e.refId} and sh.closed_at is null)`,
         })
         .from(e)
         .leftJoin(
@@ -70,6 +76,32 @@ export class StoreCashService {
         .where(where),
       this.deposits.collectors(tenantId),
     ]);
+    const marks = await correctionMarks(
+      this.db,
+      tenantId,
+      rows.map((r) => r.refId),
+    );
+    const data = rows.map(({ depositShiftOpen, ...r }) => {
+      const correction =
+        r.kind === 'collector_deposit' && r.refId
+          ? (marks.byTarget.get(r.refId) ?? null)
+          : null;
+      return {
+        ...r,
+        correction,
+        correctionOf:
+          r.kind === 'cash_correction' && r.refId
+            ? (marks.byId.get(r.refId) ?? null)
+            : null,
+        // What the row offers: a deposit not yet corrected is cancelled in its open shift, else corrected.
+        action:
+          r.kind !== 'collector_deposit' || correction
+            ? null
+            : depositShiftOpen
+              ? ('cancel' as const)
+              : ('correct' as const),
+      };
+    });
     const cashIn = Number(totals.cashIn);
     const cashOut = Number(totals.cashOut);
     return {

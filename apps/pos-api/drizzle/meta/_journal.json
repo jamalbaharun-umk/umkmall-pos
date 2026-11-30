@@ -488,8 +488,15 @@
     {
       "idx": 69,
       "version": "7",
-      "when": 1796045420494,
-      "tag": "0069_member_credit_limit",
+      "when": 1796044318097,
+      "tag": "0069_cash_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796047254398,
+      "tag": "0070_member_credit_limit",
       "breakpoints": true
     }
   ]

@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Card } from '@umkmall/ui/compositions'
 import {
   Button,
   CheckBox,
   Dialog,
   formatRupiah,
+  Icon,
   SegmentedControl,
   Skeleton,
   Table,
@@ -106,7 +106,7 @@ function TrendPage() {
               className="h-11! w-11! shrink-0"
               onClick={() => go({ to: pageAnchor(r, -1) })}
             >
-              <ChevronLeft className="size-5" aria-hidden />
+              <Icon name="chevron-left" className="size-5" aria-hidden />
             </Button>
             <p className="text-center font-semibold text-default-primary" aria-live="polite">
               {r.periodLabel}
@@ -121,7 +121,7 @@ function TrendPage() {
               className="h-11! w-11! shrink-0"
               onClick={() => go({ to: pageAnchor(r, 1) })}
             >
-              <ChevronRight className="size-5" aria-hidden />
+              <Icon name="chevron-right" className="size-5" aria-hidden />
             </Button>
           </div>
           <SegmentedControl
@@ -171,12 +171,12 @@ function Summary({ r, metric }: { r: TrendReport; metric: Metric }) {
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {metric !== 'expenses' && <Tile label="Penjualan (tanpa pajak)" value={t.sales} />}
         {metric !== 'sales' && <Tile label="Pengeluaran" value={t.expenses} />}
-        <Tile label="Untung kotor" value={t.grossProfit} />
-        <Tile label="Untung bersih" value={t.netProfit} tone={t.netProfit < 0 ? 'error' : undefined} />
+        <Tile label="Untung dari jualan" value={t.grossProfit} />
+        <Tile label="Untung setelah biaya toko" value={t.netProfit} tone={t.netProfit < 0 ? 'error' : undefined} />
       </div>
       <p className="text-sm text-default-secondary">{comparison(r)}</p>
       <p className="text-xs text-default-secondary">
-        Pajak yang dikumpulkan {money(t.tax)} tampil terpisah: bukan pendapatan dan tidak ada di angka di atas.
+        Untung dari jualan = penjualan dikurangi modal barang, sebelum biaya toko. Pajak yang dikumpulkan {money(t.tax)} tampil terpisah: bukan pendapatan dan tidak ada di angka di atas.
         {r.partialLast && ` Periode terakhir baru berjalan sampai hari ini.`}
       </p>
     </section>

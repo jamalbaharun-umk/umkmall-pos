@@ -1,8 +1,8 @@
-import { Alert, Button, Spinner } from '@umkmall/ui/primitives'
+import { Alert, Button, Icon, Spinner } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { homeAfterSignIn } from './-home'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, Delete, UserRound } from 'lucide-react'
+import { Delete } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
@@ -85,7 +85,7 @@ function CashierSignIn() {
                 className="flex w-full flex-col items-center gap-2 rounded-xl border border-border-light p-4 font-medium text-default-primary hover:border-default-brand hover:bg-weak-brand"
               >
                 <span className="flex size-10 items-center justify-center rounded-full bg-weak-brand text-default-brand">
-                  <UserRound className="size-5" aria-hidden />
+                  <Icon name="user" className="size-5" aria-hidden />
                 </span>
                 {s.name}
               </button>
@@ -160,7 +160,7 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
   return (
     <Screen>
       <Button type="text" color="primary" size="small" width="auto" className="self-start" onClick={onBack}>
-        <ArrowLeft className="size-4" aria-hidden /> Ganti kasir
+        <Icon name="arrow-left" className="size-4" aria-hidden /> Ganti kasir
       </Button>
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold text-default-primary">Halo, {staff.name}</h1>

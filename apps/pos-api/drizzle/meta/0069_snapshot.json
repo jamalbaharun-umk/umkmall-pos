@@ -1,5 +1,5 @@
 {
-  "id": "7133f99f-4fd4-4140-bdcb-7ce3220f225f",
+  "id": "ce5a799c-55fb-4a5d-9da4-1efabba8dbe7",
   "prevId": "dce5aa51-d2f9-433b-b693-b9b49e9068e1",
   "version": "7",
   "dialect": "postgresql",
@@ -5045,19 +5045,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "credit_limit": {
-          "name": "credit_limit",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "default_due_days": {
-          "name": "default_due_days",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 14
-        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -5131,12 +5118,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "members_credit_ck": {
-          "name": "members_credit_ck",
-          "value": "(\"pos\".\"members\".\"credit_limit\" is null or \"pos\".\"members\".\"credit_limit\" >= 0) and \"pos\".\"members\".\"default_due_days\" between 1 and 365"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": true
     },
     "pos.vouchers": {
@@ -9291,6 +9273,219 @@
         "helper_sessions_name_ck": {
           "name": "helper_sessions_name_ck",
           "value": "\"pos\".\"helper_sessions\".\"name\" is null or char_length(\"pos\".\"helper_sessions\".\"name\") between 1 and 40"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "pos.cash_corrections": {
+      "name": "cash_corrections",
+      "schema": "pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_type": {
+          "name": "target_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_id": {
+          "name": "target_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shift_id": {
+          "name": "shift_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "original_amount": {
+          "name": "original_amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "corrected_amount": {
+          "name": "corrected_amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "adjustment": {
+          "name": "adjustment",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lands": {
+          "name": "lands",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason_code": {
+          "name": "reason_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_by": {
+          "name": "approved_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_kind": {
+          "name": "actor_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cash_corrections_shift_idx": {
+          "name": "cash_corrections_shift_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "shift_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cash_corrections_tenant_key_uq": {
+          "name": "cash_corrections_tenant_key_uq",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "idempotency_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cash_corrections_target_uq": {
+          "name": "cash_corrections_target_uq",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "target_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "target_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cash_corrections_tenant_id_tenants_id_fk": {
+          "name": "cash_corrections_tenant_id_tenants_id_fk",
+          "tableFrom": "cash_corrections",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "cash_corrections_ck": {
+          "name": "cash_corrections_ck",
+          "value": "\"pos\".\"cash_corrections\".\"original_amount\" > 0 and \"pos\".\"cash_corrections\".\"corrected_amount\" >= 0\n          and \"pos\".\"cash_corrections\".\"corrected_amount\" <> \"pos\".\"cash_corrections\".\"original_amount\" and \"pos\".\"cash_corrections\".\"adjustment\" <> 0\n          and (\"pos\".\"cash_corrections\".\"mode\" = 'correct' or \"pos\".\"cash_corrections\".\"corrected_amount\" = 0)"
         }
       },
       "isRLSEnabled": true

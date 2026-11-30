@@ -256,9 +256,15 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       randomUUID(),
     ).expect(201);
     // Cash put into the drawer by hand (UMK-1924 U3): manual_cash_entries.
-    await post(
+    const manual = await post(
       '/shifts/current/cash-entries',
       { direction: 'in', amount: 1000, reason: 'tambah_modal' },
+      randomUUID(),
+    ).expect(201);
+    // That entry cancelled as typed wrong (UMK-2173): cash_corrections.
+    await post(
+      `/shifts/cash-entries/${manual.body.id}/cancel`,
+      { reasonCode: 'typo' },
       randomUUID(),
     ).expect(201);
 

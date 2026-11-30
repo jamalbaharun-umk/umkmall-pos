@@ -53,3 +53,26 @@ export function doneText(r: ImportOutcome): string {
     .filter(Boolean)
     .join(' ')
 }
+
+const FIELD_NAMES: Record<string, string> = {
+  name: 'Nama',
+  sellingPrice: 'Harga jual',
+  costPrice: 'Harga modal',
+  sku: 'SKU',
+  category: 'Kategori',
+  unit: 'Satuan',
+  barcode: 'Barcode',
+  stock: 'Stok awal',
+}
+
+/** UMK-2177: one plain sentence each for the columns that were read and the ones that were ignored. */
+export function columnLines(c: { read: { header: string; field: string }[]; ignored: string[] }): {
+  read: string
+  ignored?: string
+} {
+  const read = c.read.map((r) => (r.header === (FIELD_NAMES[r.field] ?? r.header) ? r.header : `${r.header} → ${FIELD_NAMES[r.field] ?? r.field}`))
+  return {
+    read: `Kolom yang dibaca: ${read.join(', ')}.`,
+    ...(c.ignored.length ? { ignored: `Kolom yang diabaikan: ${c.ignored.join(', ')}.` } : {}),
+  }
+}

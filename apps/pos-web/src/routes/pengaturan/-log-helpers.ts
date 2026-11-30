@@ -70,6 +70,7 @@ const ACTIONS: Record<string, string> = {
   price_override: 'Ubah harga',
   drawer_cash_in: 'Kas laci masuk',
   drawer_cash_out: 'Kas laci keluar',
+  cash_correction: 'Koreksi entri kas',
   purchase_payment_void: 'Batalkan bayar pemasok',
   purchase_refund: 'Terima uang retur pemasok',
   purchase_refund_void: 'Batalkan uang retur pemasok',
@@ -137,6 +138,9 @@ const REASONS: Record<string, string> = {
   setor_bank: 'Setor ke bank',
   ambil_pemilik: 'Diambil pemilik',
   lainnya: 'Lainnya',
+  // A drawer entry or deposit cancelled or corrected (UMK-2173).
+  typo: 'Salah ketik',
+  not_happened: 'Tidak jadi',
 }
 
 const FIELDS: Record<string, string> = { name: 'nama', active: 'status aktif', credential: 'PIN', roles: 'peran' }
@@ -180,6 +184,14 @@ export function detailText(row: Pick<LogRow, 'event' | 'details'>, permissionLab
     case 'drawer_cash_out':
       parts.push(num(d.amount) === null ? null : rupiah(num(d.amount)!), REASONS[text(d.reason) ?? ''] ?? null)
       break
+    case 'cash_correction': {
+      const old = num(d.originalAmount)
+      const next = num(d.correctedAmount)
+      if (old !== null)
+        parts.push(d.mode === 'cancel' || next === null ? `${rupiah(old)} dibatalkan` : `${rupiah(old)} jadi ${rupiah(next)}`)
+      parts.push(REASONS[text(d.reasonCode) ?? ''] ?? null)
+      break
+    }
     case 'shift_open':
       if (num(d.openingCash) !== null) parts.push(`Modal awal ${rupiah(num(d.openingCash)!)}`)
       break

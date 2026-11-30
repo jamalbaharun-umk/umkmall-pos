@@ -106,6 +106,18 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(targetLabel(p)).toBe('Nasi goreng')
   })
 
+  it('UMK-2173: words a drawer entry cancelled or corrected, with its reason', () => {
+    expect(actionLabel('cash_correction')).toBe('Koreksi entri kas')
+    expect(
+      detailText(row({ event: 'cash_correction', details: { mode: 'cancel', originalAmount: 30_000, correctedAmount: 0, reasonCode: 'typo' } })),
+    ).toBe('Rp30.000 dibatalkan · Salah ketik')
+    expect(
+      detailText(
+        row({ event: 'cash_correction', details: { mode: 'correct', originalAmount: 50_000, correctedAmount: 30_000, reasonCode: 'not_happened' } }),
+      ),
+    ).toBe('Rp50.000 jadi Rp30.000 · Tidak jadi')
+  })
+
   it('UMK-1971: words a kasbon correction, its amounts and reason, never a note', () => {
     const k = row({
       event: 'kasbon_correction',

@@ -1,6 +1,7 @@
 // Pure helpers for the drawer cash in/out screen (UMK-1924 U3, UMK-1963, design feature 20). pos-api decides every
 // refusal and returns the drawer figures; these check obvious mistakes before sending and word the results.
 import { rupiah } from '../pengeluaran/-helpers'
+import type { CorrectionMark } from './-cash-correction'
 
 export type CashDirection = 'in' | 'out'
 export type CashReason = { reason: string; label: string; noteRequired: boolean }
@@ -20,6 +21,10 @@ export type CashEntryRow = {
   createdAt: string
   /** The source row: for `purchase_refund`, the supplier refund's id. */
   refId?: string | null
+  /** UMK-2173: this manual entry or deposit was cancelled or corrected later. */
+  correction?: CorrectionMark | null
+  /** This line reverses such an entry. */
+  correctionOf?: CorrectionMark | null
 }
 
 /**
@@ -33,6 +38,7 @@ const SHOWN_KINDS = [
   'purchase_payment_reversal',
   'purchase_refund',
   'purchase_refund_reversal',
+  'cash_correction',
 ]
 
 /** The shift's manual entries, collector deposits and supplier cash (sales, kasbon and expenses are in the closing screen), newest first. */
