@@ -131,7 +131,7 @@ export function HoldRow({
                       const ok = await onOpen(h.id)
                       setBusy(undefined)
                       if (ok) setOpen(false)
-                      else void refresh()
+                      void refresh() // an opened cart leaves the list, so the count must follow
                     }}
                   >
                     Buka

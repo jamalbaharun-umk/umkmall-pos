@@ -55,6 +55,7 @@ import {
   stockLines,
   subtotalOf,
   unitLabel,
+  baseEquivalent,
   wholesaleHints,
   type CartEntry,
   type Quote,
@@ -791,7 +792,8 @@ function Register({
                 const note = savingsNote(pl)
                 const d = discounts[key]
                 const ds = lineStates[i]
-                const qtyText = `${l.qty} ${unitLabel(l.product, l.unit)} × ${rupiah(pl.unitPrice)}`
+                const base = baseEquivalent(l.product, l.unit, l.qty)
+                const qtyText = `${l.qty} ${unitLabel(l.product, l.unit)}${base ? ` (${base})` : ''} × ${rupiah(pl.unitPrice)}`
                 return (
                   <li key={key} className="rounded-2xl border border-default-primary p-3">
                     <p className="flex justify-between gap-2">

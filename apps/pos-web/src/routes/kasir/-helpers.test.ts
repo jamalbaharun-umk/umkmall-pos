@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addEntry,
+  baseEquivalent,
   baseQtyInCart,
   canProceedToPayment,
   cartSignature,
@@ -212,5 +213,13 @@ describe('canProceedToPayment', () => {
     expect(canProceedToPayment({ ...ok, overCount: 1 })).toBe(false)
     expect(canProceedToPayment({ ...ok, quoteState: 'loading' })).toBe(false)
     expect(canProceedToPayment({ ...ok, quoteState: 'error' })).toBe(false)
+  })
+})
+
+describe('baseEquivalent', () => {
+  const p = { id: 'p', unit: 'pcs', units: [{ name: 'dus', unitQty: 12, price: 100 }] } as never
+  it('shows the base units of a bigger unit and nothing for the base unit', () => {
+    expect(baseEquivalent(p, 'dus', 2)).toBe('24 pcs')
+    expect(baseEquivalent(p, null, 2)).toBeNull()
   })
 })
