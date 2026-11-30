@@ -157,7 +157,11 @@ const STEPS: Record<string, GuideStep[]> = {
   ),
   // UMK-2152: one step per way of connecting a cashier's phone.
   '/staf/perangkat': [
-    { target: 'page-title', title: 'Perangkat', text: 'Hubungkan HP atau tablet kasir ke toko, lalu kasir masuk dengan PIN.' },
+    {
+      target: 'page-title',
+      title: 'Perangkat',
+      text: 'Hubungkan HP atau tablet kasir ke toko, lalu kasir masuk dengan PIN.',
+    },
     {
       target: 'bind-this',
       title: 'HP ini jadi HP kasir',
