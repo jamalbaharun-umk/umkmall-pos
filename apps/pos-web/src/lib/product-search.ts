@@ -51,9 +51,13 @@ export function latestOnly() {
   return { next: () => ++n, isLatest: (x: number) => x === n }
 }
 
-/** UMK-2162: the warning under a purchase line for a product that sells from its recipe's ingredients. */
+/**
+ * UMK-2162: under a purchase line for a product that sells from its recipe's ingredients. Its stock comes from the
+ * ingredients, so pos-api refuses to receive stock for it (422 PRODUCT_DEDUCTS_INGREDIENTS): the line must go, or the
+ * recipe's switch must be turned off. Never worded as if the purchase would go through.
+ */
 export const RECIPE_STOCK_WARNING =
-  'Produk ini dijual dari bahan resepnya, jadi stok yang dibeli untuk produk ini tidak terpakai saat terjual. Beli bahannya, atau matikan "Potong bahan saat terjual" di resep.'
+  'Stok produk ini berasal dari bahan resepnya, jadi pembelian produk ini akan ditolak saat barang diterima. Hapus baris ini dan beli bahannya, atau matikan "Potong bahan saat terjual" di resep.'
 
 /** The ids of picked products that sell from their recipe, after one more pick (a new Set; the old one is kept). */
 export function trackRecipeSold(ids: ReadonlySet<string>, picked: Pick<PickerProduct, 'id' | 'deductsIngredients'>): Set<string> {

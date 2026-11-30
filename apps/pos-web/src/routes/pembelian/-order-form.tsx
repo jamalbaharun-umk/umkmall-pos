@@ -390,7 +390,10 @@ export function OrderForm({
                     />
                     {recipeSold.has(l.productId) && (
                       <Alert variant="warning" size="small" className="mt-2">
-                        {RECIPE_STOCK_WARNING}
+                        {RECIPE_STOCK_WARNING}{' '}
+                        <Link to="/resep" className="inline-flex min-h-11 items-center font-semibold underline">
+                          Buka resep
+                        </Link>
                       </Alert>
                     )}
                   </TableCell>
