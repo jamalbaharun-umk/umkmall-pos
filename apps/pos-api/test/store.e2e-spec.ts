@@ -79,6 +79,9 @@ describe('store profile (settings)', () => {
       s,
     ).expect(200);
     expect((withPhone.body as { phone: string }).phone).toBe('0812-5550-1234');
+    // A save that leaves `phone` out keeps it.
+    const kept = await put({ ...profile, name: 'Toko Baru' }, s).expect(200);
+    expect((kept.body as { phone: string }).phone).toBe('0812-5550-1234');
     const cleared = await put({ ...profile, phone: '' }, s).expect(200);
     expect((cleared.body as { phone: string | null }).phone).toBeNull();
     await refused(
