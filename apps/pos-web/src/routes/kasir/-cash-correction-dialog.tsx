@@ -139,6 +139,9 @@ export function CashCorrectionDialog({
             />
             <MoneyShortcuts value={amountText} onChange={setAmountText} />
             <p className="-mt-2 text-xs text-default-secondary">Isi 0 bila uang ini sebenarnya tidak pernah ada.</p>
+            <p className="text-sm text-default-secondary">
+              Hasil hitung kas shift ini tidak berubah. Selisihnya masuk ke kas toko hari ini.
+            </p>
             {effect && (
               <Alert variant="info" size="small">
                 {effect}
