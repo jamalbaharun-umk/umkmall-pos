@@ -26,7 +26,7 @@ export const PROFIT_LOSS_LABELS = {
   revenue: 'Hasil jualan (tanpa pajak)',
   cost: 'Modal barang terjual',
   grossProfit: 'Untung dari jualan (tanpa pajak)',
-  shrinkage: 'Susut stok (selisih hitung stok)',
+  shrinkage: 'Susut stok (selisih hitung stok dan barang dibuang)',
   expenses: 'Pengeluaran',
   netProfit: 'Untung setelah biaya toko (tanpa pajak)',
   tax: 'Pajak (titipan, di luar hasil jualan)',

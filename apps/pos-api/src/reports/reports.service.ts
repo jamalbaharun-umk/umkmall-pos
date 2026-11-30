@@ -241,8 +241,13 @@ export class ReportsService {
   ) {
     const { start, end } = this.bounds(range, tz);
     const until = cutoff ? sql`least(${end}, ${cutoff})` : end;
+    // a6-07: units written off ("Kurangi stok": rusak, hilang, kedaluwarsa, dipakai sendiri) are a loss of their
+    // own, added after the floor: a surplus found by a count never cancels goods that were thrown away.
     const [r] = await this.rows(sql`
-      select greatest(coalesce(sum(-m.delta * b.unit_cost), 0), 0) as shrinkage
+      select greatest(coalesce(sum(-m.delta * b.unit_cost), 0), 0)
+             + (select coalesce(sum(w.cost_total), 0) from pos.stock_write_offs w
+                 where w.tenant_id = ${tenantId} and w.created_at >= ${start} and w.created_at < ${until})
+             as shrinkage
         from pos.stock_movements m
         join pos.stock_opnames o on o.tenant_id = m.tenant_id and o.id = m.ref_id
         join pos.stock_batches b on b.tenant_id = m.tenant_id and b.id = m.batch_id

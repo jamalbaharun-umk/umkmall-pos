@@ -96,6 +96,25 @@ export function pricingWarnings(p: ProductPricing): PricingWarning[] {
   });
 }
 
+/**
+ * a6-12: a selling price under the cost is allowed (a clearance or a loss-leader price) but said out loud, with the
+ * loss per base unit. The till's price rules are unchanged.
+ */
+export function belowCostWarning(
+  costPrice: number,
+  sellingPrice: number,
+  unit: string,
+): PricingWarning[] {
+  if (costPrice <= sellingPrice) return [];
+  return [
+    {
+      code: 'selling_below_cost',
+      field: 'sellingPrice',
+      message: `Harga jual di bawah modal: rugi ${formatRupiah(costPrice - sellingPrice)} per ${unit}`,
+    },
+  ];
+}
+
 /** The tier a total base quantity reaches (the highest `minQty` at or below it), or null. */
 export function tierFor(tiers: PriceTier[], baseTotal: number) {
   let hit: PriceTier | null = null;

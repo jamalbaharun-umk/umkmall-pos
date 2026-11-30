@@ -1,7 +1,7 @@
 import { Badge, Button, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui/primitives'
 import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from '@umkmall/ui/compositions'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { REASON } from '../-stock-reasons'
 import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
@@ -13,6 +13,7 @@ import { profitText } from '../-helpers'
 import { EXPIRY_SOON_DAYS, expiryText, formatDay } from '@/lib/expiry'
 import { comboLabel } from '../-variants'
 import type { Product } from '../../-api'
+import { WriteOffDialog } from './-write-off-dialog'
 
 export const Route = createFileRoute('/catalog/products/$id/')({
   loader: ({ params }) => getProductDetail({ data: params.id }),
@@ -29,6 +30,8 @@ function ViewProduct() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
+  const [writingOff, setWritingOff] = useState(false)
+  const canWriteOff = stock.tracked && (stock.onHand ?? 0) > 0
 
   const remove = () =>
     confirm.ask(`Hapus ${product.name}?`, async () => {
@@ -61,7 +64,13 @@ function ViewProduct() {
                   Aksi lain
                 </Button>
               }
-              items={[{ id: 'hapus', label: 'Hapus', danger: true, icon: <Icon name="trash" className="size-4" />, onSelect: remove }]}
+              items={[
+                // a6-07: damaged, expired, lost or used goods leave the stock here, not through a full stock count.
+                ...(canWriteOff
+                  ? [{ id: 'kurangi', label: 'Kurangi stok', icon: <Icon name="minus" className="size-4" />, onSelect: () => setWritingOff(true) }]
+                  : []),
+                { id: 'hapus', label: 'Hapus', danger: true, icon: <Icon name="trash" className="size-4" />, onSelect: remove },
+              ]}
             />
             {recipeId && (
               <>
@@ -151,7 +160,7 @@ function ViewProduct() {
         <TabsContent value="riwayat">
           <Panel className="mt-4">
             {movements.length === 0 ? (
-              <Empty title="Belum ada perubahan stok">Stok berubah lewat stok awal, pembelian, penjualan atau opname.</Empty>
+              <Empty title="Belum ada perubahan stok">Stok berubah lewat stok awal, pembelian, penjualan, hitung stok atau Kurangi stok.</Empty>
             ) : (
               <Table density="comfortable" className="whitespace-nowrap">
                 <TableHeader>
@@ -165,7 +174,10 @@ function ViewProduct() {
                   {movements.map((m) => (
                     <TableRow key={m.id}>
                       <TableCell>{dateTime(m.createdAt)}</TableCell>
-                      <TableCell>{REASON[m.reason] ?? m.reason}</TableCell>
+                      <TableCell>
+                        {REASON[m.reason] ?? m.reason}
+                        {m.detail && <span className="text-default-secondary"> · {m.detail}</span>}
+                      </TableCell>
                       <TableCell className={`text-right tabular-nums ${m.delta < 0 ? 'text-default-error' : 'text-default-success'}`}>
                         {m.delta > 0 ? `+${m.delta}` : m.delta}
                       </TableCell>
@@ -223,6 +235,16 @@ function ViewProduct() {
         </TabsContent>
       </Tabs>
       {confirm.dialog}
+      {canWriteOff && (
+        <WriteOffDialog
+          open={writingOff}
+          onClose={() => setWritingOff(false)}
+          productId={product.id}
+          productName={product.name}
+          unit={product.unit}
+          onHand={stock.onHand ?? 0}
+        />
+      )}
     </Page>
   )
 }

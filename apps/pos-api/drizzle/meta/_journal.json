@@ -516,8 +516,15 @@
     {
       "idx": 73,
       "version": "7",
-      "when": 1796079527115,
-      "tag": "0073_shift_difference_reason",
+      "when": 1796078262356,
+      "tag": "0073_stock_write_offs",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796080614287,
+      "tag": "0074_shift_difference_reason",
       "breakpoints": true
     }
   ]

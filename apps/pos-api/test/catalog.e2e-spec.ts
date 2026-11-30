@@ -310,7 +310,7 @@ describe('catalog (U2)', () => {
       await product(b, { sku: 'DUP-1', barcodes: ['BC-0001'] });
     });
 
-    it('refuses fractional, negative, string or inverted prices and spaced SKUs with 422', async () => {
+    it('refuses fractional, negative or string prices and spaced SKUs with 422; an inverted price only warns', async () => {
       const cat = await category(a);
       const base = { categoryId: cat.id, name: 'Harga', sellingPrice: 5000 };
       for (const bad of [
@@ -318,7 +318,6 @@ describe('catalog (U2)', () => {
         { sellingPrice: -1 },
         { sellingPrice: '5000' },
         { costPrice: 0.1 },
-        { costPrice: 6000 },
         { sku: 'MIN-ES -0001' },
         { barcodes: ['AB 12'] },
         { barcodes: ['ABC1', 'ABC1'] },
@@ -331,11 +330,17 @@ describe('catalog (U2)', () => {
           .send({ ...base, ...bad })
           .expect(422);
       const p = await product(a);
-      await http()
+      // a6-12: a cost above the price is saved (a clearance price) with the loss as a warning.
+      const inverted = await http()
         .patch(`/catalog/products/${p.id}`)
         .set('Authorization', a.auth)
         .send({ costPrice: 9000 })
-        .expect(422);
+        .expect(200);
+      expect(inverted.body.costPrice).toBe(9000);
+      expect(inverted.body.warnings[0]).toMatchObject({
+        code: 'selling_below_cost',
+        field: 'sellingPrice',
+      });
       await http()
         .patch(`/catalog/products/${p.id}`)
         .set('Authorization', a.auth)
@@ -500,9 +505,9 @@ describe('catalog (U2)', () => {
       expect(ids(outRes.body)).toEqual([out]);
       const all = await get(store.auth, {}).expect(200);
       expect(all.body.total).toBe(5);
-      expect(all.body.stockCounts).toEqual({ low: 2, out: 1 });
+      expect(all.body.stockCounts).toEqual({ low: 2, out: 1, expiring: 0 });
       // The counts ignore the stock filter itself.
-      expect(lowRes.body.stockCounts).toEqual({ low: 2, out: 1 });
+      expect(lowRes.body.stockCounts).toEqual({ low: 2, out: 1, expiring: 0 });
       await get(store.auth, { stock: 'nope' }).expect(422);
       const other = await get(b.auth, { stock: 'out' }).expect(200);
       expect(ids(other.body)).not.toContain(out);
