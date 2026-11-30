@@ -1,15 +1,17 @@
 // Display-side money helpers for the cashier. pos-api computes the total that is charged.
 
+import { readMoney } from '../../lib/money-input'
+
 /** Same rule as pos-api (half up, on the amount after discounts). Integer rupiah in, integer out. */
 export const taxOf = (taxable: number, bps: number) => Math.floor((taxable * bps + 5000) / 10000)
 
 /**
- * Whole-number rupiah from a text field: plain digits or correctly grouped thousands ("20.000" → 20000).
+ * Whole-number rupiah from a text field, read like every money field (`readMoney`): "20.000", "20rb", "1,5jt".
  * NaN otherwise, so "1.5" or "2.00" is refused rather than read as 15 or 200.
  */
 export const parseRupiah = (s: string) => {
-  const t = s.trim()
-  return /^\d+$/.test(t) || /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : NaN
+  const r = readMoney(s)
+  return r.ok && s.trim() ? r.value : NaN
 }
 
 /** Exact amount, then the next round notes above the total (Lakasir's quick-amount buttons). */

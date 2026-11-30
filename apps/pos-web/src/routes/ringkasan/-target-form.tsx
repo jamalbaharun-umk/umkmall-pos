@@ -3,6 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
+import { MoneyPreview } from '@/components/money-shortcuts'
+import { formatMoneyInput } from '@/lib/money-input'
 import { GENERIC_ERROR } from '@/lib/refusal'
 import { saveDailyTarget, type SaveFailure } from './-api'
 import { useSummary } from './-panels'
@@ -88,16 +90,17 @@ export function DailyTargetForm() {
               label="Target per hari"
               prefix="Rp"
               prefixPlacement="outside"
-              inputMode="numeric"
+              inputMode="text"
               value={text}
               disabled={loaded.state === 'loading'}
               onChange={(e) => {
-                setText(e.target.value)
+                setText(formatMoneyInput(e.target.value, text))
                 setError(undefined)
               }}
               placeholder="Contoh: 2.000.000"
               error={error}
             />
+            <MoneyPreview value={text} />
           </div>
         )}
       </Panel>

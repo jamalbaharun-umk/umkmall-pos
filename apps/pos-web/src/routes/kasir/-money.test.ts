@@ -21,6 +21,10 @@ describe('cashier money helpers', () => {
     expect(Number.isNaN(parseRupiah('2.00'))).toBe(true)
     expect(Number.isNaN(parseRupiah('20.0000'))).toBe(true)
     expect(Number.isNaN(parseRupiah(''))).toBe(true)
+    // Design 50: the same shorthands as every money field.
+    expect(parseRupiah('20rb')).toBe(20_000)
+    expect(parseRupiah('1,5jt')).toBe(1_500_000)
+    expect(Number.isNaN(parseRupiah('20xyz'))).toBe(true)
   })
   it('numpad: appends digits and 000 without leading zeros, ⌫ deletes, caps the length', () => {
     expect(['5', '000'].reduce(numpadEdit, '')).toBe('5000')
