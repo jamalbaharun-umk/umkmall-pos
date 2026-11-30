@@ -61,11 +61,11 @@ export function SuggestedPricePanel({ recipe: r, onUse, busy }: { recipe: Recipe
     <Panel className="p-4">
       <h2 className="font-semibold text-default-primary">Harga usulan</h2>
       <p className="mt-1 text-sm text-default-secondary">
-        Harga jual yang memberi margin sesuai target, dibulatkan ke atas Rp100. Harga tidak berubah kecuali Anda mengubahnya.
+        Harga jual supaya untungnya sesuai target, dibulatkan ke atas Rp100. Harga tidak berubah kecuali Anda mengubahnya.
       </p>
       <div className="mt-3 max-w-xs">
         <TextField
-          label="Target margin (%)"
+          label="Target untung (%)"
           inputMode="numeric"
           value={text}
           error={margin === null && 'error' in checked ? checked.error : undefined}
@@ -111,21 +111,22 @@ export function SuggestedPricePanel({ recipe: r, onUse, busy }: { recipe: Recipe
           />
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-default-secondary">Harga usulan (margin {ready.targetMargin}%)</dt>
+              <dt className="text-default-secondary">Harga usulan (untung {ready.targetMargin}%)</dt>
               <dd className="font-bold text-default-primary">{rupiah(ready.price)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-default-secondary">Harga jual sekarang</dt>
               <dd className="font-medium text-default-primary">
                 {rupiah(ready.currentPrice)}
-                {ready.marginAtCurrentPermille !== null && ` (margin ${permilleText(ready.marginAtCurrentPermille)})`}
+                {ready.marginAtCurrentPermille !== null && ` (untung ${permilleText(ready.marginAtCurrentPermille)})`}
               </dd>
             </div>
           </dl>
           <p className="text-sm text-default-secondary">{priceCompare(ready)}</p>
           <ActionRow align="start">
             <Button width="auto" isLoading={busy} disabled={ready.price === ready.currentPrice} onClick={() => onUse(ready.price)}>
-              Pakai harga jual
+              {/* a7-15: says what it does; a lower suggestion is not dressed as an upgrade. */}
+              Ubah harga jual jadi {rupiah(ready.price)}
             </Button>
           </ActionRow>
         </div>

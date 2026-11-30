@@ -152,6 +152,29 @@ describe('recipe ingredients deducted on sale (UMK-2162)', () => {
     await buy(a, telur, 4, 2_500);
     const on = await toggle(a, recipeId, true).expect(200);
     expect(on.body.deductOnSale).toBe(true);
+    // The recipe shows each ingredient's stock in its own unit, and a price per pack (final persona round).
+    await http()
+      .patch(`/catalog/products/${telur}`)
+      .set('Authorization', a.auth)
+      .send({ units: [{ name: 'Rak', unitQty: 30, price: 80_000 }] })
+      .expect(200);
+    const lines = (
+      await http()
+        .get(`/recipes/${recipeId}`)
+        .set('Authorization', a.auth)
+        .expect(200)
+    ).body.lines as {
+      ingredientId: string;
+      stock: number | null;
+      pack: { name: string; qty: number; amount: number } | null;
+    }[];
+    expect(lines.map((l) => [l.ingredientId, l.stock])).toEqual([
+      [telur, 6],
+      [beras, 1_000],
+    ]);
+    // Telur last bought at Rp2.500 each: a rak of 30 is Rp75.000. Beras has no pack unit.
+    expect(lines[0].pack).toEqual({ name: 'Rak', qty: 30, amount: 75_000 });
+    expect(lines[1].pack).toBeNull();
   });
 
   it('refuses a product that still holds stock of its own', async () => {

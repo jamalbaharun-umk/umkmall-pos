@@ -35,6 +35,8 @@ import {
   type Recipe,
   type RecipeLine,
   unitCostText,
+  stockText,
+  packText,
   validateManualCost,
 } from './-recipe'
 
@@ -98,7 +100,7 @@ function RecipePage() {
         const res = await act(() => deleteRecipe({ data: r.id }), 'Resep dihapus', 'menghapus resep')
         if (res.ok) await navigate({ to: '/resep' })
       },
-      { body: 'Produk dan harga modalnya tidak berubah. Resep yang memakai resep ini sebagai sub-resep menolak penghapusan.' },
+      { body: 'Produk dan harga modalnya tidak berubah. Resep yang memakai resep ini sebagai resep dasar menolak penghapusan.' },
     )
 
   if (editing)
@@ -160,14 +162,14 @@ function RecipePage() {
       )}
 
       <section aria-label="Biaya" className="grid gap-3 sm:grid-cols-3">
-        <StatTile label="Biaya per porsi" value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} per batch`} />
+        <StatTile label="Biaya per porsi" value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} sekali masak`} />
         <StatTile label="Harga jual" value={rupiah(r.product.sellingPrice)} hint={`Harga modal produk ${rupiah(r.product.costPrice)}`} />
-        <StatTile label="Margin" value={margin === null ? '–' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Dari harga jual dan biaya per porsi'} />
+        <StatTile label="Persen untung" value={margin === null ? '–' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Bagian harga jual yang jadi untung'} />
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel>
-          <h2 className="p-4 pb-2 font-semibold text-default-primary">Bahan dan sub-resep</h2>
+          <h2 className="p-4 pb-2 font-semibold text-default-primary">Bahan dan resep dasar</h2>
           <LinesTable r={r} onSetCost={setCostFor} />
         </Panel>
         <div className="flex flex-col gap-4">
@@ -185,12 +187,12 @@ function RecipePage() {
           <SuggestedPricePanel key={`${r.costPerPortion}:${r.product.sellingPrice}`} recipe={r} onUse={applyPrice} busy={pricing} />
           <Panel className="p-4">
             <dl className="flex flex-col gap-2 text-sm">
-              <Row label="Biaya per batch" value={rupiah(r.batchCost)} />
-              <Row label="Upah per batch" value={rupiah(r.laborCost)} />
-              <Row label="HPP lengkap per porsi" value={rupiah(r.fullCostPerPortion)} strong />
+              <Row label="Biaya sekali masak" value={rupiah(r.batchCost)} />
+              <Row label="Upah sekali masak" value={rupiah(r.laborCost)} />
+              <Row label="Modal lengkap per porsi" value={rupiah(r.fullCostPerPortion)} strong />
             </dl>
             <p className="mt-3 text-sm text-default-secondary">
-              Biaya per porsi dibulatkan ke atas sekali. HPP lengkap menambah upah per batch dibagi hasil; biaya tetap tidak ikut dihitung. Angka ini hanya untuk dibaca.
+              Biaya per porsi dibulatkan ke atas. Modal lengkap = biaya bahan ditambah upah sekali masak, dibagi jumlah porsi. Sewa, listrik, dan biaya tetap lain tidak ikut. Angka ini hanya untuk dibaca.
             </p>
             {blocker && <p className="mt-2 text-sm text-default-secondary">{blocker}</p>}
             {r.note && <p className="mt-2 text-sm text-default-primary">Catatan: {r.note}</p>}
@@ -243,7 +245,7 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
   const nameOf = (l: RecipeLine) =>
     l.kind === 'sub_recipe' && l.subRecipeId ? (
       <Link to="/resep/$id" params={{ id: l.subRecipeId }} className="hover:underline">
-        {l.name ?? 'Sub-resep'}
+        {l.name ?? 'Resep dasar'}
       </Link>
     ) : (
       (l.name ?? 'Bahan dihapus')
@@ -257,14 +259,15 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
     )
   return (
     <>
-      <div className="hidden md:block">
+      {/* F7-03: six columns need a wide screen; a tablet gets the list, so "Ubah harga" is never cut off. */}
+      <div className="hidden xl:block">
         <Table density="comfortable">
           <TableHeader>
             <TableRow>
               <TableHead>Bahan</TableHead>
               <TableHead className="text-right">Takaran</TableHead>
-              <TableHead className="text-right">Susut</TableHead>
-              <TableHead>Harga satuan</TableHead>
+              <TableHead className="text-right">Terbuang</TableHead>
+              <TableHead>Harga bahan</TableHead>
               <TableHead className="text-right">Biaya</TableHead>
               <TableHead className="text-right">Aksi</TableHead>
             </TableRow>
@@ -277,7 +280,7 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
                     {nameOf(l)}
                     {l.kind === 'sub_recipe' && (
                       <Badge color="light" size="small">
-                        Sub-resep
+                        Resep dasar
                       </Badge>
                     )}
                     <LineFlags l={l} />
@@ -285,7 +288,13 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
                 </TableCell>
                 <TableCell className="text-right whitespace-nowrap">{qty(l)}</TableCell>
                 <TableCell className="text-right">{l.wastePercent}%</TableCell>
-                <TableCell>{unitCostText(l)}</TableCell>
+                <TableCell>
+                  <span className="flex flex-col">
+                    <span>{unitCostText(l)}</span>
+                    {packText(l) && <span className="text-xs text-default-secondary">{packText(l)}</span>}
+                    {stockText(l) && <span className="text-xs text-default-secondary">{stockText(l)}</span>}
+                  </span>
+                </TableCell>
                 <TableCell className="text-right whitespace-nowrap">{l.missingCost ? '–' : rupiah(l.cost)}</TableCell>
                 <TableCell className="text-right whitespace-nowrap">{setCost(l)}</TableCell>
               </TableRow>
@@ -293,7 +302,7 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
           </TableBody>
         </Table>
       </div>
-      <ul className="divide-y divide-default-secondary md:hidden">
+      <ul className="divide-y divide-default-secondary xl:hidden">
         {r.lines.map((l) => (
           <li key={l.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="flex items-baseline justify-between gap-3">
@@ -301,8 +310,11 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
               <span className="font-semibold whitespace-nowrap">{l.missingCost ? '–' : rupiah(l.cost)}</span>
             </span>
             <span className="text-sm text-default-secondary">
-              {qty(l)} · susut {l.wastePercent}% · {unitCostText(l)}
+              {qty(l)} · terbuang {l.wastePercent}% · {unitCostText(l)}
             </span>
+            {(packText(l) || stockText(l)) && (
+              <span className="text-sm text-default-secondary">{[packText(l), stockText(l)].filter(Boolean).join(' · ')}</span>
+            )}
             <span className="flex flex-wrap items-center gap-2">
               <LineFlags l={l} />
               {setCost(l)}

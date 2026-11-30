@@ -26,6 +26,10 @@ export type RecipeLine = {
   quantity: number
   unit: string | null
   wastePercent: number
+  /** Base units on hand; null for a sub-recipe or an ingredient whose stock is not kept. */
+  stock: number | null
+  /** The largest unit the ingredient is bought in, priced at this line's unit cost by pos-api. */
+  pack: { name: string; qty: number; amount: number } | null
   unitCost: UnitCost | null
   /** This line's share of one batch, in rupiah (rounded up for display only). */
   cost: number
@@ -166,13 +170,13 @@ export function validateDraft(d: RecipeDraft, { creating }: { creating: boolean 
     errors[`lines.${i}.${l.kind === 'ingredient' ? 'ingredientId' : 'subRecipeId'}`] = !l.refId
       ? l.kind === 'ingredient'
         ? 'Pilih bahan'
-        : 'Pilih sub-resep'
+        : 'Pilih resep dasar'
       : seen.has(`${l.kind}:${l.refId}`)
         ? 'Sudah ada di resep ini'
         : undefined
     seen.add(`${l.kind}:${l.refId}`)
     errors[`lines.${i}.quantity`] = check.wholeNumber(plain(l.quantity), { min: 1, max: 10_000_000, label: 'Takaran' })
-    errors[`lines.${i}.wastePercent`] = check.wholeNumber(plain(l.wastePercent), { max: MAX_WASTE, label: 'Susut' })
+    errors[`lines.${i}.wastePercent`] = check.wholeNumber(plain(l.wastePercent), { max: MAX_WASTE, label: 'Terbuang' })
   })
   return compact(errors)
 }
@@ -218,6 +222,19 @@ export function unitCostText(l: Pick<RecipeLine, 'unitCost' | 'unit' | 'kind'>):
   const unit = l.unit ?? ''
   const per = c.per === 1 ? unit : `${c.per.toLocaleString('id-ID')} ${unit}`
   return `${rupiah(c.amount)} per ${per.trim()}${c.source === 'manual' ? ' (harga manual)' : c.source === 'product' ? ' (harga modal bahan)' : ''}`.replace(' per  ', ' ')
+}
+
+/** "Stok 6 PCS", "Stok habis", or null when the stock is not kept (final persona round). */
+export function stockText(l: Pick<RecipeLine, 'stock' | 'unit'>): string | null {
+  if (l.stock === null) return null
+  if (l.stock <= 0) return 'Stok habis'
+  return `Stok ${l.stock.toLocaleString('id-ID')} ${l.unit ?? ''}`.trim()
+}
+
+/** "Rp75.000 per Rak (isi 30 PCS)": the price per pack, plainer than a price per gram (a7 personas). */
+export function packText(l: Pick<RecipeLine, 'pack' | 'unit'>): string | null {
+  if (!l.pack) return null
+  return `${rupiah(l.pack.amount)} per ${l.pack.name} (isi ${l.pack.qty.toLocaleString('id-ID')} ${l.unit ?? ''})`.replace(' )', ')')
 }
 
 export type RecipeFlag = 'deleted' | 'missing'
@@ -300,7 +317,7 @@ export function checkTargetMargin(v: string): { value: number } | { error: strin
   const t = v.trim()
   if (!/^\d+$/.test(t)) return { error: 'Isi dengan angka bulat, misalnya 60' }
   const n = Number(t)
-  if (n < MIN_TARGET_MARGIN || n > MAX_TARGET_MARGIN) return { error: `Target margin ${MIN_TARGET_MARGIN} sampai ${MAX_TARGET_MARGIN}%` }
+  if (n < MIN_TARGET_MARGIN || n > MAX_TARGET_MARGIN) return { error: `Target untung ${MIN_TARGET_MARGIN} sampai ${MAX_TARGET_MARGIN}%` }
   return { value: n }
 }
 

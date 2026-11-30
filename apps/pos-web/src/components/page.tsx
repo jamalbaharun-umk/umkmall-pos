@@ -50,7 +50,8 @@ export function Page({
             </h1>
             <GuideButton />
           </div>
-          {actions && <div className={actionRowClass({ className: 'sm:w-auto' })}>{actions}</div>}
+          {/* F7-03: four actions on a tablet wrap onto a second row instead of running off the screen. */}
+          {actions && <div className={actionRowClass({ className: 'sm:w-auto sm:flex-wrap' })}>{actions}</div>}
         </div>
       </header>
       {children}

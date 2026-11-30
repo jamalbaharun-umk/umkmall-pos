@@ -17,6 +17,7 @@ import {
   recipeLines,
   recipes,
   stockBatches,
+  productUnits,
 } from '../db/schema';
 import { isUniqueViolation } from '../staff/http';
 import { everStocked } from './ever-stocked';
@@ -59,14 +60,14 @@ const Line = z
       .max(10_000_000, 'Takaran maksimal 10.000.000'),
     wastePercent: z
       .number()
-      .int('Susut harus bilangan bulat')
-      .min(0, 'Susut tidak boleh negatif')
-      .max(MAX_WASTE_PERCENT, `Susut maksimal ${MAX_WASTE_PERCENT}%`)
+      .int('Terbuang harus bilangan bulat')
+      .min(0, 'Terbuang tidak boleh negatif')
+      .max(MAX_WASTE_PERCENT, `Terbuang maksimal ${MAX_WASTE_PERCENT}%`)
       .default(0),
   })
   .strict()
   .refine((l) => Number(!!l.ingredientId) + Number(!!l.subRecipeId) === 1, {
-    message: 'Pilih satu bahan atau satu sub-resep',
+    message: 'Pilih satu bahan atau satu resep dasar',
     path: ['ingredientId'],
   });
 
@@ -456,6 +457,7 @@ export class RecipesService {
                 id: products.id,
                 name: products.name,
                 unit: products.unit,
+                type: products.type,
                 deletedAt: products.deletedAt,
               })
               .from(products)
@@ -466,6 +468,47 @@ export class RecipesService {
                 ),
               )
           ).map((p) => [p.id, p])
+        : [],
+    );
+    // Final persona round (a7): a price per gram reads as jargon; the largest unit the ingredient is bought in
+    // ("karung" of 25.000 g) gives a price per pack as well.
+    const packs = new Map<string, { name: string; qty: number }>();
+    if (ingredientIds.length)
+      for (const u of await db
+        .select({
+          productId: productUnits.productId,
+          name: productUnits.name,
+          qty: productUnits.unitQty,
+        })
+        .from(productUnits)
+        .where(
+          and(
+            eq(productUnits.tenantId, tenantId),
+            inArray(productUnits.productId, ingredientIds),
+          ),
+        )) {
+        const best = packs.get(u.productId);
+        if (!best || u.qty > best.qty)
+          packs.set(u.productId, { name: u.name, qty: u.qty });
+      }
+    // Final persona round: the recipe shows how much of each ingredient is in stock, in its own unit.
+    const onHand = new Map(
+      ingredientIds.length
+        ? (
+            await db
+              .select({
+                productId: stockBatches.productId,
+                qty: sql<string>`coalesce(sum(${stockBatches.qtyRemaining}), 0)`,
+              })
+              .from(stockBatches)
+              .where(
+                and(
+                  eq(stockBatches.tenantId, tenantId),
+                  inArray(stockBatches.productId, ingredientIds),
+                ),
+              )
+              .groupBy(stockBatches.productId)
+          ).map((b) => [b.productId, Number(b.qty)])
         : [],
     );
     const byId = new Map(rows.map((x) => [x.id, x]));
@@ -501,6 +544,22 @@ export class RecipesService {
           quantity: l.quantity,
           unit: ingredient?.unit ?? sub?.yieldUnit ?? null,
           wastePercent: l.wastePercent,
+          // Base units on hand of a stocked ingredient; null for a sub-recipe or an ingredient whose stock is not kept.
+          stock:
+            ingredient && isStocked(ingredient.type)
+              ? (onHand.get(l.ingredientId!) ?? 0)
+              : null,
+          // The ingredient's largest purchase unit and its price at this unit cost (rounded up, display only).
+          pack: (() => {
+            const p = l.ingredientId ? packs.get(l.ingredientId) : undefined;
+            return p && unitCost
+              ? {
+                  name: p.name,
+                  qty: p.qty,
+                  amount: Math.ceil((unitCost.amount * p.qty) / unitCost.per),
+                }
+              : null;
+          })(),
           // Rupiah per `per` base units, as the store gave it; null for a sub-recipe or a missing cost.
           unitCost: unitCost
             ? {
@@ -607,7 +666,7 @@ export class RecipesService {
     if (badSub >= 0)
       throw fieldError(
         `lines.${badSub}.subRecipeId`,
-        'Sub-resep tidak ditemukan',
+        'Resep dasar tidak ditemukan',
       );
     edges.set(
       recipeId,
@@ -617,12 +676,12 @@ export class RecipesService {
     if (problem === 'cycle')
       throw fieldError(
         'lines',
-        'Sub-resep tidak boleh memakai resep ini sendiri (berputar)',
+        'Resep dasar tidak boleh memakai resep ini sendiri (berputar)',
       );
     if (problem === 'depth')
       throw fieldError(
         'lines',
-        `Sub-resep paling dalam ${MAX_RECIPE_DEPTH} tingkat`,
+        `Resep dasar paling dalam ${MAX_RECIPE_DEPTH} tingkat`,
       );
   }
 
@@ -738,7 +797,7 @@ export class RecipesService {
       .catch((e: unknown) => {
         if (pgCode(e) === '23503')
           throw new ConflictException(
-            'Resep ini dipakai sebagai sub-resep resep lain',
+            'Resep ini dipakai sebagai resep dasar di resep lain',
           );
         throw e;
       });
