@@ -22,6 +22,9 @@ https://claude.ai/artifact/MNmBFWoR26f9aLkSqmLVnR).
 - "Ganti kasir" is the existing `/keluar` POST with `ke=kasir`, which lands on `/kasir/masuk`. The shift is not closed;
   a cashier session has no server-side record to end, so clearing the cookie is the sign-out. A cashier on "Buka laci
   kas" gets the same button instead of "Kembali ke dasbor" (a dashboard they cannot open).
+- An unpaid cart is never dropped (coordinator 2026-11-30): "Ganti kasir" and "Keluar" with items in the cart ask
+  "Keranjang belum dibayar. Tahan keranjang dulu?" with "Kembali" and "Tahan dan ganti kasir" / "Tahan dan keluar",
+  which holds the cart (UMK-2155) and leaves only once the hold is saved.
 - The picker shows "Cari nama" when there are more than 6 cashiers; every word typed must be in the name.
 
 ## Definition of Done

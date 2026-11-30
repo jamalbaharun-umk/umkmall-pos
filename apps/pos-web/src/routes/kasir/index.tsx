@@ -131,7 +131,7 @@ import { QtyField, UnitPicker } from './-line-fields'
 import { HelperTill } from './-helper-till'
 import { CloseHandoverDialog, HandoverButton } from './-handover'
 import { OpeningCard } from './-opening-card'
-import { SignOutButton, SwitchCashierButton } from './-cashier-switch'
+import { LeaveTillButton } from './-cashier-switch'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import {
   addedResult,
@@ -237,7 +237,7 @@ function OpenShift() {
         {/* Outside the shift form: a form cannot hold another. */}
         {cashier && (
           <div className="mt-2 flex justify-center">
-            <SwitchCashierButton size="medium" />
+            <LeaveTillButton leave="kasir" size="medium" />
           </div>
         )}
       </Card>
@@ -402,10 +402,14 @@ function Register({
     const res = await holdCart({
       data: { ...body, key: holdTap.current.key },
     }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
-    if (!res.ok) return showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+    if (!res.ok) {
+      showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+      return false
+    }
     holdTap.current = null
     clearOrder()
     notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
+    return true
   }
   const openHold = async (id: string) => {
     const res = await takeHold({ data: id }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
@@ -737,11 +741,11 @@ function Register({
             {/* UMK-2124: the owner hands the till to a helper behind the owner PIN. */}
             {owner && <HandoverButton />}
             {/* UMK-2172: a cashier hands the till over without closing the shift, or signs out. */}
-            {cashier && <SwitchCashierButton />}
+            {cashier && <LeaveTillButton leave="kasir" hasCart={cart.length > 0} onHold={holdThisCart} />}
             <Button width="auto" asChild type="text" size="compact" color="danger">
               <Link to="/kasir/tutup">{solo ? 'Tutup hari' : 'Tutup shift'}</Link>
             </Button>
-            {cashier && <SignOutButton />}
+            {cashier && <LeaveTillButton leave="keluar" hasCart={cart.length > 0} onHold={holdThisCart} />}
           </div>
           <SinceNotices ownIds={pend.state.sales.map((t) => t.id)} />
         </div>
@@ -910,7 +914,7 @@ function Register({
             </dd>
           </div>
           <VoucherRow voucher={voucher} amount={subtotal - lineDiscount} onChange={setVoucher} />
-          <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={holdThisCart} onOpen={openHold} />
+          <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={async () => void (await holdThisCart())} onOpen={openHold} />
         </dl>
 
         <dl className="space-y-2 rounded-2xl border border-default-primary p-3 text-sm" data-guide="kasir-total">
