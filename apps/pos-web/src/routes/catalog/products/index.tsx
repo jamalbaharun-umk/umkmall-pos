@@ -86,6 +86,10 @@ function ProductsPage() {
             <Button asChild type="outline" color="primary" size="small" width="auto">
               <Link to="/catalog/products/impor">Impor CSV</Link>
             </Button>
+            {/* UMK-2163: one product in sizes and colours, each combination its own stock. */}
+            <Button asChild type="outline" color="primary" size="small" width="auto">
+              <Link to="/catalog/products/varian">Produk varian</Link>
+            </Button>
             <Button asChild type="primary" color="primary" size="small" width="auto">
               <Link to="/catalog/products/baru">Tambah produk</Link>
             </Button>

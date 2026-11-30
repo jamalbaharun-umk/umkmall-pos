@@ -54,6 +54,31 @@ export const STOCKED_TYPES = ['product', 'ingredient'] as const;
 export const isStocked = (type: string) =>
   (STOCKED_TYPES as readonly string[]).includes(type);
 
+// UMK-2163 variants: a product sold in sizes and/or colours. Each combination is its own row in `products` (own SKU,
+// price, stock), linked here by `products.variant_group_id`, so sales, stock, reports and recipes need nothing new.
+// `sizes` and `colors` keep the owner's order for the pickers.
+export const productVariantGroups = pos
+  .table(
+    'product_variant_groups',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      name: text('name').notNull(),
+      sizes: text('sizes')
+        .array()
+        .notNull()
+        .default(sql`'{}'::text[]`),
+      colors: text('colors')
+        .array()
+        .notNull()
+        .default(sql`'{}'::text[]`),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [index('product_variant_groups_tenant_idx').on(t.tenantId)],
+  )
+  .enableRLS();
+
 export const products = pos
   .table(
     'products',
@@ -81,6 +106,13 @@ export const products = pos
       awaitingPrice: boolean('awaiting_price').notNull().default(false),
       // On-hand at or below this counts as "menipis" on the cashier grid and in the catalog (UMK-1966).
       lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
+      // UMK-2163: set on a variant (same tenant, checked by the variants service); size and/or colour name it.
+      variantGroupId: uuid('variant_group_id').references(
+        () => productVariantGroups.id,
+        { onDelete: 'restrict' },
+      ),
+      variantSize: text('variant_size'),
+      variantColor: text('variant_color'),
       deletedAt: timestamp('deleted_at', { withTimezone: true }),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
@@ -101,6 +133,18 @@ export const products = pos
       ),
       check('products_sku_ck', sql`${t.sku} !~ '\\s'`),
       check('products_low_stock_ck', sql`${t.lowStockThreshold} >= 0`),
+      // A live group has each size/colour combination once (ignoring case).
+      uniqueIndex('products_variant_uq')
+        .on(
+          t.variantGroupId,
+          sql`lower(coalesce(${t.variantSize}, ''))`,
+          sql`lower(coalesce(${t.variantColor}, ''))`,
+        )
+        .where(sql`${t.deletedAt} is null and ${t.variantGroupId} is not null`),
+      check(
+        'products_variant_ck',
+        sql`${t.variantGroupId} is null and ${t.variantSize} is null and ${t.variantColor} is null or ${t.variantGroupId} is not null and (${t.variantSize} is not null or ${t.variantColor} is not null)`,
+      ),
     ],
   )
   .enableRLS();

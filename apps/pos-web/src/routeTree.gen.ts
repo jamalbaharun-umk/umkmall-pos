@@ -80,6 +80,8 @@ import { Route as StafPeranIdRouteImport } from './routes/staf/peran/$id'
 import { Route as StafPeranBaruRouteImport } from './routes/staf/peran/baru'
 import { Route as CatalogProductsIdIndexRouteImport } from './routes/catalog/products/$id/index'
 import { Route as CatalogProductsIdUbahRouteImport } from './routes/catalog/products/$id/ubah'
+import { Route as CatalogProductsVarianIndexRouteImport } from './routes/catalog/products/varian/index'
+import { Route as CatalogProductsVarianGroupIdRouteImport } from './routes/catalog/products/varian/$groupId'
 import { Route as CatalogProductsIdGambarImageIdRouteImport } from './routes/catalog/products/$id/gambar.$imageId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -439,6 +441,18 @@ const CatalogProductsIdUbahRoute = CatalogProductsIdUbahRouteImport.update({
   path: '/catalog/products/$id/ubah',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CatalogProductsVarianIndexRoute =
+  CatalogProductsVarianIndexRouteImport.update({
+    id: '/catalog/products/varian/',
+    path: '/catalog/products/varian/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const CatalogProductsVarianGroupIdRoute =
+  CatalogProductsVarianGroupIdRouteImport.update({
+    id: '/catalog/products/varian/$groupId',
+    path: '/catalog/products/varian/$groupId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const CatalogProductsIdGambarImageIdRoute =
   CatalogProductsIdGambarImageIdRouteImport.update({
     id: '/catalog/products/$id/gambar/$imageId',
@@ -517,7 +531,9 @@ export interface FileRoutesByFullPath {
   '/laporan/kasbon/': typeof LaporanKasbonIndexRoute
   '/staf/peran/': typeof StafPeranIndexRoute
   '/catalog/products/$id/ubah': typeof CatalogProductsIdUbahRoute
+  '/catalog/products/varian/$groupId': typeof CatalogProductsVarianGroupIdRoute
   '/catalog/products/$id/': typeof CatalogProductsIdIndexRoute
+  '/catalog/products/varian/': typeof CatalogProductsVarianIndexRoute
   '/catalog/products/$id/gambar/$imageId': typeof CatalogProductsIdGambarImageIdRoute
 }
 export interface FileRoutesByTo {
@@ -591,7 +607,9 @@ export interface FileRoutesByTo {
   '/laporan/kasbon': typeof LaporanKasbonIndexRoute
   '/staf/peran': typeof StafPeranIndexRoute
   '/catalog/products/$id/ubah': typeof CatalogProductsIdUbahRoute
+  '/catalog/products/varian/$groupId': typeof CatalogProductsVarianGroupIdRoute
   '/catalog/products/$id': typeof CatalogProductsIdIndexRoute
+  '/catalog/products/varian': typeof CatalogProductsVarianIndexRoute
   '/catalog/products/$id/gambar/$imageId': typeof CatalogProductsIdGambarImageIdRoute
 }
 export interface FileRoutesById {
@@ -666,7 +684,9 @@ export interface FileRoutesById {
   '/laporan/kasbon/': typeof LaporanKasbonIndexRoute
   '/staf/peran/': typeof StafPeranIndexRoute
   '/catalog/products/$id/ubah': typeof CatalogProductsIdUbahRoute
+  '/catalog/products/varian/$groupId': typeof CatalogProductsVarianGroupIdRoute
   '/catalog/products/$id/': typeof CatalogProductsIdIndexRoute
+  '/catalog/products/varian/': typeof CatalogProductsVarianIndexRoute
   '/catalog/products/$id/gambar/$imageId': typeof CatalogProductsIdGambarImageIdRoute
 }
 export interface FileRouteTypes {
@@ -742,7 +762,9 @@ export interface FileRouteTypes {
     | '/laporan/kasbon/'
     | '/staf/peran/'
     | '/catalog/products/$id/ubah'
+    | '/catalog/products/varian/$groupId'
     | '/catalog/products/$id/'
+    | '/catalog/products/varian/'
     | '/catalog/products/$id/gambar/$imageId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -816,7 +838,9 @@ export interface FileRouteTypes {
     | '/laporan/kasbon'
     | '/staf/peran'
     | '/catalog/products/$id/ubah'
+    | '/catalog/products/varian/$groupId'
     | '/catalog/products/$id'
+    | '/catalog/products/varian'
     | '/catalog/products/$id/gambar/$imageId'
   id:
     | '__root__'
@@ -890,7 +914,9 @@ export interface FileRouteTypes {
     | '/laporan/kasbon/'
     | '/staf/peran/'
     | '/catalog/products/$id/ubah'
+    | '/catalog/products/varian/$groupId'
     | '/catalog/products/$id/'
+    | '/catalog/products/varian/'
     | '/catalog/products/$id/gambar/$imageId'
   fileRoutesById: FileRoutesById
 }
@@ -965,7 +991,9 @@ export interface RootRouteChildren {
   LaporanKasbonIndexRoute: typeof LaporanKasbonIndexRoute
   StafPeranIndexRoute: typeof StafPeranIndexRoute
   CatalogProductsIdUbahRoute: typeof CatalogProductsIdUbahRoute
+  CatalogProductsVarianGroupIdRoute: typeof CatalogProductsVarianGroupIdRoute
   CatalogProductsIdIndexRoute: typeof CatalogProductsIdIndexRoute
+  CatalogProductsVarianIndexRoute: typeof CatalogProductsVarianIndexRoute
   CatalogProductsIdGambarImageIdRoute: typeof CatalogProductsIdGambarImageIdRoute
 }
 
@@ -1468,6 +1496,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogProductsIdUbahRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/catalog/products/varian/': {
+      id: '/catalog/products/varian/'
+      path: '/catalog/products/varian'
+      fullPath: '/catalog/products/varian/'
+      preLoaderRoute: typeof CatalogProductsVarianIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalog/products/varian/$groupId': {
+      id: '/catalog/products/varian/$groupId'
+      path: '/catalog/products/varian/$groupId'
+      fullPath: '/catalog/products/varian/$groupId'
+      preLoaderRoute: typeof CatalogProductsVarianGroupIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/catalog/products/$id/gambar/$imageId': {
       id: '/catalog/products/$id/gambar/$imageId'
       path: '/catalog/products/$id/gambar/$imageId'
@@ -1549,7 +1591,9 @@ const rootRouteChildren: RootRouteChildren = {
   LaporanKasbonIndexRoute: LaporanKasbonIndexRoute,
   StafPeranIndexRoute: StafPeranIndexRoute,
   CatalogProductsIdUbahRoute: CatalogProductsIdUbahRoute,
+  CatalogProductsVarianGroupIdRoute: CatalogProductsVarianGroupIdRoute,
   CatalogProductsIdIndexRoute: CatalogProductsIdIndexRoute,
+  CatalogProductsVarianIndexRoute: CatalogProductsVarianIndexRoute,
   CatalogProductsIdGambarImageIdRoute: CatalogProductsIdGambarImageIdRoute,
 }
 export const routeTree = rootRouteImport
