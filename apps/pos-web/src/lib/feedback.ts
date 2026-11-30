@@ -22,6 +22,8 @@ export type ErrorContext =
       retryLabel?: string
       /** Indonesian sentence for "Apa yang terjadi" when the failure says nothing usable. */
       fallback?: string
+      /** The dialog's title when "Gagal {action}" is not what the design says ("Stok bahan tidak cukup", UMK-2162). */
+      title?: string
     }
 
 export type ErrorDialogState = ErrorDescription & { title: string; retry?: () => void; retryLabel?: string }
@@ -55,8 +57,8 @@ export function showError(
   /** A screen's own mapping of failures to text (for example `describeOnlineError`); the shared one by default. */
   describe: (error: unknown, fallback: string) => ErrorDescription = describeError,
 ): void {
-  const { action, retry, retryLabel, fallback } = typeof context === 'string' ? { action: context } : context
+  const { action, retry, retryLabel, fallback, title } = typeof context === 'string' ? { action: context } : context
   const described = describe(error, fallback ?? 'Aksi ini belum berhasil.')
-  current = { ...described, title: `Gagal ${action}`, retry, retryLabel }
+  current = { ...described, title: title ?? `Gagal ${action}`, retry, retryLabel }
   emit()
 }

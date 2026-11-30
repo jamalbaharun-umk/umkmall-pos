@@ -36,7 +36,7 @@ import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
-import { overStock, stockOverMessage, stockState } from './-stock'
+import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, overStock, overStockMessage, soldOutMessage, stockLabel, stockState } from './-stock'
 import {
   addEntry,
   baseQtyInCart,
@@ -518,7 +518,7 @@ function Register({
   }, [soldOut])
   const add = (product: Product) => {
     if (stockState(product.stock, product.lowStockThreshold) === 'out') {
-      setSoldOut(`${product.name} habis. Perbarui stok di Pembelian atau Stok opname.`)
+      setSoldOut(soldOutMessage(product))
       return
     }
     setSoldOut(undefined)
@@ -533,7 +533,7 @@ function Register({
   const scanCode = async (code: string): Promise<ScanResult> => {
     const product = await findProductByBarcode({ data: code })
     if (!product) return unknownResult(code)
-    if (stockState(product.stock, product.lowStockThreshold) === 'out') return soldOutResult(product.name)
+    if (stockState(product.stock, product.lowStockThreshold) === 'out') return soldOutResult(product.name, product.deductsIngredients)
     // A scan adds the base unit; the unit picker is not stacked on the camera sheet.
     const next = addEntry(cartNow.current, product, null, 1)
     cartNow.current = next
@@ -658,10 +658,14 @@ function Register({
               if (t.kind === 'group') return <VariantTile key={t.key} tile={t} count={t.variants.reduce((n, v) => n + qtyOf(v.id), 0)} onOpen={() => setVariantTile({ groupId: t.groupId, name: t.name })} />
               const p = t.product
               const state = stockState(p.stock, p.lowStockThreshold)
+              const label = stockLabel(p)
+              // Design 66: a recipe product its ingredients cannot make is greyed and cannot be added.
+              const blocked = state === 'out' && p.deductsIngredients === true
               return (
                 <li key={p.id}>
                   <button
                     type="button"
+                    aria-disabled={blocked || undefined}
                     onClick={() => add(p)}
                     aria-label={`Tambah ${p.name}`}
                     className={`flex h-full min-h-32 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${state === 'out' ? ' opacity-55' : ''}`}
@@ -673,22 +677,16 @@ function Register({
                     <span className="line-clamp-2 font-semibold text-default-primary">{p.name}</span>
                     <span className="text-xs text-default-secondary">{p.category.name}</span>
                     <span className="text-xs text-default-secondary">
-                      {state === 'out' ? (
-                        <Badge color="danger" size="small">
-                          Habis
+                      {label.badge ? (
+                        <Badge color={label.badge} size="small">
+                          {label.text}
                         </Badge>
-                      ) : state === 'low' ? (
-                        <Badge color="warning" size="small">
-                          Sisa {p.stock}
-                        </Badge>
-                      ) : state === 'enough' ? (
-                        `Stok ${p.stock}`
                       ) : (
-                        'Tanpa stok'
+                        label.text
                       )}
                     </span>
                     <span className="mt-auto flex items-center justify-between pt-2">
-                      <span className="inline-flex size-8 items-center justify-center rounded-lg bg-default-brand text-default-invert">
+                      <span className={`inline-flex size-8 items-center justify-center rounded-lg ${blocked ? 'bg-default-secondary text-default-secondary' : 'bg-default-brand text-default-invert'}`}>
                         <Icon name="plus" size="sm" />
                       </span>
                       {qtyOf(p.id) > 0 && <Badge size="small">{qtyOf(p.id)}</Badge>}
@@ -942,7 +940,7 @@ function Register({
         )}
         {over.length > 0 && (
           <Alert variant="warning" size="small" role="alert">
-            {stockOverMessage(over[0].stock ?? 0)}
+            {overStockMessage(over[0])}
           </Alert>
         )}
         {discountProblem && (
@@ -1266,6 +1264,9 @@ function PayDialog({
 }) {
   const lost = useLost()
   const router = useRouter()
+  const navigate = useNavigate()
+  // UMK-2162: "Ke Pembelian" on a short recipe ingredient is for the owner only (design 66).
+  const owner = useIsOwner()
   const { offered: methods, hidden: hiddenOnline } = useMemo(
     () => offeredMethods(allMethods, chargeable),
     [allMethods, chargeable],
@@ -1379,6 +1380,15 @@ function PayDialog({
         showError({ status: 422, error: text, todo: 'Pilih bank atau metodenya lagi, lalu coba lagi.' }, { action: 'membuat nomor VA' })
         void router.invalidate() // the banks are read again
         return setError(text)
+      }
+      // UMK-2162 (design 66): a recipe ingredient ran short. The cart stays; the owner can go buy stock.
+      if (res.status === 422 && res.code === 'INGREDIENT_SHORT') {
+        showError(
+          res,
+          { action: 'menyimpan penjualan', title: INGREDIENT_SHORT_TITLE, retry: owner ? () => void navigate({ to: '/pembelian' }) : undefined, retryLabel: 'Ke Pembelian' },
+          () => ingredientShortDescription(res.error, res.ingredient, owner),
+        )
+        return setError(res.error)
       }
       showError(
         res.status === 503 || (res.status === 409 && res.code)

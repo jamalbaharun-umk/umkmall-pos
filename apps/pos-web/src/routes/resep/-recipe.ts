@@ -47,6 +47,8 @@ export type Recipe = {
   fixedCostsIncluded: boolean
   missingCostIngredientIds: string[]
   deletedIngredientIds: string[]
+  /** UMK-2162 "Potong bahan saat terjual": a sale draws the ingredients from stock. */
+  deductOnSale: boolean
   createdAt: string
   updatedAt: string
   /** UMK-2126: pos-api's suggested selling price for `targetMargin`; null while the cost is incomplete or zero. */
@@ -311,3 +313,10 @@ export function priceCompare(s: Pick<SuggestedPrice, 'price' | 'currentPrice'>):
 
 /** The confirm before the suggested price becomes the selling price. */
 export const priceConfirm = (price: number, current: number) => `Harga jual menjadi ${rupiah(price)} (sebelumnya ${rupiah(current)}). Lanjutkan?`
+
+/** UMK-2162: the line under "Potong bahan saat terjual", by its state. */
+export function deductHint(r: Pick<Recipe, 'deductOnSale' | 'lines'>): string {
+  if (r.deductOnSale) return 'Setiap penjualan memotong stok bahan resep ini, dari stok yang paling lama. Membatalkan penjualan mengembalikan bahannya.'
+  if (r.lines.length === 0) return 'Tambahkan bahan ke resep dulu, lalu nyalakan.'
+  return 'Penjualan belum memotong stok bahan. Nyalakan agar stok bahan ikut berkurang setiap ada yang terjual.'
+}

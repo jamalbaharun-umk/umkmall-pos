@@ -206,11 +206,19 @@ export const addedResult = (name: string, inCart: number): ScanResult => ({
   detail: `${name} ditambahkan. Di keranjang: ${items(inCart)}.`,
 })
 
-export const soldOutResult = (name: string): ScanResult => ({
-  kind: 'warn',
-  title: `${name} habis`,
-  detail: 'Tidak ada yang dimasukkan ke keranjang. Perbarui stok di Pembelian atau Stok opname.',
-})
+/** `fromIngredients`: a recipe that deducts on sale (UMK-2162) whose ingredients cannot make one more portion. */
+export const soldOutResult = (name: string, fromIngredients = false): ScanResult =>
+  fromIngredients
+    ? {
+        kind: 'warn',
+        title: `Bahan ${name} kurang`,
+        detail: 'Tidak ada yang dimasukkan ke keranjang. Tambah stok bahannya di Pembelian.',
+      }
+    : {
+        kind: 'warn',
+        title: `${name} habis`,
+        detail: 'Tidak ada yang dimasukkan ke keranjang. Perbarui stok di Pembelian atau Stok opname.',
+      }
 
 /** Product form: the code is free, so it fills the field. */
 export const filledResult = (code: string): ScanResult => ({

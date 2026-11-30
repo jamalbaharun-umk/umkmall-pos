@@ -831,9 +831,19 @@ export class SalesService {
           index: n?.index ?? d.index,
         });
       }
-    for (const id of [...ingredientNeed.keys()].sort()) {
+    // One pass in id order over the drawn ingredients AND the products sold from their own stock, so a sale that
+    // sells an ingredient directly and one that draws it through a recipe lock in the same order (no deadlock). A
+    // product's own check stays below; its lock is already held then.
+    const ownStock = recipePlan.lines.length
+      ? lines.filter((l) => !recipeDraws.has(l.index)).map((l) => l.productId)
+      : [];
+    for (const id of [
+      ...new Set([...ingredientNeed.keys(), ...ownStock]),
+    ].sort()) {
       const available = await this.stock.lockedOnHand(tx, s.tenantId, id);
-      const { units, index } = ingredientNeed.get(id)!;
+      const need = ingredientNeed.get(id);
+      if (!need) continue;
+      const { units, index } = need;
       if (available < units) {
         const ing = recipePlan.ingredients.get(id)!;
         throw fail(

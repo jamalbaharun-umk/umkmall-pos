@@ -26,7 +26,7 @@ import { endsAtText, helperMethods, helperPaid, helperTitle, pinFailure, pinInpu
 import { QtyField, UnitPicker } from './-line-fields'
 import { cashRounding, quickAmounts } from './-money'
 import { confirmButtonLabel, isStaticQris, QRIS_LOAD_ERROR, QRIS_NO_BANK_CHECK, qrisScanHint, qrisSrc } from './-pay-step'
-import { stockState } from './-stock'
+import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, stockState } from './-stock'
 import { pinDigits } from './-void-helpers'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42): the till a helper sees while the owner's session is parked. Products,
@@ -99,7 +99,7 @@ export function HelperTill({
   const { tax, total } = breakdown({ subtotal, lineDiscount: 0, voucherDiscount: 0, taxBps })
 
   const add = (product: Product) => {
-    if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(`${product.name} habis.`)
+    if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : `${product.name} habis.`)
     setSoldOut(undefined)
     if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
@@ -161,6 +161,7 @@ export function HelperTill({
                 <li key={p.id}>
                   <button
                     type="button"
+                    aria-disabled={(state === 'out' && p.deductsIngredients === true) || undefined}
                     onClick={() => add(p)}
                     aria-label={`Tambah ${p.name}`}
                     className={`flex h-full min-h-28 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${state === 'out' ? ' opacity-55' : ''}`}
@@ -169,8 +170,8 @@ export function HelperTill({
                     <span className="line-clamp-2 font-semibold text-default-primary">{p.name}</span>
                     <span className="mt-auto flex items-center justify-between pt-2 text-xs text-default-secondary">
                       {state === 'out' ? (
-                        <Badge color="danger" size="small">
-                          Habis
+                        <Badge color={p.deductsIngredients ? 'light' : 'danger'} size="small">
+                          {p.deductsIngredients ? 'Bahan kurang' : 'Habis'}
                         </Badge>
                       ) : (
                         <span>{p.category.name}</span>
@@ -363,6 +364,13 @@ function HelperPayDialog({
     }).catch(() => ({ ok: false as const, status: 0, error: NO_ANSWER }))
     lock.current = false
     setBusy(false)
+    if (!res.ok && res.status === 422 && 'code' in res && res.code === 'INGREDIENT_SHORT') {
+      // UMK-2162: a helper never buys stock, so the dialog closes with "Tutup" only; the cart stays.
+      showError(res, { action: 'menyimpan penjualan', title: INGREDIENT_SHORT_TITLE }, () =>
+        ingredientShortDescription(res.error, res.ingredient, false),
+      )
+      return setError(res.error)
+    }
     if (!res.ok) {
       showError(res, {
         action: 'menyimpan penjualan',

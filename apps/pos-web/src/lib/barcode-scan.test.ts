@@ -159,6 +159,7 @@ describe('result texts', () => {
       detail: 'Mi goreng ditambahkan. Di keranjang: 4 barang.',
     })
     expect(soldOutResult('Teh').kind).toBe('warn')
+    expect(soldOutResult('Nasi telur', true)).toMatchObject({ kind: 'warn', title: 'Bahan Nasi telur kurang' })
     expect(takenResult('899', 'Teh Botol 350ml')).toMatchObject({
       detail: 'Barcode 899 sudah dipakai produk Teh Botol 350ml.',
     })

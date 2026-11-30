@@ -35,8 +35,12 @@ void gives the ingredients back.
   production refused, switch off, cross-tenant 404, 422 on a bad body.
 - [test] Revert-red: drawing nothing in `planSale` fails 4 of the e2e tests.
 - [cmd] `npm run lint && npm run typecheck && PGTEST_DB=pos_eb npm test && npm run build`.
-- [qa] PR 2 (pos-web): switch on the recipe form, till tile "Bisa dibuat N" / "Bahan kurang" / "Stok bahan belum
-  diisi, tetap bisa dijual", dialog "Stok bahan tidak cukup" (Tutup; "Ke Pembelian" for the owner), 375 and 1280 px.
+- [qa] PR 2 (pos-web): switch on the recipe page (refused: "Isi stok bahan dulu" with the list and "Ke Pembelian"),
+  till tile "Bisa dibuat N" / grey "Bahan kurang" (disabled) / "Stok bahan belum diisi, tetap bisa dijual", cart hint
+  "Bahan hanya cukup untuk N", dialog "Stok bahan tidak cukup" (Tutup; "Ke Pembelian" for the owner), at 360 and
+  1280 px. Done in Chromium against the dev API; the "belum diisi" tile is covered by unit tests only.
+- [test] `routes/kasir/-stock.test.ts`, `routes/resep/-recipe.test.ts`, `lib/barcode-scan.test.ts`.
+- Review nit from PR 150: drawn ingredients and products sold from their own stock are locked in one id-ordered pass.
 
 ## Files
 

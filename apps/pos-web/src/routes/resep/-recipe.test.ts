@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  deductHint,
   applyBlocker,
   alertDetail,
   alertsFooter,
@@ -55,6 +56,7 @@ const recipe = (over: Partial<Recipe> = {}): Recipe => ({
   fixedCostsIncluded: false,
   missingCostIngredientIds: [],
   deletedIngredientIds: [],
+  deductOnSale: false,
   createdAt: '',
   updatedAt: '',
   suggestedPrice: null,
@@ -249,5 +251,13 @@ describe('suggested price panel', () => {
   })
   it('confirms with the new and the old price', () => {
     expect(priceConfirm(19700, 18000)).toBe('Harga jual menjadi Rp19.700 (sebelumnya Rp18.000). Lanjutkan?')
+  })
+})
+
+describe('deductHint (UMK-2162)', () => {
+  it('says what the switch does in each state', () => {
+    expect(deductHint({ deductOnSale: true, lines: [line()] })).toContain('memotong stok bahan')
+    expect(deductHint({ deductOnSale: false, lines: [] })).toBe('Tambahkan bahan ke resep dulu, lalu nyalakan.')
+    expect(deductHint({ deductOnSale: false, lines: [line()] })).toContain('belum memotong')
   })
 })
