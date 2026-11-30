@@ -61,3 +61,12 @@ chips, "Masukkan ke keranjang").
 
 CSV import "Varian" column; agent tools; the helper till still lists variants one by one; turning an existing
 product into the first variant (the old product stays until the owner switches it off).
+
+## Follow-ups from the PR 149 review
+
+- [test] Adding a size after one variant was deleted makes only the combinations with a new option; the deleted one is
+  never asked for again (API e2e, revert-red proven; web `takenKeys`).
+- [manual] The group page says that renaming one variant on its product page does not rename the others (there is no
+  group rename).
+- [qa] 360x640 and 640x360: no horizontal overflow on the wizard and group page; the till picker keeps its buttons
+  on screen (options scroll), and the chosen chip is filled with a check mark.

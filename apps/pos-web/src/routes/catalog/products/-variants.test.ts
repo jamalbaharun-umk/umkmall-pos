@@ -10,6 +10,7 @@ import {
   optionOpen,
   requestBody,
   rowOf,
+  takenKeys,
   type Pickable,
 } from './-variants'
 
@@ -85,5 +86,22 @@ describe('the till picker', () => {
     expect(optionOpen(byKey, 'size', 'S', 'Putih', ['Hitam', 'Putih'])).toBe(false)
     expect(optionOpen(byKey, 'size', 'S', 'Hitam', ['Hitam', 'Putih'])).toBe(true)
     expect(optionOpen(byKey, 'color', 'Putih', undefined, ['S', 'M'])).toBe(false)
+  })
+})
+
+describe('adding options to a saved product', () => {
+  it('never asks again for a combination the owner deleted', () => {
+    const group = {
+      sizes: ['S', 'M'],
+      colors: ['Hitam', 'Putih'],
+      variants: [
+        { size: 'S', color: 'Hitam' },
+        { size: 'M', color: 'Hitam' },
+        { size: 'M', color: 'Putih' },
+      ],
+    }
+    const taken = takenKeys(group)
+    const fresh = combos(['S', 'M', 'L'], group.colors).filter((c) => !taken.has(c.key))
+    expect(fresh.map((c) => c.label)).toEqual(['Hitam · L', 'Putih · L'])
   })
 })

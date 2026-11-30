@@ -140,6 +140,17 @@ export function requestBody(d: Draft): { ok: true; body: VariantBody } | { ok: f
   }
 }
 
+/**
+ * Combinations "Tambah ukuran atau warna" must not make: the live ones, and every one of the saved options (a variant
+ * the owner deleted stays deleted; pos-api asks only for combinations with a new size or colour).
+ */
+export function takenKeys(group: { sizes: string[]; colors: string[]; variants: { size: string | null; color: string | null }[] }) {
+  return new Set([
+    ...group.variants.map((v) => comboKey(v.size, v.color)),
+    ...combos(group.sizes, group.colors).map((c) => c.key),
+  ])
+}
+
 // ---------- the draft on this device ----------
 
 const DRAFT_KEY = 'pos.variant-draft'

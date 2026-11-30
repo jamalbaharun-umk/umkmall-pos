@@ -179,6 +179,35 @@ describe('product variants (UMK-2163)', () => {
     }).expect(422);
   });
 
+  it('adds a size after one variant was deleted: the deleted combination is not asked for again', async () => {
+    const { group } = await kaos(a);
+    const gone = group.variants.find(
+      (v) => v.size === 'S' && v.color === 'Putih',
+    )!;
+    await http()
+      .delete(`/catalog/products/${gone.productId}`)
+      .set('Authorization', a.auth)
+      .expect(204);
+    const res = await post(
+      a.auth,
+      `/catalog/variant-groups/${group.id}/variants`,
+      {
+        sizes: ['L'],
+        variants: [
+          { size: 'L', color: 'Hitam', sellingPrice: 65_000 },
+          { size: 'L', color: 'Putih', sellingPrice: 65_000 },
+        ],
+      },
+    ).expect(201);
+    expect((res.body as Group).variants.map((v) => v.name)).toEqual([
+      'Kaos Polos Hitam S',
+      'Kaos Polos Hitam M',
+      'Kaos Polos Hitam L',
+      'Kaos Polos Putih M',
+      'Kaos Polos Putih L',
+    ]);
+  });
+
   it('changes one variant: its price, and its stock as a counted correction', async () => {
     const { group } = await kaos(a);
     const v = group.variants[0];
