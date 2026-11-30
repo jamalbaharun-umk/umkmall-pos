@@ -163,7 +163,7 @@ export class MembersService {
     for (let attempt = 0; ; attempt++) {
       const [{ top }] = await this.db
         .select({
-          top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]+)$'))::int), 0)`,
+          top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]{1,9})$'))::int), 0)`,
         })
         .from(members)
         .where(live(tenantId));
