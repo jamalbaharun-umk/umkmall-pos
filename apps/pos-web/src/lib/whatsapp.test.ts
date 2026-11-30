@@ -99,6 +99,14 @@ const sale: ReceiptSource = {
   receivableRest: null,
 }
 
+describe('a store without a name', () => {
+  it('is never called "Toko Anda" in a message (UMK-2147)', () => {
+    const m = receiptMessage(sale, '  ', '2026-11-26T03:00:00Z')
+    expect(m.split('\n')[0]).toBe('Terima kasih sudah belanja.')
+    expect(m).not.toContain('Toko Anda')
+  })
+})
+
 describe('receiptMessage', () => {
   it('reads like the design for a plain sale', () => {
     expect(receiptMessage(sale, 'Warung Bu Sari', '2026-11-26T03:00:00Z')).toBe(
