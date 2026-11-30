@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  statementMessage,
   dayMonth,
   normalizePhone,
   receiptMessage,
@@ -187,5 +188,37 @@ describe('customerSearch (UMK-2089)', () => {
   it('keeps the list unfiltered when the name is empty and within the 60 characters the API takes', () => {
     expect(customerSearch('  ')).toEqual({ q: undefined })
     expect(customerSearch('x'.repeat(80)).q).toHaveLength(60)
+  })
+})
+
+describe('statementMessage', () => {
+  it('lists each kasbon with its payments and what is left, then the total (a5-12)', () => {
+    const m = statementMessage(
+      {
+        name: 'Bu Siti',
+        rest: 40_000,
+        receivables: [
+          {
+            saleNumber: 12,
+            createdOn: '2026-11-20',
+            dueDate: '2026-12-04',
+            total: 50_000,
+            rest: 40_000,
+            payments: [{ paidOn: '2026-11-25', amount: 10_000 }],
+          },
+        ],
+      },
+      'Toko Maju',
+      2026,
+    )
+    expect(m).toBe(
+      [
+        'Halo Bu Siti, kami dari Toko Maju. Rincian kasbon Anda:',
+        'Kasbon #12 (20 Nov) Rp50.000',
+        '  Dibayar 25 Nov Rp10.000',
+        '  Sisa Rp40.000, jatuh tempo 4 Des',
+        'Total sisa Rp40.000. Terima kasih.',
+      ].join('\n'),
+    )
   })
 })

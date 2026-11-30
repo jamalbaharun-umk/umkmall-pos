@@ -1,3 +1,4 @@
+import { DifferenceReason, NO_REASON, reasonPayload, reasonProblem, type Why } from './-difference-reason'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { Alert, Button, Card, Chip, Switch, Text, TextField } from '@umkmall/ui'
 import { useRef, useState } from 'react'
@@ -25,6 +26,8 @@ export const Route = createFileRoute('/kasir/tutup')({
 function CloseShiftPage() {
   const { shift } = Route.useLoaderData()
   const [counted, setCounted] = useState('')
+  const [why, setWhy] = useState<Why>(NO_REASON)
+  const [whyError, setWhyError] = useState<string | null>(null)
   const [error, setError] = useState<string>()
   // pos-api refuses the close while a sale of the shift awaits payment: say which, and what to do.
   const [blocked, setBlocked] = useState<string>()
@@ -44,6 +47,10 @@ function CloseShiftPage() {
     if (!counted.trim()) return setError('Wajib diisi')
     const amount = parseRupiah(counted)
     if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 150.000')
+    const differs = cashDifference(amount, shift?.expectedCash ?? 0).sign !== 0
+    const problem = reasonProblem(differs, why)
+    setWhyError(problem)
+    if (problem) return
     setError(undefined)
     setBlocked(undefined)
     setWaiting([])
@@ -52,7 +59,7 @@ function CloseShiftPage() {
       async () => {
         lock.current = true
         setBusy(true)
-        const r = await act(() => closeShift({ data: { countedCash: amount } }), 'Shift ditutup', 'menutup shift')
+        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Shift ditutup', 'menutup shift')
         lock.current = false
         setBusy(false)
         if (!r.ok) {
@@ -102,13 +109,21 @@ function CloseShiftPage() {
             </Text>
             <dl className="mt-3 space-y-1 text-sm">
               <Row label="Dibuka" value={formatDate(shift.openedAt)} />
-              {drawerRows(shift).map((r) => (
-                <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} strong={r.strong} />
-              ))}
+              {/* Count first: the expected figures show once a number is typed, so the count is honest. */}
+              {counted.trim() &&
+                drawerRows(shift).map((r) => (
+                  <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} strong={r.strong} />
+                ))}
             </dl>
-            <p className="mt-2 text-xs text-default-secondary">
-              Kasbon tunai dari penagih masuk kas toko, bukan laci ini.
-            </p>
+            {counted.trim() ? (
+              <p className="mt-2 text-xs text-default-secondary">
+                Kasbon tunai dari penagih masuk kas toko, bukan laci ini.
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-default-secondary">
+                Hitung uang di laci dulu. Setelah Anda mengetik jumlahnya, rincian kas yang seharusnya muncul.
+              </p>
+            )}
             {blocked && (
               <Alert variant="danger" size="small" role="alert" className="mt-4">
                 {sentence(awaitingCloseText(blocked).what)} {CLOSE_BLOCKED_HINT}
@@ -129,6 +144,9 @@ function CloseShiftPage() {
               />
               <MoneyShortcuts value={counted} onChange={setCounted} />
               <LiveDifference counted={counted} expected={shift.expectedCash} />
+              {counted.trim() && !Number.isNaN(parseRupiah(counted)) && cashDifference(parseRupiah(counted), shift.expectedCash).sign !== 0 && (
+                <DifferenceReason why={why} onChange={setWhy} error={whyError} />
+              )}
               <Button htmlType="submit" width="full" color="danger" isLoading={busy}>
                 Tutup shift
               </Button>
@@ -156,6 +174,8 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
   const [step, setStep] = useState<'count' | 'money' | 'done'>('count')
   const [counted, setCounted] = useState('')
   const [countError, setCountError] = useState<string>()
+  const [why, setWhy] = useState<Why>(NO_REASON)
+  const [whyError, setWhyError] = useState<string | null>(null)
   const [keep, setKeep] = useState<Keep>('keep')
   const [takeText, setTakeText] = useState('')
   const [takeError, setTakeError] = useState<string>()
@@ -169,6 +189,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
   const amount = parseRupiah(counted)
   const revenue = shift.revenue ?? 0
   const profit = shift.grossProfit ?? 0
+  const differs = !Number.isNaN(amount) && cashDifference(amount, shift.expectedCash).sign !== 0
   const take = takeOf(keep, takeText, Number.isNaN(amount) ? 0 : amount)
   const { ask, dialog } = useConfirm()
   const router = useRouter()
@@ -177,6 +198,9 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
     e.preventDefault()
     if (!counted.trim()) return setCountError('Wajib diisi')
     if (Number.isNaN(amount)) return setCountError('Harus bilangan bulat rupiah, misalnya 150.000')
+    const problem = reasonProblem(differs, why)
+    setWhyError(problem)
+    if (problem) return
     setCountError(undefined)
     setStep('money')
   }
@@ -207,7 +231,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
     // The close names the shift the owner counted: if a sale opened another one meanwhile, pos-api refuses
     // (409 shift_changed) instead of closing the new shift with this count and take.
     const res = await closeShift({
-      data: { countedCash: amount, shiftId: shift.id, ...(take.amount > 0 ? { ownerTakes: take.amount } : {}) },
+      data: { countedCash: amount, shiftId: shift.id, ...reasonPayload(differs, why), ...(take.amount > 0 ? { ownerTakes: take.amount } : {}) },
     }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.', errors: undefined }))
     lock.current = false
     setBusy(false)
@@ -304,10 +328,13 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   autoFocus
                 />
                 <MoneyShortcuts value={counted} onChange={(t) => { setCounted(t); setCountError(undefined) }} />
-                <dl className="space-y-1 text-sm">
-                  <Row label="Harusnya ada" value={rupiah(shift.expectedCash)} />
-                </dl>
+                {counted.trim() && (
+                  <dl className="space-y-1 text-sm">
+                    <Row label="Harusnya ada" value={rupiah(shift.expectedCash)} />
+                  </dl>
+                )}
                 <LiveDifference counted={counted} expected={shift.expectedCash} />
+                {counted.trim() && differs && <DifferenceReason why={why} onChange={setWhy} error={whyError} />}
                 <p className="text-xs text-default-secondary">Untung tidak termasuk pajak.</p>
                 <ActionRow>
                   <Button asChild type="outline" color="light" width="auto">

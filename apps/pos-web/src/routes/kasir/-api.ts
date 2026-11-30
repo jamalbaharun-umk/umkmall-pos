@@ -30,6 +30,8 @@ export type Shift = CashTotals & {
   openingCheckedAt?: string | null
   /** The automatic opening the owner corrected ("Modal dibetulkan dari Rp…"); null when not corrected. */
   openingCashCorrectedFrom?: number | null
+  differenceReason?: string | null
+  differenceNote?: string | null
 }
 export type Product = {
   id: string
@@ -296,7 +298,7 @@ export const openShift = createServerFn({ method: 'POST' })
 
 // UMK-2122: `ownerTakes`, the cash the solo owner takes home at "Tutup hari" (pos-api writes it as "Diambil pemilik").
 export const closeShift = createServerFn({ method: 'POST' })
-  .validator((d: { countedCash: number; ownerTakes?: number; shiftId?: string }) => d)
+  .validator((d: { countedCash: number; ownerTakes?: number; shiftId?: string; differenceReason?: string; differenceNote?: string }) => d)
   .handler(({ data }) => send<Shift & { ownerTakes?: number; revenue?: number; grossProfit?: number }>('/shifts/current/close', data))
 
 /** Design 40 screen 7: "Sudah benar" (no amount) or "Betulkan modal" for an automatically opened shift. */

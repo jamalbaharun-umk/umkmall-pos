@@ -49,6 +49,14 @@ export const DateRange = z
     },
   );
 
+/** Sales report only: one person's sales. Empty or missing means everyone. */
+export const CashierQuery = z.object({
+  cashier: z.preprocess(
+    (v) => (v === undefined || asText(v) === '' ? undefined : asText(v)),
+    z.string().uuid('Kasir tidak dikenal').optional(),
+  ),
+});
+
 export const PERIODS = ['today', 'week', 'month', 'year'] as const;
 export const DashboardQuery = z.object({
   period: z.preprocess(

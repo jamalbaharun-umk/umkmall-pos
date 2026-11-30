@@ -523,8 +523,15 @@
     {
       "idx": 74,
       "version": "7",
-      "when": 1796080449515,
-      "tag": "0074_receipt_footer",
+      "when": 1796080614287,
+      "tag": "0074_shift_difference_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796082224895,
+      "tag": "0075_receipt_footer",
       "breakpoints": true
     }
   ]

@@ -93,7 +93,10 @@ describe('row labels', () => {
     expect(correctionLine('Setor ke bank', { correction: mark({ mode: 'cancel' }) })).toEqual({
       label: 'Setor ke bank',
       tag: 'Dibatalkan',
+      detail: 'Dibatalkan (salah ketik)',
     })
+    // F4-04: a corrected row says what it became and why.
+    expect(correctionLine('Setor ke bank', { correction: mark() }).detail).toBe('Dikoreksi jadi Rp30.000 (salah ketik)')
     expect(correctionLine('Setor ke bank', { correction: mark() }).tag).toBe('Dikoreksi')
     expect(cashCorrectionReasonLabel('not_happened')).toBe('Tidak jadi')
     expect(cashCorrectionReasonLabel('unknown')).toBe('Koreksi')

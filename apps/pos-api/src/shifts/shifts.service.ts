@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { codedError, formatRupiah } from '../common/validation';
+import type { DifferenceReason } from './difference-reasons';
 import {
   and,
   asc,
@@ -93,6 +94,8 @@ const shiftColumns = {
   openedAutomatically: shifts.openedAutomatically,
   openingCheckedAt: shifts.openingCheckedAt,
   openingCashCorrectedFrom: shifts.openingCashCorrectedFrom,
+  differenceReason: shifts.differenceReason,
+  differenceNote: shifts.differenceNote,
 };
 
 /** For a select: the stored columns plus whose shift it is. `numbered` adds the shift's number. */
@@ -343,6 +346,7 @@ export class ShiftsService {
     ownerTakes = 0,
     writeTake?: TakeWriter,
     shiftId?: string,
+    why?: { reason: DifferenceReason; note?: string },
   ) {
     if (ownerTakes > 0 && s.kind !== 'owner')
       throw new ForbiddenException(
@@ -436,6 +440,8 @@ export class ShiftsService {
           expectedCash: expectedCash(shift.openingCash, t.cashSales, cash),
           cashSales: t.cashSales,
           salesCount: t.salesCount,
+          differenceReason: why?.reason ?? null,
+          differenceNote: why?.reason === 'other' ? (why.note ?? null) : null,
         })
         .where(eq(shifts.id, shift.id));
       const row = await this.read(tx, s.tenantId, shift.id);
@@ -449,6 +455,8 @@ export class ShiftsService {
           expectedCash: row.expectedCash,
           ...(ownerTakes > 0 ? { ownerTakes } : {}),
           difference: withDifference(row).difference,
+          // The code only: the note is free text and never goes to the audit log.
+          ...(why ? { differenceReason: why.reason } : {}),
         },
       });
       return { ...withDifference(row), ...cash, ...profit, ownerTakes };

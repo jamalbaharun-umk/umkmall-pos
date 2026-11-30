@@ -1,5 +1,5 @@
 {
-  "id": "6d566560-df3f-4490-ab01-fdc6ef5660ca",
+  "id": "b9f6bf2c-912e-425d-9b4c-db56596f7151",
   "prevId": "215e8a10-d6c3-48e3-a99a-555550b1eb38",
   "version": "7",
   "dialect": "postgresql",
@@ -5077,6 +5077,18 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "difference_reason": {
+          "name": "difference_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "difference_note": {
+          "name": "difference_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -8000,12 +8012,6 @@
         },
         "phone": {
           "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "receipt_footer": {
-          "name": "receipt_footer",
           "type": "text",
           "primaryKey": false,
           "notNull": false

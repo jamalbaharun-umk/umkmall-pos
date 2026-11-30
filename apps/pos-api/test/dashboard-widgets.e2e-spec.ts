@@ -120,6 +120,8 @@ describe('dashboard widgets (UMK-1972)', () => {
     current: Figures;
     previous: Figures;
     previousFull: Figures;
+    weekAgo: Figures | null;
+    weekAgoChange: number | null;
     delta: Record<string, number | null>;
     trend: Bucket[];
   };
@@ -218,6 +220,18 @@ describe('dashboard widgets (UMK-1972)', () => {
       });
       await admin`update pos.sales set status = 'cancelled', cancelled_at = now(), cancel_reason = 'cashier' where tenant_id = ${s.tenantId}`;
       expect((await overview(s.auth)).trend[6].salesCount).toBe(0);
+    });
+
+    it('today also answers the same weekday a week ago, with its percent; other periods answer none (L8-06)', async () => {
+      const s = await shop();
+      const teh = await s.product('Es Teh', 5000, 3000);
+      await s.cashSale(teh, 3); // 15.000 today
+      const lastWeek = await s.cashSale(teh, 2); // 10.000
+      await s.backdate(lastWeek.id, '7 days');
+      const o = await overview(s.auth);
+      expect(o.weekAgo?.sales).toBe(10_000);
+      expect(o.weekAgoChange).toBe(50);
+      expect((await overview(s.auth, 'week')).weekAgo).toBeNull();
     });
 
     it('every period: its bucket count, its last bucket equal to the current figures, the dashboard’s comparison', async () => {

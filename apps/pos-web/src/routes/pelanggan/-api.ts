@@ -151,7 +151,7 @@ async function openShiftOf(): Promise<OpenShift> {
 }
 
 export type Paged<T> = { data: T[]; total: number; page: number; perPage: number }
-export type ReceivablePage = Paged<ReceivableSummary> & { summary: { openRest: number; openCount: number; outsideShiftCollected: number; overdueMemberIds: string[] } }
+export type ReceivablePage = Paged<ReceivableSummary> & { summary: { openRest: number; openCount: number; outsideShiftCollected: number; heldByCollectors: number; overdueMemberIds: string[] } }
 
 const query = (params: Record<string, string | number | undefined>) => {
   const qs = new URLSearchParams()

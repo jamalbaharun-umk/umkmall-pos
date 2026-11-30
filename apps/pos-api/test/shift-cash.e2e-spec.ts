@@ -253,6 +253,31 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     });
   });
 
+  it('a close can say why the count differs; "other" needs a note, a stranger code is refused', async () => {
+    const s = await storeWithKasbon();
+    const send = (body: object) => post(s.auth, '/shifts/current/close', body);
+    await send({ countedCash: 1, differenceReason: 'nonsense' }).expect(422);
+    await send({ countedCash: 1, differenceReason: 'other' }).expect(422);
+    await send({
+      countedCash: 1,
+      differenceReason: 'other',
+      differenceNote: '   ',
+    }).expect(422);
+    const r = await send({
+      countedCash: 1,
+      differenceReason: 'other',
+      differenceNote: 'Uang jajan anak',
+    }).expect(200);
+    expect(r.body).toMatchObject({
+      differenceReason: 'other',
+      differenceNote: 'Uang jajan anak',
+    });
+    const rows = await admin`
+      select details from pos.audit_log where event = 'shift_close' and tenant_id = ${s.tenantId}`;
+    expect(JSON.stringify(rows[0].details)).toContain('"other"');
+    expect(JSON.stringify(rows[0].details)).not.toContain('jajan');
+  });
+
   it('with no shift open, /shifts/current names the last close for the next opener (a4-08)', async () => {
     const s = await storeWithKasbon();
     await close(s.auth, 123_000).expect(200);
@@ -763,6 +788,7 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
         openRest: 0,
         openCount: 0,
         outsideShiftCollected: 6000,
+        heldByCollectors: 6000,
         overdueMemberIds: [],
       });
       expect(await ledger(s.tenantId)).toEqual([]);
@@ -816,6 +842,7 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
         openRest: 10_000,
         openCount: 2,
         outsideShiftCollected: 0,
+        heldByCollectors: 0,
         overdueMemberIds: [],
       });
       expect(await storeCash(s.auth)).toMatchObject({

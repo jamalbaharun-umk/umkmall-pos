@@ -107,12 +107,20 @@ const doneWord = (mode: CorrectionMode) => (mode === 'cancel' ? 'dibatalkan' : '
 export function correctionLine(
   base: string,
   e: { correction?: CorrectionMark | null; correctionOf?: CorrectionMark | null },
-): { label: string; tag?: string } {
+): { label: string; tag?: string; detail?: string } {
   if (e.correctionOf) {
     const c = e.correctionOf
     return { label: `${c.targetLabel} (${c.reasonLabel.toLowerCase()}, ${doneWord(c.mode)})` }
   }
-  if (e.correction) return { label: base, tag: e.correction.mode === 'cancel' ? 'Dibatalkan' : 'Dikoreksi' }
+  if (e.correction) {
+    const c = e.correction
+    // F4-04: the row says what it became and why, not only that it changed.
+    const detail =
+      c.mode === 'cancel'
+        ? `Dibatalkan (${c.reasonLabel.toLowerCase()})`
+        : `Dikoreksi jadi ${rupiah(c.correctedAmount)} (${c.reasonLabel.toLowerCase()})`
+    return { label: base, tag: c.mode === 'cancel' ? 'Dibatalkan' : 'Dikoreksi', detail }
+  }
   return { label: base }
 }
 

@@ -3,10 +3,11 @@ import { useRef, useState } from 'react'
 import { Card } from '@umkmall/ui/compositions'
 import { Badge, Button } from '@umkmall/ui/primitives'
 import { ActionRow } from '@/components/action-row'
+import { WhatsappStatementDialog } from '@/components/whatsapp-dialogs'
 import { Empty, Page, PageLoading, Panel } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { loadKasbonCustomer, rupiah } from './-api'
-import { shortDate, statusLabel, type KasbonItem } from './-kasbon'
+import { shortDate, statusLabel, type KasbonDetail, type KasbonItem } from './-kasbon'
 import { downloadKasbonCsv } from './-kasbon-download'
 import { ReportError } from './-ui'
 
@@ -74,6 +75,7 @@ function CustomerPage() {
             ))}
           </div>
           <p className="text-sm text-default-secondary">Sisa dihitung dari buku pembayaran.</p>
+          <StatementShare memberId={memberId} d={d} />
           <CustomerExport memberId={memberId} />
         </>
       )}
@@ -149,5 +151,22 @@ function CustomerExport({ memberId }: { memberId: string }) {
         Ekspor CSV pelanggan ini
       </Button>
     </ActionRow>
+  )
+}
+
+/** Sends the statement to the customer through a wa.me link (the POS never sends it itself). */
+function StatementShare({ memberId, d }: { memberId: string; d: KasbonDetail }) {
+  const [open, setOpen] = useState(false)
+  const canCollect = useCan('receivables.manage')
+  if (!canCollect) return null
+  return (
+    <>
+      <ActionRow align="start">
+        <Button type="outline" color="primary" width="auto" onClick={() => setOpen(true)}>
+          Kirim rincian via WhatsApp
+        </Button>
+      </ActionRow>
+      {open && <WhatsappStatementDialog memberId={memberId} statement={d} onClose={() => setOpen(false)} />}
+    </>
   )
 }

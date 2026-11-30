@@ -5,6 +5,7 @@ import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Delete } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
+import { otherDeviceNote } from './-other-device'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
 import { PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairingScreen } from './-pairing-screen'
@@ -154,7 +155,7 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
     setBusy(false)
     setPin('')
     if (res.ok) {
-      notifySuccess(`Selamat bertugas, ${staff.name}`)
+      notifySuccess(`Selamat bertugas, ${staff.name}.${otherDeviceNote(res.otherDevice)}`)
       await router.invalidate() // the shell's "who is signed in" is cached at the root
       const permissions = await myPermissions().catch(() => null)
       return navigate({ to: homeAfterSignIn(permissions) })

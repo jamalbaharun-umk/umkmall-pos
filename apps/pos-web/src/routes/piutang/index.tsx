@@ -70,11 +70,12 @@ function ReceivablesPage() {
           <p className="text-sm text-default-secondary">Belum lunas</p>
           <p className="text-xl font-bold text-default-primary sm:text-2xl">{list.summary.openCount}</p>
         </div>
-        {list.summary.outsideShiftCollected > 0 && (
+        {/* Only what collectors still hold: once they have handed it over, the card is gone (a5-11). */}
+        {list.summary.heldByCollectors > 0 && (
           <div className="col-span-2 sm:col-span-1">
-            <p className="text-sm text-default-secondary">Tunai dikumpulkan di luar shift</p>
-            <p className="text-2xl font-bold text-default-primary">{rupiah(list.summary.outsideShiftCollected)}</p>
-            <p className="text-xs text-default-secondary">Masuk kas toko, bukan laci shift mana pun.</p>
+            <p className="text-sm text-default-secondary">Uang di penagih, belum disetor</p>
+            <p className="text-xl font-bold text-default-primary sm:text-2xl">{rupiah(list.summary.heldByCollectors)}</p>
+            <p className="text-xs text-default-secondary">Tunai kasbon yang ditagih di luar shift.</p>
           </div>
         )}
       </Card>

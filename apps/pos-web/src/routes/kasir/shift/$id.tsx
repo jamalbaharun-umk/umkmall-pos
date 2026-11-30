@@ -1,3 +1,4 @@
+import { DIFFERENCE_REASONS } from '../-difference-reason'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import {
@@ -80,6 +81,15 @@ function ShiftPage() {
                   <dt>{diff === 0 ? 'Pas' : diff < 0 ? 'Kurang' : 'Lebih'}</dt>
                   <dd>{rupiah(Math.abs(diff))}</dd>
                 </div>
+                {shift.differenceReason && (
+                  <div className="flex justify-between gap-3 text-sm">
+                    <dt>Alasan selisih</dt>
+                    <dd className="text-right">
+                      {DIFFERENCE_REASONS.find((r) => r.code === shift.differenceReason)?.label ?? 'Lainnya'}
+                      {shift.differenceNote ? `: ${shift.differenceNote}` : ''}
+                    </dd>
+                  </div>
+                )}
               </>
             )}
           </dl>
@@ -167,6 +177,7 @@ function EntryLabel({ e }: { e: LedgerEntry }) {
   return (
     <span className="font-medium text-default-primary">
       {line.label} {line.tag && <Badge color="light">{line.tag}</Badge>}
+      {line.detail && <span className="block text-xs font-normal text-default-secondary">{line.detail}</span>}
     </span>
   )
 }

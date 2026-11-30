@@ -16,6 +16,7 @@ import type { PosSession } from '../tenancy/session';
 import { toCsv } from './csv';
 import { ReceivablesReportService } from './receivables-report.service';
 import {
+  CashierQuery,
   DashboardQuery,
   DateRange,
   ReceivablesCsvQuery,
@@ -60,14 +61,22 @@ export class ReportsController {
   @AgentRoute()
   @Get('sales')
   sales(@CurrentSession() s: PosSession, @Query() q: unknown) {
-    return this.reports.sales(s.tenantId, parse(DateRange, q));
+    return this.reports.sales(
+      s.tenantId,
+      parse(DateRange, q),
+      parse(CashierQuery, q).cashier,
+    );
   }
 
   @Get('sales/csv')
   @Header('Content-Type', CSV)
   @Header('Content-Disposition', 'attachment; filename="laporan-penjualan.csv"')
   async salesCsv(@CurrentSession() s: PosSession, @Query() q: unknown) {
-    const r = await this.reports.sales(s.tenantId, parse(DateRange, q));
+    const r = await this.reports.sales(
+      s.tenantId,
+      parse(DateRange, q),
+      parse(CashierQuery, q).cashier,
+    );
     const t = r.totals;
     return toCsv(
       [
