@@ -23,6 +23,7 @@ import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
   type CreditLimitRefusal,
+  type LastClosing,
   loadMemberCredit,
   findProductByBarcode,
   holdCart,
@@ -35,7 +36,8 @@ import {
   type Product,
 } from './-api'
 import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
-import { MoneyPreview } from '@/components/money-shortcuts'
+import { MoneyPreview, MoneyShortcuts } from '@/components/money-shortcuts'
+import { needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
 import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText } from './-kasbon'
@@ -168,7 +170,7 @@ export const Route = createFileRoute('/kasir/')({
 })
 
 function CashierPage() {
-  const { shift, pinRequired, products, taxBps, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
+  const { shift, lastClosing, pinRequired, products, taxBps, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
   const { menunggu, pembantu } = Route.useSearch()
   const helper = useIsHelper()
   const owner = useIsOwner()
@@ -179,20 +181,22 @@ function CashierPage() {
       {shift ? (
         <Register products={products} taxBps={taxBps} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} />
       ) : (
-        <OpenShift />
+        <OpenShift last={lastClosing} />
       )}
       <CloseHandoverDialog open={owner && pembantu === 'akhiri'} />
     </>
   )
 }
 
-function OpenShift() {
+function OpenShift({ last }: { last: LastClosing | null }) {
   const router = useRouter()
   // A cashier's dashboard is not theirs to open; the one way out is handing the till to the right cashier.
   const cashier = useIsCashier()
   const [cash, setCash] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  // Above Rp10 jt one more tick: a zero too many must not become the drawer's opening amount (F4-08).
+  const [bigOk, setBigOk] = useState(false)
   const lock = useRef(false) // state lags a burst of clicks; the ref does not
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -201,6 +205,7 @@ function OpenShift() {
     const letters = moneyTextError(cash)
     if (letters) return setError(letters)
     const amount = moneyValue(cash)
+    if (needsExtraCheck(amount) && !bigOk) return setError('Jumlahnya besar. Centang "Jumlahnya sudah benar" dulu.')
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -214,7 +219,7 @@ function OpenShift() {
     <main className="flex min-h-svh items-center justify-center bg-default-secondary p-4">
       <Card className="w-full max-w-md" padding="large">
         <Text as="h1" variant="h4" weight="bold">
-          Buka laci kas
+          Buka kasir hari ini
         </Text>
         <p className="mt-1 text-sm text-default-secondary">Hitung uang di laci sebelum mulai berjualan.</p>
         <form onSubmit={submit} noValidate className="mt-5 space-y-4">
@@ -232,9 +237,28 @@ function OpenShift() {
             placeholder="0"
             autoFocus
           />
-          <MoneyPreview value={cash} />
+          <MoneyShortcuts value={cash} onChange={(t) => { setCash(t); setError(undefined) }} />
+          {last && (
+            <div className="space-y-1 rounded-lg bg-default-secondary p-3 text-sm">
+              <p>
+                Laci terakhir ditutup {rupiah(last.countedCash)} oleh {last.closedBy}.
+              </p>
+              {cash.trim() !== '' && !Number.isNaN(moneyValue(cash)) && moneyValue(cash) !== last.countedCash && (
+                <p className="font-semibold text-default-warning">Beda dari hitungan terakhir. Pastikan Anda sudah menghitung.</p>
+              )}
+              <button type="button" className="min-h-11 text-default-brand hover:underline" onClick={() => { setCash(String(last.countedCash)); setError(undefined) }}>
+                Pakai {rupiah(last.countedCash)}
+              </button>
+            </div>
+          )}
+          {cash.trim() !== '' && !Number.isNaN(moneyValue(cash)) && needsExtraCheck(moneyValue(cash)) && (
+            <label className="flex min-h-11 items-center gap-2 text-sm">
+              <input type="checkbox" className="size-5" checked={bigOk} onChange={(e) => setBigOk(e.target.checked)} />
+              Jumlahnya sudah benar
+            </label>
+          )}
           <Button htmlType="submit" width="full" size="large" isLoading={busy}>
-            Buka shift
+            Buka kasir
           </Button>
           {!cashier && (
             <Button asChild type="text" width="full">
@@ -1607,7 +1631,7 @@ function PayDialog({
           <SegmentedControl
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
-            className="flex max-w-full flex-wrap rounded-ds-xl"
+            className="flex max-w-full flex-wrap rounded-ds-xl [&>*]:min-h-11"
             options={methods.map((m) => ({ value: m.id, label: m.name }))}
             value={methodId}
             onChange={(v) => {
@@ -1893,7 +1917,7 @@ function PayDialog({
             </p>
           )}
           {/* Bayar is never off-screen: the row sticks to the bottom of the sheet and the keypad scrolls above it. */}
-          <ActionRow className="sticky bottom-0 z-10 -mx-4 flex-row! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
+          <ActionRow className="sticky bottom-0 z-10 -mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6!">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>

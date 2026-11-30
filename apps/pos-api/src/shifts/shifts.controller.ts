@@ -22,7 +22,16 @@ import {
 } from './cash-entries.service';
 import { ShiftsService } from './shifts.service';
 
-const cash = z.number().int().nonnegative().max(1_000_000_000_000);
+// A drawer holds at most a few million rupiah; a billion is far past any till and is a typing slip (F8-06 saw
+// Rp899 billion "expected" after one), so it is refused with its own words instead of being stored.
+const cash = z
+  .number()
+  .int()
+  .nonnegative()
+  .max(
+    1_000_000_000,
+    'Jumlah uang di laci terlalu besar. Periksa lagi angkanya.',
+  );
 const OpenInput = z.object({ openingCash: cash }).strict();
 // UMK-2122: `ownerTakes`, the cash the owner takes from the counted drawer at "Tutup hari" (owner only), and
 // `shiftId`, the shift the screen counted (required with a take): a close of another shift answers 409.
@@ -75,6 +84,8 @@ export class ShiftsController {
     // UMK-2120: no shift, but the owner's next cash action opens one (a store without staff).
     return {
       shift,
+      // The last close, for the cashier who is about to open the next shift (a4-08).
+      lastClosing: shift ? null : await this.shifts.lastClosing(s),
       autoOpen: await this.shifts.autoOpens(s, shift !== null),
       // UMK-2123: false for a solo owner, whose own reductions above 30% need no PIN.
       discountPinRequired: await this.shifts.discountPinRequired(s),

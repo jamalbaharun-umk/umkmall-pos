@@ -1,3 +1,4 @@
+import './support/comma-csv';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import postgres from 'postgres';
@@ -575,7 +576,7 @@ describe('cash rounding to the next Rp100 (UMK-1993)', () => {
       expect(before.salesCsv).toContain(`Pembulatan,,,,,,,${ROUNDING},,,`);
       expect(before.productsCsv).toContain(`Pembulatan,,,${ROUNDING},,`);
       expect(before.shiftsCsv[0]).toBe(
-        'Kasir,Buka,Tutup,Transaksi,Pendapatan,Modal,Untung dari jualan,Pembulatan,Kas awal,Pembayaran piutang,Kas masuk,Kas keluar,Kas seharusnya,Kas dihitung,Selisih',
+        'Kasir,Buka,Tutup,Transaksi,Pendapatan,Modal,Untung dari jualan,Pembulatan,Kas awal,Pembayaran piutang,Kas masuk,Kas keluar,Harusnya ada,Uang di laci,Uang kurang/lebih',
       );
       expect(before.shiftsCsv[1].split(',').slice(3, 8)).toEqual(
         [2, two.revenue, two.cost, two.grossProfit, ROUNDING].map(String),

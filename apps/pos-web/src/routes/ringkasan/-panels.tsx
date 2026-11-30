@@ -346,14 +346,14 @@ export function PaymentMethodsSummary() {
 
 export function StockOpnameSummary() {
   return (
-    <Shell kind="stock-opname" permission="purchasing.manage" title="Ringkasan stok opname">
+    <Shell kind="stock-opname" permission="purchasing.manage" title="Ringkasan hitung stok">
       {(d) =>
         d.opname === null ? (
           <ChartFrame
             boxed
-            title="Selisih stok opname terakhir"
+            title="Selisih hitung stok terakhir"
             state="empty"
-            emptyText="Belum ada stok opname yang disetujui"
+            emptyText="Belum ada hitung stok yang disetujui"
           />
         ) : (
           <>

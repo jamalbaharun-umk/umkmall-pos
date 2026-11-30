@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { act, Empty, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
 import { closeShift, loadCurrentShift, type Shift } from './-api'
 import { cashDifference, parseRupiah } from './-money'
-import { MoneyPreview } from '@/components/money-shortcuts'
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { formatMoneyInput } from '@/lib/money-input'
 import { clockText, dayText, holdLabel } from './-online'
 import { awaitingCloseText } from '@/lib/describe-error'
@@ -107,7 +107,7 @@ function CloseShiftPage() {
               ))}
             </dl>
             <p className="mt-2 text-xs text-default-secondary">
-              Kasbon yang dibayar tunai di luar shift (oleh staf tanpa shift) masuk kas toko, bukan laci ini.
+              Kasbon tunai dari penagih masuk kas toko, bukan laci ini.
             </p>
             {blocked && (
               <Alert variant="danger" size="small" role="alert" className="mt-4">
@@ -127,7 +127,7 @@ function CloseShiftPage() {
                 placeholder="0"
                 autoFocus
               />
-              <MoneyPreview value={counted} />
+              <MoneyShortcuts value={counted} onChange={setCounted} />
               <LiveDifference counted={counted} expected={shift.expectedCash} />
               <Button htmlType="submit" width="full" color="danger" isLoading={busy}>
                 Tutup shift
@@ -303,9 +303,9 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   placeholder="0"
                   autoFocus
                 />
-                <MoneyPreview value={counted} />
+                <MoneyShortcuts value={counted} onChange={(t) => { setCounted(t); setCountError(undefined) }} />
                 <dl className="space-y-1 text-sm">
-                  <Row label="Seharusnya ada" value={rupiah(shift.expectedCash)} />
+                  <Row label="Harusnya ada" value={rupiah(shift.expectedCash)} />
                 </dl>
                 <LiveDifference counted={counted} expected={shift.expectedCash} />
                 <p className="text-xs text-default-secondary">Untung tidak termasuk pajak.</p>
@@ -362,7 +362,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                       placeholder="0"
                       autoFocus
                     />
-                    <MoneyPreview value={takeText} />
+                    <MoneyShortcuts value={takeText} onChange={(t) => { setTakeText(t); setTakeError(undefined) }} />
                   </>
                 )}
                 <dl className="space-y-1 text-sm">
@@ -450,7 +450,7 @@ function LiveDifference({ counted, expected }: { counted: string; expected: numb
       aria-live="polite"
       className={`flex justify-between text-sm font-bold ${d.sign < 0 ? 'text-default-error' : 'text-default-success'}`}
     >
-      <span>Selisih: {d.label}</span>
+      <span>Uang kurang/lebih: {d.label}</span>
       <span>{rupiah(d.amount)}</span>
     </p>
   )
@@ -463,7 +463,7 @@ function Summary({ shift }: { shift: Shift }) {
       {drawerRows(shift).map((r) => (
         <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} />
       ))}
-      <Row label="Dihitung" value={rupiah(shift.countedCash ?? 0)} />
+      <Row label="Uang di laci" value={rupiah(shift.countedCash ?? 0)} />
       <div
         className={`flex justify-between pt-2 text-base font-bold ${diff === 0 ? 'text-default-success' : 'text-default-error'}`}
       >

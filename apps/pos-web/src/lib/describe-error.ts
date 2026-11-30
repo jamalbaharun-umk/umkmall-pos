@@ -279,9 +279,18 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
   if (f.code === 'member_has_debt' && status === 409) {
     return {
       what: text ?? 'Pelanggan ini masih berutang.',
-      todo: 'Lunasi atau hapuskan utangnya dulu, baru pelanggan bisa dihapus.',
+      todo: 'Lunasi utangnya dulu, baru pelanggan bisa dihapus.',
       code: 'MEMBER_HAS_DEBT',
       primary: 'retry',
+    }
+  }
+  // a5L-04: a number another customer already has is fixed in the phone field, not by reloading the page.
+  if (f.code === 'PHONE_DUPLICATE' && status === 409) {
+    return {
+      what: text ?? 'Nomor HP ini sudah dipakai pelanggan lain.',
+      todo: 'Pakai pelanggan yang sudah ada, atau isi nomor lain.',
+      code: 'PHONE_DUPLICATE',
+      primary: 'none',
     }
   }
   if (f.code === 'PIN_INVALID') {

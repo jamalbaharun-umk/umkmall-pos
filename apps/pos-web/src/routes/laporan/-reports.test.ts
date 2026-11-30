@@ -90,7 +90,7 @@ describe('soloReport', () => {
 })
 
 describe('cashierSummary (design 58)', () => {
-  it('groups shifts by who ran them, shortest drawer first, and leaves an uncounted shift out of the difference', () => {
+  it('groups shifts by who ran them, shortest drawer first, then the surplus, then the ones with no difference, and leaves an uncounted shift out of the difference', () => {
     const rows = [
       { cashier: 'Dina', cashierId: 's1', difference: 0 },
       { cashier: 'Dani', cashierId: 's2', difference: -12_500 },
@@ -99,8 +99,8 @@ describe('cashierSummary (design 58)', () => {
     ]
     expect(cashierSummary(rows)).toEqual([
       { id: 's2', name: 'Dani', shifts: 1, counted: 1, difference: -12_500, short: -12_500, over: 0 },
-      { id: 's1', name: 'Dina', shifts: 2, counted: 1, difference: 0, short: 0, over: 0 },
       { id: 's3', name: 'Dani', shifts: 1, counted: 1, difference: 500, short: 0, over: 500 },
+      { id: 's1', name: 'Dina', shifts: 2, counted: 1, difference: 0, short: 0, over: 0 },
     ])
   })
 

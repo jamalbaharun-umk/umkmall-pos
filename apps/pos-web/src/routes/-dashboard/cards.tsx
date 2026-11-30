@@ -40,6 +40,7 @@ import {
   noComparison,
   peakText,
   periodInfo,
+  previousLine,
   topRows,
   trendIsEmpty,
   trendLabel,
@@ -88,7 +89,7 @@ const OpenCashier = (
 )
 
 /** Hero (sales of the period with its trend and change) and the three tiles: one request, one error. */
-export function Headline({ overview: [state, reload], period }: { overview: OverviewState; period: Period }) {
+export function Headline({ overview: [state, reload], period, ctx }: { overview: OverviewState; period: Period; ctx: WidgetContext }) {
   if (state.status === 'hidden') return null
   const info = periodInfo(period)
   if (state.status === 'loading')
@@ -123,10 +124,10 @@ export function Headline({ overview: [state, reload], period }: { overview: Over
         value={money(o.current.sales)}
         delta={deltaOf(period, o.delta.sales)}
         hint={
-          // Design 59: yesterday as a number, not only a percent.
+          // Design 59: yesterday as a number, not only a percent; in full (F8-01), next to the same-time figure.
           [
             o.current.salesCount === 0 ? 'Belum ada penjualan' : undefined,
-            `${capitalize(periodInfo(period).previous)}: ${money(o.previous.sales)}`,
+            previousLine(period, o.previousFull.sales, o.previous.sales),
           ]
             .filter(Boolean)
             .join(' · ')
@@ -158,13 +159,40 @@ export function Headline({ overview: [state, reload], period }: { overview: Over
           values={trend((b) => b.grossProfit)}
         />
       </div>
-      <p className="mt-3 text-sm text-default-secondary">
+      <AfterCosts ctx={ctx} />
+    </section>
+  )
+}
+
+/**
+ * L8-02: "Untung dari jualan" is before the store's costs, so the figure the owner means by "untung" sits right under
+ * it: this month's profit after costs and what the costs were, with the link to the report.
+ */
+function AfterCosts({ ctx }: { ctx: WidgetContext }) {
+  const [state] = useWidget(ctx, 'memuat untung setelah biaya toko', () => loadProfitLoss({ data: 'month' }))
+  if (state.status === 'hidden') return null
+  const d = state.status === 'ready' ? state.data : null
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <StatTile
+        className={TILE}
+        label="Untung setelah biaya toko (bulan ini)"
+        value={d ? money(d.current.netProfit) : '…'}
+        hint={d && d.costMissing.products > 0 ? 'Ada produk tanpa harga modal, untungnya belum lengkap.' : undefined}
+      />
+      <StatTile
+        className={TILE}
+        label="Biaya toko bulan ini"
+        value={d ? money(d.current.expenses + d.current.shrinkage) : '…'}
+        hint="Gaji, sewa, listrik, dan biaya lain."
+      />
+      <p className="text-sm text-default-secondary sm:col-span-2">
         Untung dari jualan belum dikurangi biaya toko.{' '}
         <Link to="/laporan/untung-rugi" search={{ period: 'month' }} className="inline-flex min-h-11 items-center text-default-brand hover:underline">
-          Lihat untung setelah biaya toko
+          Lihat rincian untung rugi
         </Link>
       </p>
-    </section>
+    </div>
   )
 }
 

@@ -101,7 +101,7 @@ export function drawerRows(
     { key: 'out-other', label: 'Kas keluar lain', amount: otherOut, sign: '-' },
   ]
   const shown = rows.filter((r) => r.key === 'opening' || r.key === 'sales' || r.amount !== 0)
-  return [...shown, { key: 'expected', label: 'Seharusnya di laci', amount: s.expectedCash ?? 0, sign: '', strong: true }]
+  return [...shown, { key: 'expected', label: 'Harusnya ada', amount: s.expectedCash ?? 0, sign: '', strong: true }]
 }
 
 /** Whether the rows above add up to the server's expected cash (a guard for the screen, not a calculation of it). */

@@ -85,9 +85,9 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'receivablePayments', label: 'Pembayaran piutang', money: true },
       { key: 'cashIn', label: 'Kas masuk', money: true },
       { key: 'cashOut', label: 'Kas keluar', money: true },
-      { key: 'expectedCash', label: 'Kas seharusnya', money: true },
-      { key: 'countedCash', label: 'Kas dihitung', money: true },
-      { key: 'difference', label: 'Selisih', money: true, cashDiff: true },
+      { key: 'expectedCash', label: 'Harusnya ada', money: true },
+      { key: 'countedCash', label: 'Uang di laci', money: true },
+      { key: 'difference', label: 'Uang kurang/lebih', money: true, cashDiff: true },
     ],
     totals: [
       { key: 'shifts', label: 'Jumlah shift' },
@@ -222,7 +222,7 @@ export function cashierSummary(rows: Record<string, string | number | null>[]): 
     by.set(id, s)
   }
   return [...by.values()].sort(
-    (a, b) => a.short - b.short || a.difference - b.difference || a.name.localeCompare(b.name, 'id'),
+    (a, b) => a.short - b.short || b.over - a.over || a.name.localeCompare(b.name, 'id'),
   )
 }
 

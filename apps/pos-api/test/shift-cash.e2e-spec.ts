@@ -1,3 +1,4 @@
+import './support/comma-csv';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import postgres from 'postgres';
@@ -250,6 +251,30 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
       expectedCash: expected,
       difference: -500,
     });
+  });
+
+  it('with no shift open, /shifts/current names the last close for the next opener (a4-08)', async () => {
+    const s = await storeWithKasbon();
+    await close(s.auth, 123_000).expect(200);
+    const r = await get(s.auth, '/shifts/current').expect(200);
+    expect(r.body.shift).toBeNull();
+    expect(r.body.lastClosing).toMatchObject({
+      countedCash: 123_000,
+      closedBy: 'Pemilik',
+    });
+    await open(s.auth, 123_000);
+    expect(
+      (await get(s.auth, '/shifts/current').expect(200)).body.lastClosing,
+    ).toBeNull();
+  });
+
+  it('an opening amount past a billion (a typing slip) is refused with a field message (F8-06)', async () => {
+    const s = await storeWithKasbon();
+    await close(s.auth, 100_000).expect(200);
+    const r = await post(s.auth, '/shifts/open', {
+      openingCash: 899_123_513_002,
+    }).expect(422);
+    expect(JSON.stringify(r.body)).toContain('terlalu besar');
   });
 
   it('a non-cash payment does not change expected cash and needs no shift', async () => {
@@ -525,7 +550,7 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     expect(cell('Pembayaran piutang')).toBe('2500');
     expect(cell('Kas masuk')).toBe('2500');
     expect(cell('Kas keluar')).toBe('0');
-    expect(cell('Kas seharusnya')).toBe('102500');
+    expect(cell('Harusnya ada')).toBe('102500');
   });
 
   it("cross-tenant: store B gets 404 on store A's shift and receivable; A's ledger is unchanged", async () => {

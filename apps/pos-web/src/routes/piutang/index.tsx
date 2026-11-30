@@ -59,19 +59,19 @@ function ReceivablesPage() {
   const late = list.summary.overdueMemberIds
   if (collectorOnly) return <CollectorHome rows={rows} held={held} />
   return (
-    <Page title="Piutang" crumbs={[{ label: 'Piutang' }, { label: 'Daftar' }]}>
+    <Page title="Kasbon pelanggan" crumbs={[{ label: 'Kasbon' }, { label: 'Daftar' }]}>
       {/* Lakasir's StatsReceivable: what members still owe, over the search (any page, any tab). */}
-      <Card variant="outlined" padding="large" className="flex flex-wrap gap-8">
+      <Card variant="outlined" padding="medium" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-8 sm:p-6">
         <div>
           <p className="text-sm text-default-secondary">Sisa piutang belum lunas</p>
-          <p className="text-2xl font-bold text-default-primary">{rupiah(list.summary.openRest)}</p>
+          <p className="text-xl font-bold text-default-primary sm:text-2xl">{rupiah(list.summary.openRest)}</p>
         </div>
         <div>
           <p className="text-sm text-default-secondary">Belum lunas</p>
-          <p className="text-2xl font-bold text-default-primary">{list.summary.openCount}</p>
+          <p className="text-xl font-bold text-default-primary sm:text-2xl">{list.summary.openCount}</p>
         </div>
         {list.summary.outsideShiftCollected > 0 && (
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <p className="text-sm text-default-secondary">Tunai dikumpulkan di luar shift</p>
             <p className="text-2xl font-bold text-default-primary">{rupiah(list.summary.outsideShiftCollected)}</p>
             <p className="text-xs text-default-secondary">Masuk kas toko, bukan laci shift mana pun.</p>

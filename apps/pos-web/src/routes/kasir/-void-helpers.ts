@@ -60,8 +60,9 @@ export function approverBlock(a: Approver, now = Date.now()): string | null {
   return null
 }
 
+/** An admin with no PIN cannot approve anything, so is not offered; one that is locked is shown, disabled, with the minutes left. */
 export const approverOptions = (list: Approver[], now = Date.now()) =>
-  list.map((a) => {
+  list.filter((a) => a.hasPin).map((a) => {
     const block = approverBlock(a, now)
     return {
       value: a.id,
@@ -83,7 +84,7 @@ export function refundGuidance(kind: MethodKind | null, total: number, rupiah: (
     case 'cash':
       return {
         needsShift: true,
-        text: `Uang ${rupiah(total)} dikembalikan ke pelanggan dari laci, dan keluar dari kas shift Anda yang sedang buka. Buka shift dulu bila belum.`,
+        text: `Uang ${rupiah(total)} dikembalikan ke pelanggan dari laci, dan keluar dari kas shift Anda yang sedang buka.`,
       }
     case 'debit':
     case 'wallet':

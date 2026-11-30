@@ -258,7 +258,7 @@ export class ReportsService {
     const step = sql`(${`1 ${unit}`})::interval`;
     const local = sql`(now() at time zone ${tz})`;
     const start = sql`date_trunc(${unit}, ${local})`;
-    const [current, previous] = await Promise.all([
+    const [current, previous, previousFull] = await Promise.all([
       this.salesMetrics(
         tenantId,
         sql`(${start} at time zone ${tz})`,
@@ -268,6 +268,12 @@ export class ReportsService {
         tenantId,
         sql`((${start} - ${step}) at time zone ${tz})`,
         sql`((${local} - ${step}) at time zone ${tz})`,
+      ),
+      // The whole period before (yesterday all day), for the line the owner reads as "yesterday".
+      this.salesMetrics(
+        tenantId,
+        sql`((${start} - ${step}) at time zone ${tz})`,
+        sql`(${start} at time zone ${tz})`,
       ),
     ]);
     const [range] = await this.rows(
@@ -280,6 +286,7 @@ export class ReportsService {
       to: range.to,
       current,
       previous,
+      previousFull,
     };
   }
 

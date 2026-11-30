@@ -1,3 +1,4 @@
+import './support/comma-csv';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import postgres from 'postgres';

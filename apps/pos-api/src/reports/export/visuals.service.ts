@@ -98,7 +98,7 @@ export class ReportVisualsService {
     const [buckets, methods, products] = await Promise.all([
       this.trend.between(tenantId, scale, range.from, range.to),
       this.rows(sql`
-        select pm.name, sum(x.v) as v from (
+        select pm.name, pm.is_credit, sum(x.v) as v from (
           select s.payment_method_id as pmid, s.total as v from pos.sales s
            where s.tenant_id = ${tenantId} and s.status in (${FINAL_LIST}) and s.paid_at >= ${start} and s.paid_at < ${end}
           union all
@@ -106,7 +106,7 @@ export class ReportVisualsService {
             join pos.sales s on s.tenant_id = v.tenant_id and s.id = v.sale_id
            where v.tenant_id = ${tenantId} and v.created_at >= ${start} and v.created_at < ${end}) x
         join pos.payment_methods pm on pm.tenant_id = ${tenantId} and pm.id = x.pmid
-        group by pm.name`),
+        group by pm.name, pm.is_credit`),
       this.reports.products(tenantId, range),
     ]);
     const trendVisual: BarsVisual = {
@@ -127,11 +127,16 @@ export class ReportVisualsService {
     const payment: SegmentsVisual = {
       id: 'cara-bayar',
       kind: 'segments',
-      title: 'Cara bayar (jumlah dibayar pelanggan)',
+      title: 'Cara bayar',
       unit: 'rupiah',
       categoryLabel: 'Cara bayar',
       parts: ranked(
-        methods.map((r) => ({ label: r.name as string, value: n(r.v) })),
+        methods.map((r) => ({
+          label: r.is_credit
+            ? `${r.name as string} (belum dibayar)`
+            : (r.name as string),
+          value: n(r.v),
+        })),
         TOP,
       ),
     };

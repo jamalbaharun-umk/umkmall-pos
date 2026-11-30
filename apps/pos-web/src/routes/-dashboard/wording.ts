@@ -10,6 +10,8 @@ export const PERIODS: {
   label: string
   /** "dari kemarin" */
   previous: string
+  /** The comparison is made over the same stretch of the period before, so the tile says so. */
+  sameSpan: string
   /** The hero's label: "Penjualan hari ini". */
   heading: string
   /** The trend card's title: what it draws. */
@@ -19,6 +21,7 @@ export const PERIODS: {
     value: 'today',
     label: 'Hari ini',
     previous: 'kemarin',
+    sameSpan: 'kemarin sampai jam ini',
     heading: 'Penjualan hari ini',
     trend: 'Penjualan 7 hari',
   },
@@ -26,6 +29,7 @@ export const PERIODS: {
     value: 'week',
     label: 'Minggu ini',
     previous: 'minggu lalu',
+    sameSpan: 'minggu lalu sampai hari yang sama',
     heading: 'Penjualan minggu ini',
     trend: 'Penjualan 8 minggu',
   },
@@ -33,6 +37,7 @@ export const PERIODS: {
     value: 'month',
     label: 'Bulan ini',
     previous: 'bulan lalu',
+    sameSpan: 'bulan lalu sampai tanggal yang sama',
     heading: 'Penjualan bulan ini',
     trend: 'Penjualan 6 bulan',
   },
@@ -40,6 +45,7 @@ export const PERIODS: {
     value: 'year',
     label: 'Tahun ini',
     previous: 'tahun lalu',
+    sameSpan: 'tahun lalu sampai tanggal yang sama',
     heading: 'Penjualan tahun ini',
     trend: 'Penjualan 3 tahun',
   },
@@ -50,7 +56,7 @@ export const periodInfo = (p: Period) => PERIODS.find((x) => x.value === p)!
 const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
-/** The label under one trend bucket, from its first store date `YYYY-MM-DD` (no timezone shift): Rab, 10 Nov, Nov, 2026. */
+/** The label under one trend bucket, from its first store date `YYYY-MM-DD` (no timezone shift): Rab 10, 10 Nov, Nov, 2026. */
 export function trendLabel(period: Period, from: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(from)
   if (!m) return from
@@ -58,7 +64,8 @@ export function trendLabel(period: Period, from: string): string {
   if (period === 'year') return y
   if (period === 'month') return MONTHS[Number(mo) - 1]
   if (period === 'week') return `${Number(d)} ${MONTHS[Number(mo) - 1]}`
-  return DAYS[new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d))).getUTCDay()]
+  // A day bucket carries its date as well as its weekday ("Sen 30"), so "Rab" is not asked to be told apart.
+  return `${DAYS[new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d))).getUTCDay()]} ${Number(d)}`
 }
 
 /**
@@ -67,10 +74,22 @@ export function trendLabel(period: Period, from: string): string {
  */
 export function deltaOf(period: Period, change: number | null, unit: 'percent' | 'count' = 'percent'): StatDelta | undefined {
   if (change === null) return undefined
-  return { value: change, unit, label: `dari ${periodInfo(period).previous}` }
+  return { value: change, unit, label: `dari ${periodInfo(period).sameSpan}` }
 }
 
 export const noComparison = (period: Period) => `Belum ada data ${periodInfo(period).previous}`
+
+/**
+ * The line under the hero: the whole period before as its own number ("Kemarin seharian"), and the same stretch the
+ * percent was taken over, so an owner asking "kemarin berapa?" at 04:00 is never answered with a part-day Rp0.
+ */
+export function previousLine(period: Period, full: number, sofar: number): string {
+  const name = periodInfo(period).previous
+  const cap = name.charAt(0).toUpperCase() + name.slice(1)
+  return full === sofar
+    ? `${cap}: ${formatRupiah(full)}`
+    : `${cap} seluruhnya: ${formatRupiah(full)} · ${periodInfo(period).sameSpan}: ${formatRupiah(sofar)}`
+}
 
 /** Money tile values; the dashboard writes full rupiah in a figure and short rupiah only on an axis or a title. */
 export const money = formatRupiah

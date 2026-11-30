@@ -20,6 +20,8 @@ export type Overview = {
   to: string
   current: Figures
   previous: Figures
+  /** The whole period before (yesterday all day), not cut at the same moment. */
+  previousFull: Figures
   /** Percent for money (null: nothing before to compare with), the plain difference for the transaction count. */
   delta: {
     sales: number | null

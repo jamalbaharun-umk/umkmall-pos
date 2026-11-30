@@ -1,3 +1,4 @@
+import './support/comma-csv';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import postgres from 'postgres';
@@ -158,7 +159,7 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
       { productId: s.gula, countedQty: 15 },
     ]);
     const pl = await profitLoss(s);
-    expect(pl.labels.shrinkage).toBe('Susut stok (selisih stok opname)');
+    expect(pl.labels.shrinkage).toBe('Susut stok (selisih hitung stok)');
     expect(pl.current).toMatchObject({
       revenue: 10_000,
       cost: 6000,
@@ -171,7 +172,7 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
     const rows = csv.text.split('\r\n');
     const at = (label: string) => rows.findIndex((r) => r.startsWith(label));
     expect(rows[at('Susut stok')]).toBe(
-      'Susut stok (selisih stok opname),7500,0',
+      'Susut stok (selisih hitung stok),7500,0',
     );
     // Between gross profit and expenses.
     expect(at('Untung dari jualan')).toBe(at('Susut stok') - 1);

@@ -304,9 +304,9 @@ export class ReportsController {
         'Pembayaran piutang',
         'Kas masuk',
         'Kas keluar',
-        'Kas seharusnya',
-        'Kas dihitung',
-        'Selisih',
+        'Harusnya ada',
+        'Uang di laci',
+        'Uang kurang/lebih',
       ],
       [
         ...r.rows.map((x) => [

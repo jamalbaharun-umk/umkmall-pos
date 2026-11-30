@@ -111,6 +111,7 @@ export function LimitScreen({
           ? `Paling banyak boleh ${rupiah(refusal.maxAllowed)} lagi.`
           : 'Pelanggan ini sudah mencapai batasnya.'}
       </p>
+      <p className="text-sm text-default-secondary">Minta pemilik mengetik PIN di perangkat ini. PIN tidak ditampilkan.</p>
       <TextField
         label="PIN pemilik"
         type="password"

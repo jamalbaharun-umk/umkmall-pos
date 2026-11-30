@@ -77,10 +77,18 @@ describe('approvers', () => {
     expect(approverBlock(a({ lockedUntil: '2026-11-25T10:04:10Z' }), now)).toBe('Terkunci, coba lagi 5 menit lagi')
     expect(approverBlock(a({ lockedUntil: '2026-11-25T09:59:00Z' }), now)).toBeNull()
   })
-  it('names the owner and disables blocked approvers', () => {
-    const opts = approverOptions([a({ id: 'o', kind: 'owner', name: 'Budi' }), a({ id: 'r', hasPin: false })], now)
+  it('names the owner, hides an admin with no PIN and disables a locked one', () => {
+    const opts = approverOptions(
+      [
+        a({ id: 'o', kind: 'owner', name: 'Budi' }),
+        a({ id: 'r', hasPin: false }),
+        a({ id: 'l', name: 'Lina', lockedUntil: '2026-11-25T10:04:10Z' }),
+      ],
+      now,
+    )
+    expect(opts.map((o) => o.value)).toEqual(['o', 'l'])
     expect(opts[0]).toMatchObject({ value: 'o', label: 'Pemilik', disabled: false })
-    expect(opts[1]).toMatchObject({ value: 'r', label: 'Rina', disabled: true, hint: 'Belum membuat PIN' })
+    expect(opts[1]).toMatchObject({ value: 'l', label: 'Lina', disabled: true, hint: 'Terkunci, coba lagi 5 menit lagi' })
   })
 })
 

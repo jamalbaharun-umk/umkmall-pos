@@ -144,7 +144,14 @@ function DepositDialog({
   const router = useRouter()
   const me = root.useLoaderData() as Me | null
   const options = depositableCollectors(collectors, me?.actor.id)
-  const [collectorId, setCollectorId] = useState(options.some((c) => c.collectorId === initialId) ? (initialId ?? '') : '')
+  const [collectorId, setCollectorId] = useState(
+    options.some((c) => c.collectorId === initialId)
+      ? (initialId ?? '')
+      : // Only one collector holds cash: nothing to choose.
+        options.length === 1
+        ? options[0].collectorId
+        : '',
+  )
   const [amountText, setAmountText] = useState('')
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -194,7 +201,7 @@ function DepositDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()} title="Terima setoran" size="small" closeDisabled={busy} keyboardAware>
-      <form noValidate onSubmit={submit} className="flex flex-col gap-4 px-6 pt-2 pb-6">
+      <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-2 pb-6">
         {options.length === 0 ? (
           <Alert variant="info" size="small">
             Tidak ada penagih yang masih memegang uang. Setoran muncul di sini setelah ada kasbon tunai yang ditagih di luar
@@ -246,20 +253,9 @@ function DepositDialog({
               error={errors.note}
               onChange={(e) => setNote(e.target.value)}
             />
-            <dl className="flex flex-col gap-1 rounded-lg bg-default-secondary p-3 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-default-secondary">Diserahkan oleh</dt>
-                <dd>{who ? who.collectorName : '–'}</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-default-secondary">Diterima oleh</dt>
-                <dd>{me?.actor.name ?? 'Anda'} (Anda)</dd>
-              </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-default-secondary">Masuk ke</dt>
-                <dd>Laci shift Anda yang sedang buka</dd>
-              </div>
-            </dl>
+            <p className="rounded-lg bg-default-secondary p-3 text-sm text-default-secondary">
+              Diterima oleh {me?.actor.name ?? 'Anda'}. Uang masuk ke laci shift Anda yang sedang buka.
+            </p>
             {after && (
               <Alert variant="info" size="small">
                 {after}

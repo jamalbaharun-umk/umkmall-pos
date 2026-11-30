@@ -78,7 +78,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
           {member ? `${member.name} (${member.code})` : 'Pilih pelanggan'}
         </button>
         {member && (
-          <button type="button" aria-label="Hapus pelanggan" className="text-default-secondary" onClick={() => onChange(null)}>
+          <button type="button" aria-label="Hapus pelanggan" className="inline-flex size-11 items-center justify-center text-lg text-default-secondary" onClick={() => onChange(null)}>
             ×
           </button>
         )}

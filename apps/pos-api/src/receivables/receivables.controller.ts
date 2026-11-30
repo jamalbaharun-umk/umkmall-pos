@@ -288,7 +288,15 @@ export class ReceivablesService {
     const [data, [{ total }], [summary], overdue] = await Promise.all([
       this.base(tenantId)
         .where(where)
-        .orderBy(desc(receivables.createdAt), desc(receivables.id))
+        // What is still owed comes first, the longest overdue on top (a 40-day debtor must not sit seventh); settled ones follow, newest first.
+        .orderBy(
+          desc(sql`(${receivables.rest} > 0)`),
+          asc(
+            sql`case when ${receivables.rest} > 0 then ${receivables.dueDate} end`,
+          ),
+          desc(receivables.createdAt),
+          desc(receivables.id),
+        )
         .limit(q.perPage)
         .offset((q.page - 1) * q.perPage),
       this.db

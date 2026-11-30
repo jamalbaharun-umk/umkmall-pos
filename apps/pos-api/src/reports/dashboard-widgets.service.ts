@@ -121,6 +121,7 @@ export class DashboardWidgetsService {
     };
     const current = figures(dash.current);
     const previous = figures(dash.previous);
+    const previousFull = figures(dash.previousFull);
     return {
       period,
       timezone: tz,
@@ -128,6 +129,8 @@ export class DashboardWidgetsService {
       to: dash.to,
       current,
       previous,
+      /** The whole period before, not cut at the same moment: "Kemarin" in full. */
+      previousFull,
       // What the tiles say: a percent for money, the plain difference for the transaction count; null = no
       // comparison (nothing in the period before).
       delta: {
@@ -207,7 +210,7 @@ export class DashboardWidgetsService {
   async paymentMix(tenantId: string, period: Period) {
     const w = await this.window(tenantId, period);
     const rows = await this.rows(sql`
-      select pm.name, sum(x.amount) as amount, sum(x.cnt) as cnt from (
+      select pm.name, pm.is_credit, sum(x.amount) as amount, sum(x.cnt) as cnt from (
         select s.payment_method_id as pmid, s.total - s.tax as amount, 1 as cnt
           from pos.sales s
          where s.tenant_id = ${tenantId} and s.status in (${FINAL_LIST})
@@ -219,11 +222,14 @@ export class DashboardWidgetsService {
          where v.tenant_id = ${tenantId} and v.created_at >= ${w.start} and v.created_at < ${w.end}
       ) x
       join pos.payment_methods pm on pm.tenant_id = ${tenantId} and pm.id = x.pmid
-      group by pm.id, pm.name
+      group by pm.id, pm.name, pm.is_credit
      having sum(x.amount) <> 0 or sum(x.cnt) <> 0
       order by amount desc, pm.name`);
     const all = rows.map((r) => ({
-      name: r.name as string,
+      // A kasbon sale is not money received yet (F8-03): say so beside the name.
+      name: r.is_credit
+        ? `${r.name as string} (belum dibayar)`
+        : (r.name as string),
       value: n(r.amount),
       count: n(r.cnt),
     }));

@@ -14,6 +14,7 @@ import {
   desc,
   eq,
   inArray,
+  isNotNull,
   isNull,
   sql,
   type SQL,
@@ -242,6 +243,35 @@ export class ShiftsService {
    */
   async autoOpens(s: PosSession, open: boolean) {
     return !open && (await isSoloOwner(this.db, s));
+  }
+
+  /**
+   * What the drawer held when the store last closed a shift, and who closed it (a4-08): the next person to open
+   * sees it and can start from it. Null when the store never closed one. Names only, no ids.
+   */
+  async lastClosing(s: PosSession) {
+    const [last] = await this.db
+      .select({
+        countedCash: shifts.countedCash,
+        closedAt: shifts.closedAt,
+        actorKind: shifts.actorKind,
+        name: staff.name,
+      })
+      .from(shifts)
+      .leftJoin(
+        staff,
+        and(eq(staff.tenantId, shifts.tenantId), eq(staff.id, shifts.actorId)),
+      )
+      .where(and(eq(shifts.tenantId, s.tenantId), isNotNull(shifts.closedAt)))
+      .orderBy(desc(shifts.closedAt), desc(shifts.id))
+      .limit(1);
+    if (!last || last.countedCash === null || last.closedAt === null)
+      return null;
+    return {
+      countedCash: last.countedCash,
+      closedAt: last.closedAt,
+      closedBy: last.actorKind === 'owner' ? 'Pemilik' : (last.name ?? 'Staf'),
+    };
   }
 
   /** UMK-2123: whether this actor's reductions above 30% need a PIN approval (false for a solo owner). */
