@@ -9,6 +9,10 @@ import { createCashier } from './support/staff';
 
 // UMK-1972 (design feature 35): the dashboard's widgets. Every figure is the reports' own definition: final sales by
 // `paid_at` minus voids by the void's time, tax left out, days by the store's timezone, integer rupiah.
+// A phone number is unique per store (UMK-2153), so each fixture customer gets its own.
+let phoneSeq = 0;
+const uniquePhone = () => `0812555${String(++phoneSeq).padStart(5, '0')}`;
+
 describe('dashboard widgets (UMK-1972)', () => {
   let app: INestApplication;
   const admin = postgres(ADMIN_DATABASE_URL, { max: 1 });
@@ -337,7 +341,7 @@ describe('dashboard widgets (UMK-1972)', () => {
         await post(s.auth, '/members', {
           name: 'Bu Sari',
           code: `M${randomUUID().slice(0, 6)}`,
-          phone: '081234567890',
+          phone: uniquePhone(),
         }).expect(201)
       ).body.id;
       await s.cashSale(teh, 4); // 20.000
@@ -518,7 +522,7 @@ describe('dashboard widgets (UMK-1972)', () => {
           await post(s.auth, '/members', {
             name,
             code: `M${randomUUID().slice(0, 6)}`,
-            phone: '081234567890',
+            phone: uniquePhone(),
           }).expect(201)
         ).body.id;
         const k = await s.sell({
@@ -609,7 +613,7 @@ describe('dashboard widgets (UMK-1972)', () => {
         await post(a.auth, '/members', {
           name: 'Bu Sari',
           code: `M${randomUUID().slice(0, 6)}`,
-          phone: '081234567890',
+          phone: uniquePhone(),
         }).expect(201)
       ).body.id;
       const gula = await a.product('Gula', 500, 300, 500);

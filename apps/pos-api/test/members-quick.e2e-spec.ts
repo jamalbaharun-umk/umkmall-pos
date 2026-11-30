@@ -231,4 +231,34 @@ describe('quick customer at the till (UMK-2153)', () => {
       .expect(200);
     expect(edited.body).toMatchObject({ name: 'Pak Joko B', code: 'PLG002' });
   });
+
+  it('refuses a phone another customer has on the owner form too, but not the customer own number on edit', async () => {
+    const s = await createStore();
+    const a = await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Bu Sari', phone: '0812-5551-0000' })
+      .expect(201);
+    const dup = await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Pak Joko', phone: '+62 812 5551 0000' })
+      .expect(409);
+    expect((dup.body as { code: string }).code).toBe('PHONE_DUPLICATE');
+    const b = await http()
+      .post('/members')
+      .set('Authorization', s.auth)
+      .send({ name: 'Pak Joko', phone: '0812-5551-1111' })
+      .expect(201);
+    await http()
+      .patch(`/members/${(b.body as { id: string }).id}`)
+      .set('Authorization', s.auth)
+      .send({ phone: '0812 5551 0000' })
+      .expect(409);
+    await http()
+      .patch(`/members/${(a.body as { id: string }).id}`)
+      .set('Authorization', s.auth)
+      .send({ name: 'Bu Sari B', phone: '0812-5551-0000' })
+      .expect(200);
+  });
 });

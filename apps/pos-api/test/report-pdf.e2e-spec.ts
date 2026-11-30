@@ -11,6 +11,10 @@ type Store = Awaited<ReturnType<typeof createStore>>;
 
 // Report PDFs and report visuals (design features 37 and 38): made on the server, from the report services'
 // own figures, behind `reports.view`, for the session's tenant only.
+// A phone number is unique per store (UMK-2153), so each fixture customer gets its own.
+let phoneSeq = 0;
+const uniquePhone = () => `0812555${String(++phoneSeq).padStart(5, '0')}`;
+
 describe('report PDFs and visuals', () => {
   let app: INestApplication;
   const http = () => request(app.getHttpServer());
@@ -543,7 +547,7 @@ describe('report PDFs and visuals', () => {
         const m = await post('/members', {
           name,
           code: `M${randomUUID().slice(0, 6)}`,
-          phone: '081234567890',
+          phone: uniquePhone(),
         }).expect(201);
         await post('/sales', {
           lines: [{ productId: short.body.id, qty: 1 }],

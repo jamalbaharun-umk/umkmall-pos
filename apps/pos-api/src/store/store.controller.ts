@@ -59,10 +59,11 @@ const ProfileInput = z
       .optional(),
     address: text('Alamat toko', 500),
     // Empty clears it.
+    // Left out keeps the saved phone (a client that does not know the field must not clear it); an empty one clears it.
     phone: z
       .union([z.literal(''), Phone])
-      .nullish()
-      .transform((v) => (v ? v : null)),
+      .optional()
+      .transform((v) => (v === '' ? null : v)),
   })
   .strict()
   .refine((p) => p.businessType !== 'other' || Boolean(p.otherBusinessType), {
