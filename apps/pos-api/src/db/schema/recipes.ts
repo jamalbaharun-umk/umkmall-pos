@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -12,8 +13,8 @@ import { createdAt, id, pos, rupiah, updatedAt } from './_base';
 import { products } from './catalog';
 import { tenants } from './tenants';
 
-// UMK-2125 recipes R1: costing only. Nothing here moves stock or money; the one write outside these tables is
-// `products.cost_price`, on the owner's "apply cost" request. Same-tenant references are checked by
+// UMK-2125 recipes R1: costing. Nothing here moves stock or money by itself; the one write outside these tables is
+// `products.cost_price`, on the owner's "apply cost" request (a sale draws ingredients with `deduct_on_sale`). Same-tenant references are checked by
 // src/recipes/recipes.service.ts before every write.
 
 const tenantId = () =>
@@ -37,6 +38,10 @@ export const recipes = pos
       // Labour per batch, for the read-only "HPP lengkap" only; never part of cost_price.
       laborCost: rupiah('labor_cost').notNull().default(0),
       note: text('note'),
+      // UMK-2162 (design 66): a sale of the product draws the ingredients FIFO in its own transaction. Off by
+      // default; switched on only when every ingredient has stock (src/recipes/recipes.service.ts). A recipe with it
+      // on records no Produksi run, and its product's own stock is not drawn.
+      deductOnSale: boolean('deduct_on_sale').notNull().default(false),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
     },

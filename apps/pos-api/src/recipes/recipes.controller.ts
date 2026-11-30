@@ -24,6 +24,7 @@ import {
   RecipesService,
   RecipeUpdate,
 } from './recipes.service';
+import { RecipeStock } from './recipe-stock.service';
 import {
   DEFAULT_TARGET_MARGIN,
   MAX_TARGET_MARGIN,
@@ -56,6 +57,15 @@ const GetQuery = z.object({
   ),
 });
 const AlertsQuery = z.object({ limit: wholeQuery('Jumlah baris', 1, 10, 5) });
+
+const DeductOnSaleInput = z
+  .object({
+    enabled: z.boolean({
+      required_error: 'Pilih nyala atau mati',
+      invalid_type_error: 'Pilih nyala atau mati',
+    }),
+  })
+  .strict();
 
 const BreakdownQuery = z
   .object({ productIds: z.array(z.string().uuid()).min(1).max(100) })
@@ -141,6 +151,19 @@ export class RecipesController {
     await this.recipes.remove(s.tenantId, parseId(id));
   }
 
+  /** UMK-2162 "Potong bahan saat terjual": `{ enabled }`. On only when every ingredient has stock (422 otherwise). */
+  @Put(':id/deduct-on-sale')
+  @RequirePermission('catalog.manage')
+  deductOnSale(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    const recipeId = parseId(id);
+    const { enabled } = parseBody(DeductOnSaleInput, body);
+    return this.recipes.setDeductOnSale(s.tenantId, recipeId, enabled);
+  }
+
   /** "Pakai sebagai harga modal": the cost per portion becomes the product's cost_price. */
   @Post(':id/apply-cost')
   @RequirePermission('catalog.manage')
@@ -183,7 +206,7 @@ export class IngredientCostsController {
 
 @Module({
   controllers: [RecipesController, IngredientCostsController],
-  providers: [RecipesService],
-  exports: [RecipesService],
+  providers: [RecipesService, RecipeStock],
+  exports: [RecipesService, RecipeStock],
 })
 export class RecipesModule {}

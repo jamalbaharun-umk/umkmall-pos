@@ -179,6 +179,14 @@ export class ProductionService {
   private unusable(
     p: Awaited<ReturnType<ProductionService['prepare']>>,
   ): { code: string; field: string; message: string } | null {
+    // UMK-2162: a recipe that deducts its ingredients on sale is never produced ahead too (design 66).
+    if (p.recipe.deductOnSale)
+      return {
+        code: 'RECIPE_DEDUCTS_ON_SALE',
+        field: 'recipeId',
+        message:
+          'Resep ini memotong bahan saat terjual. Matikan "Potong bahan saat terjual" di resep untuk mencatat produksi',
+      };
     if (p.deleted.length)
       return {
         code: 'INGREDIENT_DELETED',
