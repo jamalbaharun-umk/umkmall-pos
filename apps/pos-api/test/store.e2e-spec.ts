@@ -126,9 +126,21 @@ describe('store profile (settings)', () => {
 
   it('refuses missing and invalid fields with their messages', async () => {
     await refused(put({}), 422, 'name', 'Nama toko wajib diisi');
-    // a1-05: the address may be left for later.
-    const noAddress = await put({ ...profile, address: undefined }).expect(200);
+    // a1-05: the address may be left for later: a first save without it stores ''.
+    const fresh = await createStore();
+    const noAddress = await put(
+      { ...profile, address: undefined },
+      fresh,
+    ).expect(200);
     expect((noAddress.body as { address: string }).address).toBe('');
+    // Left out later keeps the saved address; an empty one clears it.
+    await put({ ...profile, address: 'Jl. Melati 3' }, fresh).expect(200);
+    const kept = await put({ ...profile, address: undefined }, fresh).expect(
+      200,
+    );
+    expect((kept.body as { address: string }).address).toBe('Jl. Melati 3');
+    const cleared = await put({ ...profile, address: '' }, fresh).expect(200);
+    expect((cleared.body as { address: string }).address).toBe('');
     await refused(
       put({ ...profile, businessType: undefined }),
       422,

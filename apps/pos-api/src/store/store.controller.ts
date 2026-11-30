@@ -57,14 +57,9 @@ const ProfileInput = z
       .trim()
       .max(60, 'Maksimal 60 karakter')
       .optional(),
-    // a1-05: optional, so the first save needs only the name and business type; empty is stored as '' (the receipt
-    // prints no address line then).
-    address: z
-      .string()
-      .trim()
-      .max(500, 'Maksimal 500 karakter')
-      .optional()
-      .transform((v) => v ?? ''),
+    // a1-05: optional, so the first save needs only the name and business type; a first save without it stores ''
+    // (the receipt prints no address line then). Left out later keeps the saved address, like the phone.
+    address: z.string().trim().max(500, 'Maksimal 500 karakter').optional(),
     // Empty clears it.
     // Left out keeps the saved phone (a client that does not know the field must not clear it); an empty one clears it.
     phone: z
@@ -151,7 +146,7 @@ export class StoreController {
     };
     await this.db
       .insert(storeProfiles)
-      .values({ tenantId: s.tenantId, ...values })
+      .values({ tenantId: s.tenantId, ...values, address: input.address ?? '' })
       .onConflictDoUpdate({
         target: storeProfiles.tenantId,
         set: { ...values, updatedAt: new Date() },
