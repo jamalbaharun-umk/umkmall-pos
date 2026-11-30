@@ -1,4 +1,4 @@
-import { Button, Chip, Dialog, Skeleton } from '@umkmall/ui/primitives'
+import { Button, Chip, Dialog, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { useEffect, useMemo, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/lib/rupiah'
@@ -70,7 +70,8 @@ export function VariantPicker({
 
   return (
     <Dialog open={!!groupId} onOpenChange={(o) => !o && onClose()} centered size="small" title={group?.name ?? name}>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6">
+      {/* Capped and scrolled on its own so the buttons below stay on screen, also on a phone held sideways. */}
+      <div className="max-h-[calc(100svh-11rem)] min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-3">
         {failed ? (
           <div role="alert" className="space-y-3">
             <p>Pilihan varian belum termuat. Cek sinyal, lalu coba lagi.</p>
@@ -125,17 +126,21 @@ export function VariantPicker({
                 </span>
               )}
             </p>
-            <ActionRow>
-              <Button width="auto" type="outline" color="light" onClick={onClose}>
-                Batal
-              </Button>
-              <Button width="auto" disabled={!ready} onClick={() => chosen && onPick(chosen.product)}>
-                Masukkan ke keranjang
-              </Button>
-            </ActionRow>
           </>
         )}
       </div>
+      {group && !failed && (
+        <div className="px-6 pt-3 pb-6">
+          <ActionRow>
+            <Button width="auto" type="outline" color="light" onClick={onClose}>
+              Batal
+            </Button>
+            <Button width="auto" disabled={!ready} onClick={() => chosen && onPick(chosen.product)}>
+              Masukkan ke keranjang
+            </Button>
+          </ActionRow>
+        </div>
+      )}
     </Dialog>
   )
 }
@@ -162,7 +167,9 @@ function Options({
           return (
             <Chip
               key={o}
-              className="min-h-11 min-w-11"
+              // The library's selected chip is a pale tint: the till fills it, and a check mark says it without colour.
+              className={`min-h-11 min-w-11${value === o ? ' border-default-brand! bg-default-brand! text-default-invert!' : ''}`}
+              iconLeft={value === o ? <Icon name="check" size="sm" aria-hidden /> : undefined}
               state={value === o ? 'active' : 'default'}
               disabled={!can && value !== o}
               aria-label={can ? o : `${o}, habis`}
