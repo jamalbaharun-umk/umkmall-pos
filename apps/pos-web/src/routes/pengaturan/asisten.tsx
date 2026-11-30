@@ -1,6 +1,5 @@
-import { Button, Skeleton } from '@umkmall/ui/primitives'
+import { Button, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { Power, PowerOff } from 'lucide-react'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Empty, Page, Panel } from '@/components/page'
@@ -85,9 +84,9 @@ function AgentScreen() {
       <Panel className="flex flex-col gap-4 p-4 md:p-6">
         <p className="flex items-center gap-2 text-lg font-semibold text-default-primary">
           {enabled ? (
-            <Power className="size-5 text-default-success" aria-hidden />
+            <Icon name="check-circle" size="md" className="text-default-success" aria-hidden />
           ) : (
-            <PowerOff className="size-5 text-default-secondary" aria-hidden />
+            <Icon name="pause" size="md" className="text-default-secondary" aria-hidden />
           )}
           {enabled ? 'Asisten menyala' : 'Asisten mati'}
         </p>
