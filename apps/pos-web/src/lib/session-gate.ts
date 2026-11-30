@@ -1,5 +1,5 @@
-import { createServerFn } from "@tanstack/react-start";
-import { api } from "./api.server";
+import { createServerFn } from '@tanstack/react-start'
+import { api } from './api.server'
 
 /**
  * UMK-2141 (item 5): the loader of a screen that reads nothing from pos-api on its own (it works from the shell's
@@ -8,6 +8,6 @@ import { api } from "./api.server";
  * refresh, no session at all, or an ended cashier or helper session redirects. Any other answer is left to the screen.
  */
 export const requireSession = createServerFn().handler(async () => {
-  await api("/tenant/me");
-  return null;
-});
+  await api('/tenant/me')
+  return null
+})
