@@ -1,4 +1,13 @@
-import { parseRupiah } from './-money'
+import { readMoney } from '../../lib/money-input'
+
+const moneyError = (raw: string) => {
+  const r = readMoney(raw)
+  return r.ok ? 'Isi dengan angka' : r.error
+}
+const parseRupiah = (raw: string): number => {
+  const r = readMoney(raw)
+  return r.ok ? r.value : Number.NaN
+}
 
 // UMK-2130 "Produk cepat" (design 44, screen 5): pure checks for the till's quick product form. pos-api checks the
 // same again (422) and puts the product in "Lainnya" as a non-stock product.
@@ -18,12 +27,12 @@ export function quickProductBody(
   else if (name.length > 120) errors.name = 'Maksimal 120 karakter'
   const price = parseRupiah(form.price)
   if (!form.price.trim()) errors.sellingPrice = 'Harga jual wajib diisi'
-  else if (Number.isNaN(price)) errors.sellingPrice = 'Harus bilangan bulat rupiah, misalnya 15.000'
+  else if (Number.isNaN(price)) errors.sellingPrice = moneyError(form.price)
   else if (price <= 0) errors.sellingPrice = 'Harga jual harus lebih dari 0'
   let cost: number | undefined
   if (form.cost.trim()) {
     cost = parseRupiah(form.cost)
-    if (Number.isNaN(cost)) errors.costPrice = 'Harus bilangan bulat rupiah, misalnya 9.000'
+    if (Number.isNaN(cost)) errors.costPrice = moneyError(form.cost)
     else if (!errors.sellingPrice && cost > price) errors.costPrice = 'Harga modal tidak boleh melebihi harga jual'
   }
   if (Object.keys(errors).length) return { ok: false, errors }

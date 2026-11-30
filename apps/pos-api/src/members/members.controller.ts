@@ -139,14 +139,42 @@ export class MembersService {
    * are one number. The answer carries the customer so the till can ask "pelanggan yang sama?"; the number was typed
    * by the caller, so showing it back reveals nothing new.
    */
+  /**
+   * Check-then-write is not atomic on its own: two requests with one new number could both pass the check. An
+   * advisory lock per (store, number) on a transaction makes the second wait until the first has committed, and
+   * then see it. The check and the write run on that SAME transaction (a second connection while holding the lock
+   * could starve the pool). Without a number there is nothing to lock. CSV import and the agent route do not go
+   * through here.
+   */
+  private async withPhoneLock<T>(
+    tenantId: string,
+    phone: string | null | undefined,
+    op: (x: Db) => Promise<T>,
+  ): Promise<T> {
+    const digits = phone ? phone.replace(/\D/g, '').replace(/^62/, '0') : null;
+    if (!digits) return op(this.db);
+    return this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`${tenantId}:member-phone:${digits}`}, 0))`,
+      );
+      return op(tx);
+    });
+  }
+
+  /**
+   * 409 PHONE_DUPLICATE when another live customer of the store has this number; "+62 812…", "62812…" and "0812…"
+   * are one number. The answer carries the customer so the till can ask "pelanggan yang sama?"; the number was typed
+   * by the caller, so showing it back reveals nothing new.
+   */
   private async assertPhoneFree(
+    x: Db,
     tenantId: string,
     phone: string | null | undefined,
     exceptId?: string,
   ) {
     const digits = phone ? phone.replace(/\D/g, '').replace(/^62/, '0') : null;
     if (!digits) return;
-    const [same] = await this.db
+    const [same] = await x
       .select({
         id: members.id,
         name: members.name,
@@ -181,28 +209,40 @@ export class MembersService {
   }
 
   /**
+   * An insert that may lose a race for its code: it runs in its own savepoint, so a unique violation does not abort
+   * the surrounding transaction and the caller can try the next code.
+   */
+  private insertMember<R>(x: Db, run: (t: Db) => Promise<R>): Promise<R> {
+    return x.transaction((t) => run(t as unknown as Db));
+  }
+
+  /**
    * A customer added at the till (UMK-2153): name and optional phone, code "PLG001", "PLG002", ... after the highest
    * one in the store. A phone another live customer already has is refused with that customer's id and name, so the
    * cashier can pick them instead. Two cashiers racing for one code retry on the unique index.
    */
-  async quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
-    await this.assertPhoneFree(tenantId, input.phone);
-    for (let attempt = 0; ; attempt++) {
-      const code = await this.nextCode(tenantId);
-      try {
-        const [row] = await this.db
-          .insert(members)
-          .values({ tenantId, name: input.name, code, phone: input.phone })
-          .returning({
-            id: members.id,
-            name: members.name,
-            code: members.code,
+  quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
+    return this.withPhoneLock(tenantId, input.phone, async (x) => {
+      await this.assertPhoneFree(x, tenantId, input.phone);
+      for (let attempt = 0; ; attempt++) {
+        const code = await this.nextCode(x, tenantId);
+        try {
+          return await this.insertMember(x, async (t) => {
+            const [row] = await t
+              .insert(members)
+              .values({ tenantId, name: input.name, code, phone: input.phone })
+              .returning({
+                id: members.id,
+                name: members.name,
+                code: members.code,
+              });
+            return row;
           });
-        return row;
-      } catch (e) {
-        if (!isUniqueViolation(e) || attempt >= 4) throw e;
+        } catch (e) {
+          if (!isUniqueViolation(e) || attempt >= 4) throw e;
+        }
       }
-    }
+    });
   }
 
   async get(tenantId: string, id: string) {
@@ -226,36 +266,37 @@ export class MembersService {
 
   create(tenantId: string, input: MemberInput) {
     const { code, ...rest } = input;
-    return this.write(async () => {
-      await this.assertPhoneFree(tenantId, rest.phone);
-      if (!code) {
-        // No typed code: the next PLG code, retried when two cashiers race for it.
-        for (let attempt = 0; ; attempt++) {
-          try {
-            const [row] = await this.db
-              .insert(members)
-              .values({
-                tenantId,
-                ...rest,
-                code: await this.nextCode(tenantId),
-              })
-              .returning(columns);
-            return row;
-          } catch (e) {
-            if (!isUniqueViolation(e) || attempt >= 4) throw e;
+    return this.write(() =>
+      this.withPhoneLock(tenantId, rest.phone, async (x) => {
+        await this.assertPhoneFree(x, tenantId, rest.phone);
+        if (!code) {
+          // No typed code: the next PLG code, retried when two cashiers race for it.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              const next = await this.nextCode(x, tenantId);
+              return await this.insertMember(x, async (t) => {
+                const [row] = await t
+                  .insert(members)
+                  .values({ tenantId, ...rest, code: next })
+                  .returning(columns);
+                return row;
+              });
+            } catch (e) {
+              if (!isUniqueViolation(e) || attempt >= 4) throw e;
+            }
           }
         }
-      }
-      const [row] = await this.db
-        .insert(members)
-        .values({ tenantId, ...rest, code })
-        .returning(columns);
-      return row;
-    });
+        const [row] = await x
+          .insert(members)
+          .values({ tenantId, ...rest, code })
+          .returning(columns);
+        return row;
+      }),
+    );
   }
 
-  private async nextCode(tenantId: string) {
-    const [{ top }] = await this.db
+  private async nextCode(x: Db, tenantId: string) {
+    const [{ top }] = await x
       .select({
         top: sql<number>`coalesce(max((substring(${members.code} from '^PLG([0-9]{1,9})$'))::int), 0)`,
       })
@@ -267,16 +308,18 @@ export class MembersService {
   update(tenantId: string, id: string, input: Partial<MemberInput>) {
     // An empty code on an edit keeps the code.
     const { code, ...rest } = input;
-    return this.write(async () => {
-      await this.assertPhoneFree(tenantId, rest.phone, id);
-      const [row] = await this.db
-        .update(members)
-        .set({ ...rest, ...(code ? { code } : {}), updatedAt: new Date() })
-        .where(live(tenantId, id))
-        .returning(columns);
-      if (!row) throw new NotFoundException();
-      return row;
-    });
+    return this.write(() =>
+      this.withPhoneLock(tenantId, rest.phone, async (x) => {
+        await this.assertPhoneFree(x, tenantId, rest.phone, id);
+        const [row] = await x
+          .update(members)
+          .set({ ...rest, ...(code ? { code } : {}), updatedAt: new Date() })
+          .where(live(tenantId, id))
+          .returning(columns);
+        if (!row) throw new NotFoundException();
+        return row;
+      }),
+    );
   }
 
   // Soft delete: sales and receivables keep pointing at it. The U8 purge removes the row.

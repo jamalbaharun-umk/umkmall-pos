@@ -68,6 +68,10 @@ export type SaleRow = {
   createdAt: string
   /** UMK-1991: when the sale counts (paid), which is what every day figure and the list use. Absent in old answers. */
   paidAt?: string
+  /** UMK-2157: how it was paid and where a refund stands, so the list names one state per row. */
+  status?: string
+  methodName?: string | null
+  refundStatus?: 'pending' | 'succeeded' | 'failed' | null
 }
 export type SalesSummary = { count: number; revenue: number; discount: number; voucherDiscount: number; rounding: number }
 /** UMK-1985: `qty` is in the line's `unit`; `appliedTier` is set when the wholesale price was charged. */
@@ -498,9 +502,10 @@ export type TakenHold = {
 }
 type HoldResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
 
-const holdCall = async <T>(path: string, init?: { method: string; body?: unknown }): Promise<HoldResult<T>> => {
+const holdCall = async <T>(path: string, init?: { method: string; body?: unknown; headers?: Record<string, string> }): Promise<HoldResult<T>> => {
   const res = await api(path, {
     method: init?.method ?? 'GET',
+    ...(init?.headers ? { headers: init.headers } : {}),
     ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
   }).catch((e: unknown) => {
     if (isRedirect(e)) throw e
@@ -527,9 +532,13 @@ export const holdCart = createServerFn({ method: 'POST' })
       note: string
       discounts: Record<string, { kind: string; value: number }>
       memberId: string | null
+      /** One per tap: a retry of the same tap returns the first hold instead of making a second. */
+      key?: string
     }) => d,
   )
-  .handler(({ data }) => holdCall<{ id: string; number: number }>('/holds', { method: 'POST', body: data }))
+  .handler(({ data: { key, ...body } }) =>
+    holdCall<{ id: string; number: number }>('/holds', { method: 'POST', body, ...(key && { headers: { 'idempotency-key': key } }) }),
+  )
 
 export const takeHold = createServerFn({ method: 'POST' })
   .validator((id: string) => id)

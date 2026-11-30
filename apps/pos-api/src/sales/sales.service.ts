@@ -1400,6 +1400,9 @@ export class SalesService {
           costTotal: sales.costTotal,
           status: sales.status,
           paymentMethodCode: sales.paymentMethodCode,
+          // UMK-2157: the list says how it was paid and where a refund stands (one word per state).
+          methodName: paymentMethods.name,
+          refundStatus: saleVoids.refundStatus,
           voidedAt: sales.voidedAt,
           paidAt: sales.paidAt,
           createdAt: sales.createdAt,
@@ -1408,6 +1411,20 @@ export class SalesService {
         .leftJoin(
           staff,
           and(eq(staff.tenantId, sales.tenantId), eq(staff.id, sales.actorId)),
+        )
+        .leftJoin(
+          paymentMethods,
+          and(
+            eq(paymentMethods.tenantId, sales.tenantId),
+            eq(paymentMethods.id, sales.paymentMethodId),
+          ),
+        )
+        .leftJoin(
+          saleVoids,
+          and(
+            eq(saleVoids.tenantId, sales.tenantId),
+            eq(saleVoids.saleId, sales.id),
+          ),
         )
         .where(where)
         .orderBy(

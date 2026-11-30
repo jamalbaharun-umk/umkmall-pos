@@ -63,6 +63,29 @@ describe('quick customer at the till (UMK-2153)', () => {
       .expect(422);
   });
 
+  it('two requests racing with one new number make one customer, not two', async () => {
+    const s = await createStore();
+    const send = (name: string, phone: string) =>
+      http()
+        .post('/members')
+        .set('Authorization', s.auth)
+        .send({ name, phone });
+    const spellings = [
+      '0812-5557-0001',
+      '+62 812 5557 0001',
+      '081255570001',
+      '62 812-5557-0001',
+    ];
+    const results = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        send(`Bu Ani ${i}`, spellings[i % spellings.length]),
+      ),
+    );
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((c) => c === 201)).toHaveLength(1);
+    expect(statuses.filter((c) => c === 409)).toHaveLength(11);
+  });
+
   it('names the customer who already has the phone (409 PHONE_DUPLICATE), in any spelling of the number', async () => {
     const s = await createStore();
     const cashier = await createCashier(app, s, [

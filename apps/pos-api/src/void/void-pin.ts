@@ -276,11 +276,25 @@ export class VoidPins {
     const approver = await this.approver(tenantId, approverId, permission);
     if (!approver) throw wrongPin('pin');
     const outcome = await this.guess(tenantId, approverId, pin);
-    if (!outcome)
+    if (!outcome) {
+      // UMK-2121: a till device never sends a code to the owner's phone; it says who has to act.
+      if (approver.kind === 'owner') {
+        const message =
+          'Pemilik belum punya PIN. Minta pemilik membuka Riwayat penjualan.';
+        throw new HttpException(
+          {
+            message,
+            errors: { approverId: message },
+            code: OWNER_PIN_MISSING,
+          },
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        );
+      }
       throw fieldError(
         'approverId',
         'Admin ini belum membuat PIN pembatalan. Buat dulu di Pengaturan, Keamanan.',
       );
+    }
     if (!outcome.ok)
       throw outcome.retryAfter
         ? locked('pin', outcome.retryAfter)

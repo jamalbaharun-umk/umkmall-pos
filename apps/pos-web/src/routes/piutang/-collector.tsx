@@ -12,6 +12,12 @@ export function CollectorHome({ rows, held }: { rows: ReceivableSummary[]; held:
   return (
     <Page title="Penagihan" crumbs={[{ label: 'Penagihan' }]}>
       <p className="text-default-secondary">Anda bertugas menagih kasbon.</p>
+      {held !== null && (
+        <Card variant="outlined" padding="large" data-guide="penagih-dipegang">
+          <p className="text-sm text-default-secondary">Uang tunai di tangan Anda</p>
+          <p className="text-2xl font-bold text-default-primary">{rupiah(held)}</p>
+        </Card>
+      )}
       {open.length === 0 ? (
         <Empty title="Belum ada kasbon untuk ditagih">Daftar muncul saat ada pelanggan yang berutang.</Empty>
       ) : (
@@ -29,12 +35,6 @@ export function CollectorHome({ rows, held }: { rows: ReceivableSummary[]; held:
             </li>
           ))}
         </ul>
-      )}
-      {held !== null && (
-        <Card variant="outlined" padding="large" data-guide="penagih-dipegang">
-          <p className="text-sm text-default-secondary">Dipegang Anda, belum disetor</p>
-          <p className="text-2xl font-bold text-default-primary">{rupiah(held)}</p>
-        </Card>
       )}
     </Page>
   )

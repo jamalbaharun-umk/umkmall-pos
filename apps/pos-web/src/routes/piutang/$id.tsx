@@ -17,7 +17,14 @@ import {
 } from '@umkmall/ui'
 import { useRef, useState, type FormEvent } from 'react'
 import { loadReceivable, payReceivable } from '../pelanggan/-api'
-import { parseRupiah } from '../pelanggan/-form'
+import { MoneyShortcuts } from '@/components/money-shortcuts'
+import { formatMoneyInput, readMoney } from '@/lib/money-input'
+
+/** NaN when the text does not read, so the old checks below keep working. */
+const parseRupiah = (raw: string): number => {
+  const r = readMoney(raw)
+  return r.ok ? (raw.trim() ? r.value : Number.NaN) : Number.NaN
+}
 import { formatDay, formatMomentDay, LoadError, Page, Pending, rupiah } from '../pelanggan/-ui'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { useCan } from '@/components/shell'
@@ -71,10 +78,15 @@ function ReceivablePage() {
   }
 
   /** Mirrors pos-api: required, whole rupiah, more than 0, at most the rest. */
+  const readMoneyError = (raw: string) => {
+    const r = readMoney(raw)
+    return r.ok ? 'Isi dengan angka' : r.error
+  }
+
   function checkAmount(raw: string): string | undefined {
     if (!raw.trim()) return 'Wajib diisi'
     const value = parseRupiah(raw)
-    if (Number.isNaN(value)) return 'Harus bilangan bulat rupiah'
+    if (Number.isNaN(value)) return readMoneyError(raw)
     if (value <= 0) return 'Harus lebih dari 0'
     if (value > r.rest) return `Pembayaran melebihi sisa piutang (${rupiah(r.rest)})`
   }
@@ -339,15 +351,23 @@ function ReceivablePage() {
           <p className="text-sm text-default-secondary">Sisa piutang {rupiah(r.rest)}</p>
           <TextField
             label="Jumlah (Rp)"
-            inputMode="numeric"
+            prefix="Rp"
+            inputMode="text"
             value={amount}
             onChange={(e) => {
-              setAmount(e.target.value)
+              setAmount(formatMoneyInput(e.target.value, amount))
               setAmountError(undefined)
             }}
             error={amountError}
             placeholder="Contoh: 2.500"
             required
+          />
+          <MoneyShortcuts
+            value={amount}
+            onChange={(t) => {
+              setAmount(t)
+              setAmountError(undefined)
+            }}
           />
           <Select
             label="Metode pembayaran"

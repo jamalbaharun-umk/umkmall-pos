@@ -15,22 +15,22 @@ describe('receipt mark', () => {
   it('says DIBATALKAN with reason and time on a voided one', () => {
     const out = html({ ...base, status: 'void', voidReasonCode: 'customer_cancelled', voidedAt: '2026-11-26T03:00:00Z' })
     expect(out).toContain('DIBATALKAN')
-    expect(out).not.toContain('DIKEMBALIKAN')
+    expect(out).not.toContain('UANG SUDAH KEMBALI')
     expect(out).toContain('Pelanggan batal membeli')
     expect(out).toContain('border-4')
   })
-  it('says DIKEMBALIKAN on a refunded one', () => {
+  it('says UANG SUDAH KEMBALI on a refunded one', () => {
     const out = html({ ...base, status: 'void', refunded: true, refundStatus: 'succeeded' })
-    expect(out).toContain('DIKEMBALIKAN')
+    expect(out).toContain('UANG SUDAH KEMBALI')
     expect(out).not.toContain('DIBATALKAN')
     expect(out).toContain('Struk ini tidak berlaku')
   })
-  it('says the refund is on its way, not DIKEMBALIKAN, while the gateway refund is pending', () => {
+  it('says the refund is on its way, not UANG SUDAH KEMBALI, while the gateway refund is pending', () => {
     const r = { ...base, status: 'void' as const, refundStatus: 'pending' as const }
-    expect(receiptMarkTitle(r)).toBe('Refund diproses')
+    expect(receiptMarkTitle(r)).toBe('Uang belum kembali')
     const out = html(r)
-    expect(out).toContain('Refund diproses')
-    expect(out).not.toContain('DIKEMBALIKAN')
+    expect(out).toContain('Uang belum kembali')
+    expect(out).not.toContain('UANG SUDAH KEMBALI')
     expect(out).not.toContain('DIBATALKAN')
     expect(out).toContain('Struk ini tidak berlaku')
   })
@@ -39,7 +39,7 @@ describe('receipt mark', () => {
     expect(receiptMarkTitle(r)).toBe('Refund gagal, hubungi pemilik')
     const out = html(r)
     expect(out).toContain('Refund gagal, hubungi pemilik')
-    expect(out).not.toContain('DIKEMBALIKAN')
+    expect(out).not.toContain('UANG SUDAH KEMBALI')
     expect(out).toContain('Struk ini tidak berlaku')
   })
 })

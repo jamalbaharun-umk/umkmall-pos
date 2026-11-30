@@ -9,6 +9,7 @@ import { failureOf, pinDigits, pinSetErrors, lockText, type VoidFailure } from '
 import { loadSecurity, replaceForgottenPin, resetPin, setPin, unlockPin } from './-keamanan-api'
 import { freshSignInText, wrongOldPin, type FreshReason } from './-keamanan-helpers'
 import { ActionRow } from '@/components/action-row'
+import { OwnerCodeDialog } from '@/components/owner-code-dialog'
 
 export const Route = createFileRoute('/pengaturan/keamanan')({
   // `lupa`: the owner pressed "Lupa PIN", signed in again and landed here to make a new PIN (UMK-2054).
@@ -70,29 +71,28 @@ function SecurityPage() {
 }
 
 /**
- * "Masuk lagi": a full-page POST to `/masuk/ulang`, which drops the POS session and sends the owner to UMKMall's
- * login; the sign-in that follows lands back here with `?lupa=1`.
+ * UMK-2121: "Kode WhatsApp". The owner gets a fresh code on WhatsApp (never the session alone); a right code makes the
+ * session fresh for 5 minutes and this page shows the new-PIN form (`?lupa=1`).
  */
 function SignInAgainDialog({ reason, onClose }: { reason: FreshReason | null; onClose: () => void }) {
-  const [busy, setBusy] = useState(false)
+  const router = useRouter()
+  const navigate = useNavigate({ from: '/pengaturan/keamanan' })
   // The text stays while the dialog closes.
   const last = useRef<FreshReason>('forgot')
   if (reason) last.current = reason
   const text = freshSignInText(last.current)
   return (
-    <Dialog open={reason !== null} onOpenChange={(open) => !open && !busy && onClose()} title={text.title} size="small" centered>
-      <form method="post" action="/masuk/ulang" onSubmit={() => setBusy(true)} className="flex flex-col gap-4 px-6 pt-2 pb-6">
-        <p className="text-sm text-default-secondary">{text.body}</p>
-        <ActionRow>
-          <Button type="outline" color="light" size="small" width="auto" disabled={busy} onClick={onClose}>
-            Batal
-          </Button>
-          <Button htmlType="submit" type="primary" color="primary" size="small" width="auto" isLoading={busy}>
-            Masuk lagi
-          </Button>
-        </ActionRow>
-      </form>
-    </Dialog>
+    <OwnerCodeDialog
+      open={reason !== null}
+      title={text.title}
+      intro={text.body}
+      onClose={onClose}
+      onVerified={() => {
+        onClose()
+        void router.invalidate()
+        void navigate({ search: { lupa: 1 }, replace: true })
+      }}
+    />
   )
 }
 

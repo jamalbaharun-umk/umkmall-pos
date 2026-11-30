@@ -86,7 +86,7 @@ export function RetryRefundDialog({ open, onClose, onChanged, sale }: Props) {
     setBusy(false)
     if (!answer) return showError({ status: 0 }, { action: 'mengajukan refund lagi' })
     if (answer.ok) {
-      notifySuccess(`Refund ${rupiah(sale.amount)} diminta lagi ke gateway`)
+      notifySuccess(`Refund ${rupiah(sale.amount)} diminta lagi ke layanan pembayaran`)
       onChanged()
       onClose()
       return

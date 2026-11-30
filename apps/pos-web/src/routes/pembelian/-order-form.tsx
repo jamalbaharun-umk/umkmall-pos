@@ -1,3 +1,4 @@
+import { MoneyPreview } from '@/components/money-shortcuts'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   Button,
@@ -271,6 +272,7 @@ export function OrderForm({
                       value={l.unitCost}
                       onChange={(e) => set(i, { unitCost: formatMoneyInput(e.target.value, l.unitCost) })}
                     />
+                    <MoneyPreview value={l.unitCost} />
                   </TableCell>
                   <TableCell className="max-lg:col-span-full max-lg:block">
                     <span className="mb-1 block text-xs text-default-secondary lg:hidden">Tanggal kedaluwarsa</span>

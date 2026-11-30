@@ -7,9 +7,11 @@ import { seeOther } from '@/lib/sign-in'
 export const Route = createFileRoute('/keluar')({
   server: {
     handlers: {
-      POST: async () => {
+      POST: async ({ request }) => {
+        // `ke=masuk`: the cashier's "Masuk sebagai pemilik toko" link; it goes to the sign-in without the sign-out toast.
+        const form = await request.formData().catch(() => null)
         await endOwnerSession()
-        return seeOther('/?keluar=1')
+        return seeOther(form?.get('ke') === 'masuk' ? '/' : '/?keluar=1')
       },
     },
   },

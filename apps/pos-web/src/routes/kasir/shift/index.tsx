@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { ListFooter } from '../../pelanggan/-ui'
 import { loadShifts } from '../-shift-api'
@@ -33,6 +34,23 @@ function ShiftsPage() {
         {data.length === 0 ? (
           <Empty title="Belum ada shift" hint="Shift muncul di sini setelah dibuka dari layar Kasir." />
         ) : (
+          <>
+          <CardList label="Riwayat shift">
+            {data.map((s) => (
+              <MobileCard
+                key={s.id}
+                title={formatDate(s.openedAt)}
+                subtitle={withCashier ? shiftCashier(s) : undefined}
+                to={{ to: '/kasir/shift/$id', params: { id: s.id } }}
+                facts={[
+                  { label: 'Harusnya ada', value: s.expectedCash === null ? '–' : rupiah(s.expectedCash) },
+                  { label: 'Uang di laci', value: s.countedCash === null ? '–' : rupiah(s.countedCash) },
+                ]}
+                status={<DifferenceBadge s={s} />}
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table>
             <TableHeader>
               <TableRow>
@@ -41,8 +59,9 @@ function ShiftsPage() {
                 <TableHead className="text-right">Uang awal</TableHead>
                 <TableHead className="text-right">Kas masuk</TableHead>
                 <TableHead className="text-right">Kas keluar</TableHead>
-                <TableHead className="text-right">Seharusnya</TableHead>
-                <TableHead>Selisih</TableHead>
+                <TableHead className="text-right">Harusnya ada</TableHead>
+                <TableHead className="text-right">Uang di laci</TableHead>
+                <TableHead>Uang kurang/lebih</TableHead>
                 <TableHead>
                   <span className="sr-only">Aksi</span>
                 </TableHead>
@@ -57,16 +76,9 @@ function ShiftsPage() {
                   <TableCell className="text-right">{rupiah(s.cashIn)}</TableCell>
                   <TableCell className="text-right">{rupiah(s.cashOut)}</TableCell>
                   <TableCell className="text-right">{s.expectedCash === null ? '–' : rupiah(s.expectedCash)}</TableCell>
+                  <TableCell className="text-right">{s.countedCash === null ? '–' : rupiah(s.countedCash)}</TableCell>
                   <TableCell>
-                    {s.closedAt === null ? (
-                      <Badge color="success">Masih buka</Badge>
-                    ) : s.difference === 0 ? (
-                      <Badge color="success">Pas</Badge>
-                    ) : (
-                      <Badge color="warning">
-                        {(s.difference ?? 0) < 0 ? 'Kurang' : 'Lebih'} {rupiah(Math.abs(s.difference ?? 0))}
-                      </Badge>
-                    )}
+                    <DifferenceBadge s={s} />
                   </TableCell>
                   <TableCell className="text-right">
                     <Link
@@ -81,6 +93,8 @@ function ShiftsPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
         {total > 0 && (
           <ListFooter
@@ -94,5 +108,16 @@ function ShiftsPage() {
         )}
       </Card>
     </Page>
+  )
+}
+
+/** Status and number together, never colour alone. */
+function DifferenceBadge({ s }: { s: { closedAt: string | null; difference: number | null } }) {
+  if (s.closedAt === null) return <Badge color="success">Masih buka</Badge>
+  if (s.difference === 0) return <Badge color="success">Uang pas</Badge>
+  return (
+    <Badge color="warning">
+      {(s.difference ?? 0) < 0 ? 'Uang kurang' : 'Uang lebih'} {rupiah(Math.abs(s.difference ?? 0))}
+    </Badge>
   )
 }

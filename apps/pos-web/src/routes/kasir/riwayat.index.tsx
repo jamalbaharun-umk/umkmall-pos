@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
+  Badge,
   Button,
   Card,
   Pagination,
@@ -13,6 +14,7 @@ import {
   TextField,
 } from '@umkmall/ui'
 import { useState } from 'react'
+import { SALE_STATE_LABEL, SALE_STATE_TONE, saleState } from '@/lib/sale-status'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadHistory } from './-api'
 import { hasRounding } from './-money'
@@ -141,6 +143,8 @@ function HistoryPage() {
                   <TableHead>Kode</TableHead>
                   {withCashier && <TableHead>Kasir</TableHead>}
                   <TableHead>Tanggal bayar</TableHead>
+                  <TableHead>Metode</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Total akhir</TableHead>
                   <TableHead className="text-right">Subtotal</TableHead>
                   <TableHead className="text-right">Diskon</TableHead>
@@ -173,6 +177,10 @@ function HistoryPage() {
                     <TableCell className="font-medium">#{s.number}</TableCell>
                     {withCashier && <TableCell>{s.cashier}</TableCell>}
                     <TableCell>{formatDate(s.paidAt ?? s.createdAt)}</TableCell>
+                    <TableCell>{s.methodName ?? '—'}</TableCell>
+                    <TableCell>
+                      <StateBadge row={s} />
+                    </TableCell>
                     <TableCell className="text-right">{rupiah(s.total)}</TableCell>
                     <TableCell className="text-right">{rupiah(s.subtotal)}</TableCell>
                     <TableCell className="text-right">{rupiah(s.discount)}</TableCell>
@@ -211,4 +219,10 @@ function Stat({ label, value }: { label: string; value: string }) {
       </Text>
     </Card>
   )
+}
+
+/** The one status word of a sale (always text, with a colour as a second cue). */
+function StateBadge({ row }: { row: { status?: string; refundStatus?: 'pending' | 'succeeded' | 'failed' | null } }) {
+  const state = saleState(row)
+  return <Badge color={SALE_STATE_TONE[state] === 'neutral' ? 'light' : SALE_STATE_TONE[state]}>{SALE_STATE_LABEL[state]}</Badge>
 }

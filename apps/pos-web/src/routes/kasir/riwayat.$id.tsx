@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
+import { SALE_STATE_LABEL, SALE_STATE_TONE, saleState } from '@/lib/sale-status'
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
 import { useState } from 'react'
 import { formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
@@ -31,6 +32,7 @@ function SalePage() {
   const [voiding, setVoiding] = useState(false)
   const [sharing, setSharing] = useState(false)
   const voided = r.status === 'void'
+  const stateOf = saleState({ status: r.status, refunded: (r as { refunded?: boolean }).refunded, refundStatus: saleVoid?.refundStatus })
   return (
     <Page
       crumbs={[{ label: 'Riwayat penjualan', to: '/kasir/riwayat' }, { label: 'Detail' }]}
@@ -60,7 +62,7 @@ function SalePage() {
     >
       {online && r.status === 'completed' && (
         <Alert variant="info" size="small" className="mb-4">
-          Pembayaran lewat gateway dikembalikan dengan refund penuh. Butuh PIN admin dan alasan, sama seperti void.
+          Pembayaran online dikembalikan dengan refund penuh. Butuh PIN admin dan alasan, sama seperti membatalkan struk tunai.
         </Alert>
       )}
       {voided && (
@@ -69,8 +71,8 @@ function SalePage() {
             <Text as="h2" variant="h5" weight="bold">
               Struk dibatalkan
             </Text>
-            <Badge color="danger" size="small">
-              VOID
+            <Badge color={SALE_STATE_TONE[stateOf] === 'neutral' ? 'danger' : SALE_STATE_TONE[stateOf]} size="small">
+              {SALE_STATE_LABEL[stateOf]}
             </Badge>
           </div>
           {saleVoid ? (

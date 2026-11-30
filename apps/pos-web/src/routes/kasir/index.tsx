@@ -34,7 +34,7 @@ import {
 import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { HoldRow } from './-holds'
-import { openedNotice } from './-holds-helpers'
+import { holdTapFor, openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
 import { overStock, stockOverMessage, stockState } from './-stock'
 import {
@@ -378,11 +378,16 @@ function Register({
     setDiscounts({})
   }
   // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
+  const holdTap = useRef<{ sig: string; key: string } | null>(null)
   const holdThisCart = async () => {
+    const body = { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null }
+    // The same cart tapped again after a lost answer keeps its key (one hold); a changed cart gets a new one.
+    holdTap.current = holdTapFor(holdTap.current, body)
     const res = await holdCart({
-      data: { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null },
+      data: { ...body, key: holdTap.current.key },
     }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
     if (!res.ok) return showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+    holdTap.current = null
     clearOrder()
     notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
   }
@@ -1407,7 +1412,16 @@ function PayDialog({
     const after = pend.dispatch({
       type: 'sale_paid',
       key: sendKey,
-      sale: { id: res.data.id, change: Math.max(res.data.change, 0), receivableRest: res.data.receivableRest ?? null },
+      sale: {
+        id: res.data.id,
+        change: Math.max(res.data.change, 0),
+        receivableRest: res.data.receivableRest ?? null,
+        // Design 57: the same result card for every method.
+        receiptNumber: res.data.number ?? null,
+        amount: payable,
+        ...(method?.name && { method: method.name }),
+        ...(method?.kind === 'cash' && { received: amount }),
+      },
     })
     // Only what THIS answer produced: for a key the order moved on from, `completed` is an older sale's (UMK-2053).
     if (paidBy(before, after)?.clearCart) writeCart({ lines: [], note: '' })
@@ -1586,8 +1600,8 @@ function PayDialog({
                         : rupiah(change)}
                 </span>
               </p>
-              {/* UMK-2150: one scrolling row, every chip on one line and 44px tall ("Uang pas" first). */}
-              <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Nominal cepat">
+              {/* UMK-2150: chips wrap (no hidden ones at 360 px), each on one line and 44px tall ("Uang pas" first). */}
+              <div className="flex flex-wrap gap-2" aria-label="Nominal cepat">
                 <Button
                   width="auto"
                   className="min-h-11 shrink-0 whitespace-nowrap"
@@ -1614,7 +1628,7 @@ function PayDialog({
                     </Button>
                   ))}
               </div>
-              <div className="grid grid-cols-3 gap-2" aria-label="Papan angka">
+              <div className="grid grid-cols-3 gap-2 pb-2" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"
@@ -1744,12 +1758,7 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
         </span>
         <p className="text-default-secondary">Berhasil</p>
         <Text variant="h4" weight="bold">
-          {/* A kasbon leaves a balance on the member's receivable, not change. */}
-          {sale?.receivableRest
-            ? `Sisa kasbon: ${rupiah(sale.receivableRest)}`
-            : sale?.change == null
-              ? 'Penjualan sudah dibayar'
-              : `Kembalian: ${rupiah(sale.change)}`}
+          Pembayaran dicatat
         </Text>
         {/* Feature 39: today's progress against the owner's optional daily target. */}
         {sale && (
@@ -1757,27 +1766,37 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
             <DailyTargetCard />
           </div>
         )}
-        {/* A sale found paid after the till was away: say which sale it is, for how much and its receipt (UMK-2058). */}
-        {sale && (sale.receiptNumber != null || sale.amount != null) && (
+        {/* Design 57: one result card for every method: total, method, what was handed over and the change (hidden
+            at Rp0), the receipt number. A kasbon shows what is left instead of change. */}
+        {sale && (
           <dl className="w-full space-y-1 text-sm" aria-label="Rincian penjualan">
+            {sale.amount != null && <Row label="Total" value={rupiah(sale.amount)} />}
+            {sale.method && <Row label="Metode" value={sale.method} />}
+            {sale.received != null && <Row label="Uang diterima" value={rupiah(sale.received)} />}
+            {sale.receivableRest ? (
+              <Row label="Sisa kasbon" value={rupiah(sale.receivableRest)} />
+            ) : (
+              sale.change != null && sale.change > 0 && <Row label="Kembalian" value={rupiah(sale.change)} />
+            )}
             {sale.receiptNumber != null && <Row label="Struk" value={`#${sale.receiptNumber}`} />}
-            {sale.amount != null && <Row label="Total dibayar" value={rupiah(sale.amount)} />}
-            {sale.method && <Row label="Cara bayar" value={sale.method} />}
           </dl>
         )}
-        {/* Three buttons do not fit this small dialog in one row: a column at every width. */}
+        {/* Three buttons do not fit this small dialog in one row: a column at every width. Secondary first, the
+            next sale (the usual step) last. */}
         <ActionRow stacked className="mt-4">
-          <Button width="auto" type="outline" color="light" onClick={onClose}>
-            Tutup
-          </Button>
           <Button width="auto" type="outline" color="light" disabled={!sale} onClick={() => setSharing(true)}>
             Kirim struk WhatsApp
           </Button>
           <Button
             width="auto"
+            type="outline"
+            color="light"
             onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id } })}
           >
             Cetak struk
+          </Button>
+          <Button width="auto" onClick={onClose}>
+            Transaksi baru
           </Button>
         </ActionRow>
       </div>

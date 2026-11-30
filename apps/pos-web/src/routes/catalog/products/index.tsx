@@ -1,3 +1,4 @@
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import {
   Badge,
   Button,
@@ -167,6 +168,28 @@ function ProductsPage() {
             </Empty>
           )
         ) : (
+          <>
+          <CardList label="Produk">
+            {page.data.map((p) => (
+              <MobileCard
+                key={p.id}
+                title={p.name}
+                subtitle={`${p.category.name} · ${p.sku}`}
+                to={{ to: '/catalog/products/$id', params: { id: p.id } }}
+                facts={[
+                  { label: 'Harga jual', value: rupiah(p.sellingPrice) },
+                  { label: 'Stok', value: <StockCell stock={p.stock} threshold={p.lowStockThreshold} /> },
+                ]}
+                status={
+                  <>
+                    {!p.isActive && <Badge color="light" size="small">Nonaktif</Badge>}
+                    {showCost && p.costPrice === 0 && <Badge color="warning" size="small">Modal belum diisi</Badge>}
+                  </>
+                }
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table density="comfortable" containerClassName="border-0" className="whitespace-nowrap">
             <TableHeader>
               <TableRow>
@@ -268,6 +291,8 @@ function ProductsPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
 
         {page.total > 0 && (

@@ -118,7 +118,7 @@ export function noticeOf(s: EndedSale, rupiah: (n: number) => string): Notice {
           : `${receipt} · ${amount}${method} dibayar pelanggan dan sudah selesai.`,
       }
     case 'void':
-      return { key, tone: 'warning', title: 'Dibatalkan dan direfund', body: `${receipt} · ${amount}${method} sudah dibatalkan. Dana dikembalikan lewat gateway.` }
+      return { key, tone: 'warning', title: 'Dibatalkan dan direfund', body: `${receipt} · ${amount}${method} sudah dibatalkan. Dana dikembalikan lewat layanan pembayaran.` }
     case 'expired':
       return { key, tone: 'danger', title: 'Kedaluwarsa', body: `${hold} · ${amount}: pelanggan belum membayar sampai batas waktu. Penjualan dibatalkan dan stok kembali.` }
     default:
@@ -129,11 +129,11 @@ export function noticeOf(s: EndedSale, rupiah: (n: number) => string): Notice {
 export function cancelReasonText(reason: string | null): string {
   switch (reason) {
     case 'failed':
-      return 'gateway menyatakan pembayaran gagal.'
+      return 'layanan pembayaran menyatakan pembayaran gagal.'
     case 'cashier':
       return 'dibatalkan dari kasir.'
     case 'gateway_refused':
-      return 'toko belum boleh menagih lewat gateway.'
+      return 'toko belum boleh menagih lewat layanan pembayaran.'
     case 'unpaid':
       return 'tidak ada pembayaran yang tercatat.'
     default:

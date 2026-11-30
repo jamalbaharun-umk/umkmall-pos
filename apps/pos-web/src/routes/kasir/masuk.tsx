@@ -44,6 +44,7 @@ function Screen({ title, children }: { title?: string; children: ReactNode }) {
         {/* A POST to /keluar first: a cashier who is still signed in on this device is signed out, so the owner's
             sign-in page opens instead of the cashier's dashboard (a 403 page). */}
         <form method="post" action="/keluar">
+          <input type="hidden" name="ke" value="masuk" />
           <button type="submit" className="min-h-11 text-sm text-default-secondary hover:text-default-brand">
             Masuk sebagai pemilik toko
           </button>

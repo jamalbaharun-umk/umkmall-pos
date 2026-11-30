@@ -75,7 +75,9 @@ export function HoldRow({
             Tahan keranjang
           </button>
         )}
-        {hasCart && !count && <span className="w-full text-xs text-default-secondary">Simpan dulu, layani pelanggan lain.</span>}
+        {hasCart && (
+          <span className="w-full text-sm text-default-primary">Simpan dulu, layani pelanggan lain.</span>
+        )}
         <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-default-brand hover:underline">
           Keranjang ditahan{count ? ` (${count})` : ''}
         </button>
@@ -146,3 +148,4 @@ export function HoldRow({
     </div>
   )
 }
+

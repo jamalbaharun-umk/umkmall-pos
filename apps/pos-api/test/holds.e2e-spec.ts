@@ -210,4 +210,79 @@ describe('held carts (UMK-2155)', () => {
       .set('Authorization', s.auth)
       .expect(404);
   });
+
+  it('a retry of one tap makes one hold (Idempotency-Key), and the number is not used twice', async () => {
+    const s = await createStore();
+    const p = await product(s);
+    const body = { lines: [{ productId: p.id, qty: 1 }] };
+    const send = () =>
+      http()
+        .post('/holds')
+        .set('Authorization', s.auth)
+        .set('Idempotency-Key', 'tap-0001-abcdef')
+        .send(body);
+    const first = await send().expect(201);
+    const again = await send().expect(201);
+    expect(again.body.id).toBe(first.body.id);
+    expect(again.body.number).toBe(first.body.number);
+    const [a, b] = await Promise.all([
+      http()
+        .post('/holds')
+        .set('Authorization', s.auth)
+        .set('Idempotency-Key', 'tap-0002-abcdef')
+        .send(body),
+      http()
+        .post('/holds')
+        .set('Authorization', s.auth)
+        .set('Idempotency-Key', 'tap-0002-abcdef')
+        .send(body),
+    ]);
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
+    expect(a.body.id).toBe(b.body.id);
+    const list = await http()
+      .get('/holds')
+      .set('Authorization', s.auth)
+      .expect(200);
+    expect(list.body.data).toHaveLength(2);
+    await http()
+      .post('/holds')
+      .set('Authorization', s.auth)
+      .set('Idempotency-Key', 'x')
+      .send(body)
+      .expect(422);
+  });
+
+  it('a hold whose answer was lost opens again for the same cashier for a short grace, not for another', async () => {
+    const s = await createStore();
+    const cashier = await createCashier(app, s, ['sales.create']);
+    const p = await product(s);
+    const h = await hold(s, { lines: [{ productId: p.id, qty: 3 }] }).expect(
+      201,
+    );
+    const first = await http()
+      .post(`/holds/${h.body.id}/take`)
+      .set('Authorization', s.auth)
+      .expect(200);
+    const second = await http()
+      .post(`/holds/${h.body.id}/take`)
+      .set('Authorization', s.auth)
+      .expect(200);
+    expect(second.body.cart).toEqual(first.body.cart);
+    await http()
+      .post(`/holds/${h.body.id}/take`)
+      .set('Authorization', cashier.auth)
+      .expect(404);
+    // taken holds are not listed and do not count against the cap
+    const list = await http()
+      .get('/holds')
+      .set('Authorization', s.auth)
+      .expect(200);
+    expect(list.body.data).toEqual([]);
+    await admin`update pos.cart_holds set taken_at = now() - interval '11 minutes' where id = ${h.body.id}`;
+    await http()
+      .post(`/holds/${h.body.id}/take`)
+      .set('Authorization', s.auth)
+      .expect(404);
+  });
 });

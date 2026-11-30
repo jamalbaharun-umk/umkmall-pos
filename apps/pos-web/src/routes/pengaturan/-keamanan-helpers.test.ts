@@ -19,12 +19,12 @@ describe("the owner's own PIN (UMK-2054)", () => {
     expect(voidFailure(403, { code: 'fresh_sign_in_required' }).kind).toBe('forbidden')
   })
 
-  it('every "Masuk lagi" dialog says to sign in again with UMKMall and names the 5 minutes', () => {
+  it('every code dialog says the code goes to WhatsApp and names the 5 minutes', () => {
     for (const reason of ['forgot', 'first', 'unlock', 'expired'] as FreshReason[]) {
       const { title, body } = freshSignInText(reason)
       expect(title.length).toBeGreaterThan(0)
-      expect(body).toMatch(/[Mm]asuk lagi/)
-      expect(body).toMatch(/akun UMKMall/)
+      expect(body).toMatch(/kode/i)
+      expect(body).toMatch(/WhatsApp/)
       expect(body).toMatch(/5 menit/)
     }
     expect(freshSignInText('forgot').title).toBe('Lupa PIN?')

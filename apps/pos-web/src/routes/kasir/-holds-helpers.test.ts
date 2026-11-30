@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdLabel, openedNotice } from './-holds-helpers'
+import { holdLabel, holdTapFor, openedNotice } from './-holds-helpers'
 
 describe('held cart wording', () => {
   it('shows the number and the Jakarta time', () => {
@@ -11,5 +11,13 @@ describe('held cart wording', () => {
   it('says how many lines were left out when opened', () => {
     expect(openedNotice(3, 2, 2)).toBe('Tahan #3 dibuka.')
     expect(openedNotice(3, 1, 3)).toBe('Tahan #3 dibuka. 2 barang tidak dijual lagi dan tidak ikut dibuka.')
+  })
+})
+
+describe('holdTapFor', () => {
+  it('keeps the key for the same cart and renews it for a changed one', () => {
+    const a = holdTapFor(null, { lines: [1] })
+    expect(holdTapFor(a, { lines: [1] })).toBe(a)
+    expect(holdTapFor(a, { lines: [1, 2] }).key).not.toBe(a.key)
   })
 })

@@ -29,7 +29,7 @@ import { cashMethodId } from '../sales/cash';
 import { WindowLimiter } from '../agent/rate-limit';
 import { agentEnabled } from '../agent/usage';
 import { addressKey } from '../staff/address-limits';
-import { Public } from '../tenancy/decorators';
+import { CurrentSession, Public } from '../tenancy/decorators';
 import type { AgentScope, PosSession } from '../tenancy/session';
 import { signSession } from '../tenancy/session';
 import { hashSecret } from '../staff/secrets';
@@ -85,6 +85,16 @@ const Consent = z
   .strict();
 const OtpRequestBody = z
   .object({ phone: Phone, consent: Consent.optional() })
+  .strict();
+// Owner step-up (UMK-2121): the number the code goes to; UMKMall checks it and the code.
+const StepUpRequestBody = z.object({ phone: Phone }).strict();
+const StepUpVerifyBody = z
+  .object({
+    phone: Phone,
+    otp: z
+      .string({ required_error: 'Kode OTP wajib diisi' })
+      .regex(/^\d{4,8}$/, 'Kode OTP harus berupa angka'),
+  })
   .strict();
 const OtpVerifyBody = z
   .object({
@@ -304,6 +314,77 @@ export class AuthController {
   }
 
   /**
+   * UMK-2121: the owner's first PIN (and a forgotten PIN's reset) asks for a code sent to WhatsApp right now, never
+   * the session alone. Step 1 sends the code through UMKMall. Owner sessions only: a cashier or helper device sends
+   * no code (the cashier is told to ask the owner). Limited per network address and per store.
+   */
+  @Post('owner/step-up/request')
+  @HttpCode(200)
+  async stepUpRequest(
+    @CurrentSession() s: PosSession,
+    @Req() req: Request,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (s.kind !== 'owner')
+      throw new ForbiddenException('Hanya pemilik toko yang bisa meminta kode');
+    const umkmall = this.nativeOrNotFound();
+    const { phone } = parse(StepUpRequestBody, body);
+    this.limit(this.otpRequestLimit, req, res);
+    this.limitStore(this.stepUpRequestLimit, s.tenantId, res);
+    const sent = await umkmall.call('POST', '/mobile/v1/auth/otp/request', {
+      phone,
+    });
+    if (sent.status !== 200) throw this.refusal(sent, 'phone', res);
+    const answer = OtpSent.safeParse(sent.body);
+    if (!answer.success) throw this.unavailable();
+    return answer.data.data;
+  }
+
+  /**
+   * Step 2: UMKMall checks the code. The account it names must be this session's owner (a code for another number
+   * proves nothing); the native session that check opens is ended at once, the POS keeps none of it. The answer is
+   * the owner's session again, stamped as a fresh sign-in for five minutes (`freshSignIn`).
+   */
+  @Post('owner/step-up/verify')
+  @HttpCode(200)
+  async stepUpVerify(
+    @CurrentSession() s: PosSession,
+    @Req() req: Request,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (s.kind !== 'owner')
+      throw new ForbiddenException('Hanya pemilik toko yang bisa memakai kode');
+    const umkmall = this.nativeOrNotFound();
+    const { phone, otp } = parse(StepUpVerifyBody, body);
+    this.limit(this.otpVerifyLimit, req, res);
+    this.limitStore(this.stepUpVerifyLimit, s.tenantId, res);
+    const verified = await umkmall.call('POST', '/mobile/v1/auth/otp/verify', {
+      phone,
+      otp,
+    });
+    if (verified.status !== 200) throw this.refusal(verified, 'otp', res);
+    const answer = NativeSignedIn.safeParse(verified.body);
+    if (!answer.success) throw this.unavailable();
+    await umkmall.call(
+      'DELETE',
+      '/mobile/v1/auth/session',
+      undefined,
+      answer.data.data.accessToken,
+    );
+    if (answer.data.data.user.id !== s.actorId)
+      throw fieldError('otp', 'Nomor ini bukan milik akun pemilik toko', 403);
+    return this.issue({
+      tenantId: s.tenantId,
+      actorId: s.actorId,
+      kind: 'owner',
+      signedInAt: nowSeconds(),
+      ...(s.nativeSidHash && { nativeSidHash: s.nativeSidHash }),
+    });
+  }
+
+  /**
    * The owner refresh for a WhatsApp sign-in: UMKMall rotates its native session and names the user again, so a
    * session UMKMall ended (sign-out everywhere, account deletion) ends here within 15 minutes. Never a sign-in: the
    * session carries no sign-in time (UMK-2054). `umkmall.refreshToken` is there only when UMKMall rotated it.
@@ -366,6 +447,33 @@ export class AuthController {
     );
     if (ended.status !== 200 && ended.status !== 204 && ended.status !== 401)
       throw this.unavailable();
+  }
+
+  private readonly stepUpRequestLimit = new WindowLimiter(
+    3,
+    OTP_WINDOW_SECONDS * 1000,
+  );
+  private readonly stepUpVerifyLimit = new WindowLimiter(
+    10,
+    OTP_WINDOW_SECONDS * 1000,
+  );
+
+  /** Per-store cap on top of the per-address one: a code is never sent to the owner's phone in a flood. */
+  private limitStore(
+    limiter: WindowLimiter,
+    tenantId: string,
+    res: Response,
+  ): void {
+    if (limiter.hit(tenantId)) return;
+    res.setHeader('retry-after', String(OTP_WINDOW_SECONDS));
+    throw new HttpException(
+      {
+        message: TOO_MANY,
+        code: 'too_many_attempts',
+        retryAfterSeconds: OTP_WINDOW_SECONDS,
+      },
+      429,
+    );
   }
 
   private nativeOrNotFound(): UmkmallNative {

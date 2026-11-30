@@ -11,4 +11,4 @@ export function shouldAskOwnerPin(solo: SoloStatus | null | undefined, justSigne
 
 /** "Nanti saja": the owner can still make the PIN later, but only after a new WhatsApp sign-in. */
 export const OWNER_PIN_LATER =
-  'PIN bisa dibuat nanti di Pengaturan, Keamanan. Untuk itu Anda perlu masuk lagi lewat WhatsApp.'
+  'PIN bisa dibuat nanti di Pengaturan, Keamanan. Untuk itu kami kirim kode ke WhatsApp Anda.'
