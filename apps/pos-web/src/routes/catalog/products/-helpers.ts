@@ -109,3 +109,11 @@ export function clearRowErrors(errors: FieldErrors, list: string, row?: number):
   const next = Object.fromEntries(Object.entries(errors).filter(([k]) => k !== list && !k.startsWith(prefix)))
   return Object.keys(next).length === Object.keys(errors).length ? errors : next
 }
+
+/**
+ * Profit per item for a screen: selling price minus cost, or the plain words "Belum diketahui" while no cost was
+ * filled (cost 0 means "not filled": showing the selling price as profit made owners think they earn all of it).
+ */
+export function profitText(sellingPrice: number, costPrice: number | undefined, money: (n: number) => string): string {
+  return !costPrice ? 'Belum diketahui' : money(sellingPrice - costPrice)
+}

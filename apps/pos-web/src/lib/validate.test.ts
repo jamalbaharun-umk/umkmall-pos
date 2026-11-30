@@ -23,11 +23,14 @@ describe('client validation mirrors the API', () => {
       'Batas stok menipis harus bilangan bulat',
     )
   })
+  it('lets a new product skip the category (it goes to Umum), but an edit keeps one', () => {
+    expect(productErrors({ ...product, categoryId: '' }, false)).toEqual({})
+    expect(productErrors({ ...product, sku: 'A-1', categoryId: '' }, true)).toEqual({ categoryId: 'Pilih kategori' })
+  })
   it('accepts a valid product and names each bad field', () => {
     expect(productErrors(product, false)).toEqual({})
     expect(productErrors({ ...product, name: ' ', categoryId: '', unit: '', sellingPrice: '' }, false)).toEqual({
       name: 'Nama produk wajib diisi',
-      categoryId: 'Pilih kategori',
       unit: 'Satuan wajib diisi',
       sellingPrice: 'Harga jual wajib diisi',
     })

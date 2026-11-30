@@ -67,7 +67,8 @@ export function productErrors(f: ProductFields, editing: boolean): Errors {
   const cost = Number(costText)
   const e: Record<string, string | undefined> = {
     name: required(f.name, 'Nama produk wajib diisi') ?? (f.name.trim().length > 120 ? 'Maksimal 120 karakter' : undefined),
-    categoryId: f.categoryId ? undefined : 'Pilih kategori',
+    // UMK-2176: a new product with no category goes to "Umum" (pos-api creates it); only an edit keeps one.
+    categoryId: f.categoryId || !editing ? undefined : 'Pilih kategori',
     unit: required(f.unit, 'Satuan wajib diisi') ?? (f.unit.trim().length > 20 ? 'Maksimal 20 karakter' : undefined),
     sellingPrice: sellingBad,
     costPrice: costBad ?? (!sellingBad && cost > selling ? 'Harga modal tidak boleh melebihi harga jual' : undefined),

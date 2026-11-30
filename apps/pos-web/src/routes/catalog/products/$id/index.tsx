@@ -9,6 +9,7 @@ import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime, rupiah } from '@/components/page'
 import { deleteProduct, getProductDetail } from '../../-api'
 import { TYPE_LABEL } from '../-form'
+import { profitText } from '../-helpers'
 import { comboLabel } from '../-variants'
 import type { Product } from '../../-api'
 
@@ -98,7 +99,7 @@ function ViewProduct() {
         {product.costPrice !== undefined && (
           <>
             <Stat label="Harga modal">{rupiah(product.costPrice)}</Stat>
-            <Stat label="Laba per item">{rupiah(product.sellingPrice - product.costPrice)}</Stat>
+            <Stat label="Laba per item">{profitText(product.sellingPrice, product.costPrice, rupiah)}</Stat>
           </>
         )}
       </div>

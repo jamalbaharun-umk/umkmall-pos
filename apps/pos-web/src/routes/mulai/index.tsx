@@ -10,12 +10,12 @@ export const Route = createFileRoute('/mulai/')({
   component: StartScreen,
 })
 
-/** Engineer A's recipe screen (UMK-2126) when it is built; until then "Mulai dari HPP" opens a new product. */
+/** Engineer A's recipe screen (UMK-2126) when it is built; until then "Mulai dari resep" opens a new product. */
 const RECIPE_ROUTE = '/resep'
 
 /**
  * UMK-2128 "Usaha Anda apa?" (design 44, screen 1): the first screen of a store without products. Three ways to
- * start, one tap each: a business template, HPP (a recipe), or moving data from another app (CSV).
+ * start, one tap each: a business template, a recipe (cost from ingredients), or moving data from another app (CSV).
  */
 function StartScreen() {
   const canEdit = useCan('catalog.manage')
@@ -49,8 +49,8 @@ function StartScreen() {
               },
               {
                 value: 'hpp',
-                label: 'Mulai dari HPP',
-                description: hasRecipes ? 'Satu resep atau impor HPP dari UMKMall.' : 'Tambah produk dengan harga modal dan harga jual.',
+                label: 'Mulai dari resep',
+                description: hasRecipes ? 'Hitung modal dari bahan, atau ambil resep dari UMKMall.' : 'Tambah produk dengan harga modal dan harga jual.',
                 icon: <Calculator className="size-6" aria-hidden />,
               },
               {

@@ -51,3 +51,13 @@ export function byCategory<T extends { category: string }>(items: T[]): [string,
   for (const item of items) groups.set(item.category, [...(groups.get(item.category) ?? []), item])
   return [...groups]
 }
+
+/**
+ * One price for a whole category: the same text goes into every product of it that is still blank (typed prices stay).
+ * Typing 30 prices is the biggest reason a first-day owner stops, so a category of similar items takes one.
+ */
+export function fillBlank(texts: Record<string, string>, ids: string[], price: string): Record<string, string> {
+  const next = { ...texts }
+  for (const id of ids) if (!next[id]?.trim()) next[id] = price.trim()
+  return next
+}

@@ -26,6 +26,7 @@ import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, rupiah } from '@/components/page'
 import { deleteProduct, listCategories, listProducts, type ProductSearch } from '../-api'
 import { TYPE_LABEL } from './-form'
+import { profitText } from './-helpers'
 import { filterLabel, stockState } from '../../kasir/-stock'
 import { ProductsSummary } from '../../ringkasan/-panels'
 
@@ -242,7 +243,7 @@ function ProductsPage() {
                   )}
                   <TableCell className="text-right tabular-nums">{rupiah(p.sellingPrice)}</TableCell>
                   {showCost && (
-                    <TableCell className="text-right tabular-nums">{rupiah(p.sellingPrice - (p.costPrice ?? 0))}</TableCell>
+                    <TableCell className="text-right tabular-nums">{profitText(p.sellingPrice, p.costPrice, rupiah)}</TableCell>
                   )}
                   <TableCell>{TYPE_LABEL[p.type]}</TableCell>
                   <TableCell>

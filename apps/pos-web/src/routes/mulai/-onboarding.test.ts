@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyToast, byCategory, pricesBody, pricesToast, remainingText, templateButtonLabel } from './-onboarding'
+import { applyToast, byCategory, fillBlank, pricesBody, pricesToast, remainingText, templateButtonLabel } from './-onboarding'
 
 describe('onboarding helpers (UMK-2128)', () => {
   it('words the template toast and button as design 44', () => {
@@ -46,5 +46,11 @@ describe('onboarding helpers (UMK-2128)', () => {
       ['Lauk', [rows[0], rows[1]]],
       ['Nasi', [rows[2]]],
     ])
+  })
+})
+
+describe('fillBlank', () => {
+  it('puts one price into every blank product of a category and keeps typed ones', () => {
+    expect(fillBlank({ a: '8.000', b: '  ' }, ['a', 'b', 'c'], ' 12.000 ')).toEqual({ a: '8.000', b: '12.000', c: '12.000' })
   })
 })

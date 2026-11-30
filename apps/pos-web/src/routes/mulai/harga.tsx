@@ -6,7 +6,7 @@ import { Empty, NoAccess, Page, PageError, PageLoading, Panel } from '@/componen
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { listUnpriced, savePrices } from './-api'
-import { byCategory, pricesBody, pricesToast, remainingText, type PriceErrors } from './-onboarding'
+import { byCategory, fillBlank, pricesBody, pricesToast, remainingText, type PriceErrors } from './-onboarding'
 
 export const Route = createFileRoute('/mulai/harga')({
   loader: () => listUnpriced(),
@@ -27,6 +27,8 @@ function PricesScreen() {
   const [texts, setTexts] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<PriceErrors>({})
   const [saving, setSaving] = useState(false)
+  // The one price typed for a whole category, by category name.
+  const [same, setSame] = useState<Record<string, string>>({})
   const busy = useRef(false)
   const inputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({})
   const typed = Object.values(texts).filter((t) => t.trim()).length
@@ -103,6 +105,41 @@ function PricesScreen() {
             {groups.map(([category, items]) => (
               <section key={category} className="flex flex-col gap-3">
                 <h2 className="text-base font-semibold text-default-primary">{category}</h2>
+                {items.length > 1 && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <TextField
+                      className="sm:max-w-xs"
+                      label={`Satu harga untuk semua ${category.toLowerCase()}`}
+                      inputMode="numeric"
+                      placeholder="Misalnya 12.000"
+                      prefix="Rp"
+                      value={same[category] ?? ''}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        setSame((s) => ({ ...s, [category]: value }))
+                      }}
+                      disabled={saving}
+                    />
+                    <Button
+                      width="auto"
+                      type="outline"
+                      color="primary"
+                      className="min-h-11"
+                      disabled={saving || !(same[category] ?? '').trim()}
+                      onClick={() =>
+                        setTexts((t) =>
+                          fillBlank(
+                            t,
+                            items.map((p) => p.id),
+                            same[category] ?? '',
+                          ),
+                        )
+                      }
+                    >
+                      Pakai untuk yang kosong
+                    </Button>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 gap-x-6 gap-y-3 md:grid-cols-2">
                   {items.map((p) => (
                     <TextField
