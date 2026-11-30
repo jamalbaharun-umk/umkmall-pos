@@ -23,7 +23,7 @@ import {
   OBJECT_STORAGE,
   type ObjectStorage,
 } from '../catalog/storage';
-import { fieldError, validate } from '../common/validation';
+import { fieldError, Phone, validate } from '../common/validation';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
@@ -58,6 +58,11 @@ const ProfileInput = z
       .max(60, 'Maksimal 60 karakter')
       .optional(),
     address: text('Alamat toko', 500),
+    // Empty clears it.
+    phone: z
+      .union([z.literal(''), Phone])
+      .nullish()
+      .transform((v) => (v ? v : null)),
   })
   .strict()
   .refine((p) => p.businessType !== 'other' || Boolean(p.otherBusinessType), {
@@ -91,6 +96,7 @@ export class StoreController {
       businessType: row?.businessType ?? null,
       otherBusinessType: row?.otherBusinessType ?? null,
       address: row?.address ?? null,
+      phone: row?.phone ?? null,
       hasLogo: Boolean(row?.logoKey),
       // UMK-1992: the cashier's wallet step needs to know whether a QRIS image exists.
       qrisConfigured: Boolean(row?.qrisKey),
@@ -116,6 +122,7 @@ export class StoreController {
       otherBusinessType:
         input.businessType === 'other' ? input.otherBusinessType : null,
       address: input.address,
+      phone: input.phone,
     };
     await this.db
       .insert(storeProfiles)

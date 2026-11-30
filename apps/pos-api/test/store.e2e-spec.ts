@@ -72,6 +72,23 @@ describe('store profile (settings)', () => {
     expect(me.body.tenant.name).toBe('Toko Sari Jaya');
   });
 
+  it('keeps an optional phone (UMK-2147): saved, shown, cleared by an empty one, refused when not a number', async () => {
+    const s = await createStore();
+    const withPhone = await put(
+      { ...profile, phone: '0812-5550-1234' },
+      s,
+    ).expect(200);
+    expect((withPhone.body as { phone: string }).phone).toBe('0812-5550-1234');
+    const cleared = await put({ ...profile, phone: '' }, s).expect(200);
+    expect((cleared.body as { phone: string | null }).phone).toBeNull();
+    await refused(
+      put({ ...profile, phone: 'abc' }, s),
+      422,
+      'phone',
+      'Nomor telepon tidak valid',
+    );
+  });
+
   it('refuses missing and invalid fields with their messages', async () => {
     await refused(put({}), 422, 'name', 'Nama toko wajib diisi');
     await refused(put({}), 422, 'address', 'Alamat toko wajib diisi');

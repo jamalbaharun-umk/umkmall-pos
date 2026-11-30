@@ -25,6 +25,8 @@ export const storeProfiles = pos
       businessType: text('business_type', { enum: BUSINESS_TYPES }).notNull(),
       otherBusinessType: text('other_business_type'),
       address: text('address').notNull(),
+      // UMK-2147: printed under the address on a receipt; optional.
+      phone: text('phone'),
       // Stored under tenants/<id>/ so the U8 purge's prefix delete removes it.
       logoKey: text('logo_key'),
       logoContentType: text('logo_content_type'),

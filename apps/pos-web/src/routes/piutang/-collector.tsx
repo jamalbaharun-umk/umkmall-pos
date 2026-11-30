@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Button, Card } from '@umkmall/ui'
+import { Card } from '@umkmall/ui'
 import type { ReceivableSummary } from '../pelanggan/-api'
 import { Empty, Page, rupiah } from '../pelanggan/-ui'
 
@@ -35,13 +35,6 @@ export function CollectorHome({ rows, held }: { rows: ReceivableSummary[]; held:
           <p className="text-sm text-default-secondary">Dipegang Anda, belum disetor</p>
           <p className="text-2xl font-bold text-default-primary">{rupiah(held)}</p>
         </Card>
-      )}
-      {open.length > 0 && (
-        <Button asChild width="full" size="large">
-          <Link to="/piutang/$id" params={{ id: open[0].id }}>
-            Terima pembayaran
-          </Link>
-        </Button>
       )}
     </Page>
   )

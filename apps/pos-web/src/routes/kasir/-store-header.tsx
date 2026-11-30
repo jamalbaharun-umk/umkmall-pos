@@ -9,7 +9,7 @@ import { storeHeaderLines } from './-store-header-lines'
  */
 export function StoreHeader({ store }: { store: StoreHeaderData | null }) {
   const canEdit = useCan('catalog.manage')
-  const { name, address } = storeHeaderLines(store)
+  const { name, address, phone } = storeHeaderLines(store)
   return (
     <header className="mb-2 text-center">
       {store?.hasLogo && (
@@ -17,6 +17,7 @@ export function StoreHeader({ store }: { store: StoreHeaderData | null }) {
       )}
       {name && <p className="font-bold">{name}</p>}
       {address && <p className="text-xs">{address}</p>}
+      {phone && <p className="text-xs">Telp. {phone}</p>}
       {store === null && (
         <p className="text-xs print:hidden" role="alert">
           Profil toko belum bisa dimuat. Muat ulang halaman ini sebelum mencetak.
