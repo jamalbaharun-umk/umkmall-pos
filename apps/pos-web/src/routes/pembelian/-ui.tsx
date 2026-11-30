@@ -1,7 +1,7 @@
 import { Badge } from '@umkmall/ui'
 
 const STATUS = {
-  draft: ['Draf', 'warning'],
+  draft: ['Belum datang', 'warning'],
   approved: ['Disetujui', 'success'],
   cancelled: ['Dibatalkan', 'light'],
 } as const

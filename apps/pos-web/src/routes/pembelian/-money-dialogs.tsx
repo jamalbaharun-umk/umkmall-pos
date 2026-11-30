@@ -223,15 +223,15 @@ export function ReturnDialog({
           byLine[line ? line.id : path === 'note' ? 'note' : '_'] = msg
         }
         setErrors(byLine)
-        return refused(res, 'mencatat retur', 'return')
+        return refused(res, 'mencatat barang dikembalikan', 'return')
       }
-      notifySuccess(`Retur ${rupiah(res.data.total)} ke ${order.supplierName} tercatat`)
+      notifySuccess(`Pengembalian ${rupiah(res.data.total)} ke ${order.supplierName} tercatat`)
       setQtyText({})
       setNote('')
       onClose()
       await onDone()
     } catch (err) {
-      showError(err, 'mencatat retur')
+      showError(err, 'mencatat barang dikembalikan')
     } finally {
       lock.current = false
       setBusy(false)
@@ -239,7 +239,7 @@ export function ReturnDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()} title="Retur barang" size="medium">
+    <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()} title="Kembalikan ke pemasok" size="medium">
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
         <p className="text-sm text-default-secondary">Pilih barang yang dikembalikan ke pemasok.</p>
         <ul className="flex flex-col gap-3">
@@ -252,7 +252,7 @@ export function ReturnDialog({
                 </p>
               </div>
               <TextField
-                aria-label={`Jumlah retur ${l.productName}`}
+                aria-label={`Jumlah dikembalikan ${l.productName}`}
                 size="small"
                 inputMode="numeric"
                 placeholder="0"
@@ -288,7 +288,7 @@ export function ReturnDialog({
         {preview.units > 0 && (
           <Alert variant={preview.overBatch ? 'warning' : 'info'} size="small">
             {preview.overBatch
-              ? 'Jumlah retur melebihi barang yang tersisa di stok batch itu.'
+              ? 'Jumlah dikembalikan melebihi barang yang tersisa di stok batch itu.'
               : returnSummary(preview, single, rupiah)}
           </Alert>
         )}
@@ -302,7 +302,7 @@ export function ReturnDialog({
             Batal
           </Button>
           <Button htmlType="submit" width="auto" isLoading={busy}>
-            Catat retur
+            Catat barang dikembalikan
           </Button>
         </ActionRow>
       </form>
@@ -424,17 +424,17 @@ export function RefundDialog({
       })
       if (!res.ok) {
         setError(res.errors?.amount)
-        return refused(res, 'mencatat uang retur', 'refund')
+        return refused(res, 'mencatat uang kembali', 'refund')
       }
       notifySuccess(
-        `Uang retur ${rupiah(amount)} dari ${order.supplierName} masuk ${destination === 'drawer' ? 'laci' : 'kas toko'}`,
+        `Uang kembali ${rupiah(amount)} dari ${order.supplierName} masuk ${destination === 'drawer' ? 'laci' : 'kas toko'}`,
       )
       setAmountText('')
       setNote('')
       onClose()
       await onDone()
     } catch (err) {
-      showError(err, 'mencatat uang retur')
+      showError(err, 'mencatat uang kembali')
     } finally {
       lock.current = false
       setBusy(false)
@@ -442,7 +442,7 @@ export function RefundDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()} title="Terima uang retur" size="medium">
+    <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()} title="Terima uang kembali" size="medium">
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
         <TextField
           label="Jumlah"
@@ -598,28 +598,28 @@ export function ReverseReturnDialog({
     try {
       const res = await reverseReturn({ data: { id: orderId, returnId: ret.id, reason } })
       if (!res.ok) {
-        refused(res, 'membatalkan retur', 'return_undo')
+        refused(res, 'membatalkan pengembalian', 'return_undo')
         return false
       }
-      notifySuccess(`Retur ${rupiah(ret.total)} dibatalkan, barang kembali ke stok`)
+      notifySuccess(`Pengembalian ${rupiah(ret.total)} dibatalkan, barang kembali ke stok`)
       await onDone()
       return true
     } catch (err) {
-      showError(err, 'membatalkan retur')
+      showError(err, 'membatalkan pengembalian')
       return false
     }
   }
   return (
     <ReasonDialog
       open={ret !== null}
-      title="Batalkan retur?"
-      body={`Retur ${ret ? rupiah(ret.total) : ''} tetap tercatat di riwayat, lalu dibalik dengan catatan pembatalan. Barangnya kembali ke stok pembelian ini dan sisa hutang bertambah lagi.`}
+      title="Batalkan pengembalian?"
+      body={`Pengembalian ${ret ? rupiah(ret.total) : ''} tetap tercatat di riwayat, lalu dibalik dengan catatan pembatalan. Barangnya kembali ke stok pembelian ini dan sisa hutang bertambah lagi.`}
       warning={
         ret?.countedSince
-          ? 'Stok barang ini sudah dihitung ulang (Hitung stok) setelah retur. Bila dibatalkan, barang ditambahkan lagi di atas hasil hitungan itu: periksa stoknya setelah ini.'
+          ? 'Stok barang ini sudah dihitung ulang (Hitung stok) setelah dikembalikan. Bila dibatalkan, barang ditambahkan lagi di atas hasil hitungan itu: periksa stoknya setelah ini.'
           : undefined
       }
-      confirm="Batalkan retur"
+      confirm="Batalkan pengembalian"
       placeholder="mis. salah catat barang"
       send={send}
       onClose={onClose}
@@ -646,27 +646,27 @@ export function VoidRefundDialog({
         ? await voidRefund({ data: { id: orderId, refundId: refund.id, reason } })
         : await voidDrawerRefund({ data: { refundId: refund.id, reason } })
       if (!res.ok) {
-        refused(res, 'membatalkan uang retur', 'refund_void')
+        refused(res, 'membatalkan uang kembali', 'refund_void')
         return false
       }
-      notifySuccess(`Uang retur ${rupiah(refund.amount)} dibatalkan`)
+      notifySuccess(`Uang kembali ${rupiah(refund.amount)} dibatalkan`)
       await onDone()
       return true
     } catch (err) {
-      showError(err, 'membatalkan uang retur')
+      showError(err, 'membatalkan uang kembali')
       return false
     }
   }
   return (
     <ReasonDialog
       open={refund !== null}
-      title="Batalkan uang retur?"
+      title="Batalkan uang kembali?"
       body={`Uang ${refund ? rupiah(refund.amount) : ''} tetap tercatat di riwayat, lalu dibalik dengan catatan pembatalan.${
         refund?.destination === 'drawer'
           ? ' Bila shift-nya masih buka, uang keluar lagi dari laci itu; bila sudah ditutup, uang keluar dari kas toko.'
           : ' Uang keluar lagi dari kas toko.'
       }`}
-      confirm="Batalkan uang retur"
+      confirm="Batalkan uang kembali"
       placeholder="mis. salah jumlah"
       send={send}
       onClose={onClose}

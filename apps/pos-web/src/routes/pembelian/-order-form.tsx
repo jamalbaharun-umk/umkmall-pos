@@ -147,7 +147,7 @@ export function OrderForm({
     return (
       <Page crumbs={crumbs} title={title}>
         <Card variant="outlined">
-          <Empty title="Hanya draf yang bisa diubah" hint="Pembelian ini sudah disetujui atau dibatalkan." />
+          <Empty title="Pembelian ini tidak bisa diubah lagi" hint="Barangnya sudah datang, atau pembeliannya dibatalkan." />
         </Card>
       </Page>
     )
@@ -254,7 +254,7 @@ export function OrderForm({
             lines: lines.map(lineBody),
           },
         }),
-      order ? 'Draf pembelian diperbarui' : 'Pembelian disimpan sebagai draf',
+      order ? 'Pembelian diperbarui' : 'Pembelian disimpan, barang belum datang',
       'menyimpan pembelian',
     )
     lock.current = false
@@ -527,13 +527,13 @@ export function OrderForm({
               </Link>
             </Button>
             <Button width="auto" htmlType="submit" isLoading={busy}>
-              Simpan sebagai draf
+              Simpan, barang belum datang
             </Button>
           </ActionRow>
         ) : step === 'lines' ? (
           <ActionRow>
             <Button width="auto" htmlType="submit" type="outline" color="light" isLoading={busy}>
-              Simpan sebagai draf
+              Simpan, barang belum datang
             </Button>
             <Button width="auto" htmlType="button" disabled={busy} onClick={next}>
               Lanjut ke pembayaran
@@ -545,7 +545,7 @@ export function OrderForm({
               Kembali
             </Button>
             <Button width="auto" htmlType="button" isLoading={saving} disabled={needsShift(pay, drawer)} onClick={saveAll}>
-              Simpan pembelian
+              Simpan, barang masuk
             </Button>
           </ActionRow>
         )}

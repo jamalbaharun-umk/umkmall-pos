@@ -161,7 +161,7 @@ describe('Log aktivitas (UMK-1969)', () => {
   })
 
   it('names the supplier money of a purchase (UMK-1970) with its amount and where the cash went', () => {
-    expect(actionLabel('purchase_refund')).toBe('Terima uang retur pemasok')
+    expect(actionLabel('purchase_refund')).toBe('Terima uang kembali dari pemasok')
     expect(actionLabel('purchase_refund_void')).toBe('Batalkan uang retur pemasok')
     expect(actionLabel('purchase_payment_void')).toBe('Batalkan bayar pemasok')
     expect(actionLabel('purchase_return_undo')).toBe('Batalkan retur pembelian')

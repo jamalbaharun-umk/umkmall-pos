@@ -74,7 +74,7 @@ const ACTIONS: Record<string, string> = {
   drawer_cash_out: 'Kas laci keluar',
   cash_correction: 'Koreksi entri kas',
   purchase_payment_void: 'Batalkan bayar pemasok',
-  purchase_refund: 'Terima uang retur pemasok',
+  purchase_refund: 'Terima uang kembali dari pemasok',
   purchase_refund_void: 'Batalkan uang retur pemasok',
   purchase_return_undo: 'Batalkan retur pembelian',
   shift_open: 'Buka shift',
