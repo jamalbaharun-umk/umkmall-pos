@@ -128,7 +128,7 @@ export function LimitScreen({
       <ActionRow>
         {refusal.maxAllowed > 0 ? (
           <Button width="auto" type="outline" color="light" disabled={busy} onClick={onShrink}>
-            Ubah jumlah kasbon (maks {rupiah(refusal.maxAllowed)})
+            Kasbon maks {rupiah(refusal.maxAllowed)}
           </Button>
         ) : (
           <Button width="auto" type="outline" color="light" disabled={busy} onClick={onBack}>

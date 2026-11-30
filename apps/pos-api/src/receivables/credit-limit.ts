@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
-import { formatRupiah } from '../common/validation';
+import { fieldError, formatRupiah } from '../common/validation';
 import { members, receivables } from '../db/schema';
 import type { Tx } from '../stock/stock.service';
 
@@ -37,6 +37,8 @@ export async function lockMemberCredit(
       ),
     )
     .for('update');
+  // Deleted between the sale's checks and this lock: a field error, never a TypeError (PR 156 review).
+  if (!m) throw fieldError('memberId', 'Pelanggan tidak ditemukan');
   const owed = await openBalance(tx, tenantId, memberId);
   return { creditLimit: m.creditLimit, defaultDueDays: m.defaultDueDays, owed };
 }

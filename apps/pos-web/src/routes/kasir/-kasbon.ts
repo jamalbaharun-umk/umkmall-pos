@@ -39,5 +39,5 @@ export function dueDaysError(text: string): string | undefined {
   return n >= 1 && n <= 365 ? undefined : 'Tulis jumlah hari, 1 sampai 365.'
 }
 
-/** "Ubah jumlah kasbon (maks Rp20.000)": the down payment that brings this kasbon down to what is still allowed. */
+/** "Kasbon maks Rp20.000": the down payment that brings this kasbon down to what is still allowed. */
 export const downPaymentForMax = (due: number, maxAllowed: number) => Math.max(due - maxAllowed, 0)

@@ -28,7 +28,7 @@ describe('kasbon tab (design 60)', () => {
     for (const bad of ['0', '366', '1,5', '', 'dua']) expect(dueDaysError(bad)).toBeDefined()
   })
 
-  it('"Ubah jumlah kasbon" sets the down payment that leaves only what is allowed', () => {
+  it('"Kasbon maks" sets the down payment that leaves only what is allowed', () => {
     expect(downPaymentForMax(45_000, 20_000)).toBe(25_000)
     expect(downPaymentForMax(45_000, 50_000)).toBe(0)
   })
