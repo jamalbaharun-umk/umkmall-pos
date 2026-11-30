@@ -107,6 +107,9 @@ describe('solo-owner mode (UMK-2121)', () => {
     expect(shown({ active: true, storeCash: false })).toContain('/staf/perangkat')
     const entry = NAV.flatMap((g) => g.items).find((i) => i.to === '/staf/perangkat')
     expect(entry?.label).toBe(PAIR_MENU_LABEL)
+    // Design 53: under Pengaturan, where the phone's instruction says it is.
+    const group = NAV.find((g) => g.items.some((i) => i.to === '/staf/perangkat'))
+    expect(group?.items.some((i) => i.to === '/pengaturan')).toBe(true)
   })
 
   it('keeps Kas toko while it still holds cash', () => {

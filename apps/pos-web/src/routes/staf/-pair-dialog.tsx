@@ -2,7 +2,7 @@ import { Alert, Button, Dialog, OtpInput, TextField } from '@umkmall/ui/primitiv
 import { useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { CODE_LENGTH, isPairingCode } from '@/lib/pairing'
+import { CODE_LENGTH, PAIR_BUTTON_LABEL, isPairingCode } from '@/lib/pairing'
 import { describePairError } from '@/lib/pair-errors'
 import { claimPairing } from './-pairing-api'
 import { ActionRow } from '@/components/action-row'
@@ -53,9 +53,9 @@ export function PairDialog({ open, onClose }: { open: boolean; onClose: () => vo
       setNameError(res.errors?.name)
       // A wrong code is told under the field; the dialog explains only what the field cannot (locks, no answer, 403).
       if (res.status === 422 && (res.errors?.code || res.errors?.name)) return
-      return showError(res, { action: 'menghubungkan perangkat', retry: () => void submit() }, describePairError)
+      return showError(res, { action: 'memasang perangkat kasir', retry: () => void submit() }, describePairError)
     }
-    notifySuccess(`${res.deviceName} terhubung. Kasir bisa masuk dengan PIN`)
+    notifySuccess('Perangkat kasir terpasang')
     setCode('')
     setName('')
     onClose()
@@ -63,11 +63,11 @@ export function PairDialog({ open, onClose }: { open: boolean; onClose: () => vo
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()} title="Hubungkan perangkat" size="small">
+    <Dialog open={open} onOpenChange={(o) => !o && close()} title={PAIR_BUTTON_LABEL} size="small">
       <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 px-6 pt-2 pb-6">
-        <p className="text-sm text-default-secondary">Ketik kode yang tampil di layar perangkat kasir.</p>
+        <p className="text-sm text-default-secondary">Ketik kode 6 angka yang tampil di HP kasir.</p>
         <OtpInput
-          label="Kode dari perangkat kasir"
+          label="Kode dari HP kasir"
           length={CODE_LENGTH}
           value={code}
           onChange={(v) => {
@@ -91,13 +91,13 @@ export function PairDialog({ open, onClose }: { open: boolean; onClose: () => vo
           error={nameError}
           disabled={busy}
         />
-        <Alert variant="info">Hubungkan hanya bila Anda sendiri yang memintanya di perangkat itu.</Alert>
+        <Alert variant="info">Pasang hanya bila Anda sendiri yang meminta kode di HP itu.</Alert>
         <ActionRow>
           <Button htmlType="button" type="outline" color="light" size="medium" width="auto" className="min-h-11" disabled={busy} onClick={close}>
             Batal
           </Button>
           <Button htmlType="submit" type="primary" color="primary" size="medium" width="auto" className="min-h-11" isLoading={busy}>
-            Hubungkan perangkat
+            Pasang
           </Button>
         </ActionRow>
       </form>

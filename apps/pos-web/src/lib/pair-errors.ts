@@ -1,33 +1,53 @@
 import { describeError, type ErrorDescription, type FailureLike } from './describe-error'
+import { lockMinutes } from './pairing'
+
+const asFailure = (failure: unknown) => (failure && typeof failure === 'object' ? failure : {}) as FailureLike
+
+/** Design 53: a lock always says "Coba lagi dalam N menit", whole minutes, at least 1. */
+const tryAgainIn = (retryAfter: unknown) => {
+  const minutes = lockMinutes(retryAfter)
+  return minutes ? `Coba lagi dalam ${minutes} menit.` : 'Coba lagi dalam beberapa menit.'
+}
 
 /**
- * Error text for the owner's "Hubungkan perangkat" (UMK-2022). pos-api answers one text for a wrong, a used and an
- * expired code (422, per field); a lock after wrong codes is 429 with `retryAfter`. The rest is the shared mapping.
+ * Error text for the owner's "Pasang perangkat kasir" (UMK-2022, design 53). pos-api answers one text for a wrong, a
+ * used and an expired code (422, per field); a lock after wrong codes is 429 with `retryAfter`. The rest is the shared
+ * mapping.
  */
 export function describePairError(failure: unknown, fallback: string): ErrorDescription {
-  const f = (failure && typeof failure === 'object' ? failure : {}) as FailureLike
+  const f = asFailure(failure)
   if (f.status === 422)
     return {
-      what: 'Kode tidak berlaku: salah, sudah dipakai, atau lewat 10 menit.',
-      todo: 'Minta perangkat kasir menampilkan kode baru, lalu ketik lagi.',
+      what: 'Kode 6 angka yang Anda ketik tidak cocok, sudah dipakai, atau sudah kedaluwarsa.',
+      todo: 'Tekan Kode baru di HP kasir, lalu ketik kode yang baru.',
       code: 'PAIRING_CODE_INVALID',
       primary: 'none',
     }
-  if (f.status === 429) {
-    const wait = f.retryAfter
-    const when = typeof wait === 'number' && wait > 0 ? (wait >= 90 ? `${Math.ceil(wait / 60)} menit` : `${Math.ceil(wait)} detik`) : 'beberapa saat'
+  if (f.status === 429)
     return {
-      what: 'Terlalu banyak kode salah, jadi menghubungkan perangkat ditahan sementara.',
-      todo: `Tunggu ${when}, lalu coba lagi dengan kode yang tampil di perangkat kasir.`,
+      what: 'Terlalu banyak kode salah, jadi pemasangan perangkat dikunci sementara.',
+      todo: tryAgainIn(f.retryAfter),
       code: 'PAIRING_LOCKED',
       primary: 'none',
     }
-  }
   if (f.status === 403)
     return {
-      what: 'Akun Anda tidak boleh menghubungkan perangkat.',
-      todo: 'Minta pemilik toko menghubungkannya, atau masuk dengan akun pemilik.',
+      what: 'Akun Anda tidak boleh memasang perangkat kasir.',
+      todo: 'Minta pemilik toko memasangnya, atau masuk dengan akun pemilik.',
       code: '403',
+      primary: 'none',
+    }
+  return describeError(failure, fallback)
+}
+
+/** The cashier phone asking for a code: too many requests from this network answer 429 with `retryAfter`. */
+export function describeCodeRequestError(failure: unknown, fallback: string): ErrorDescription {
+  const f = asFailure(failure)
+  if (f.status === 429)
+    return {
+      what: 'Terlalu banyak permintaan kode dari jaringan ini.',
+      todo: tryAgainIn(f.retryAfter),
+      code: 'PAIRING_RATE_LIMITED',
       primary: 'none',
     }
   return describeError(failure, fallback)
