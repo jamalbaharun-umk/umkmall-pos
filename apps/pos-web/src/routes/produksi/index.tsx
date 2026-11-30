@@ -75,7 +75,7 @@ function RunsPage() {
             <TextField label="Sampai tanggal" type="date" size="small" value={to} onChange={(e) => setTo(e.target.value)} error={rangeText} />
           </div>
           <ActionRow align="start" className="sm:w-auto">
-            <Button width="auto" htmlType="submit" size="small">
+            <Button width="auto" htmlType="submit" size="small" className="min-h-11">
               Terapkan
             </Button>
             {filtered && (

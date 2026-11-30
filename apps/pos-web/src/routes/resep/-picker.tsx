@@ -16,6 +16,7 @@ export function ProductSearchSelect({
   initial,
   known = [],
   taken,
+  takenHint,
   error,
   onPick,
 }: {
@@ -26,6 +27,8 @@ export function ProductSearchSelect({
   known?: PickerProduct[]
   /** Product ids that cannot be picked (they already have a recipe). */
   taken?: ReadonlySet<string>
+  /** What a disabled row says (default: it already has a recipe). */
+  takenHint?: string
   error?: string
   onPick: (p: PickerProduct) => void
 }) {
@@ -67,8 +70,8 @@ export function ProductSearchSelect({
   const options = useMemo(() => {
     const picked = seen.get(value)
     const rows = picked && !results.some((p) => p.id === picked.id) ? [picked, ...results] : results
-    return pickerOptions(rows, taken ?? new Set())
-  }, [results, seen, value, taken])
+    return pickerOptions(rows, taken ?? new Set(), takenHint)
+  }, [results, seen, value, taken, takenHint])
 
   return (
     <Select
