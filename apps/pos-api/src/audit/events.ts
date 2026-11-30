@@ -17,6 +17,8 @@ export const AUDIT_EVENTS = {
   price_override: 'money',
   drawer_cash_in: 'money',
   drawer_cash_out: 'money',
+  // UMK-2173: a drawer entry or collector deposit cancelled or corrected.
+  cash_correction: 'money',
   // UMK-1970: a supplier payment voided, money a supplier handed back (and its void), a purchase return undone.
   purchase_payment_void: 'money',
   purchase_refund: 'money',

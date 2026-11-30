@@ -1268,8 +1268,8 @@ function PayDialog({
   // UMK-2162: "Ke Pembelian" on a short recipe ingredient is for the owner only (design 66).
   const owner = useIsOwner()
   const { offered: methods, hidden: hiddenOnline } = useMemo(
-    () => offeredMethods(allMethods, chargeable),
-    [allMethods, chargeable],
+    () => offeredMethods(allMethods, chargeable, qris.configured),
+    [allMethods, chargeable, qris.configured],
   )
   const hiddenNote = hiddenOnlineNote(hiddenOnline, onlineUnavailable)
   const [paidText, setPaidText] = useState('')

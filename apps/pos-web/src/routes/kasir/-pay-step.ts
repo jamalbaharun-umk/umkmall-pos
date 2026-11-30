@@ -49,9 +49,12 @@ export const confirmButtonLabel = (kind: PayMethodKind | undefined, gatewayMetho
 export function offeredMethods<M extends { kind: PayMethodKind; gatewayMethod?: string | null }>(
   methods: M[],
   chargeable: string[],
+  qrisConfigured = true,
 ): { offered: M[]; hidden: number } {
-  const offered = methods.filter((m) => m.kind !== 'online' || (!!m.gatewayMethod && chargeable.includes(m.gatewayMethod)))
-  return { offered, hidden: methods.length - offered.length }
+  // UMK-2174: the store's QRIS method is not offered until its image is uploaded (it would show a dead end).
+  const shown = methods.filter((m) => qrisConfigured || !isStaticQris(m.kind))
+  const offered = shown.filter((m) => m.kind !== 'online' || (!!m.gatewayMethod && chargeable.includes(m.gatewayMethod)))
+  return { offered, hidden: shown.length - offered.length }
 }
 
 /**

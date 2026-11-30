@@ -265,6 +265,10 @@ describe('setoran penagih: a collector’s outside-shift cash into a shift drawe
       actorKind: 'owner',
       actorName: 'Pemilik',
       createdAt: expect.any(String),
+      // UMK-2173: the deposit's drawer is still open, so it can be cancelled there.
+      action: 'cancel',
+      correction: null,
+      correctionOf: null,
     });
 
     const audit = await get(s.auth, '/store-cash/deposits').expect(200);
@@ -311,6 +315,8 @@ describe('setoran penagih: a collector’s outside-shift cash into a shift drawe
         collectorName: 'Sari',
         reversed: false,
         reversalOf: null,
+        correction: null,
+        correctionOf: null,
         createdAt: expect.any(String),
       },
     ]);

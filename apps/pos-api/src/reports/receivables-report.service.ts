@@ -80,7 +80,10 @@ export class ReceivablesReportService {
            - (select coalesce(sum(e.amount), 0) from pos.store_cash_entries e
                where e.tenant_id = ${tenantId} and e.direction = 'out' and e.kind = 'receivable_reversal')
            - (select coalesce(sum(d.amount), 0) from pos.store_cash_deposits d
-               where d.tenant_id = ${tenantId}) as held`);
+               where d.tenant_id = ${tenantId})
+           -- UMK-2173: a corrected deposit counts at its corrected amount.
+           + (select coalesce(sum(c.original_amount - c.corrected_amount), 0) from pos.cash_corrections c
+               where c.tenant_id = ${tenantId} and c.target_type = 'collector_deposit') as held`);
     return n(r.held);
   }
 

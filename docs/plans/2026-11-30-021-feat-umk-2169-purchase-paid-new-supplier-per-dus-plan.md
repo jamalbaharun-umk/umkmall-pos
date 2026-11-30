@@ -12,7 +12,7 @@ matches the invoice.
 
 ## Approach
 
-- `purchase_order_lines` gains `unit_name`, `unit_qty`, `unit_count` and `unit_price` (migration 0069), a snapshot
+- `purchase_order_lines` gains `unit_name`, `unit_qty`, `unit_count` and `unit_price` (migration 0070), a snapshot
   like a sale line. A line takes either `{ qty, unitCost }` (base units, as before) or `{ unitId, unitCount, unitPrice }`.
   The server turns the second into `qty = unitCount × unitQty` and `unitCost = ceil(unitPrice / unitQty)`, which is the
   stock batch's cost per pcs and is labelled "dibulatkan" on screen. The line's money, and the purchase total, is

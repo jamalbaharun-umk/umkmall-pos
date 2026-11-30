@@ -127,8 +127,9 @@ const costNotAboveSelling = (p: {
   p.sellingPrice === undefined ||
   p.costPrice <= p.sellingPrice;
 
+// UMK-2176: no category chosen puts the product in the store's "Umum" category (made the first time).
 export const ProductCreate = z
-  .object(productFields)
+  .object({ ...productFields, categoryId: productFields.categoryId.optional() })
   .strict()
   .refine(costNotAboveSelling, {
     message: 'Harga modal tidak boleh melebihi harga jual',

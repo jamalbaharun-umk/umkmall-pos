@@ -52,6 +52,14 @@ import {
 } from './cash-ledger';
 import { HOLD_NUMBER_TIMEZONE } from '../sales/numbers';
 import { shiftActorName, shiftNumbers } from './shift-read';
+import { correctionMarks } from '../cash-corrections/marks';
+
+/** The ledger kinds whose source a cash correction can undo (UMK-2173). */
+const CORRECTABLE_KINDS: string[] = [
+  'manual_in',
+  'manual_out',
+  'collector_deposit',
+];
 
 /** The `code` of the 409 that refuses to close a shift while sales of it await payment (UMK-2044). */
 export const SALES_AWAITING_PAYMENT = 'sales_awaiting_payment';
@@ -702,6 +710,11 @@ export class ShiftsService {
         .where(and(eq(e.tenantId, s.tenantId), eq(e.shiftId, id)))
         .orderBy(asc(e.createdAt), asc(e.id)),
     ]);
+    const marks = await correctionMarks(
+      this.db,
+      s.tenantId,
+      cashEntries.map((c) => c.refId),
+    );
     return {
       ...withDifference(row),
       ...cash,
@@ -722,6 +735,16 @@ export class ShiftsService {
         }) => ({
           ...c,
           reasonLabel: c.reason ? MANUAL_CASH_REASON_LABELS[c.reason] : null,
+          // UMK-2173: this manual entry or deposit was cancelled or corrected later.
+          correction:
+            c.refId && CORRECTABLE_KINDS.includes(c.kind)
+              ? (marks.byTarget.get(c.refId) ?? null)
+              : null,
+          // This line is the reversal of such a correction.
+          correctionOf:
+            c.kind === 'cash_correction' && c.refId
+              ? (marks.byId.get(c.refId) ?? null)
+              : null,
           // This entry's source was undone later.
           reversed:
             (c.kind === 'expense' && expenseVoidedAt !== null) ||

@@ -187,7 +187,9 @@ export const saveProduct = createServerFn({ method: 'POST' })
   .handler(({ data }) => {
     const { sku, ...rest } = data.input
     if (data.id) return write(`/catalog/products/${encodeURIComponent(data.id)}`, 'PATCH', sku ? data.input : rest)
-    return write('/catalog/products', 'POST', data.input)
+    // UMK-2176: no category chosen → pos-api puts it in "Umum".
+    const { categoryId, ...noCategory } = data.input
+    return write('/catalog/products', 'POST', categoryId ? data.input : noCategory)
   })
 
 export const deleteProduct = createServerFn({ method: 'POST' })
@@ -210,7 +212,8 @@ export type ImportPreviewRow = {
   status: 'ok' | 'error'
   errors: string[]
 }
-export type ImportPreview = { rows: ImportPreviewRow[]; total: number; okCount: number; errorCount: number }
+export type ImportColumns = { read: { header: string; field: string }[]; ignored: string[] }
+export type ImportPreview = { columns: ImportColumns; rows: ImportPreviewRow[]; total: number; okCount: number; errorCount: number }
 export type ImportResult = {
   created: number
   // `saved`: the product was made but its opening stock was not recorded (the row is in `created` too).

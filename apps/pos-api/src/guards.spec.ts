@@ -299,6 +299,26 @@ describe('repo guards', () => {
     expect(service).not.toMatch(/\.(update|delete)\(\s*storeCashDeposits\b/);
   });
 
+  it('writes pos.cash_corrections and the kind cash_correction only in cash-corrections/cash-corrections.service.ts (UMK-2173)', () => {
+    const own = path.join('cash-corrections', 'cash-corrections.service.ts');
+    const offenders = files
+      .filter(({ f }) => f !== own)
+      .filter(({ text }) =>
+        /\.(insert|update|delete)\(\s*cashCorrections\b|(insert\s+into|update|delete\s+from)\s+pos\.cash_corrections\b|kind:\s*['"`]cash_correction['"`]/i.test(
+          text,
+        ),
+      )
+      .map(({ f }) => f);
+    expect(offenders).toEqual([]);
+    const service = files.find(({ f }) => f === own)!.text;
+    // An agent is refused first; the entry itself is never changed: one new row and its reversing line.
+    expect(service).toMatch(/assertPersonAtTill\(s\.kind\)/);
+    expect(service).toMatch(/\.insert\(cashCorrections\)/);
+    expect(service).not.toMatch(
+      /\.(update|delete)\(\s*(cashCorrections|manualCashEntries|storeCashDeposits)\b/,
+    );
+  });
+
   it('writes the kinds receivable_reversal(_closed_shift) only in receivables/receivable-corrections.service.ts, and the book stays append-only (UMK-1971)', () => {
     const own = path.join('receivables', 'receivable-corrections.service.ts');
     const offenders = files

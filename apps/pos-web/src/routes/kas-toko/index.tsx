@@ -1,14 +1,18 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { useState } from 'react'
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { ListFooter } from '../pelanggan/-ui'
 import { storeKindLabel } from '../kasir/-shift-helpers'
 import { CollectorsPanel, ReceiveDepositButton } from './-collectors'
 import { storeLine, totalHeld } from './-deposit-helpers'
-import { loadStoreCash } from './-api'
+import { loadStoreCash, type StoreCashEntry } from './-api'
+import { correctionLine, targetOfStoreRow, type CorrectionMode, type CorrectionTarget } from '../kasir/-cash-correction'
+import { CashCorrectionDialog } from '../kasir/-cash-correction-dialog'
 
 // The store's cash ("kas toko"): cash held outside every shift drawer, e.g. a kasbon instalment taken by staff
-// without a shift. Read only; the balance is everything in minus everything out over the whole ledger.
+// without a shift. The balance is everything in minus everything out over the whole ledger. A collector deposit typed
+// wrong is cancelled (its shift still open) or corrected here (UMK-2173).
 export const Route = createFileRoute('/kas-toko/')({
   validateSearch: (s: Record<string, unknown>): { page?: number } => ({
     page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
@@ -23,6 +27,8 @@ export const Route = createFileRoute('/kas-toko/')({
 function StoreCashPage() {
   const list = Route.useLoaderData()
   const navigate = useNavigate({ from: '/kas-toko/' })
+  const router = useRouter()
+  const [undoing, setUndoing] = useState<Undo | null>(null)
   return (
     <Page
       title="Kas toko"
@@ -62,39 +68,73 @@ function StoreCashPage() {
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {list.data.length === 0 ? (
           <Empty
-            title="Belum ada kas toko"
+            title="Belum ada entri kas"
             hint="Kasbon tunai yang dibayar di luar shift akan muncul di sini."
           />
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Waktu</TableHead>
-                <TableHead>Alasan</TableHead>
-                <TableHead>Jenis</TableHead>
-                <TableHead>Dicatat oleh</TableHead>
-                <TableHead>Catatan</TableHead>
-                <TableHead className="text-right">Jumlah</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+          <>
+            <ul className="divide-y divide-default-primary md:hidden">
               {list.data.map((e) => {
                 const line = storeLine(e)
                 return (
-                <TableRow key={e.id}>
-                  <TableCell>{formatDate(e.createdAt)}</TableCell>
-                  <TableCell>{line.kind ?? storeKindLabel(e.kind)}</TableCell>
-                  <TableCell>
-                    <Badge color={line.color}>{line.label}</Badge>
-                  </TableCell>
-                  <TableCell>{e.actorName}</TableCell>
-                  <TableCell>{e.note ?? '–'}</TableCell>
-                  <TableCell className="text-right">{line.amount}</TableCell>
-                </TableRow>
+                  <li key={e.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <StoreLabel e={e} />
+                      <p className="text-xs text-default-secondary">
+                        {formatDate(e.createdAt)} · {e.actorName}
+                      </p>
+                      {(e.correctionOf?.note ?? e.note) && (
+                        <p className="text-sm text-default-secondary">{e.correctionOf?.note ?? e.note}</p>
+                      )}
+                    </div>
+                    <div className="flex flex-col items-end gap-2">
+                      <span className="font-semibold whitespace-nowrap tabular-nums">{line.amount}</span>
+                      <UndoButton e={e} onPick={setUndoing} />
+                    </div>
+                  </li>
                 )
               })}
-            </TableBody>
-          </Table>
+            </ul>
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Waktu</TableHead>
+                    <TableHead>Alasan</TableHead>
+                    <TableHead>Jenis</TableHead>
+                    <TableHead>Dicatat oleh</TableHead>
+                    <TableHead>Catatan</TableHead>
+                    <TableHead className="text-right">Jumlah</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Aksi</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {list.data.map((e) => {
+                    const line = storeLine(e)
+                    return (
+                      <TableRow key={e.id}>
+                        <TableCell>{formatDate(e.createdAt)}</TableCell>
+                        <TableCell>
+                          <StoreLabel e={e} />
+                        </TableCell>
+                        <TableCell>
+                          <Badge color={line.color}>{line.label}</Badge>
+                        </TableCell>
+                        <TableCell>{e.actorName}</TableCell>
+                        <TableCell>{e.correctionOf?.note ?? e.note ?? '–'}</TableCell>
+                        <TableCell className="text-right tabular-nums">{line.amount}</TableCell>
+                        <TableCell className="text-right">
+                          <UndoButton e={e} onPick={setUndoing} />
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
         {list.total > 0 && (
           <ListFooter
@@ -107,6 +147,45 @@ function StoreCashPage() {
           />
         )}
       </Card>
+      {undoing && (
+        <CashCorrectionDialog
+          key={undoing.target.id}
+          target={undoing.target}
+          mode={undoing.mode}
+          onClose={() => setUndoing(null)}
+          onDone={() => router.invalidate()}
+        />
+      )}
     </Page>
+  )
+}
+
+type Undo = { target: CorrectionTarget; mode: CorrectionMode }
+
+function StoreLabel({ e }: { e: StoreCashEntry }) {
+  const line = correctionLine(storeLine(e).kind ?? storeKindLabel(e.kind), e)
+  return (
+    <span className="font-medium text-default-primary">
+      {line.label} {line.tag && <Badge color="light">{line.tag}</Badge>}
+    </span>
+  )
+}
+
+/** A deposit line: "Batalkan" while its shift is open, "Koreksi" after; nothing once undone. */
+function UndoButton({ e, onPick }: { e: StoreCashEntry; onPick: (u: Undo) => void }) {
+  const target = targetOfStoreRow(e)
+  if (!target || !e.action) return null
+  const mode = e.action
+  return (
+    <Button
+      type="outline"
+      color="light"
+      width="auto"
+      className="min-h-11 whitespace-nowrap"
+      aria-label={`${mode === 'cancel' ? 'Batalkan' : 'Koreksi'} setoran penagih ${rupiah(e.amount)}`}
+      onClick={() => onPick({ target, mode })}
+    >
+      {mode === 'cancel' ? 'Batalkan' : 'Koreksi'}
+    </Button>
   )
 }

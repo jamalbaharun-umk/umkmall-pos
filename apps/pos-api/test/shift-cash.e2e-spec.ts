@@ -652,6 +652,9 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
           actorKind: 'cashier',
           actorName: 'Sari',
           createdAt: p.createdAt,
+          action: null,
+          correction: null,
+          correctionOf: null,
         },
       ]);
       // The store's money position is a report: not for the collector.
