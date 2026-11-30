@@ -1,3 +1,4 @@
+import { SALE_STATE_LABEL } from '../../lib/sale-status'
 import type { FailureLike } from '@/lib/describe-error'
 
 // Pure logic of the void ("Batalkan transaksi", UMK-1962) dialog and the void PIN screen. No I/O, no PIN storage:
@@ -93,7 +94,7 @@ export function refundGuidance(kind: MethodKind | null, total: number, rupiah: (
     case 'online':
       return {
         needsShift: false,
-        text: `Refund ${rupiah(total)} ke pelanggan lewat gateway. Pembayaran non-tunai tidak mengeluarkan uang dari laci; kas shift tidak berubah.`,
+        text: `Refund ${rupiah(total)} ke pelanggan lewat layanan pembayaran. Pembayaran non-tunai tidak mengeluarkan uang dari laci; kas shift tidak berubah.`,
       }
     case 'credit':
       return {
@@ -207,17 +208,17 @@ export function refundStateText(
   switch (status) {
     case 'pending':
       return {
-        label: 'Refund diproses',
+        label: SALE_STATE_LABEL.refund_pending,
         color: 'warning',
-        body: 'Refund sedang diproses: permintaannya dikirim ke gateway setelah penjualan dibatalkan, jadi dana belum kembali ke pelanggan. Penjualan sudah dibatalkan dan stok sudah kembali. Status diperbarui otomatis saat gateway memastikan. Menekan Refund lagi hanya menampilkan refund yang sama.',
+        body: 'Uang belum kembali ke pelanggan. Biasanya 1 sampai 3 hari kerja. Struk sudah dibatalkan dan stok sudah kembali. Status diperbarui otomatis saat uangnya masuk. Menekan Refund lagi hanya menampilkan refund yang sama.',
       }
     case 'succeeded':
-      return { label: 'Refund selesai', color: 'success', body: `Gateway memastikan ${amountText} kembali ke pelanggan.` }
+      return { label: SALE_STATE_LABEL.refund_done, color: 'success', body: `${amountText} sudah kembali ke pelanggan.` }
     case 'failed':
       return {
-        label: 'Refund gagal',
+        label: SALE_STATE_LABEL.refund_failed,
         color: 'danger',
-        body: 'Gateway menolak refund. Uang pelanggan belum kembali. Pemilik bisa mencoba lagi, atau menandainya dikembalikan manual bila uang sudah dikembalikan di luar gateway.',
+        body: 'Refund ditolak. Uang pelanggan belum kembali. Pemilik bisa mencoba lagi, atau menandainya dikembalikan manual bila uang sudah dikembalikan lewat jalur lain.',
       }
     default:
       return null

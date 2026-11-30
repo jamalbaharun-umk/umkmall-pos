@@ -1,20 +1,22 @@
 import type { Receipt } from './-api'
+import { SALE_STATE_LABEL, saleState } from '../../lib/sale-status'
 import { reasonLabel } from './-void-helpers'
 
 type MarkInput = Pick<Receipt, 'status' | 'voidedAt' | 'voidReasonCode' | 'refunded' | 'refundStatus'>
 
-type MarkTitle = 'DIBATALKAN' | 'DIKEMBALIKAN' | 'Refund diproses' | 'Refund gagal, hubungi pemilik'
+type MarkTitle = 'DIBATALKAN' | 'UANG SUDAH KEMBALI' | 'Uang belum kembali' | 'Refund gagal, hubungi pemilik'
 
 /**
  * The words printed over a receipt that is no longer valid; null for a valid one. A reversed PG sale says
- * DIKEMBALIKAN only once the gateway returned the money; a refund still pending or refused says so plainly, since
+ * UANG SUDAH KEMBALI only once the gateway returned the money; a refund still pending or refused says so plainly, since
  * the customer has not been paid back yet.
  */
 export function receiptMarkTitle(r: MarkInput): MarkTitle | null {
   if (r.status !== 'void') return null
-  if (r.refundStatus === 'pending') return 'Refund diproses'
-  if (r.refundStatus === 'failed') return 'Refund gagal, hubungi pemilik'
-  return r.refunded || r.refundStatus === 'succeeded' ? 'DIKEMBALIKAN' : 'DIBATALKAN'
+  const state = saleState(r)
+  if (state === 'refund_pending') return SALE_STATE_LABEL.refund_pending as 'Uang belum kembali'
+  if (state === 'refund_failed') return SALE_STATE_LABEL.refund_failed as 'Refund gagal, hubungi pemilik'
+  return state === 'refund_done' ? 'UANG SUDAH KEMBALI' : 'DIBATALKAN'
 }
 
 /**
@@ -25,7 +27,7 @@ export function receiptMarkTitle(r: MarkInput): MarkTitle | null {
 export function ReceiptMark({ receipt }: { receipt: MarkInput }) {
   const title = receiptMarkTitle(receipt)
   if (!title) return null
-  const loud = title === 'DIBATALKAN' || title === 'DIKEMBALIKAN'
+  const loud = title === 'DIBATALKAN' || title === 'UANG SUDAH KEMBALI'
   return (
     <div
       role="alert"

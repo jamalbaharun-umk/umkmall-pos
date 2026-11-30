@@ -374,8 +374,15 @@ describe('sales and shifts (U3)', () => {
       .get('/sales')
       .set('Authorization', cashier.auth)
       .expect(200);
-    const rows = list.body.data as { id: string }[];
+    const rows = list.body.data as {
+      id: string;
+      methodName: string | null;
+      refundStatus: string | null;
+    }[];
     expect(rows.map((r) => r.id)).toEqual([mine.body.id]);
+    // UMK-2157: the list says how it was paid; no refund on a plain sale.
+    expect(rows[0].methodName).toBe('Tunai');
+    expect(rows[0].refundStatus).toBeNull();
     await http()
       .get(`/sales/${owners.body.id}`)
       .set('Authorization', cashier.auth)

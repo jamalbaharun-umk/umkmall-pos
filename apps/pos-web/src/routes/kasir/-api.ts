@@ -63,6 +63,10 @@ export type SaleRow = {
   createdAt: string
   /** UMK-1991: when the sale counts (paid), which is what every day figure and the list use. Absent in old answers. */
   paidAt?: string
+  /** UMK-2157: how it was paid and where a refund stands, so the list names one state per row. */
+  status?: string
+  methodName?: string | null
+  refundStatus?: 'pending' | 'succeeded' | 'failed' | null
 }
 export type SalesSummary = { count: number; revenue: number; discount: number; voucherDiscount: number; rounding: number }
 /** UMK-1985: `qty` is in the line's `unit`; `appliedTier` is set when the wholesale price was charged. */

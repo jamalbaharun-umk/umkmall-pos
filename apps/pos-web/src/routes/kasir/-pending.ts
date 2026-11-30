@@ -104,6 +104,8 @@ export type PaidSaleInfo = {
   receiptNumber?: number | null
   amount?: number
   method?: string
+  /** Cash only: what the customer handed over (design 57: shown with the change). */
+  received?: number
 }
 
 /**

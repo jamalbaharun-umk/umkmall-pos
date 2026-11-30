@@ -1390,7 +1390,16 @@ function PayDialog({
     const after = pend.dispatch({
       type: 'sale_paid',
       key: sendKey,
-      sale: { id: res.data.id, change: Math.max(res.data.change, 0), receivableRest: res.data.receivableRest ?? null },
+      sale: {
+        id: res.data.id,
+        change: Math.max(res.data.change, 0),
+        receivableRest: res.data.receivableRest ?? null,
+        // Design 57: the same result card for every method.
+        receiptNumber: res.data.number ?? null,
+        amount: payable,
+        ...(method?.name && { method: method.name }),
+        ...(method?.kind === 'cash' && { received: amount }),
+      },
     })
     // Only what THIS answer produced: for a key the order moved on from, `completed` is an older sale's (UMK-2053).
     if (paidBy(before, after)?.clearCart) writeCart({ lines: [], note: '' })
@@ -1727,12 +1736,7 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
         </span>
         <p className="text-default-secondary">Berhasil</p>
         <Text variant="h4" weight="bold">
-          {/* A kasbon leaves a balance on the member's receivable, not change. */}
-          {sale?.receivableRest
-            ? `Sisa kasbon: ${rupiah(sale.receivableRest)}`
-            : sale?.change == null
-              ? 'Penjualan sudah dibayar'
-              : `Kembalian: ${rupiah(sale.change)}`}
+          Pembayaran dicatat
         </Text>
         {/* Feature 39: today's progress against the owner's optional daily target. */}
         {sale && (
@@ -1740,27 +1744,37 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
             <DailyTargetCard />
           </div>
         )}
-        {/* A sale found paid after the till was away: say which sale it is, for how much and its receipt (UMK-2058). */}
-        {sale && (sale.receiptNumber != null || sale.amount != null) && (
+        {/* Design 57: one result card for every method: total, method, what was handed over and the change (hidden
+            at Rp0), the receipt number. A kasbon shows what is left instead of change. */}
+        {sale && (
           <dl className="w-full space-y-1 text-sm" aria-label="Rincian penjualan">
+            {sale.amount != null && <Row label="Total" value={rupiah(sale.amount)} />}
+            {sale.method && <Row label="Metode" value={sale.method} />}
+            {sale.received != null && <Row label="Uang diterima" value={rupiah(sale.received)} />}
+            {sale.receivableRest ? (
+              <Row label="Sisa kasbon" value={rupiah(sale.receivableRest)} />
+            ) : (
+              sale.change != null && sale.change > 0 && <Row label="Kembalian" value={rupiah(sale.change)} />
+            )}
             {sale.receiptNumber != null && <Row label="Struk" value={`#${sale.receiptNumber}`} />}
-            {sale.amount != null && <Row label="Total dibayar" value={rupiah(sale.amount)} />}
-            {sale.method && <Row label="Cara bayar" value={sale.method} />}
           </dl>
         )}
-        {/* Three buttons do not fit this small dialog in one row: a column at every width. */}
+        {/* Three buttons do not fit this small dialog in one row: a column at every width. Secondary first, the
+            next sale (the usual step) last. */}
         <ActionRow stacked className="mt-4">
-          <Button width="auto" type="outline" color="light" onClick={onClose}>
-            Tutup
-          </Button>
           <Button width="auto" type="outline" color="light" disabled={!sale} onClick={() => setSharing(true)}>
             Kirim struk WhatsApp
           </Button>
           <Button
             width="auto"
+            type="outline"
+            color="light"
             onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id } })}
           >
             Cetak struk
+          </Button>
+          <Button width="auto" onClick={onClose}>
+            Transaksi baru
           </Button>
         </ActionRow>
       </div>
