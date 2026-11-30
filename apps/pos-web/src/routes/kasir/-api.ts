@@ -61,6 +61,8 @@ export type SaleRow = {
   id: string
   number: number
   cashier: string
+  /** a2-12: the customer's name, when the sale has one. */
+  memberName?: string | null
   subtotal: number
   discount: number
   voucherDiscount: number
@@ -416,13 +418,14 @@ export const loadReceipt = createServerFn()
     }
   })
 
-export type HistoryQuery = { page: number; from?: string; to?: string }
+export type HistoryQuery = { page: number; from?: string; to?: string; q?: string }
 export const loadHistory = createServerFn()
   .validator((q: HistoryQuery) => q)
-  .handler(({ data: { page, from, to } }) => {
+  .handler(({ data: { page, from, to, q } }) => {
     const qs = new URLSearchParams({ page: String(page), perPage: '20' })
     if (from) qs.set('from', from)
     if (to) qs.set('to', to)
+    if (q) qs.set('q', q)
     return load<{ data: SaleRow[]; total: number; summary: SalesSummary }>(`/sales?${qs}`)
   })
 

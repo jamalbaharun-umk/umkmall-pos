@@ -178,6 +178,31 @@ function SalePage() {
             )}
           </dl>
         </section>
+        {/* F2-04: on a phone each line is a stacked row, so the line total is never cut off. */}
+        <ul className="divide-y divide-default-primary sm:hidden" aria-label="Produk terjual">
+          {r.lines.map((l, i) => (
+            <li key={i} className="py-3 text-sm">
+              <p className="font-medium">{l.name}</p>
+              {soldPriceNote(l) && <p className="text-xs text-default-secondary">{soldPriceNote(l)}</p>}
+              {soldDiscountLabel(l) && (
+                <p className="text-xs text-default-secondary">
+                  {soldDiscountLabel(l)} {rupiah(-(l.discount ?? 0))}
+                </p>
+              )}
+              {approvedByLabel(l.approvedBy) && <p className="text-xs text-default-secondary">{approvedByLabel(l.approvedBy)}</p>}
+              <p className="mt-1 flex justify-between gap-3">
+                <span className="text-default-secondary">
+                  {l.qty} {l.unit} × {rupiah(l.unitPrice)}
+                </span>
+                <span className="text-right font-semibold">
+                  {(l.discount ?? 0) > 0 && <s className="mr-1 text-xs font-normal text-default-secondary">{rupiah(l.lineTotal)}</s>}
+                  {rupiah(l.lineTotal - (l.discount ?? 0))}
+                </span>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block">
         <Table density="comfortable">
           <TableHeader>
             <TableRow>
@@ -222,6 +247,7 @@ function SalePage() {
             ))}
           </TableBody>
         </Table>
+        </div>
         <dl className="ml-auto grid max-w-sm grid-cols-2 gap-y-2 text-sm">
           <dt className="font-medium">Subtotal</dt>
           <dd className="text-right">{rupiah(r.subtotal)}</dd>
