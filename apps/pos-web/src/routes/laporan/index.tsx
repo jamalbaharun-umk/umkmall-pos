@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Card } from '@umkmall/ui/compositions'
 import { useCan } from '@/components/shell'
-import { loadSettings } from './-api'
+import { loadSettings, REPORT_FORBIDDEN } from './-api'
 import { REPORTS } from './-reports'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 
@@ -21,6 +21,9 @@ export const Route = createFileRoute('/laporan/')({
 
 function ReportIndex() {
   const settings = Route.useLoaderData()
+  // F9-06 / a9-10: the hub's links all need reports.view; without it, say so once instead of four failing reports.
+  const canView = useCan('reports.view')
+  if (!canView) return <ReportError message={REPORT_FORBIDDEN} />
   if (!settings.ok) return <ReportError message={settings.error} />
   return (
     <ReportLayout title="Laporan">
@@ -57,7 +60,7 @@ function ReportIndex() {
   )
 }
 
-/** Read-only: the timezone is edited in one place, Pengaturan → Aplikasi (Lakasir's General Setting). */
+/** Read-only: the timezone is edited in one place, Pengaturan → Pajak dan umum (Lakasir's General Setting). */
 function TimezoneSetting({ current }: { current: string }) {
   const canEdit = useCan('catalog.manage')
   const label = ZONES.find((z) => z.value === current)?.label ?? current
@@ -70,7 +73,7 @@ function TimezoneSetting({ current }: { current: string }) {
           <>
             Ubah di{' '}
             <Link to="/pengaturan" className="font-medium text-default-brand underline">
-              Pengaturan → Aplikasi
+              Pengaturan → Pajak dan umum
             </Link>
             .
           </>

@@ -32,8 +32,10 @@ export type FieldErrors = Record<string, string>
 export type Failure = { ok: false; status: number; error: string; errors?: FieldErrors }
 export type Result<T> = { ok: true; data: T } | Failure
 
+/** The 403 message of every report route; the report screens show the shared no-access page for it (F9-06). */
+export const REPORT_FORBIDDEN = 'Anda tidak punya izin melihat laporan.'
 const ERRORS: Record<number, string> = {
-  403: 'Anda tidak punya izin melihat laporan.',
+  403: REPORT_FORBIDDEN,
 }
 const OFFLINE = 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.'
 

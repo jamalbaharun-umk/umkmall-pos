@@ -2,7 +2,7 @@ import { Badge, Button, Icon, Select, Skeleton, Table, TableBody, TableCell, Tab
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
-import { Page, Panel } from '@/components/page'
+import { Forbidden, Page, Panel } from '@/components/page'
 import { Empty } from '@/components/pos-page'
 import { showError } from '@/lib/feedback'
 import { PERMISSION_LABELS } from '../staf/-api'
@@ -96,6 +96,12 @@ function LogScreen() {
     setMore({ key, rows: [...extra.rows, ...res.page.data], page: extra.page + 1 })
   }
 
+  if (failed?.status === 403)
+    return (
+      <Page title="Log aktivitas" crumbs={crumbs}>
+        <Forbidden permission={PERMISSION_LABELS['staff.manage'] ?? 'staff.manage'} />
+      </Page>
+    )
   if (failed)
     return (
       <Page title="Log aktivitas" crumbs={crumbs}>
