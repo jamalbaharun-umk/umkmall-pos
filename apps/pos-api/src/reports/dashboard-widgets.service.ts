@@ -122,6 +122,7 @@ export class DashboardWidgetsService {
     const current = figures(dash.current);
     const previous = figures(dash.previous);
     const previousFull = figures(dash.previousFull);
+    const weekAgo = dash.weekAgo ? figures(dash.weekAgo) : null;
     return {
       period,
       timezone: tz,
@@ -131,6 +132,11 @@ export class DashboardWidgetsService {
       previous,
       /** The whole period before, not cut at the same moment: "Kemarin" in full. */
       previousFull,
+      /** Today only: the same weekday a week ago, up to the same moment; null for the other periods. */
+      weekAgo,
+      weekAgoChange: weekAgo
+        ? percentChange(current.sales, weekAgo.sales)
+        : null,
       // What the tiles say: a percent for money, the plain difference for the transaction count; null = no
       // comparison (nothing in the period before).
       delta: {

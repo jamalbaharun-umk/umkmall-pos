@@ -9,6 +9,8 @@ import {
   receiptMessage,
   reminderMessage,
   remindedAgainNote,
+  statementMessage,
+  type StatementSource,
   whatsappLink,
   customerSearch,
   type ReminderSource,
@@ -264,7 +266,8 @@ export function WhatsappReminderDialog({
           showError(res, { action: 'memuat pengingat' }, describe)
           return
         }
-        if (!res.data.phone) {
+        // One customer: ask for the number right here (a5-09). In a queue the customer is skipped as before.
+        if (!res.data.phone && onSkip) {
           leave()
           showError(
             { code: 'PHONE_MISSING' },
@@ -287,9 +290,18 @@ export function WhatsappReminderDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberId])
 
+  // The number typed here when the customer has none: used for this message only, not saved.
+  const [typedPhone, setTypedPhone] = useState('')
+  // An optional line the store adds (how to pay), and the message the person may rewrite (a5-08).
+  const [extra, setExtra] = useState('')
+  const [edited, setEdited] = useState<string | null>(null)
   const source: ReminderSource | null = r
-  const message = source ? reminderMessage(source, store, new Date().getFullYear()) : ''
-  const parsed = r?.phone ? normalizePhone(r.phone) : ({ ok: false } as const)
+  const generated = source
+    ? [reminderMessage(source, store, new Date().getFullYear()), extra.trim()].filter(Boolean).join(' ')
+    : ''
+  const message = edited ?? generated
+  const phoneText = r?.phone || typedPhone
+  const parsed = phoneText ? normalizePhone(phoneText) : ({ ok: false } as const)
   const again = r ? remindedAgainNote(r.memberName, r.remindedDaysAgo) : null
 
   async function copy() {
@@ -300,6 +312,11 @@ export function WhatsappReminderDialog({
   async function open() {
     if (!r || busy) return
     if (!parsed.ok) {
+      if (!r.phone) {
+        // Nothing saved to fix: the field in this dialog is the place.
+        showError({ code: 'PHONE_INVALID' }, { action: 'mengirim pengingat' }, describe)
+        return
+      }
       showError(
         { code: 'PHONE_INVALID' },
         { action: 'mengirim pengingat', retry: () => void navigate({ to: '/pelanggan', search: customerSearch(r.memberName) }), retryLabel: 'Buka pelanggan' },
@@ -344,13 +361,46 @@ export function WhatsappReminderDialog({
           </div>
         ) : (
           <>
-            <Preview text={message} onCopy={() => void copy()} />
+            {!r.phone && (
+              <TextField
+                label="Nomor WhatsApp pelanggan"
+                inputMode="tel"
+                autoComplete="off"
+                placeholder={EXAMPLE}
+                value={typedPhone}
+                onChange={(e) => setTypedPhone(e.target.value)}
+                error={typedPhone.trim() !== '' && !parsed.ok ? `Nomor belum lengkap. Isi nomor lengkap, contoh ${EXAMPLE}.` : undefined}
+              />
+            )}
+            <TextField
+              label="Info pembayaran (boleh kosong)"
+              placeholder="mis. Transfer ke BCA 123456 a.n. Toko"
+              maxLength={200}
+              value={extra}
+              onChange={(e) => {
+                setExtra(e.target.value)
+                setEdited(null)
+              }}
+            />
+            <TextField
+              label="Pesan (bisa diubah)"
+              multiline
+              rows={5}
+              maxLength={1000}
+              value={message}
+              onChange={(e) => setEdited(e.target.value)}
+            />
+            <ActionRow align="start">
+              <Button type="outline" color="light" width="auto" onClick={() => void copy()}>
+                Salin pesan
+              </Button>
+            </ActionRow>
             {again && (
               <Alert variant="warning" size="small">
                 {again}
               </Alert>
             )}
-            {!parsed.ok && (
+            {!parsed.ok && r.phone && (
               <Alert variant="danger" size="small">
                 Nomor pelanggan ini belum lengkap. Perbaiki di data pelanggan.
               </Alert>
@@ -367,6 +417,99 @@ export function WhatsappReminderDialog({
             </Button>
           )}
           <Button width="auto" disabled={!r || busy} isLoading={busy} onClick={() => void open()}>
+            Buka WhatsApp
+          </Button>
+        </ActionRow>
+      </div>
+    </Dialog>
+  )
+}
+
+/**
+ * "Kirim rincian via WhatsApp" on a customer's kasbon page (a5-12): every open kasbon with its payments and the
+ * balance, in a message the person can still edit. The number is the customer's when the reminder route knows it,
+ * else typed; it is not saved here.
+ */
+export function WhatsappStatementDialog({
+  memberId,
+  statement,
+  onClose,
+}: {
+  memberId: string
+  statement: StatementSource
+  onClose: () => void
+}) {
+  const store = useStoreName()
+  const [phone, setPhone] = useState('')
+  const [edited, setEdited] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const message = edited ?? statementMessage(statement, store, new Date().getFullYear())
+  const parsed = normalizePhone(phone)
+  const typed = phone.trim() !== ''
+
+  useEffect(() => {
+    let live = true
+    // The stored number fills the field when this person may read it; a refusal just leaves it empty.
+    loadReminder({ data: memberId }).then(
+      (res) => {
+        if (live && res.ok && res.data.phone) setPhone((p) => p || res.data.phone!)
+      },
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [memberId])
+
+  function open() {
+    if (!parsed.ok) {
+      showError(
+        { code: 'PHONE_INVALID' },
+        { action: 'membuka WhatsApp', retry: () => input.current?.focus(), retryLabel: 'Perbaiki nomor' },
+        describe,
+      )
+      return
+    }
+    if (!openWhatsapp(whatsappLink(parsed.digits, message))) {
+      blocked(open)
+      return
+    }
+    onClose()
+    notifySuccess(`WhatsApp dibuka dengan rincian kasbon ${statement.name}. Tekan kirim di sana`)
+  }
+
+  async function copy() {
+    if (await copyText(message)) notifySuccess('Pesan disalin. Tempel di WhatsApp')
+    else showError({ status: 0 }, { action: 'menyalin pesan', fallback: 'Pesan belum bisa disalin.' })
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} centered title="Kirim rincian kasbon">
+      <div className="flex flex-col gap-4 px-6 pb-6">
+        <div className="flex flex-col gap-1">
+          <TextField
+            ref={input}
+            label="Nomor WhatsApp pelanggan"
+            inputMode="tel"
+            autoComplete="off"
+            placeholder={EXAMPLE}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            error={typed && !parsed.ok ? `Nomor ${phone.trim()} belum lengkap. Isi nomor lengkap, contoh ${EXAMPLE}.` : undefined}
+          />
+          {parsed.ok && <p className="text-sm text-default-secondary">Akan dibuka sebagai {parsed.display}.</p>}
+        </div>
+        <TextField label="Pesan (bisa diubah)" multiline rows={7} maxLength={2000} value={message} onChange={(e) => setEdited(e.target.value)} />
+        <ActionRow align="start">
+          <Button type="outline" color="light" width="auto" onClick={() => void copy()}>
+            Salin pesan
+          </Button>
+        </ActionRow>
+        <ActionRow>
+          <Button type="outline" color="light" width="auto" onClick={onClose}>
+            Batal
+          </Button>
+          <Button width="auto" onClick={open}>
             Buka WhatsApp
           </Button>
         </ActionRow>

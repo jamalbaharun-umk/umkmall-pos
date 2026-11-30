@@ -247,6 +247,7 @@ export class ReceivablesService {
   constructor(
     @InjectDb() private readonly db: Db,
     private readonly payments: PaymentSync,
+    private readonly collectorCash: StoreCashDepositsService,
   ) {}
 
   private base(tenantId: string) {
@@ -285,7 +286,7 @@ export class ReceivablesService {
         : undefined,
       q.status === 'cancelled' ? isNotNull(receivables.cancelledAt) : undefined,
     );
-    const [data, [{ total }], [summary], overdue] = await Promise.all([
+    const [data, [{ total }], [summary], overdue, held] = await Promise.all([
       this.base(tenantId)
         .where(where)
         // What is still owed comes first, the longest overdue on top (a 40-day debtor must not sit seventh); settled ones follow, newest first.
@@ -336,6 +337,7 @@ export class ReceivablesService {
           asc(receivables.memberId),
         )
         .limit(50),
+      this.collectorCash.collectors(tenantId),
     ]);
     return {
       data,
@@ -347,6 +349,11 @@ export class ReceivablesService {
         openCount: Number(summary.openCount),
         // Cash taken without an open shift, over the same search: in no shift's expected cash.
         outsideShiftCollected: Number(summary.outsideShiftCollected),
+        // What collectors still hold of that cash, not yet handed over (a5-11): the card goes once it is Rp0.
+        heldByCollectors: held.reduce(
+          (a, c) => a + Math.max(0, c.outstanding),
+          0,
+        ),
         overdueMemberIds: overdue.map((o) => o.memberId),
       },
     };

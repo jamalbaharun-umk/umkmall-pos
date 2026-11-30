@@ -450,9 +450,14 @@ describe('UMKMall agent: session and MCP tools', () => {
       const viaTool = (await call(client, 'sales_report', range)).data as {
         rows: Record<string, unknown>[];
       };
+      const { cashiers: _p, ...salesBody } = sales.body as {
+        rows: Record<string, unknown>[];
+        cashiers: unknown;
+      };
+      void _p;
       expect(viaTool).toEqual({
-        ...sales.body,
-        rows: (sales.body.rows as Record<string, unknown>[]).map(
+        ...salesBody,
+        rows: salesBody.rows.map(
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           ({ cashier: _c, ...row }) => row,
         ),

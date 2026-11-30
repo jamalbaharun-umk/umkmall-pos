@@ -433,6 +433,45 @@ describe('reports and dashboard (U5)', () => {
     expect(lines).toContain('Pendapatan,,,,,,,5000,,,');
   });
 
+  it('sales report can be narrowed to one cashier, totals included', async () => {
+    const store = await createStore();
+    const teh = await product(store, 'Es Teh', 5000, 3000);
+    const cashier = await createCashier(app, store, ['sales.create']);
+    await openShift(store);
+    await http()
+      .post('/shifts/open')
+      .set('Authorization', cashier.auth)
+      .send({ openingCash: 0 })
+      .expect(201);
+    await sell(store, { lines: [{ productId: teh, qty: 2 }], paid: 10_000 });
+    await http()
+      .post('/sales')
+      .set('Authorization', cashier.auth)
+      .set('Idempotency-Key', randomUUID())
+      .send({ lines: [{ productId: teh, qty: 1 }], paid: 5000 })
+      .expect(201);
+    const q = `from=${today()}&to=${today()}`;
+    const all = (await get(store, `/reports/sales?${q}`).expect(200)).body;
+    expect(all.totals.revenue).toBe(15_000);
+    expect(all.cashiers).toHaveLength(2);
+    const mine = (
+      await get(store, `/reports/sales?${q}&cashier=${cashier.staffId}`).expect(
+        200,
+      )
+    ).body;
+    expect(mine.totals.revenue).toBe(5000);
+    expect(mine.totals.salesCount).toBe(1);
+    expect(mine.rows).toHaveLength(1);
+    // The picker keeps listing everyone while filtered.
+    expect(mine.cashiers).toHaveLength(2);
+    const csv = await get(
+      store,
+      `/reports/sales/csv?${q}&cashier=${cashier.staffId}`,
+    ).expect(200);
+    expect(csv.text).toContain('Pendapatan,,,,,,,5000,,,');
+    await get(store, `/reports/sales?${q}&cashier=bukan-uuid`).expect(422);
+  });
+
   it('purchasing report lists approved purchases only', async () => {
     const store = await createStore();
     const teh = await product(store, 'Es Teh', 5000, 3000);
