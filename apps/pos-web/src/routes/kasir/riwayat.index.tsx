@@ -120,10 +120,11 @@ function HistoryPage() {
             />
           </div>
           <div className="flex w-full flex-wrap gap-2" role="group" aria-label="Tanggal cepat">
-            <Chip state={search.from === today && search.to === today ? 'active' : 'default'} onClick={() => pickDay(today)}>
+            <Chip className="min-h-11" state={search.from === today && search.to === today ? 'active' : 'default'} onClick={() => pickDay(today)}>
               Hari ini
             </Chip>
             <Chip
+              className="min-h-11"
               state={search.from === yesterday && search.to === yesterday ? 'active' : 'default'}
               onClick={() => pickDay(yesterday)}
             >

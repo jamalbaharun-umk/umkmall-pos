@@ -1930,8 +1930,10 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          {/* Bayar is never off-screen: the row sticks to the bottom of the sheet and the keypad scrolls above it. */}
-          <ActionRow className="sticky bottom-0 z-10 -mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6!">
+          {/* Bayar stays on screen on a tall screen: the row sticks to the bottom of the sheet and the keypad scrolls above
+              it. F1-01/L1-05: on a short phone (below 720 px high) the stuck row covered two keypad rows, so there it
+              follows the keypad instead, one short scroll down. */}
+          <ActionRow className="-mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [@media(min-height:720px)]:sticky [@media(min-height:720px)]:bottom-0 [@media(min-height:720px)]:z-10">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>
