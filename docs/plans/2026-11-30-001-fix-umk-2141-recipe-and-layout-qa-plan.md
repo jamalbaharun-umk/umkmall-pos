@@ -18,3 +18,9 @@ Goal: fix the findings of the local browser QA at main fd74d7e that belong to re
 ## Files
 
 `apps/pos-api/src/recipes/{cost.ts,recipes.service.ts}`, `apps/pos-web/src/routes/{resep,produksi,pembelian,kasir,staf,stok-opname,catalog/products}/…`, `components/barcode-scanner.tsx`.
+
+## Retest follow-up (Mac, 587c481)
+
+- [manual] Item 6 at 768 px: the purchase form stacks its lines (card layout) below `lg` instead of below `sm`, and its header fields go two-up only from `lg`, so nothing sits outside the panel beside the sidebar.
+- [manual] Item 7: "Hubungkan" on `/staf/perangkat` goes through `ActionRow` (44 px, 12 px radius).
+- [manual] Item 8: on the no-camera sheet "Coba lagi" is written last (primary), so a phone stacks it on top.

@@ -14,6 +14,7 @@ import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
+import { ActionRow } from '@/components/action-row'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { required } from '@/lib/validate'
@@ -115,9 +116,11 @@ function DevicesPage() {
                 error={nameError}
               />
             </div>
-            <Button htmlType="submit" type="primary" color="primary" size="small" width="auto" isLoading={busy}>
-              Hubungkan
-            </Button>
+            <ActionRow align="start" className="md:w-auto">
+              <Button htmlType="submit" type="primary" color="primary" width="auto" isLoading={busy}>
+                Hubungkan
+              </Button>
+            </ActionRow>
           </form>
         )}
         {error && <Alert variant="danger">{error}</Alert>}

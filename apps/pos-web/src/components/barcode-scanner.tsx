@@ -387,20 +387,27 @@ export function BarcodeScanSheet({
             </>
           ) : (
             <>
-              {/* Without the camera the useful action is "Coba lagi" (or typing the code), not "Tutup". */}
-              {retry && (
-                <Button width="auto" onClick={() => setAttempt((n) => n + 1)}>
-                  Coba lagi
-                </Button>
-              )}
+              {/* Secondary first, primary last: the phone stacks the primary on top. Without the camera the useful
+                  action is "Coba lagi", so it is the primary and "Tutup" is secondary. */}
               {!manual && (
                 <Button width="auto" type="outline" color="light" onClick={() => setManual(true)}>
                   <Icon name="pen" size="sm" /> Ketik kode manual
                 </Button>
               )}
-              <Button width="auto" type={retry ? 'outline' : 'primary'} color={retry ? 'light' : 'primary'} onClick={close}>
-                {cameraUp ? 'Selesai' : 'Tutup'}
-              </Button>
+              {retry ? (
+                <>
+                  <Button width="auto" type="outline" color="light" onClick={close}>
+                    Tutup
+                  </Button>
+                  <Button width="auto" onClick={() => setAttempt((n) => n + 1)}>
+                    Coba lagi
+                  </Button>
+                </>
+              ) : (
+                <Button width="auto" onClick={close}>
+                  {cameraUp ? 'Selesai' : 'Tutup'}
+                </Button>
+              )}
             </>
           )}
         </ActionRow>
