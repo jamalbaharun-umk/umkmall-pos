@@ -95,6 +95,7 @@ Many food sellers know their selling price by heart and their real cost only by 
 | **Pakai harga modal** | One button saves the recipe cost as the product's cost, so profit reports use it. Selling prices never change by themselves |
 | **Biaya resep naik** | A dashboard card when your purchases push a recipe's cost up |
 | **Produksi** | Record a batch: ingredients leave stock oldest first, finished goods enter with their actual cost, and a short plan tells you what is missing (**Pakai n batch**) |
+| **Potong bahan saat terjual** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
 
 ### Three shops, three stories
 
@@ -136,12 +137,21 @@ of 40, the owner recorded the real result, and the cost per bun came from what a
 5. **Record production** (for products that keep stock): **Produksi** → **Produksi baru**, choose the recipe and the
    number of batches, type the real result (**Hasil sebenarnya**) and press **Catat produksi**. Menus made to order,
    such as fried rice, keep no stock, so they need no production record.
+6. **Let sales use up the ingredients** (for menus made to order): on the recipe page turn on **Potong bahan saat
+   terjual**. It turns on once every ingredient has stock. From then on the till tile says **Bisa dibuat N**, or
+   **Bahan kurang** when an ingredient runs out, and a sale that needs more than the stock opens **Stok bahan tidak
+   cukup**, for example "Telur tinggal 3 pcs, penjualan ini butuh 4 pcs". Cancelling the sale puts the ingredients back.
+
+<p><img src="docs/screenshots/resep-potong/resep-desktop.png" alt="Recipe page with Potong bahan saat terjual" width="64%" /> <img src="docs/screenshots/resep-potong/kasir-hp.png" alt="Bisa dibuat on till tiles on a phone" width="28%" /></p>
 
 A product page has **Resep** and **Produksi** shortcuts.
 
 <p><img src="docs/screenshots/66-resep-baru.png" alt="New recipe form" width="48%" /> <img src="docs/screenshots/68-produksi.png" alt="Production history" width="48%" /></p>
 <p><img src="docs/screenshots/65-resep-saran.png" alt="Suggested price" width="48%" /> <img src="docs/screenshots/69-produk-resep.png" alt="Product page with recipe and production shortcuts" width="48%" /></p>
 <p><img src="docs/screenshots/86-hp-resep.png" alt="Recipe on a phone" width="24%" /> <img src="docs/screenshots/87-hp-produksi.png" alt="Production plan on a phone" width="24%" /> <img src="docs/screenshots/88-hp-biaya-naik.png" alt="Cost rise card on a phone" width="24%" /></p>
+
+A warung that turns it on for *Nasi Telur* sees the egg stock fall with every plate, and a coffee shop sees how many
+cups of *Kopi Susu* the milk in the fridge still covers.
 
 **With UMKMall:** the agent tool `hpp_product_data` hands UMKMall's HPP calculators each product's price, cost, sales,
 purchases and recipe breakdown; `import_hpp_products` turns an HPP result into POS products; `create_recipe` writes a
@@ -181,6 +191,7 @@ built.
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | Owner sign-in by WhatsApp code | No new password for Bu Ani | ✅ Built into the POS: UMKMall checks the code, one account is one store |
+| Owner PIN set or reset by WhatsApp code (**Pengaturan** → **Keamanan**) | A forgotten PIN comes back with a code on the owner's own phone, not a new sign-in | ✅ The code comes from UMKMall's WhatsApp sign-in |
 | Setup paths (**Mulai**): business templates, HPP, CSV import | A new coffee stall starts with 22 ready products instead of a blank list | ✅ POS tool `import_hpp_products` for HPP results |
 | Setup checklist (**Kelengkapan toko**) | Shows what is left: owner PIN, tax, first sale | 💡 Show the same progress in UMKMall |
 | Step-by-step guides (**Panduan**) and **Teks besar** | An older owner learns each screen, with larger text | 💡 Link the guides from UMKMall help |
@@ -189,6 +200,8 @@ built.
 | Paired cashier devices (6-digit code) | A staff phone sells without the owner's login | 💡 Manage devices from UMKMall |
 | Owner-alone mode | A one-person warung skips staff menus and shift opening | ✅ POS tools `current_shift`, `record_sale` |
 | Hand over to a helper (**Serahkan ke pembantu**) | A relative sells for an hour; no cost, profit or void access | 💡 Show helper sales in UMKMall's daily summary |
+| **Ganti kasir** at the till | The morning cashier hands the till to the evening one; the shift stays open and a half-done cart is held first | 💡 Show who sold when in UMKMall |
+| **Asisten UMKMall** switch (**Pengaturan** → **Asisten UMKMall**) | The owner turns the assistant off with one button and sees what it did today | ✅ Every agent sale, stock-in, new product and kasbon payment lands in **Log aktivitas** under **Asisten** |
 | Activity log (**Log aktivitas**) | See who cancelled, discounted or took drawer cash | ✅ POS tool `agent_activity` lists what the agent did |
 
 ### Selling
@@ -196,6 +209,8 @@ built.
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | Cashier screen on desktop and phone | Sell a plate of rice in a few taps | ✅ POS tool `record_sale`: "record two iced teas, cash" |
+| Sizes and colours as one tile | A clothing shop shows one *Kaos Polos* tile; the cashier picks Hitam M in the picker | 💡 Variants are not an agent tool yet |
+| **Tahan keranjang** (hold a cart) | A customer runs back for her wallet; the cashier serves the next one and opens the cart again later | 💡 Not an agent tool |
 | Camera barcode scan | A phone replaces a barcode scanner | 💡 Reuse scanned codes in UMKMall labels |
 | **Produk cepat** (quick product at the till) | Sell a new snack now, complete its cost later | ✅ POS tool `create_product` |
 | Order and item discounts (large ones need a PIN) | Reward a regular without hiding it | 💡 Discount results in UMKMall promos |
@@ -212,9 +227,12 @@ built.
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | Shifts, drawer in and out, **Kas laci** | Know where tonight's money went | ✅ POS tools `open_shift` (only when asked), `ledger_entries` |
+| Money fields read **20rb** and **1,5jt** | Type the amount the way you say it; **Terbaca: Rp20.000** shows under the field | 💡 The same reader in UMKMall's forms |
+| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open shift the owner's PIN is needed above Rp100.000; a closed shift's correction always needs a second person's PIN | The agent cannot correct cash, by design |
 | **Tutup hari** | One screen: count the drawer, take your share, leave the float | 💡 A daily summary in UMKMall |
 | **Kas toko** and collector deposits | Cash collected on the road is tracked until handed in | ✅ Money movements in `ledger_entries` |
 | Receivables (**Piutang**), instalments, corrections | Ibu Rina's balance and due date | ✅ POS tools `list_receivables`, `record_receivable_payment` |
+| Kasbon limit (**Batas utang**) and default due days (**Jatuh tempo bawaan**) per customer | Pak Joko may owe up to Rp200.000; past it the till asks for the owner's PIN or a smaller kasbon | 💡 Warn the owner in UMKMall about customers near their limit |
 | **Laporan kasbon** (debts by age) and **Kirim pengingat** by WhatsApp on **Piutang** | Remind late payers politely | 💡 Cashflow planning in UMKMall |
 | Expenses (**Pengeluaran**) | Electricity and wages stop hiding | ✅ Read through `ledger_entries` into Catatan Keuangan |
 
@@ -223,12 +241,15 @@ built.
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | Products, categories, photos, barcodes, units, wholesale prices | Sell per piece or per box | ✅ POS tools `search_products`, `create_category`, `create_product`, `add_product_photo` |
-| CSV import (Excel, Moka, Majoo) | Move an old product list in one go | 💡 Import a UMKMall catalog the same way |
+| **Produk varian**: one product in sizes and colours, each with its own price and stock | *Kaos Polos* in S, M, L × Hitam, Putih is 6 products made in one form | 💡 Variants are not an agent tool yet |
+| CSV import (Excel, Moka, Majoo), with **Ukuran** and **Warna** columns for variants | Move an old product list in one go | 💡 Import a UMKMall catalog the same way |
 | Low stock and expiry warnings | Restock the oil, sell the bread first | ✅ POS tool `get_product_stock` |
 | Suppliers | Know who sells what | ✅ POS tools `list_suppliers`, `create_supplier` |
 | Purchases, due dates, supplier payments and returns | Keep supplier debts visible | ✅ POS tools `stock_in`, `purchasing_report` |
+| Buy per dus, paid at once, new supplier in the form | Type "2 dus at Rp110.000" as on the invoice; it is stocked as 80 pcs and paid from the drawer in the same step | ✅ `stock_in` records the stock; it never pays, paying stays with the owner |
 | Stock count (**Stok opname**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
 | [Ingredients, recipes, production](#-star-feature-ingredients-recipes-and-production) | True cost per portion | ✅ POS tools `hpp_product_data`, `create_recipe` |
+| **Potong bahan saat terjual** (ingredients leave stock when a menu sells) | Selling a fried rice takes one egg off the egg stock; the tile shows **Bisa dibuat 12** | ✅ A sale through `record_sale` draws the ingredients the same way |
 
 ### Seeing the business
 
@@ -739,7 +760,10 @@ Shortcuts for the days when one person does everything.
    then fill in your prices.
 3. **Mulai dari HPP**: start from one recipe or an HPP import from UMKMall.
 4. **Pindahkan data**: upload a CSV from Excel, Moka or Majoo (**Nama** and **Harga jual** are required, at most 500
-   rows). A preview shows errors, and existing products are never overwritten.
+   rows). A preview shows errors, and existing products are never overwritten. Rows with the same name and an
+   **Ukuran** or **Warna** become one product with variants; every size and colour pair needs its own row.
+
+<img src="docs/screenshots/impor-varian/pratinjau-desktop.png" alt="CSV preview with variant rows" width="80%" />
 
 <p><img src="docs/screenshots/71-template.png" alt="Business templates" width="48%" /> <img src="docs/screenshots/81-impor-csv.png" alt="CSV import" width="48%" /></p>
 
@@ -787,6 +811,83 @@ Shortcuts for the days when one person does everything.
 
 <p><img src="docs/screenshots/60-dasbor-resep.png" alt="Dashboard" width="48%" /> <img src="docs/screenshots/73-penjualan-pengeluaran.png" alt="Sales and expenses" width="48%" /></p>
 <p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/78-panduan.png" alt="Guides" width="48%" /></p>
+
+### 29. Sizes and colours
+
+> Mbak Dewi sells T-shirts in three sizes and two colours. Six separate products crowded her till.
+
+1. **Produk** → **Produk varian**. Type the name (*Kaos Polos*), the category and, if you know it, the cost.
+2. Add the sizes (S, M, L) and colours (Hitam, Putih) as chips. The form counts them: **Ukuran 3 × Warna 2 = 6
+   kombinasi**.
+3. Fill **Harga semua** and **Stok semua** for every row, or tap a row to change one (a white shirt may cost more),
+   then **Simpan semua**.
+4. At the till the six shirts are one tile with the price range and total stock. Tapping it opens a picker; sizes or
+   colours that are sold out are greyed. The helper till works the same way.
+5. Later, a variant's product page has **Lihat semua varian**: change one variant's price or stock there, or use
+   **Tambah ukuran atau warna**. A plain product's page offers **Tambah varian** to start selling it in sizes.
+
+<p><img src="docs/screenshots/varian/form-desktop.png" alt="Variant form: sizes and colours as chips" width="64%" /> <img src="docs/screenshots/varian/kasir-hp.png" alt="Variant picker at the till on a phone" width="28%" /></p>
+
+### 30. A busy counter
+
+> Saturday morning, one till, a queue, and a cashier change at noon.
+
+- **Tahan keranjang** puts the cart aside without taking stock. **Keranjang ditahan (n)** lists held carts on this or
+  any other device of the store; open one to finish the sale. A held cart lasts until the end of the next day.
+- **Ganti kasir** in the till header hands the till to the next cashier, who signs in with their own PIN. The shift
+  stays open. With items in the cart the till asks to hold them first (**Tahan dan ganti kasir**).
+- Every money field reads amounts the way people say them: **20rb** is Rp20.000 and **1,5jt** is Rp1.500.000.
+  **Terbaca** under the field shows what was understood, and an amount that could mean two things, such as "20,000",
+  is refused instead of guessed.
+
+<p><img src="docs/screenshots/kasir-sibuk/tahan-desktop.png" alt="Held carts at the till" width="64%" /> <img src="docs/screenshots/kasir-sibuk/ganti-kasir-hp.png" alt="Ganti kasir asks to hold the cart first" width="28%" /></p>
+<p><img src="docs/screenshots/kasir-sibuk/terbaca-desktop.png" alt="A money field reading 20rb" width="64%" /> <img src="docs/screenshots/kasir-sibuk/terbaca-hp.png" alt="Terbaca under a money field on a phone" width="28%" /></p>
+
+### 31. Credit limits and cash mistakes
+
+> Pak Joko's kasbon keeps growing, and on Friday someone typed an extra zero into the drawer.
+
+- In **Pelanggan**, give a customer a **Batas utang** and a **Jatuh tempo bawaan** (14 days unless you change it). At
+  the till the **Kasbon** tab shows the new kasbon, the total debt it makes and the due date. Past the limit the sheet
+  becomes **Melewati batas utang**: the owner's PIN lets it through, or the cashier lowers the kasbon to what is still
+  allowed. A customer who still owes cannot be deleted.
+- In **Kas laci**, **Kas toko** or a shift's detail, a wrong entry of an open shift gets **Batalkan entri**: a reversing
+  line in the same shift. An entry of a closed shift gets **Koreksi entri**: the difference goes through store cash
+  today and the closed shift keeps its totals. Both need a reason. **Batalkan entri** needs the owner's PIN above
+  Rp100.000. **Koreksi entri** always needs a second person to approve with their own PIN: another admin or the owner,
+  never the person asking. The owner may approve their own correction.
+
+<p><img src="docs/screenshots/kasbon-batas/pelanggan-desktop.png" alt="Customer form with Batas utang" width="64%" /> <img src="docs/screenshots/kasbon-batas/kasir-hp.png" alt="Pak Joko melewati batas utang at the till" width="28%" /></p>
+<p><img src="docs/screenshots/koreksi-kas/kas-laci-desktop.png" alt="Batalkan entri on Kas laci" width="64%" /> <img src="docs/screenshots/koreksi-kas/dialog-hp.png" alt="Batalkan entri dialog on a phone" width="28%" /></p>
+
+### 32. Buying per dus, paid at once
+
+> Sari buys 2 dus of instant noodles at Rp110.000 a dus and pays cash from the drawer.
+
+1. **Pembelian** → **Pembelian baru**. A supplier who is not in the list yet is added with **Tambah pemasok baru**: a
+   name is enough.
+2. On each line choose **Dibeli per** (pcs or one of the product's units such as Dus) and type the price per that unit,
+   as on the invoice. The line shows **Total baris** and the base quantity, for example "= 80 pcs. Rp2.750 per pcs".
+   When the price does not divide evenly, the cost per pcs is rounded up and marked **dibulatkan**; the purchase total
+   stays the invoice's.
+3. **Lanjut ke pembayaran**: **Lunas** or **Bayar nanti**, and **Dibayar dari** (**Laci kasir** by default). With no
+   open shift the step offers **Buka shift** or **Bayar di luar laci**.
+4. **Simpan pembelian** stocks the goods and records the payment in one step. A draft can still be kept for later.
+
+<p><img src="docs/screenshots/pembelian-dus/baris-desktop.png" alt="Purchase line bought per dus" width="64%" /> <img src="docs/screenshots/pembelian-dus/bayar-hp.png" alt="Payment step on a phone" width="28%" /></p>
+
+### 33. Owner PIN and the assistant
+
+> Bu Ani forgot her PIN, and she wants to know what UMKMall's assistant did in her shop today.
+
+- **Pengaturan** → **Keamanan**: making the first owner PIN or pressing **Lupa PIN?** sends a code to the owner's
+  WhatsApp. The right code opens a new-PIN form for 5 minutes. A till never sends the code; when a void needs an owner
+  who has no PIN yet, it tells the cashier to ask the owner.
+- **Pengaturan** → **Asisten UMKMall** shows whether the assistant may work in the store, how many actions it took
+  today and the latest one. **Matikan asisten** stops it at once, **Nyalakan asisten** lets it back, and **Lihat
+  aksinya** opens **Log aktivitas** filtered to the assistant.
+
+<p><img src="docs/screenshots/asisten/pengaturan-desktop.png" alt="Asisten UMKMall settings" width="64%" /> <img src="docs/screenshots/pin-whatsapp/kode-hp.png" alt="WhatsApp code for the owner PIN on a phone" width="28%" /></p>
 
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
