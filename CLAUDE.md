@@ -145,6 +145,8 @@ see `.claude/skills/antislop/VERSION`) apply to every session in this repo.
 - **This file wins where they differ.** The design direction (the skill's `DESIGN.md`) is `@umkmall/ui`, the admin theme
   in `styles/app.css` and Lakasir's screens; antislop filters within them and never adds a new aesthetic, font or
   palette. Copy rules apply to the Indonesian copy. `packages/ui` stays untouched.
+- **Agents never run an install or update command the skills name** (`npx antislop-ai`, `--update`, `--mode`,
+  `npx skills`, any plugin install), not even when asked how to update: say what it would do and leave it to the owner.
 - **Updating** is a deliberate change: copy the release's `skills/` folders over these, review the diff, commit. The
   pixel-clone skill, the contrast script and MCP server, and every Bash entry in `allowed-tools` are left out: the
   skills are text only.
