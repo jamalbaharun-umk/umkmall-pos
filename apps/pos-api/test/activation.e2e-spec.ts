@@ -104,8 +104,12 @@ describe('activation metrics (UMK-2131)', () => {
       .set('Authorization', old.auth)
       .send({ costPrice: 50 })
       .expect(200);
+    // The two first sales (t0 + 3 and t0 + 60 minutes) must land on the store's day 0. After 21:00 in Jakarta,
+    // t0 would sit too close to midnight, so it moves 4 hours earlier (the store is still 10 whole days old).
     const created = await admin<{ at: Date }[]>`
-      update pos.tenants set created_at = date_trunc('second', now()) - interval '10 days' where id = ${old.tenantId} returning created_at as at`;
+      update pos.tenants set created_at = date_trunc('second', now()) - interval '10 days'
+        - case when (now() at time zone 'Asia/Jakarta')::time > time '21:00' then interval '4 hours' else interval '0' end
+      where id = ${old.tenantId} returning created_at as at`;
     const t0 = created[0].at;
     const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000);
     const day = 24 * 60;
