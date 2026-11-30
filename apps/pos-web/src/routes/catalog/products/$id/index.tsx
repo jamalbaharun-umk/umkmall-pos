@@ -22,7 +22,7 @@ const SOURCE: Record<string, string> = { opening: 'Stok awal', purchase: 'Pembel
 
 /** Lakasir's product view: status + actions, stat cards, the detail grid, then history tabs. */
 function ViewProduct() {
-  const { product, stock, movements } = Route.useLoaderData()
+  const { product, stock, movements, recipeId } = Route.useLoaderData()
   const navigate = useNavigate()
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
@@ -60,6 +60,20 @@ function ViewProduct() {
               }
               items={[{ id: 'hapus', label: 'Hapus', danger: true, icon: <Trash2 className="size-4" />, onSelect: remove }]}
             />
+            {recipeId && (
+              <>
+                <Button asChild type="outline" color="primary" width="auto">
+                  <Link to="/resep/$id" params={{ id: recipeId }}>
+                    Resep
+                  </Link>
+                </Button>
+                <Button asChild type="outline" color="primary" width="auto">
+                  <Link to="/produksi/baru" search={{ recipeId }}>
+                    Produksi
+                  </Link>
+                </Button>
+              </>
+            )}
             <Button asChild type="primary" color="primary" width="auto">
               <Link to="/catalog/products/$id/ubah" params={{ id: product.id }}>
                 Ubah

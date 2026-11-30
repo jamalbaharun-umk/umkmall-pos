@@ -123,16 +123,30 @@ export const findBarcodeHolder = createServerFn({ method: 'GET' })
     return hit ? { id: hit.id, name: hit.name } : null
   })
 
+/**
+ * The id of the product's recipe, for the "Resep" and "Produksi" shortcuts on its page: null when it has none, or
+ * when this actor may not read recipes (a refusal is not an error of the product page).
+ */
+async function recipeIdOf(productId: string): Promise<string | null> {
+  try {
+    const page = await read<{ data: { id: string; product: { id: string } }[] }>('/recipes')
+    return page.data.find((r) => r.product.id === productId)?.id ?? null
+  } catch {
+    return null
+  }
+}
+
 export const getProductDetail = createServerFn({ method: 'GET' })
   .validator((id: string) => id)
   .handler(async ({ data }) => {
     const id = encodeURIComponent(data)
-    const [product, stock, movements] = await Promise.all([
+    const [product, stock, movements, recipeId] = await Promise.all([
       read<Product>(`/catalog/products/${id}`),
       read<ProductStock>(`/stock/products/${id}`),
       read<Movement[]>(`/stock/products/${id}/movements`),
+      recipeIdOf(data),
     ])
-    return { product, stock, movements }
+    return { product, stock, movements, recipeId }
   })
 
 /** Lakasir's "Stock" field on create: recorded as the product's opening stock (once, at its cost price). */
