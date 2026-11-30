@@ -58,3 +58,17 @@ describe('appendUnit', () => {
     expect(appendUnit('', 'rb')).toBe('')
   })
 })
+
+describe('typing into a money field', () => {
+  const typed = (text: string, previous = '') => readMoney(formatMoneyInput(text, previous))
+  it('never turns "20.5" or "1.5" into another amount', () => {
+    expect(formatMoneyInput('20.5')).toBe('20.5')
+    expect(typed('20.5').ok).toBe(false)
+    expect(typed('1.5').ok).toBe(false)
+  })
+  it('regroups while typing and when deleting from a grouped number', () => {
+    expect(typed('20.000')).toEqual({ ok: true, value: 20000 })
+    expect(formatMoneyInput('20.00', '20.000')).toBe('2.000')
+    expect(formatMoneyInput('20.', '20.0')).toBe('20')
+  })
+})

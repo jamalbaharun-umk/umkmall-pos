@@ -140,7 +140,7 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
             inputMode="text"
             value={amountText}
             error={errors.amount}
-            onChange={(ev) => setAmountText(formatAmountInput(ev.target.value))}
+            onChange={(ev) => setAmountText(formatAmountInput(ev.target.value, amountText))}
           />
           <MoneyShortcuts value={amountText} onChange={setAmountText} />
           </>

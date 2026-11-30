@@ -269,7 +269,7 @@ function CashEntryDialog({
           placeholder="0"
           value={amountText}
           error={errors.amount}
-          onChange={(e) => setAmountText(formatAmountInput(e.target.value))}
+          onChange={(e) => setAmountText(formatAmountInput(e.target.value, amountText))}
         />
         <MoneyShortcuts value={amountText} onChange={setAmountText} />
         {out && <p className="-mt-2 text-xs text-default-secondary">Paling banyak {rupiah(maxTakeOut(drawerCash))} (uang di laci).</p>}

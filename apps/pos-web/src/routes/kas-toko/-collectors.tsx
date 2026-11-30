@@ -230,7 +230,7 @@ function DepositDialog({
               placeholder="0"
               value={amountText}
               error={errors.amount}
-              onChange={(e) => setAmountText(formatAmountInput(e.target.value))}
+              onChange={(e) => setAmountText(formatAmountInput(e.target.value, amountText))}
             />
             <MoneyShortcuts value={amountText} onChange={setAmountText} />
             {who && (

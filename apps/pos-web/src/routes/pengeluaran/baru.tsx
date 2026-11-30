@@ -98,7 +98,7 @@ function NewExpense() {
           placeholder="0"
           required
           error={errors.amount}
-          onChange={(e) => setAmountText(formatAmountInput(e.target.value))}
+          onChange={(e) => setAmountText(formatAmountInput(e.target.value, amountText))}
         />
         <MoneyShortcuts value={amountText} onChange={setAmountText} />
         <fieldset className="flex flex-col gap-2">

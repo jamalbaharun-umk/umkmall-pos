@@ -120,7 +120,7 @@ export function PayDialog({
           value={amountText}
           error={error}
           onChange={(e) => {
-            setAmountText(formatAmountInput(e.target.value))
+            setAmountText(formatAmountInput(e.target.value, amountText))
             setError(undefined)
           }}
         />
@@ -454,7 +454,7 @@ export function RefundDialog({
           value={amountText}
           error={error}
           onChange={(e) => {
-            setAmountText(formatAmountInput(e.target.value))
+            setAmountText(formatAmountInput(e.target.value, amountText))
             setError(undefined)
           }}
         />

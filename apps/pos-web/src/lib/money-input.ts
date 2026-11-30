@@ -46,12 +46,18 @@ export const moneyTextError = (text: string): string | undefined => {
 }
 
 /**
- * What the field shows while typing: plain digits are grouped ("45000" -> "45.000"), anything else (a shorthand, a
- * comma, a stray letter) stays exactly as typed so the person sees what they wrote.
+ * What the field shows while typing: a plain number is grouped ("45000" -> "45.000"); anything else (a shorthand, a
+ * comma, a stray letter) stays exactly as typed so the person sees what they wrote. A dot that is not followed by
+ * three digits ("20.5", "1.5") is also left as typed, so `readMoney` refuses it instead of it turning into 205 or 15.
+ * Deleting from the end of an already grouped number ("20.000" then Backspace) is regrouped (`previous` is the text
+ * before this change), so the field never gets stuck on "20.00".
  */
-export function formatMoneyInput(text: string): string {
+export function formatMoneyInput(text: string, previous = ''): string {
   const t = text.replace(/^\s*rp\.?\s*/i, '').slice(0, 24)
   if (!/^[\d.]*$/.test(t)) return t
+  const deleting = previous.length > t.length && previous.startsWith(t)
+  const wellGrouped = /^\d{1,3}(\.\d{3})*\.?$|^\d*$/.test(t)
+  if (!wellGrouped && !deleting) return t
   const digits = t.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12)
   return digits ? Number(digits).toLocaleString('id-ID') : ''
 }
