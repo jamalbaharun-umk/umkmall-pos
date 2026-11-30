@@ -1,11 +1,15 @@
 import {
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { fieldError } from '../common/validation';
+import { codedError, fieldError } from '../common/validation';
+import { isStocked } from '../db/schema/catalog';
+import { requirements } from '../production/requirements';
 import { type Db, InjectDb } from '../db/db.module';
 import {
   ingredientCosts,
@@ -15,6 +19,7 @@ import {
   stockBatches,
 } from '../db/schema';
 import { isUniqueViolation } from '../staff/http';
+import { everStocked } from './ever-stocked';
 import {
   checkRecipeGraph,
   ceilFrac,
@@ -126,6 +131,7 @@ export class RecipesService {
           yieldUnit: recipes.yieldUnit,
           laborCost: recipes.laborCost,
           note: recipes.note,
+          deductOnSale: recipes.deductOnSale,
           createdAt: recipes.createdAt,
           updatedAt: recipes.updatedAt,
           productName: products.name,
@@ -478,6 +484,8 @@ export class RecipesService {
       yieldUnit: r.yieldUnit,
       laborCost: r.laborCost,
       note: r.note,
+      // UMK-2162: "Potong bahan saat terjual".
+      deductOnSale: r.deductOnSale,
       lines: own.map((l, i) => {
         const sub = l.subRecipeId ? byId.get(l.subRecipeId) : undefined;
         const ingredient = l.ingredientId
@@ -735,6 +743,88 @@ export class RecipesService {
         throw e;
       });
     if (!row) throw new NotFoundException();
+  }
+
+  /**
+   * UMK-2162 (design 66) "Potong bahan saat terjual". Switching off is always allowed. Switching on is refused (422)
+   * for a recipe without lines, one naming a deleted ingredient, one whose raw ingredients (sub-recipes expanded)
+   * do not all have stock yet ("Isi stok bahan dulu", `missing` names them), and one whose product still holds
+   * stock of its own (made by Produksi or bought): the two do not run together on one product.
+   */
+  async setDeductOnSale(tenantId: string, id: string, enabled: boolean) {
+    return this.db.transaction(async (tx) => {
+      await this.lock(tx, tenantId);
+      const { rows, graph, deletedIn } = await this.load(tx, tenantId);
+      const recipe = rows.find((r) => r.id === id);
+      if (!recipe) throw new NotFoundException();
+      if (enabled) {
+        if (!graph.get(id)?.lines.length)
+          throw codedError(
+            'RECIPE_EMPTY',
+            'deductOnSale',
+            'Resep ini belum punya bahan',
+          );
+        if (deletedIn(id).length)
+          throw codedError(
+            'INGREDIENT_DELETED',
+            'deductOnSale',
+            'Ada bahan resep yang sudah dihapus dari katalog: ganti bahan itu di resep dulu',
+          );
+        const ids = [...requirements(graph, id, 1).keys()];
+        const [items, stocked] = await Promise.all([
+          tx
+            .select({
+              id: products.id,
+              name: products.name,
+              type: products.type,
+            })
+            .from(products)
+            .where(
+              and(eq(products.tenantId, tenantId), inArray(products.id, ids)),
+            )
+            .orderBy(asc(products.name)),
+          everStocked(tx, tenantId, ids),
+        ]);
+        const missing = items.filter(
+          (p) => !isStocked(p.type) || !stocked.has(p.id),
+        );
+        if (missing.length)
+          throw new HttpException(
+            {
+              message: `Isi stok bahan dulu: ${missing.map((p) => p.name).join(', ')} belum punya stok`,
+              errors: {
+                deductOnSale: `Isi stok bahan dulu: ${missing.map((p) => p.name).join(', ')} belum punya stok`,
+              },
+              code: 'INGREDIENT_STOCK_MISSING',
+              missing: missing.map((p) => ({ id: p.id, name: p.name })),
+            },
+            HttpStatus.UNPROCESSABLE_ENTITY,
+          );
+        const [own] = await tx
+          .select({
+            qty: sql<string>`coalesce(sum(${stockBatches.qtyRemaining}), 0)`,
+          })
+          .from(stockBatches)
+          .where(
+            and(
+              eq(stockBatches.tenantId, tenantId),
+              eq(stockBatches.productId, recipe.productId),
+            ),
+          );
+        if (Number(own.qty) > 0)
+          throw codedError(
+            'PRODUCT_HAS_STOCK',
+            'deductOnSale',
+            `${recipe.productName} masih punya stok sendiri (${Number(own.qty)}). Jual atau sesuaikan stok itu dulu, lalu nyalakan potong bahan`,
+            { onHand: Number(own.qty) },
+          );
+      }
+      await tx
+        .update(recipes)
+        .set({ deductOnSale: enabled, updatedAt: new Date() })
+        .where(and(eq(recipes.tenantId, tenantId), eq(recipes.id, id)));
+      return this.get(tenantId, id, tx);
+    });
   }
 
   /**

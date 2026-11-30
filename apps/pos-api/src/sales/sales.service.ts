@@ -83,6 +83,7 @@ import { isUniqueViolation } from '../staff/http';
 import { recordAudit } from '../audit/record';
 import { hasPermission } from '../staff/require-permission';
 import { StockService, type Tx } from '../stock/stock.service';
+import { type LineDraw, RecipeStock } from '../recipes/recipe-stock.service';
 import type { PosSession } from '../tenancy/session';
 import {
   consumeVoucher,
@@ -322,7 +323,33 @@ export class SalesService {
     private readonly salePayments: SalePayments,
     private readonly pins: VoidPins,
     private readonly analytics: Analytics,
+    private readonly recipeStock: RecipeStock,
   ) {}
+
+  /**
+   * UMK-2162: one sale line of a recipe that deducts on sale. Each ingredient leaves FIFO with ledger reason `sale`
+   * and `ref_id` = the sale, so a void puts it back like any sold unit (`StockService.restoreSale`). The caller
+   * already locked and checked every ingredient.
+   */
+  private async drawRecipe(
+    tx: Tx,
+    s: PosSession,
+    saleId: string,
+    line: LineDraw,
+  ): Promise<{ costTotal: number }> {
+    let costTotal = line.undrawnCost;
+    for (const d of line.draws) {
+      const { costTotal: cost } = await this.stock.consume(tx, {
+        tenantId: s.tenantId,
+        productId: d.ingredientId,
+        qty: d.units,
+        refId: saleId,
+        actorId: s.actorId,
+      });
+      costTotal += cost;
+    }
+    return { costTotal };
+  }
 
   private async byKey(tenantId: string, key: string) {
     const [row] = await this.db
@@ -782,6 +809,48 @@ export class SalesService {
         },
       });
 
+    // UMK-2162 (design 66): a line whose recipe deducts on sale draws its ingredients instead of the product. Each
+    // drawn ingredient is checked against its whole need in this sale and locked first, in id order, before any
+    // product is drawn; an ingredient without stock yet is not drawn ("stok belum diisi" still sells).
+    const recipePlan = await this.recipeStock.planSale(
+      tx,
+      s.tenantId,
+      lines.map((l) => ({
+        index: l.index,
+        productId: l.productId,
+        baseQty: l.baseQty,
+      })),
+    );
+    const recipeDraws = new Map(recipePlan.lines.map((d) => [d.index, d]));
+    const ingredientNeed = new Map<string, { units: number; index: number }>();
+    for (const d of recipePlan.lines)
+      for (const x of d.draws) {
+        const n = ingredientNeed.get(x.ingredientId);
+        ingredientNeed.set(x.ingredientId, {
+          units: (n?.units ?? 0) + x.units,
+          index: n?.index ?? d.index,
+        });
+      }
+    for (const id of [...ingredientNeed.keys()].sort()) {
+      const available = await this.stock.lockedOnHand(tx, s.tenantId, id);
+      const { units, index } = ingredientNeed.get(id)!;
+      if (available < units) {
+        const ing = recipePlan.ingredients.get(id)!;
+        throw fail(
+          `${ing.name} tinggal ${available} ${ing.unit}, penjualan ini butuh ${units} ${ing.unit}`,
+          {
+            code: 'INGREDIENT_SHORT',
+            productId: id,
+            ingredient: ing.name,
+            unit: ing.unit,
+            available,
+            needed: units,
+          },
+          `lines.${index}.qty`,
+        );
+      }
+    }
+
     let costTotal = 0;
     // Product-id order: two multi-item sales lock batches in the same order (no deadlock).
     const ordered = [...lines].sort((x, y) =>
@@ -795,7 +864,9 @@ export class SalesService {
     const checked = new Set<string>();
     for (const l of ordered) {
       const p = byId.get(l.productId)!;
+      const recipe = recipeDraws.get(l.index);
       if (
+        !recipe &&
         isStocked(p.type) &&
         needed.get(l.productId) !== l.baseQty &&
         !checked.has(l.productId)
@@ -813,26 +884,29 @@ export class SalesService {
             `lines.${l.index}.qty`,
           );
       }
-      // Stock is kept in base units: 1 dus of 24 draws 24, and its FIFO cost is the line's cost.
-      const { costTotal: cost } = await this.stock
-        .consume(tx, {
-          tenantId: s.tenantId,
-          productId: l.productId,
-          qty: l.baseQty,
-          refId: sale.id,
-          actorId: s.actorId,
-        })
-        .catch((e: unknown) => {
-          // "Stok Es Teh Manis tidak cukup (sisa 2)", on that line's qty.
-          if (e instanceof UnprocessableEntityException) {
-            const body = e.getResponse() as { message: string } & Record<
-              string,
-              unknown
-            >;
-            throw fail(body.message, body, `lines.${l.index}.qty`);
-          }
-          throw e;
-        });
+      // Stock is kept in base units: 1 dus of 24 draws 24, and its FIFO cost is the line's cost. A deducting recipe's
+      // line costs what its ingredients drew FIFO plus the known cost of those not drawn.
+      const { costTotal: cost } = recipe
+        ? await this.drawRecipe(tx, s, sale.id, recipe)
+        : await this.stock
+            .consume(tx, {
+              tenantId: s.tenantId,
+              productId: l.productId,
+              qty: l.baseQty,
+              refId: sale.id,
+              actorId: s.actorId,
+            })
+            .catch((e: unknown) => {
+              // "Stok Es Teh Manis tidak cukup (sisa 2)", on that line's qty.
+              if (e instanceof UnprocessableEntityException) {
+                const body = e.getResponse() as { message: string } & Record<
+                  string,
+                  unknown
+                >;
+                throw fail(body.message, body, `lines.${l.index}.qty`);
+              }
+              throw e;
+            });
       costTotal += cost;
       await tx.insert(saleLines).values({
         tenantId: s.tenantId,
