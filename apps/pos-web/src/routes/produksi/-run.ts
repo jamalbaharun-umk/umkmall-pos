@@ -175,6 +175,19 @@ export function planBlocker(plan: Plan | null): string | null {
   return 'Produk hasil resep ini tidak memakai stok, jadi produksinya tidak bisa dicatat.'
 }
 
+/**
+ * "Ubah jumlah": the most batches the stock allows when the plan is short only for want of stock (not a refusal or a
+ * deleted ingredient), or null when no smaller whole number helps. It scales the plan's needs linearly; the plan is
+ * read again after the change and shows the real answer.
+ */
+export function maxBatchesInStock(plan: Plan | null): number | null {
+  if (!plan || plan.canProduce || plan.refusal || plan.deletedIngredientIds.length) return null
+  const rows = plan.ingredients.filter((i) => i.needed > 0)
+  if (rows.length === 0 || rows.every((i) => i.enough) || !(plan.batches > 1)) return null
+  const max = Math.min(...rows.map((i) => Math.floor((i.available * plan.batches) / i.needed)))
+  return max >= 1 && max < plan.batches ? max : null
+}
+
 /** How much of an ingredient is missing: 0 when there is enough. */
 export const shortBy = (i: Pick<PlanIngredient, 'needed' | 'available'>) => Math.max(0, i.needed - i.available)
 

@@ -12,6 +12,7 @@ import {
   newKey,
   newRunSearch,
   parseListSearch,
+  maxBatchesInStock,
   planBlocker,
   planMatches,
   planQuery,
@@ -188,6 +189,18 @@ describe('texts', () => {
     expect(runRefusal(500, { message: 'select * from secret' }).error).toBe('Terjadi kesalahan. Coba lagi sebentar lagi.')
     expect(runRefusal(502, null).error).toBe('Terjadi kesalahan. Coba lagi sebentar lagi.')
     expect(runRefusal(404, {}).status).toBe(404)
+  })
+
+  it('offers the most batches the stock allows, only when stock is the sole reason', () => {
+    // Telur: 14 on hand for 20 needed over 2 batches, so 1 batch fits (Beras would allow 5).
+    expect(maxBatchesInStock(plan())).toBe(1)
+    expect(maxBatchesInStock(plan({ batches: 4, ingredients: [{ productId: 'b', name: 'Telur', unit: 'pcs', needed: 40, available: 30, enough: false }] }))).toBe(3)
+    expect(maxBatchesInStock(plan({ ingredients: [{ productId: 'b', name: 'Telur', unit: 'pcs', needed: 20, available: 4, enough: false }] }))).toBeNull() // not even one batch
+    expect(maxBatchesInStock(plan({ batches: 1 }))).toBeNull()
+    expect(maxBatchesInStock(plan({ canProduce: true }))).toBeNull()
+    expect(maxBatchesInStock(plan({ deletedIngredientIds: ['a'] }))).toBeNull()
+    expect(maxBatchesInStock(plan({ refusal: { code: 'RECIPE_USED_AS_SUB_RECIPE', message: 'x' } }))).toBeNull()
+    expect(maxBatchesInStock(null)).toBeNull()
   })
 
   it('says why a plan cannot be produced, or nothing when it can', () => {
