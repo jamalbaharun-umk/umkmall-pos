@@ -40,6 +40,8 @@ export const CASH_DIRECTIONS = ['in', 'out'] as const;
  *   src/receivables/receivable-corrections.service.ts.
  * - purchase_refund (in): ref_id = pos.purchase_refunds.id, money a supplier handed back after a return, into the
  *   drawer. purchase_refund_reversal (out): the same id, that refund voided while its shift was open. Same writer.
+ * - cash_correction (either direction): ref_id = pos.cash_corrections.id (UMK-2173), a manual entry or collector deposit
+ *   of this still open shift cancelled. Written only by src/cash-corrections/cash-corrections.service.ts.
  */
 export const CASH_ENTRY_KINDS = [
   'receivable_payment',
@@ -54,6 +56,7 @@ export const CASH_ENTRY_KINDS = [
   'receivable_reversal',
   'purchase_refund',
   'purchase_refund_reversal',
+  'cash_correction',
 ] as const;
 
 export const shiftCashEntries = pos

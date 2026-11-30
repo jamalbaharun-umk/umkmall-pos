@@ -188,6 +188,8 @@ describe('manual drawer cash in/out (UMK-1924 U3)', () => {
         collectorName: null,
         reversed: false,
         reversalOf: null,
+        correction: null,
+        correctionOf: null,
         createdAt: expect.any(String),
       },
       {
@@ -206,6 +208,8 @@ describe('manual drawer cash in/out (UMK-1924 U3)', () => {
         collectorName: null,
         reversed: false,
         reversalOf: null,
+        correction: null,
+        correctionOf: null,
         createdAt: expect.any(String),
       },
     ]);
