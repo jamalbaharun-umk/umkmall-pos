@@ -18,6 +18,7 @@ import { ActionRow } from '@/components/action-row'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { required } from '@/lib/validate'
+import { PAIR_BUTTON_LABEL } from '@/lib/pairing'
 import { PairDialog } from './-pair-dialog'
 import { bindThisDevice, loadDevicesPage, revokeDevice, revokeSession, type Result } from './-api'
 
@@ -74,35 +75,30 @@ function DevicesPage() {
     )
 
   return (
-    <Page
-      title="Perangkat kasir"
-      crumbs={[{ label: 'Perangkat', to: '/staf/perangkat' }, { label: 'Daftar' }]}
-      actions={
-        <Button type="primary" color="primary" size="medium" width="auto" onClick={() => setPairOpen(true)}>
-          Hubungkan perangkat
-        </Button>
-      }
-    >
+    <Page title="Perangkat kasir" crumbs={[{ label: 'Perangkat', to: '/staf/perangkat' }, { label: 'Daftar' }]}>
       <PairDialog open={pairOpen} onClose={() => setPairOpen(false)} />
-      <Panel className="flex flex-col gap-4 p-6">
-        <div>
-          <h2 className="font-semibold text-default-primary">Jadikan browser ini perangkat kasir</h2>
-          <p className="mt-1 text-sm text-default-secondary">
-            Buka halaman ini di perangkat yang dipakai kasir, lalu hubungkan. Kasir hanya bisa masuk dengan PIN di
-            perangkat yang terhubung.
-          </p>
-        </div>
-        {thisBound ? (
-          <Alert variant="success">
-            Perangkat ini sudah terhubung. Kasir masuk di halaman{' '}
-            <a className="font-semibold underline" href="/kasir/masuk">
-              Masuk kasir
-            </a>
-            .
-          </Alert>
-        ) : (
-          <form noValidate onSubmit={(e) => void bind(e)} className="flex flex-col gap-3 md:flex-row md:items-end">
-            <div className="md:w-96">
+      {/* UMK-2152: the two ways to get a cashier's phone onto the store, each a card named by what it does. */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Panel className="flex flex-col gap-4 p-6">
+          <div>
+            <h2 className="font-semibold text-default-primary" data-guide="bind-this">
+              HP ini jadi HP kasir
+            </h2>
+            <p className="mt-1 text-sm text-default-secondary">
+              Pakai ini kalau Anda sedang memegang HP atau tablet yang akan dipakai kasir. Kasir hanya bisa masuk dengan
+              PIN di HP yang terhubung.
+            </p>
+          </div>
+          {thisBound ? (
+            <Alert variant="success">
+              HP ini sudah terhubung. Kasir masuk di halaman{' '}
+              <a className="font-semibold underline" href="/kasir/masuk">
+                Masuk kasir
+              </a>
+              .
+            </Alert>
+          ) : (
+            <form noValidate onSubmit={(e) => void bind(e)} className="flex flex-col gap-3">
               <TextField
                 label="Nama perangkat"
                 value={name}
@@ -115,22 +111,39 @@ function DevicesPage() {
                 required
                 error={nameError}
               />
-            </div>
-            <ActionRow align="start" className="md:w-auto">
-              <Button htmlType="submit" type="primary" color="primary" width="auto" isLoading={busy}>
-                Hubungkan
-              </Button>
-            </ActionRow>
-          </form>
-        )}
-        {error && <Alert variant="danger">{error}</Alert>}
-      </Panel>
+              <ActionRow>
+                <Button htmlType="submit" type="primary" color="primary" width="auto" isLoading={busy}>
+                  Jadikan HP kasir
+                </Button>
+              </ActionRow>
+            </form>
+          )}
+          {error && <Alert variant="danger">{error}</Alert>}
+        </Panel>
+
+        <Panel className="flex flex-col gap-4 p-6">
+          <div>
+            <h2 className="font-semibold text-default-primary" data-guide="pair-code">
+              Sambungkan HP kasir lain pakai kode
+            </h2>
+            <p className="mt-1 text-sm text-default-secondary">
+              Di HP kasir, buka <b>/kasir/masuk</b>. Layarnya menampilkan kode 6 angka. Tekan tombol di bawah, lalu ketik
+              kode itu.
+            </p>
+          </div>
+          <ActionRow>
+            <Button type="primary" color="primary" width="auto" onClick={() => setPairOpen(true)}>
+              {PAIR_BUTTON_LABEL}
+            </Button>
+          </ActionRow>
+        </Panel>
+      </div>
 
       <Panel>
         <h2 className="border-b border-border-light p-4 font-semibold text-default-primary">Perangkat terhubung</h2>
         {devices.length === 0 ? (
           <Empty title="Belum ada perangkat">
-            Buka <b>/kasir/masuk</b> di tablet atau HP kasir untuk melihat kode, lalu hubungkan di sini.
+            Pakai salah satu kartu di atas untuk menghubungkan HP atau tablet kasir.
           </Empty>
         ) : (
           <Table density="comfortable" containerClassName="border-0" className="whitespace-nowrap">

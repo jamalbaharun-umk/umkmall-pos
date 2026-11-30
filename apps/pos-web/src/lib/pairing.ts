@@ -5,6 +5,13 @@ export const CODE_LENGTH = 6
 /** Seconds before the end at which the screen already warns. */
 export const WARN_SECONDS = 60
 
+/**
+ * UMK-2152: the words the cashier device's steps name, shared with the screens they point at so the steps stay true:
+ * the menu entry in `nav.ts` (shown in solo-owner mode too) and the button of the code card on `/staf/perangkat`.
+ */
+export const PAIR_MENU_LABEL = 'Perangkat'
+export const PAIR_BUTTON_LABEL = 'Sambungkan pakai kode'
+
 export const isPairingCode = (v: string) => /^[0-9]{6}$/.test(v)
 
 /** "482913" -> "482 913" for reading aloud across a shop. */

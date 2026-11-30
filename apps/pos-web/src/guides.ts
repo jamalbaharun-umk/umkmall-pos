@@ -155,11 +155,21 @@ const STEPS: Record<string, GuideStep[]> = {
     'Peran menentukan apa saja yang boleh dilakukan seorang staf.',
     'Ubah izin sebuah peran, dan semua staf dengan peran itu ikut berubah.',
   ),
-  '/staf/perangkat': screen(
-    'Perangkat',
-    'Pasangkan HP atau tablet kasir ke toko dengan kode 6 angka.',
-    'Perangkat yang tidak dipakai lagi bisa dilepas dari daftar ini.',
-  ),
+  // UMK-2152: one step per way of connecting a cashier's phone.
+  '/staf/perangkat': [
+    { target: 'page-title', title: 'Perangkat', text: 'Hubungkan HP atau tablet kasir ke toko, lalu kasir masuk dengan PIN.' },
+    {
+      target: 'bind-this',
+      title: 'HP ini jadi HP kasir',
+      text: 'Sedang memegang HP kasir? Beri nama, lalu jadikan HP kasir dari sini.',
+    },
+    {
+      target: 'pair-code',
+      title: 'HP kasir lain',
+      text: 'Ketik kode 6 angka yang tampil di HP kasir pada halaman /kasir/masuk.',
+    },
+    replay,
+  ],
   '/laporan': screen(
     'Laporan',
     'Lihat penjualan, untung, dan stok untuk periode yang Anda pilih.',
