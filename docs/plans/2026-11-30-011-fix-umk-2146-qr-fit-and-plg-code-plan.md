@@ -7,3 +7,5 @@ Definition of Done
 - [test] A store with a manual code `PLG99999999999` still quick-adds `PLG001` (proven red against the old regex).
 
 Files: `apps/pos-web/src/routes/kasir/-online-pay.tsx`, `apps/pos-api/src/members/members.controller.ts`, `test/members-quick.e2e-spec.ts`.
+
+- Owner follow-up: when a new customer's phone already exists, the till shows that customer's name and phone (no points exist for members yet) with a "Pilih pelanggan ini" button; the API answers phone and code on the 409.

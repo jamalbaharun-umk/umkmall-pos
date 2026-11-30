@@ -107,11 +107,10 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
             />
             <p className="text-sm text-default-secondary">Kode pelanggan dibuat otomatis.</p>
             {duplicate && (
-              <div className="space-y-2 rounded-lg border border-default-primary bg-default-secondary p-3 text-sm">
+              <div className="space-y-2 rounded-lg border border-default-primary p-3 text-sm">
                 <p className="text-default-secondary">Nomor ini sudah terdaftar. Apakah ini pelanggan yang sama?</p>
                 <p className="font-medium">{duplicate.name}</p>
                 {duplicate.phone && <p className="text-default-secondary">{duplicate.phone}</p>}
-                <p className="text-default-secondary">Kode {duplicate.code}</p>
                 <Button
                   width="full"
                   onClick={() => {
@@ -121,7 +120,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
                     setOpen(false)
                   }}
                 >
-                  Ya, pilih {duplicate.name}
+                  Pilih pelanggan ini
                 </Button>
               </div>
             )}
