@@ -553,7 +553,13 @@ export type HeldCart = {
 export type TakenHold = {
   id: string
   number: number
-  cart: { lines: { productId: string; qty: number; unit?: string | null }[]; note: string; discounts: Record<string, { kind: string; value: number }> }
+  cart: {
+    lines: { productId: string; qty: number; unit?: string | null }[]
+    note: string
+    discounts: Record<string, { kind: string; value: number }>
+    /** F2-02: absent on a hold made before it was kept. */
+    voucherCode?: string | null
+  }
   member: MemberOption | null
 }
 type HoldResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
@@ -588,6 +594,7 @@ export const holdCart = createServerFn({ method: 'POST' })
       note: string
       discounts: Record<string, { kind: string; value: number }>
       memberId: string | null
+      voucherCode: string | null
       /** One per tap: a retry of the same tap returns the first hold instead of making a second. */
       key?: string
     }) => d,

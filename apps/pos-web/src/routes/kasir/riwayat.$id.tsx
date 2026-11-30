@@ -1,9 +1,9 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { SALE_STATE_LABEL, SALE_STATE_TONE, saleState } from '@/lib/sale-status'
+import { SALE_STATE_TONE, saleState, saleStateLabel } from '@/lib/sale-status'
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
 import { useState } from 'react'
 import { formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
-import { useCan, useSolo } from '@/components/shell'
+import { useCan, useIsOwner, useSolo } from '@/components/shell'
 import { showCashier } from '@/lib/solo'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import { loadSaleDetail } from './-void-api'
@@ -32,6 +32,7 @@ function SalePage() {
   const [voiding, setVoiding] = useState(false)
   const [sharing, setSharing] = useState(false)
   const voided = r.status === 'void'
+  const owner = useIsOwner()
   const stateOf = saleState({ status: r.status, refunded: (r as { refunded?: boolean }).refunded, refundStatus: saleVoid?.refundStatus })
   return (
     <Page
@@ -53,7 +54,7 @@ function SalePage() {
             </Button>
           )}
           <Button width="auto" asChild>
-            <Link to="/kasir/struk/$id" params={{ id }}>
+            <Link to="/kasir/struk/$id" params={{ id }} search={{ print: 1 }}>
               Cetak struk
             </Link>
           </Button>
@@ -62,7 +63,7 @@ function SalePage() {
     >
       {online && r.status === 'completed' && (
         <Alert variant="info" size="small" className="mb-4">
-          Pembayaran online dikembalikan dengan refund penuh. Butuh PIN admin dan alasan, sama seperti membatalkan struk tunai.
+          Struk ini dibayar online, jadi uangnya dikembalikan lewat bank (refund), bukan dari laci. Tetap butuh alasan dan PIN admin.
         </Alert>
       )}
       {voided && (
@@ -72,7 +73,7 @@ function SalePage() {
               Struk dibatalkan
             </Text>
             <Badge color={SALE_STATE_TONE[stateOf] === 'neutral' ? 'danger' : SALE_STATE_TONE[stateOf]} size="small">
-              {SALE_STATE_LABEL[stateOf]}
+              {saleStateLabel(stateOf, owner)}
             </Badge>
           </div>
           {saleVoid ? (
@@ -100,7 +101,10 @@ function SalePage() {
                 )}
                 {saleVoid.transferReturned > 0 && (
                   <>
-                    <dt className="font-medium">Dikembalikan lewat transfer</dt>
+                    {/* L3-04: not "dikembalikan" while the money is not back yet. */}
+                    <dt className="font-medium">
+                      {saleVoid.refundStatus && saleVoid.refundStatus !== 'succeeded' ? 'Akan dikembalikan lewat transfer' : 'Dikembalikan lewat transfer'}
+                    </dt>
                     <dd className="text-right">{rupiah(saleVoid.transferReturned)}</dd>
                   </>
                 )}

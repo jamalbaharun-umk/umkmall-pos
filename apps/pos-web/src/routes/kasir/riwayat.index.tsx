@@ -15,12 +15,12 @@ import {
 } from '@umkmall/ui'
 import { useState } from 'react'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
-import { SALE_STATE_LABEL, SALE_STATE_TONE, saleState } from '@/lib/sale-status'
+import { SALE_STATE_TONE, saleState, saleStateLabel } from '@/lib/sale-status'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadHistory } from './-api'
 import { hasRounding } from './-money'
 import { SalesHistorySummary } from '../ringkasan/-panels'
-import { useSolo } from '@/components/shell'
+import { useIsOwner, useSolo } from '@/components/shell'
 import { showCashier } from '@/lib/solo'
 
 const PER_PAGE = 20
@@ -242,5 +242,6 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** The one status word of a sale (always text, with a colour as a second cue). */
 function StateBadge({ row }: { row: { status?: string; refundStatus?: 'pending' | 'succeeded' | 'failed' | null } }) {
   const state = saleState(row)
-  return <Badge color={SALE_STATE_TONE[state] === 'neutral' ? 'light' : SALE_STATE_TONE[state]}>{SALE_STATE_LABEL[state]}</Badge>
+  const owner = useIsOwner()
+  return <Badge color={SALE_STATE_TONE[state] === 'neutral' ? 'light' : SALE_STATE_TONE[state]}>{saleStateLabel(state, owner)}</Badge>
 }

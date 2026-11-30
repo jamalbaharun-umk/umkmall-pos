@@ -106,7 +106,7 @@ export function noticeOf(s: EndedSale, rupiah: (n: number) => string): Notice {
   const amount = rupiah(s.amountDue)
   const method = s.paymentMethod ? ` lewat ${s.paymentMethod}` : ''
   const receipt = s.receiptNumber !== null ? `Struk #${s.receiptNumber}` : 'Struk'
-  const hold = s.holdNumber !== null ? `Nomor tunggu #${s.holdNumber}` : 'Nomor tunggu'
+  const hold = s.holdNumber !== null ? `Nomor tunggu M${s.holdNumber}` : 'Nomor tunggu'
   switch (s.status) {
     case 'completed':
       return {

@@ -37,6 +37,7 @@ import {
   numberBadge,
   closedLabel,
   holdLabel,
+  awaitingContents,
   receiptLabel,
   lateReceiptText,
   outcomeOf,
@@ -108,11 +109,14 @@ export function OnlineWait({
   initial,
   own,
   onFinish,
+  onCompleted,
 }: {
   initial: SalePayment
   /** The sale was made from the order in the register's cart (false: picked from the list of waiting sales). */
   own: boolean
   onFinish: (r: OnlineFinish) => void
+  /** F3-03: the sale is completed (paid and written): the register clears its cart now, not at "Transaksi baru". */
+  onCompleted?: (saleId: string) => void
 }) {
   const navigate = useNavigate()
   const lost = useLost()
@@ -327,10 +331,16 @@ export function OnlineWait({
         ? { kind, saleId: id }
         : { kind, saleId: id, again: own && outcome.kind === 'closed' && outcome.why !== 'cancelled' },
     )
-    if (print) void navigate({ to: '/kasir/struk/$id', params: { id } })
+    if (print) void navigate({ to: '/kasir/struk/$id', params: { id }, search: { print: 1 } })
   }
 
   const done = outcome.kind !== 'waiting' && !(outcome.kind === 'paid' && !outcome.completed)
+  const completedOnce = useRef(false)
+  useEffect(() => {
+    if (completedOnce.current || outcome.kind !== 'paid' || !outcome.completed) return
+    completedOnce.current = true
+    onCompleted?.(id)
+  }, [outcome.kind, outcome.kind === 'paid' && outcome.completed])
   const expiredOpen = waiting && payment.checkoutExpired
   const title =
     outcome.kind === 'paid'
@@ -581,7 +591,7 @@ export function OnlineWait({
                     Ganti ke tunai?
                   </Text>
                   <p className="text-sm text-default-secondary">
-                    Kode bayar ditutup dan stok tetap ditahan. Total tunai dibulatkan ke atas ke Rp100:{' '}
+                    Kode QR atau nomor bayar ditutup, pelanggan tidak bisa membayar lewat situ lagi. Barang tetap di keranjang. Total tunai dibulatkan ke atas ke Rp100:{' '}
                     <b>{rupiah(cashDue(payment.amount))}</b>.
                   </p>
                   {cashSwitchWarning(payment) && (
@@ -593,13 +603,13 @@ export function OnlineWait({
               )}
               {cashPending ? (
                 <Alert variant="warning" size="small" role="alert">
-                  Penjualan ini sudah menjadi tunai, tetapi catatan uangnya belum tersimpan. Tekan Simpan tunai lagi
-                  sampai berhasil.
+                  Penjualan ini sudah menjadi tunai, tetapi uangnya belum tercatat. Tekan Terima uang tunai lagi sampai
+                  berhasil.
                 </Alert>
               ) : (
                 <Alert variant="info" size="small">
-                  Bila pelanggan ternyata sudah membayar lewat gateway, penjualan selesai dengan pembayaran itu dan uang
-                  tunai Anda dikembalikan.
+                  Bila pelanggan ternyata sudah membayar lewat kode atau nomor itu, penjualan selesai dengan pembayaran tersebut.
+                  Jangan terima uang tunainya, atau kembalikan bila sudah diterima.
                 </Alert>
               )}
               <dl className="space-y-1 text-sm">
@@ -719,7 +729,7 @@ export function OnlineWait({
             {waiting && mode === 'cash' && (
               <>
                 <Button width="auto" className="w-full" isLoading={busy === 'cash'} disabled={busy !== null} onClick={() => void saveCash()}>
-                  {cashPending ? 'Simpan tunai lagi' : 'Simpan tunai'}
+                  {cashPending ? 'Terima uang tunai lagi' : 'Terima uang tunai'}
                 </Button>
                 {!cashPending ? (
                   <Button
@@ -952,8 +962,10 @@ export function AwaitingList({
               isLoading={opening === r.id}
               onClick={() => void pick(r.id)}
             >
-              <span>
+              <span className="min-w-0">
                 <b>{holdLabel(r.holdNumber)}</b>
+                {r.method ? <span className="text-sm font-normal"> · {r.method}</span> : null}
+                {awaitingContents(r) && <span className="block truncate text-sm font-normal">{awaitingContents(r)}</span>}
                 <span className="block text-xs text-default-secondary">
                   {rupiah(r.amountDue)} · {waitingFor(r.createdAt, now)}
                   {tags[r.id] ? ` · ${tags[r.id]}` : ''}

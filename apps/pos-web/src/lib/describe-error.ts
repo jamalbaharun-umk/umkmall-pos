@@ -81,7 +81,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
   // the sale IS a cash sale; only the record of its cash is missing
   cash_payment_pending: {
     what: 'Penjualan ini sudah menjadi tunai, tetapi catatan uangnya belum tersimpan.',
-    todo: 'Tekan Simpan tunai lagi sampai berhasil. Jangan membuat penjualan baru.',
+    todo: 'Tekan Terima uang tunai lagi sampai berhasil. Jangan membuat penjualan baru.',
     primary: 'retry',
   },
   // the sale was written but the charge got no answer: the same key repeats it, never a second sale
@@ -195,10 +195,10 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
 
 /**
  * A shift close refused because sales still wait for payment (UMK-2058): name them as the waiting list does
- * ("Menunggu #3", not a bare "#3") and say what to do. The sales are listed with links on the closing screen.
+ * ("Menunggu M3", not a bare "#3") and say what to do. The sales are listed with links on the closing screen.
  */
 export function awaitingCloseText(serverText?: string): ErrorDescription {
-  const named = serverText?.replace(/#(\d+)/g, 'Menunggu #$1')
+  const named = serverText?.replace(/#(\d+)/g, 'Menunggu M$1')
   return {
     what: named ?? 'Shift belum bisa ditutup karena masih ada penjualan yang menunggu pembayaran.',
     todo: 'Selesaikan pembayarannya atau batalkan penjualan yang menunggu lewat daftar di halaman Tutup shift (tombol Buka atau Ke kasir), lalu tutup shift lagi.',
