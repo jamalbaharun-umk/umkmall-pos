@@ -9,3 +9,14 @@ Run in a headless browser against a fresh `main` (owner "Masuk (pengembangan)", 
 5. Purchase form: typing a price shows "Terbaca: Rp…" without moving the other fields of the row.
 6. Cashier device (`/kasir/masuk`): pick a cashier, then "Ganti kasir" (44px) returns to the picker. Check at 360x640 and 640x360.
 7. No horizontal page scroll at either size.
+
+## Reports with a long product name (360x640, 640x360)
+
+Sold 2 of "Kopi susu gula aren botol besar premium edisi spesial lebaran tanpa pemanis buatan 1000 ml", then opened Laporan penjualan, produk and pembelian for the month.
+
+- No horizontal page scroll at either size on any of the three reports (`scrollWidth - innerWidth` is 0).
+- The "Produk terlaris" chart cuts the long name with an ellipsis (it stays inside its card); the full name is in the table below.
+- The row table scrolls inside its card; the first columns (struk, waktu, kasir, SKU) show and the rest are one swipe away.
+- The date field, quick ranges and the four buttons stack full width at 360.
+
+Not walked here: the phone cards of PR 166 (this run was made on a checkout from before it merged); repeat on current `main`.

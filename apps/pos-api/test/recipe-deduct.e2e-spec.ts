@@ -276,6 +276,28 @@ describe('recipe ingredients deducted on sale (UMK-2162)', () => {
     expect(res.body.code).toBe('RECIPE_DEDUCTS_ON_SALE');
   });
 
+  it('refuses stock in for the product itself while it deducts on sale', async () => {
+    const opened = await post(a, '/stock/opening', {
+      productId: nasi,
+      qty: 5,
+      unitCost: 1_000,
+    }).expect(422);
+    expect(opened.body.code).toBe('PRODUCT_DEDUCTS_INGREDIENTS');
+    expect(opened.body.errors.productId).toContain('dijual dari bahannya');
+    const sup = await post(a, '/suppliers', { name: 'Toko nasi' }).expect(201);
+    const po = await post(a, '/purchasing/orders', {
+      supplierId: sup.body.id,
+      lines: [{ productId: nasi, qty: 5, unitCost: 1_000 }],
+    }).expect(201);
+    const approved = await post(
+      a,
+      `/purchasing/orders/${po.body.id}/approve`,
+      {},
+    ).expect(422);
+    expect(approved.body.code).toBe('PRODUCT_DEDUCTS_INGREDIENTS');
+    expect(await onHand(a, nasi)).toBe(0);
+  });
+
   it('is turned off again, and the product sells from its own stock', async () => {
     const off = await toggle(a, recipeId, false).expect(200);
     expect(off.body.deductOnSale).toBe(false);

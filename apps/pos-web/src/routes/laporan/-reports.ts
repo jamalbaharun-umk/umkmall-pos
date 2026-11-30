@@ -234,25 +234,39 @@ export const QUICK_RANGES: { key: QuickRange; label: string }[] = [
   { key: 'month', label: 'Bulan ini' },
 ]
 
-const WIB_MS = 7 * 3_600_000
+export const DEFAULT_TIMEZONE = 'Asia/Jakarta'
+const DAY_MS = 86_400_000
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 
+/** The calendar date `YYYY-MM-DD` of an instant in a store's timezone (an unknown zone falls back to WIB). */
+function storeDate(now: number, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(now))
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: DEFAULT_TIMEZONE }).format(new Date(now))
+  }
+}
+
 /**
- * Design 59: the ready-made ranges above a report, as store days (WIB until stores keep a zone; the report shows the
- * zone it used). `week` is today and the 6 days before.
+ * Design 59: the ready-made ranges above a report, as days of the store's timezone (the `timezone` the report answered;
+ * WIB when none is known yet). `week` is today and the 6 days before.
  */
-export function quickRange(key: QuickRange, now = Date.now()): { from: string; to: string } {
-  const today = now + WIB_MS
-  const day = 86_400_000
+export function quickRange(
+  key: QuickRange,
+  now = Date.now(),
+  timeZone = DEFAULT_TIMEZONE,
+): { from: string; to: string } {
+  const today = storeDate(now, timeZone)
+  const back = (days: number) => iso(Date.parse(`${today}T00:00:00Z`) - days * DAY_MS)
   switch (key) {
     case 'today':
-      return { from: iso(today), to: iso(today) }
+      return { from: today, to: today }
     case 'yesterday':
-      return { from: iso(today - day), to: iso(today - day) }
+      return { from: back(1), to: back(1) }
     case 'week':
-      return { from: iso(today - 6 * day), to: iso(today) }
+      return { from: back(6), to: today }
     case 'month':
-      return { from: `${iso(today).slice(0, 8)}01`, to: iso(today) }
+      return { from: `${today.slice(0, 8)}01`, to: today }
   }
 }
 
