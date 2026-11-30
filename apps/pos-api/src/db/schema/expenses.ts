@@ -36,6 +36,9 @@ export const EXPENSE_CATEGORIES = [
   'sewa',
   'gaji',
   'transport',
+  // a7-04: two costs every warung has.
+  'gas_bbm',
+  'kemasan',
   'lainnya',
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
@@ -47,8 +50,13 @@ export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   sewa: 'Sewa',
   gaji: 'Gaji',
   transport: 'Transport',
+  gas_bbm: 'Gas & BBM',
+  kemasan: 'Kemasan',
   lainnya: 'Lainnya',
 };
+
+/** a7-04: the owner's own name for a "Lainnya" expense, at most this long. */
+export const MAX_CUSTOM_CATEGORY = 40;
 
 /** The one category that is a supplier payment, not an expense. */
 export const SUPPLIER_PAYMENT_CATEGORY: ExpenseCategory = 'bayar_pemasok';
@@ -68,6 +76,11 @@ export const expenses = pos
       category: text('category', { enum: EXPENSE_CATEGORIES }).notNull(),
       amount: rupiah('amount').notNull(),
       note: text('note'),
+      // a7-04: the owner's own category name; only on a `lainnya` row (expenses_custom_ck).
+      customCategory: text('custom_category'),
+      // a7-05: a photo of the receipt, stored under tenants/<tenantId>/expenses/ so the purge removes it.
+      photoKey: text('photo_key'),
+      photoContentType: text('photo_content_type'),
       // A calendar date in the store's timezone (common/store-day.ts), 'YYYY-MM-DD': the day the
       // expense counts in. A drawer expense is always dated the day it was recorded.
       expenseDate: date('expense_date', { mode: 'string' }).notNull(),
@@ -109,6 +122,14 @@ export const expenses = pos
         sql`(${t.kind} = 'supplier_payment') = (${t.category} = 'bayar_pemasok')`,
       ),
       check(
+        'expenses_custom_ck',
+        sql`${t.customCategory} is null or ${t.category} = 'lainnya'`,
+      ),
+      check(
+        'expenses_photo_ck',
+        sql`(${t.photoKey} is null) = (${t.photoContentType} is null)`,
+      ),
+      check(
         'expenses_source_ck',
         sql`(${t.source} = 'drawer') = (${t.shiftId} is not null)
           and (${t.source} = 'drawer') = (${t.drawerCashBefore} is not null)`,
@@ -128,6 +149,7 @@ export const expenses = pos
 export type ExpenseChange<T> = { from: T; to: T };
 export type ExpenseChanges = {
   category?: ExpenseChange<ExpenseCategory>;
+  customCategory?: ExpenseChange<string | null>;
   amount?: ExpenseChange<number>;
   note?: ExpenseChange<string | null>;
   date?: ExpenseChange<string>;
