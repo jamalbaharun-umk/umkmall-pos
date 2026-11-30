@@ -209,6 +209,8 @@ export type ImportPreviewRow = {
   unit: string | null
   barcode: string | null
   stock: number | null
+  size?: string | null
+  color?: string | null
   status: 'ok' | 'error'
   errors: string[]
 }

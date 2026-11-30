@@ -19,7 +19,7 @@ import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { previewImport, runImport, type ImportPreview, type ImportResult } from '../-api'
-import { columnLines, doneText, importFileError, importToast, previewSummary, SAMPLE_CSV, saveLabel } from './-import'
+import { columnLines, doneText, importFileError, importToast, previewSummary, rowName, SAMPLE_CSV, saveLabel } from './-import'
 
 function ImportColumnsNote({ columns }: { columns: ImportPreview['columns'] }) {
   const lines = columnLines(columns)
@@ -121,7 +121,7 @@ function ImportProducts() {
             {state.step === 'pick' ? 'Tarik berkas CSV ke sini atau pilih dari perangkat' : state.fileName}
           </Upload>
           <p className="text-sm text-default-secondary">
-            Maksimal 500 baris. SKU, barcode, atau nama yang sudah ada tidak menimpa produk lama.{' '}
+            Maksimal 500 baris. SKU, barcode, atau nama yang sudah ada tidak menimpa produk lama. Untuk produk bervarian, isi Ukuran, Warna, atau keduanya, dengan nama produk yang sama di tiap baris.{' '}
             <a href={SAMPLE_HREF} download="contoh-impor-produk.csv" className="font-semibold text-default-brand underline">
               Unduh contoh CSV
             </a>
@@ -169,7 +169,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
         {preview.rows.map((r) => (
           <TableRow key={r.row}>
             <TableCell className="text-right tabular-nums">{r.row}</TableCell>
-            <TableCell>{r.name || '–'}</TableCell>
+            <TableCell>{r.name ? rowName(r) : '–'}</TableCell>
             <TableCell className="text-right tabular-nums">{r.sellingPrice === null ? '–' : rupiah(r.sellingPrice)}</TableCell>
             <TableCell className="min-w-48 whitespace-normal">
               {r.status === 'ok' ? (
