@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { isUnlimitedKuota } from '../voucher/-defaults'
 import {
   BarChart,
   ChartFrame,
@@ -383,21 +384,24 @@ export function StockOpnameSummary() {
 export function VouchersSummary() {
   return (
     <Shell kind="vouchers" permission="vouchers.manage" title="Ringkasan voucher">
-      {(d) => (
+      {(d) => {
+        // F9-04: a voucher without a quota limit has nothing to fill up; it is left out of the meter.
+        const limited = d.vouchers.filter((v) => !isUnlimitedKuota(v.quota))
+        return (
         <Grid>
           <MeterList
             boxed
             title="Pemakaian kuota"
-            emptyText="Belum ada voucher yang berlaku"
-            state={state(d.vouchers.length === 0)}
-            items={d.vouchers.map((v) => ({
+            emptyText={d.vouchers.length ? 'Semua voucher yang berlaku tanpa batas kuota' : 'Belum ada voucher yang berlaku'}
+            state={state(limited.length === 0)}
+            items={limited.map((v) => ({
               label: clip(v.name),
               value: v.used,
               max: Math.max(1, v.quota),
               status: voucherStatus(v.used, v.quota),
             }))}
             description={
-              d.vouchers.some((v) => usedPercent(v.used, v.quota) >= 90)
+              limited.some((v) => usedPercent(v.used, v.quota) >= 90)
                 ? 'Ada voucher yang hampir habis kuotanya.'
                 : undefined
             }
@@ -412,7 +416,8 @@ export function VouchersSummary() {
             emptyText={EMPTY}
           />
         </Grid>
-      )}
+        )
+      }}
     </Shell>
   )
 }
