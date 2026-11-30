@@ -183,6 +183,13 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       lines: [{ productId, countedQty: 58 }],
     }).expect(201);
     await post(`/stock-opnames/${so.body.id}/approve`, {}).expect(200);
+    // A write-off of one damaged unit: stock_write_offs.
+    await http()
+      .post(`/stock/products/${productId}/write-offs`)
+      .set('Authorization', s.auth)
+      .set('Idempotency-Key', 'purge-write-off-1')
+      .send({ qty: 1, reason: 'damaged' })
+      .expect(201);
 
     // Shift, a cash sale with a voucher, a kasbon sale to a member and a payment on it.
     await post('/shifts/open', { openingCash: 100_000 }).expect(201);

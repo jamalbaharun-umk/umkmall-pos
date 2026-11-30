@@ -24,7 +24,7 @@ import { ActionRow } from '@/components/action-row'
 import { SCROLL_ROW } from '@/lib/scroll-row'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, rupiah } from '@/components/page'
-import { deleteProduct, listCategories, listProducts, type ProductSearch } from '../-api'
+import { deleteProduct, listCategories, listProducts, PAGE_SIZES, PER_PAGE, type ProductSearch } from '../-api'
 import { TYPE_LABEL } from './-form'
 import { profitText } from './-helpers'
 import { filterLabel, stockState } from '../../kasir/-stock'
@@ -35,8 +35,10 @@ export const Route = createFileRoute('/catalog/products/')({
     // The router JSON-parses search values, so a barcode like ?q=899123 arrives as a number.
     q: s.q == null || s.q === '' ? undefined : String(s.q),
     categoryId: typeof s.categoryId === 'string' && s.categoryId ? s.categoryId : undefined,
-    stock: s.stock === 'low' || s.stock === 'out' ? s.stock : undefined,
+    stock: s.stock === 'low' || s.stock === 'out' || s.stock === 'expiring' ? s.stock : undefined,
     cost: s.cost === 'missing' ? 'missing' : undefined,
+    sort: s.sort === 'name' || s.sort === 'stock' || s.sort === 'price' ? s.sort : undefined,
+    perPage: PAGE_SIZES.includes(Number(s.perPage) as (typeof PAGE_SIZES)[number]) && Number(s.perPage) !== PER_PAGE ? Number(s.perPage) : undefined,
     page: Number(s.page) >= 1 ? Math.floor(Number(s.page)) : undefined,
   }),
   loaderDeps: ({ search }) => search,
@@ -50,6 +52,13 @@ export const Route = createFileRoute('/catalog/products/')({
 })
 
 const SEARCH_DEBOUNCE_MS = 300
+// a6-04: the order the owner wants to work through the list in.
+const SORTS = [
+  { value: '', label: 'Terbaru' },
+  { value: 'name', label: 'Nama A-Z' },
+  { value: 'stock', label: 'Stok paling sedikit' },
+  { value: 'price', label: 'Harga termurah' },
+]
 
 /** Lakasir's product table: search (name, SKU, barcode) and filters above, the product columns, row actions, pages. */
 function ProductsPage() {
@@ -115,54 +124,78 @@ function ProductsPage() {
       {/* Final persona round: the list and its search come first (the search sat ~1.150 px down on a phone, under the
           charts); the summary follows the list. */}
       <Panel>
-        <div className="flex flex-col gap-3 border-b border-border-light p-4 md:flex-row md:items-center md:justify-end">
-          <SegmentedControl
-            aria-label="Filter stok"
-            className={`${SCROLL_ROW} md:mr-auto`}
-            options={[
-              { value: 'all', label: 'Semua' },
-              { value: 'low', label: filterLabel('Menipis', page.stockCounts.low) },
-              { value: 'out', label: filterLabel('Habis', page.stockCounts.out) },
-            ]}
-            value={search.stock ?? 'all'}
-            onChange={(v) =>
-              void navigate({ search: (s) => ({ ...s, stock: v === 'all' ? undefined : v, page: undefined }) })
-            }
-          />
-          {page.costMissingCount !== undefined && (page.costMissingCount > 0 || search.cost) && (
-            // UMK-2130: products sold without a cost make profit look complete when it is not.
-            <Chip
-              size="small"
-              state={search.cost ? 'active' : 'default'}
-              aria-pressed={Boolean(search.cost)}
-              onClick={() =>
-                void navigate({ search: (s) => ({ ...s, cost: s.cost ? undefined : 'missing', page: undefined }) })
-              }
-            >
-              {filterLabel('Modal belum diisi', page.costMissingCount)}
-            </Chip>
-          )}
-          <div className="md:w-56 md:shrink-0">
-            <Select
-              aria-label="Filter kategori"
-              size="small"
-              options={[{ value: '', label: 'Semua kategori' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
-              value={search.categoryId ?? ''}
-              onValueChange={(v) =>
-                void navigate({ search: (s) => ({ ...s, categoryId: v || undefined, page: undefined }) })
-              }
-            />
+        {/* Search, order and category on one row; the stock filters under them, so none is cut off. */}
+        <div className="flex flex-col gap-3 border-b border-border-light p-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <form onSubmit={submit} role="search" className="md:min-w-0 md:flex-1">
+              <TextField
+                aria-label="Cari produk"
+                size="xsmall"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Cari (SKU, nama, barcode)"
+                leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
+              />
+            </form>
+            <div className="md:w-48 md:shrink-0">
+              <Select
+                aria-label="Urutkan"
+                size="small"
+                options={SORTS}
+                value={search.sort ?? ''}
+                onValueChange={(v) =>
+                  void navigate({
+                    search: (s) => ({ ...s, sort: v === 'name' || v === 'stock' || v === 'price' ? v : undefined, page: undefined }),
+                  })
+                }
+              />
+            </div>
+            <div className="md:w-56 md:shrink-0">
+              <Select
+                aria-label="Filter kategori"
+                size="small"
+                options={[{ value: '', label: 'Semua kategori' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+                value={search.categoryId ?? ''}
+                onValueChange={(v) =>
+                  void navigate({ search: (s) => ({ ...s, categoryId: v || undefined, page: undefined }) })
+                }
+              />
+            </div>
           </div>
-          <form onSubmit={submit} role="search" className="order-first md:order-none md:w-72">
-            <TextField
-              aria-label="Cari produk"
-              size="xsmall"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari (SKU, nama, barcode)"
-              leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+            <SegmentedControl
+              aria-label="Filter stok"
+              className={SCROLL_ROW}
+              options={[
+                { value: 'all', label: 'Semua' },
+                { value: 'low', label: filterLabel('Menipis', page.stockCounts.low) },
+                { value: 'out', label: filterLabel('Habis', page.stockCounts.out) },
+                // a6-06: shown once something is about to expire (or the filter is on).
+                ...((page.stockCounts.expiring ?? 0) > 0 || search.stock === 'expiring'
+                  ? [{ value: 'expiring', label: filterLabel('Segera kedaluwarsa', page.stockCounts.expiring ?? 0) }]
+                  : []),
+              ]}
+              value={search.stock ?? 'all'}
+              onChange={(v) =>
+                void navigate({
+                  search: (s) => ({ ...s, stock: v === 'low' || v === 'out' || v === 'expiring' ? v : undefined, page: undefined }),
+                })
+              }
             />
-          </form>
+            {page.costMissingCount !== undefined && (page.costMissingCount > 0 || search.cost) && (
+              // UMK-2130: products sold without a cost make profit look complete when it is not.
+              <Chip
+                size="small"
+                state={search.cost ? 'active' : 'default'}
+                aria-pressed={Boolean(search.cost)}
+                onClick={() =>
+                  void navigate({ search: (s) => ({ ...s, cost: s.cost ? undefined : 'missing', page: undefined }) })
+                }
+              >
+                {filterLabel('Modal belum diisi', page.costMissingCount)}
+              </Chip>
+            )}
+          </div>
         </div>
 
         {page.data.length === 0 ? (
@@ -312,9 +345,22 @@ function ProductsPage() {
 
         {page.total > 0 && (
           <div className="flex flex-col items-center gap-3 border-t border-border-light p-4 sm:flex-row sm:justify-between">
-            <span className="text-sm text-default-secondary">
-              Menampilkan {first}–{Math.min(first + page.data.length - 1, page.total)} dari {page.total} produk
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-sm text-default-secondary">
+                Menampilkan {first}–{Math.min(first + page.data.length - 1, page.total)} dari {page.total} produk
+              </span>
+              <div className="w-44">
+                <Select
+                  aria-label="Baris per halaman"
+                  size="small"
+                  options={PAGE_SIZES.map((n) => ({ value: String(n), label: `${n} / halaman` }))}
+                  value={String(page.perPage)}
+                  onValueChange={(v) =>
+                    void navigate({ search: (s) => ({ ...s, perPage: Number(v) === PER_PAGE ? undefined : Number(v), page: undefined }) })
+                  }
+                />
+              </div>
+            </div>
             {pages > 1 && (
               <Pagination
                 page={page.page}
@@ -340,10 +386,11 @@ function StockCell({ stock, threshold }: { stock: number | null | undefined; thr
         Habis
       </Badge>
     )
+  // L6-02: the word, not the colour alone.
   if (state === 'low')
     return (
       <Badge color="warning" size="small">
-        {stock}
+        {stock} · menipis
       </Badge>
     )
   return <>{state === 'enough' ? stock : '–'}</>
