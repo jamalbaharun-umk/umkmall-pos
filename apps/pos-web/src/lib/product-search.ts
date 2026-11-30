@@ -6,6 +6,8 @@ export type PickerProduct = {
   name: string
   sku: string
   costPrice: number
+  /** UMK-2162: its recipe deducts the ingredients on sale, so stock bought for the product itself is never sold. */
+  deductsIngredients?: boolean
 }
 export type PickerOption = { value: string; label: string; hint: string }
 
@@ -47,4 +49,16 @@ export function remember(known: ReadonlyMap<string, PickerProduct>, seen: readon
 export function latestOnly() {
   let n = 0
   return { next: () => ++n, isLatest: (x: number) => x === n }
+}
+
+/** UMK-2162: the warning under a purchase line for a product that sells from its recipe's ingredients. */
+export const RECIPE_STOCK_WARNING =
+  'Produk ini dijual dari bahan resepnya, jadi stok yang dibeli untuk produk ini tidak terpakai saat terjual. Beli bahannya, atau matikan "Potong bahan saat terjual" di resep.'
+
+/** The ids of picked products that sell from their recipe, after one more pick (a new Set; the old one is kept). */
+export function trackRecipeSold(ids: ReadonlySet<string>, picked: Pick<PickerProduct, 'id' | 'deductsIngredients'>): Set<string> {
+  const next = new Set(ids)
+  if (picked.deductsIngredients) next.add(picked.id)
+  else next.delete(picked.id)
+  return next
 }

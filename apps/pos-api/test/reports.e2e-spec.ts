@@ -268,6 +268,8 @@ describe('reports and dashboard (U5)', () => {
     expect(shifts.rows).toHaveLength(1);
     expect(shifts.rows[0]).toMatchObject({
       cashier: 'Pemilik',
+      // The per-cashier summary (design 58) groups shifts by who ran them: here the owner's user id.
+      cashierId: store.userId,
       openingCash: 100_000,
       expectedCash: 144_300,
       countedCash: 144_000,

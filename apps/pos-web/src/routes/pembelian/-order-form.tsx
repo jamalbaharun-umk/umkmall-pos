@@ -1,6 +1,7 @@
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
+  Alert,
   Button,
   Card,
   Icon,
@@ -35,6 +36,7 @@ import { formatMoneyInput, moneyTextError } from '../../lib/money-input'
 import { type OrderLine as Line, toInt, toMoney, validateOrder } from './-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
+import { RECIPE_STOCK_WARNING, trackRecipeSold } from '@/lib/product-search'
 
 /**
  * The purchase form: create (no `order`) or edit a draft (`order`). Header grid plus a line table, like Lakasir's
@@ -68,6 +70,8 @@ export function OrderForm({
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const lock = useRef(false) // state lags a burst of clicks; the ref does not
+  // UMK-2162: products whose recipe deducts its ingredients on sale; a purchase of one is allowed but warned about.
+  const [recipeSold, setRecipeSold] = useState(() => new Set(products.filter((p) => p.deductsIngredients).map((p) => p.id)))
 
   const canManage = useCan('purchasing.manage')
   const title = order ? `Ubah pembelian dari ${order.supplierName}` : 'Pembelian baru'
@@ -245,8 +249,16 @@ export function OrderForm({
                       initial={products}
                       known={savedProducts}
                       value={l.productId}
-                      onPick={(p) => set(i, { productId: p.id, unitCost: l.unitCost || String(p.costPrice || '') })}
+                      onPick={(p) => {
+                        setRecipeSold((ids) => trackRecipeSold(ids, p))
+                        set(i, { productId: p.id, unitCost: l.unitCost || String(p.costPrice || '') })
+                      }}
                     />
+                    {recipeSold.has(l.productId) && (
+                      <Alert variant="warning" size="small" className="mt-2">
+                        {RECIPE_STOCK_WARNING}
+                      </Alert>
+                    )}
                   </TableCell>
                   <TableCell className="max-lg:block">
                     <span className="mb-1 block text-xs text-default-secondary lg:hidden">Jumlah</span>

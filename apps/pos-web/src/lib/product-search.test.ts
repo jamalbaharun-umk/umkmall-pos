@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  trackRecipeSold,
   latestOnly,
   normalizeQuery,
   PICKER_PAGE_SIZE,
@@ -60,5 +61,16 @@ describe('latestOnly', () => {
     const second = l.next()
     expect(l.isLatest(first)).toBe(false)
     expect(l.isLatest(second)).toBe(true)
+  })
+})
+
+describe('trackRecipeSold (UMK-2162)', () => {
+  it('remembers a picked product that sells from its recipe, and forgets it when the line takes another product', () => {
+    const start = new Set<string>()
+    const one = trackRecipeSold(start, { id: 'nasi', deductsIngredients: true })
+    expect([...one]).toEqual(['nasi'])
+    expect(start.size).toBe(0)
+    expect([...trackRecipeSold(one, { id: 'nasi', deductsIngredients: false })]).toEqual([])
+    expect([...trackRecipeSold(one, { id: 'teh' })]).toEqual(['nasi'])
   })
 })
