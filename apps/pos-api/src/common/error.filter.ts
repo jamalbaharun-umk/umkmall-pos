@@ -11,10 +11,10 @@ import type { Response } from 'express';
 const DEFAULT_MESSAGE: Record<number, string> = {
   400: 'Permintaan tidak valid',
   401: 'Sesi berakhir, silakan masuk lagi',
-  403: 'Kamu tidak punya izin untuk ini',
+  403: 'Anda tidak punya izin untuk ini',
   404: 'Data tidak ditemukan',
   409: 'Data bentrok dengan data lain',
-  422: 'Periksa kembali isian kamu',
+  422: 'Periksa kembali isian Anda',
   429: 'Terlalu banyak percobaan, coba lagi nanti',
   503: 'Layanan sedang tidak bisa dihubungi, coba lagi',
 };

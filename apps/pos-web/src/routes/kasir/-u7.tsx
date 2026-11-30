@@ -74,7 +74,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
     <div className="flex items-start justify-between gap-3">
       <dt className="text-default-secondary">Pelanggan</dt>
       <dd className="flex min-w-0 items-center gap-2 text-right">
-        <button type="button" onClick={() => setOpen(true)} className="max-w-48 truncate text-default-brand hover:underline">
+        <button type="button" onClick={() => setOpen(true)} className="min-h-11 max-w-48 truncate text-default-brand hover:underline">
           {member ? `${member.name} (${member.code})` : 'Pilih pelanggan'}
         </button>
         {member && (
@@ -268,7 +268,7 @@ export function VoucherRow({
             setError(undefined)
             setOpen(true)
           }}
-          className="max-w-48 truncate text-default-brand hover:underline disabled:text-default-secondary disabled:no-underline"
+          className="min-h-11 max-w-48 truncate text-default-brand hover:underline disabled:text-default-secondary disabled:no-underline"
         >
           {voucher ? `${voucher.code} (${rupiah(-voucher.discount)})` : 'Pakai voucher'}
         </button>

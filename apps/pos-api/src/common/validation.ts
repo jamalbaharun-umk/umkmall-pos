@@ -106,7 +106,7 @@ export function validate<O, I = O>(
   throw new HttpException(
     {
       message:
-        Object.keys(errors).length === 1 ? first : 'Periksa kembali isian kamu',
+        Object.keys(errors).length === 1 ? first : 'Periksa kembali isian Anda',
       errors,
     },
     HttpStatus.UNPROCESSABLE_ENTITY,

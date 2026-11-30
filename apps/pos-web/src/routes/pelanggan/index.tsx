@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { TextField } from '@umkmall/ui'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { loadMembers, type Member } from './-api'
 import { LoadError, Pending, ResourcePage } from './-ui'
 import { rupiah } from '@/components/pos-page'
@@ -28,6 +28,13 @@ function MembersPage() {
   const { q } = Route.useSearch()
   const navigate = useNavigate({ from: '/pelanggan/' })
   const [query, setQuery] = useState(q ?? '')
+  // The list follows what is typed after a short pause, so a phone keyboard needs no Enter.
+  useEffect(() => {
+    const typed = query.trim()
+    if (typed === String(q ?? '')) return
+    const t = setTimeout(() => void navigate({ search: { q: typed || undefined, page: undefined }, replace: true }), 350)
+    return () => clearTimeout(t)
+  }, [query, q, navigate])
   return (
     <ResourcePage<Member>
       title="Pelanggan"

@@ -89,7 +89,7 @@ export function HandoverButton() {
 
   return (
     <>
-      <Button width="auto" type="text" size="compact" onClick={() => setOpen(true)} data-guide="kasir-handover">
+      <Button width="auto" type="text" size="compact" className="min-h-11" onClick={() => setOpen(true)} data-guide="kasir-handover">
         Serahkan ke pembantu
       </Button>
       <Dialog open={open} onOpenChange={(o) => !o && close()} title="Serahkan ke pembantu" size="small" centered>

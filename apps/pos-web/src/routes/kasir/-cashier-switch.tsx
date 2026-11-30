@@ -53,7 +53,7 @@ export function LeaveTillButton({
         }}
       >
         {leave === 'kasir' && <input type="hidden" name="ke" value="kasir" />}
-        <Button width="auto" type="text" size={size} htmlType="submit">
+        <Button width="auto" type="text" size={size} className="min-h-11" htmlType="submit">
           {words.label}
         </Button>
       </form>
