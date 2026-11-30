@@ -10,6 +10,8 @@ import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime, rupiah } from '@/components/page'
 import { deleteProduct, getProductDetail } from '../../-api'
 import { TYPE_LABEL } from '../-form'
+import { comboLabel } from '../-variants'
+import type { Product } from '../../-api'
 
 export const Route = createFileRoute('/catalog/products/$id/')({
   loader: ({ params }) => getProductDetail({ data: params.id }),
@@ -101,6 +103,8 @@ function ViewProduct() {
           </>
         )}
       </div>
+
+      {product.type !== 'ingredient' && <VariantPanel product={product} canEdit={canEdit} />}
 
       <Panel className="grid gap-x-8 gap-y-5 p-6 md:grid-cols-2">
         <Detail label="Gambar" wide>
@@ -222,5 +226,43 @@ function Detail({ label, wide, children }: { label: string; wide?: boolean; chil
       <p className="text-sm font-medium text-default-primary">{label}</p>
       <div className="mt-1 text-sm text-default-secondary">{children}</div>
     </div>
+  )
+}
+
+/** UMK-2163 design 65: a variant links to its siblings; a plain product offers to be sold in sizes or colours. */
+function VariantPanel({ product, canEdit }: { product: Product; canEdit: boolean }) {
+  if (product.variantGroupId)
+    return (
+      <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <p>
+          Varian <b>{comboLabel(product.variantSize, product.variantColor)}</b> dari {product.variantGroupName}
+        </p>
+        <Button asChild type="outline" color="primary" width="auto">
+          <Link to="/catalog/products/varian/$groupId" params={{ groupId: product.variantGroupId }}>
+            Lihat semua varian
+          </Link>
+        </Button>
+      </Panel>
+    )
+  if (!canEdit) return null
+  return (
+    <Panel>
+      <Empty
+        title="Belum ada varian"
+        action={
+          <Button asChild type="outline" color="primary" size="small" width="auto">
+            <Link
+              to="/catalog/products/varian"
+              search={{ name: product.name, categoryId: product.categoryId, price: product.sellingPrice.toLocaleString('id-ID') }}
+            >
+              Tambah varian
+            </Link>
+          </Button>
+        }
+      >
+        Produk ini dijual tanpa ukuran atau warna. Tambah varian bila ada pilihan: tiap ukuran dan warna jadi produk
+        sendiri dengan stoknya, dan produk ini tetap ada sampai Anda menonaktifkannya.
+      </Empty>
+    </Panel>
   )
 }

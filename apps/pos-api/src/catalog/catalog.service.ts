@@ -30,6 +30,7 @@ import {
   productPriceTiers,
   products,
   productUnits,
+  productVariantGroups,
   stockBatches,
   isStocked,
   STOCKED_TYPES,
@@ -97,6 +98,11 @@ const productColumns = {
   type: products.type,
   isActive: products.isActive,
   lowStockThreshold: products.lowStockThreshold,
+  // UMK-2163: the till shows a group's variants as one tile with a size/colour picker.
+  variantGroupId: products.variantGroupId,
+  variantGroupName: productVariantGroups.name,
+  variantSize: products.variantSize,
+  variantColor: products.variantColor,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
 };
@@ -202,8 +208,9 @@ export class CatalogService {
       filters.push(
         sql`exists (select 1 from ${productBarcodes} b where b.product_id = ${products.id} and b.code = ${q.barcode})`,
       );
-    if (q.q) {
-      const like = `%${escapeLike(q.q)}%`;
+    // UMK-2165: every word must match somewhere, so "kaos hitam" finds "Kaos Polos Hitam S".
+    for (const word of (q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 8)) {
+      const like = `%${escapeLike(word)}%`;
       filters.push(
         or(
           ilike(products.name, like),
@@ -222,6 +229,10 @@ export class CatalogService {
         .select(productColumns)
         .from(products)
         .innerJoin(categories, eq(categories.id, products.categoryId))
+        .leftJoin(
+          productVariantGroups,
+          eq(productVariantGroups.id, products.variantGroupId),
+        )
         .where(where)
         .orderBy(desc(products.createdAt), desc(products.id))
         .limit(q.perPage)
@@ -285,6 +296,10 @@ export class CatalogService {
       .select(productColumns)
       .from(products)
       .innerJoin(categories, eq(categories.id, products.categoryId))
+      .leftJoin(
+        productVariantGroups,
+        eq(productVariantGroups.id, products.variantGroupId),
+      )
       .where(and(this.live(tenantId), eq(products.id, id)));
     if (!row) throw new NotFoundException();
     const [codes, pricing, images] = await Promise.all([

@@ -4,6 +4,7 @@ import { api } from '@/lib/api.server'
 import { refusalOf } from '@/lib/refusal'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
 import type { SaveWarning, TierInput, UnitInput } from './products/-helpers'
+import type { VariantBody } from './products/-variants'
 
 // Server functions for the catalog screens: every call goes server-side through the session client,
 // so the browser never holds the POS token. Mutations return { error } instead of throwing, for forms.
@@ -33,6 +34,11 @@ export type Product = {
   // UMK-1985: other units (smallest pack first) and wholesale tiers per base unit (lowest quantity first).
   units: (UnitInput & { id: string })[]
   priceTiers: TierInput[]
+  // UMK-2163: set on a variant (a size and/or colour of the group named `variantGroupName`).
+  variantGroupId?: string | null
+  variantGroupName?: string | null
+  variantSize?: string | null
+  variantColor?: string | null
 }
 export type ProductPage = {
   data: Product[]
@@ -237,3 +243,62 @@ export const previewImport = createServerFn({ method: 'POST' })
 export const runImport = createServerFn({ method: 'POST' })
   .validator((csv: string) => csv)
   .handler(({ data }) => importCall<ImportResult>('/catalog/products/import', data))
+
+// UMK-2163 design 65: a product sold in sizes and colours; each combination is a product of its own in pos-api.
+export type VariantRow = {
+  productId: string
+  name: string
+  sku: string
+  size: string | null
+  color: string | null
+  sellingPrice: number
+  isActive: boolean
+  /** null for a service or non-stock product. */
+  stock: number | null
+}
+export type VariantGroup = {
+  id: string
+  name: string
+  sizes: string[]
+  colors: string[]
+  categoryId: string
+  categoryName: string
+  unit: string
+  type: ProductType
+  variants: VariantRow[]
+}
+
+async function variantCall<T>(path: string, method: string, body?: unknown): Promise<ImportAnswer<T>> {
+  const res = await api(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }).catch((e: unknown) => {
+    if (isRedirect(e)) throw e
+    return null
+  })
+  if (!res) return { ok: false, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
+  if (!res.ok) return { ok: false, ...(await refusalOf(res)) }
+  return { ok: true, data: (await res.json()) as T }
+}
+
+export const getVariantGroup = createServerFn({ method: 'GET' })
+  .validator((id: string) => id)
+  .handler(({ data }) => read<VariantGroup>(`/catalog/variant-groups/${encodeURIComponent(data)}`))
+
+export const createVariantGroup = createServerFn({ method: 'POST' })
+  .validator((d: VariantBody) => d)
+  .handler(({ data }) => variantCall<VariantGroup>('/catalog/variant-groups', 'POST', data))
+
+export const addVariants = createServerFn({ method: 'POST' })
+  .validator((d: { groupId: string; body: Omit<VariantBody, 'id' | 'categoryId' | 'name' | 'costPrice'> }) => d)
+  .handler(({ data }) =>
+    variantCall<VariantGroup>(`/catalog/variant-groups/${encodeURIComponent(data.groupId)}/variants`, 'POST', data.body),
+  )
+
+export const updateVariant = createServerFn({ method: 'POST' })
+  .validator((d: { groupId: string; productId: string; sellingPrice?: number; stock?: number }) => d)
+  .handler(({ data }) => {
+    const { groupId, productId, ...body } = data
+    return variantCall<VariantGroup>(
+      `/catalog/variant-groups/${encodeURIComponent(groupId)}/variants/${encodeURIComponent(productId)}`,
+      'PATCH',
+      body,
+    )
+  })

@@ -44,6 +44,11 @@ export type Product = {
   stock: number | null
   lowStockThreshold: number
   category: { id: string; name: string }
+  // UMK-2163: a variant; the till shows its group as one tile with a size and colour picker.
+  variantGroupId?: string | null
+  variantGroupName?: string | null
+  variantSize?: string | null
+  variantColor?: string | null
 }
 export type SaleRow = {
   id: string
