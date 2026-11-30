@@ -1,5 +1,4 @@
-import { Badge, Button, Chip, TextField } from '@umkmall/ui/primitives'
-import { X } from 'lucide-react'
+import { Badge, Button, Chip, Icon, TextField } from '@umkmall/ui/primitives'
 import { useState } from 'react'
 import { addOption } from '../-variants'
 
@@ -45,7 +44,7 @@ export function OptionChips({
               key={o}
               className="min-h-11"
               aria-label={`Hapus ${label.toLowerCase()} ${o}`}
-              iconRight={<X className="size-4" aria-hidden />}
+              iconRight={<Icon name="x" size="sm" aria-hidden />}
               onClick={() => onChange(list.filter((x) => x !== o))}
             >
               {o}

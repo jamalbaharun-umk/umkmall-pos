@@ -272,7 +272,13 @@ export class VariantsService {
           );
         const sizes = union(group.sizes, input.sizes);
         const colors = union(group.colors, input.colors);
-        const taken = new Set(live.map((v) => keyOf(v.size, v.color)));
+        // Only combinations with a new size or colour are made: one the owner deleted stays deleted (PR 149 review).
+        const taken = new Set([
+          ...live.map((v) => keyOf(v.size, v.color)),
+          ...combinations(group.sizes, group.colors).map((c) =>
+            keyOf(c.size, c.color),
+          ),
+        ]);
         const rows = checkVariants(sizes, colors, input.variants, taken);
         const t = live[0];
         const template: Template = {

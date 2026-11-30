@@ -7,7 +7,7 @@ import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { formatMoneyInput, moneyTextError, readMoney } from '@/lib/money-input'
 import { addVariants, getVariantGroup, updateVariant, type VariantGroup, type VariantRow } from '../../-api'
-import { combos, comboKey, comboLabel, MAX_VARIANTS } from '../-variants'
+import { combos, comboLabel, MAX_VARIANTS, takenKeys } from '../-variants'
 import { OptionChips, VariantRowButton } from './-parts'
 
 export const Route = createFileRoute('/catalog/products/varian/$groupId')({
@@ -29,6 +29,12 @@ function ManageVariants() {
           {group.categoryName} · {group.variants.length} kombinasi
           {canEdit && '. Ketuk baris untuk mengubah harga atau stok satu varian.'}
         </p>
+        {canEdit && (
+          <p className="text-sm text-default-secondary">
+            Tiap varian adalah produk sendiri. Mengganti nama satu varian di halaman produknya tidak mengubah nama
+            varian lain.
+          </p>
+        )}
         {group.variants.length === 0 ? (
           <Empty title="Belum ada varian">Produk ini dijual tanpa ukuran atau warna.</Empty>
         ) : (
@@ -164,7 +170,7 @@ function AddOptions({ group }: { group: VariantGroup }) {
   const [problem, setProblem] = useState<string>()
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
-  const taken = new Set(group.variants.map((v) => comboKey(v.size, v.color)))
+  const taken = takenKeys(group)
   const allSizes = [...group.sizes, ...sizes]
   const allColors = [...group.colors, ...colors]
   const fresh = combos(allSizes, allColors).filter((c) => !taken.has(c.key))
