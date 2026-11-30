@@ -3,6 +3,8 @@ import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-r
 import { useState } from 'react'
 import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
+import { ActionRow } from '@/components/action-row'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
 import { deleteStaff, loadStaffPage } from './-api'
 import { StaffSummary } from '../ringkasan/-panels'
@@ -75,6 +77,33 @@ function StaffPage() {
             </Empty>
           )
         ) : (
+          <>
+          <CardList label="Staf">
+            {shown.map((s) => (
+              <MobileCard
+                key={s.id}
+                title={s.name}
+                subtitle={`Dibuat ${dateTime(s.createdAt)}`}
+                facts={[{ label: 'Peran', value: s.roles.map((r) => r.name).join(', ') || 'Tanpa peran' }]}
+                status={
+                  <Badge color={s.active ? 'success' : 'light'} size="small">
+                    {s.active ? 'Aktif' : 'Nonaktif'}
+                  </Badge>
+                }
+                actions={
+                  <ActionRow stacked>
+                    <Button type="outline" color="danger" width="auto" onClick={() => remove(s.id, s.name)}>
+                      Hapus
+                    </Button>
+                    <Button type="outline" color="primary" width="auto" onClick={() => void navigate({ to: '/staf/$id', params: { id: s.id } })}>
+                      Ubah
+                    </Button>
+                  </ActionRow>
+                }
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table density="comfortable" containerClassName="border-0" className="whitespace-nowrap">
             <TableHeader>
               <TableRow>
@@ -118,6 +147,8 @@ function StaffPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
       </Panel>
       {confirm.dialog}

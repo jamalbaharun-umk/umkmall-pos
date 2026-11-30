@@ -4,7 +4,13 @@ import { showCashier } from '../../lib/solo'
 // Columns per report, in Lakasir's order. `money` cells render as rupiah; the API sends integer rupiah.
 export type Column = { key: string; label: string; money?: boolean; num?: boolean; cashDiff?: boolean }
 export type TotalLine = { key: string; label: string; money?: boolean }
-export type ReportDef = { kind: Kind; title: string; hint: string; columns: Column[]; totals: TotalLine[] }
+/**
+ * Design 58: a row as a phone card. `title` and `subtitle` name the row, `facts` are the two or three values a
+ * decision needs; every other column sits under "Rincian". Keys missing from the columns (solo mode drops the
+ * cashier) are skipped.
+ */
+export type CardDef = { title: string; subtitle: string[]; facts: string[] }
+export type ReportDef = { kind: Kind; title: string; hint: string; columns: Column[]; totals: TotalLine[]; card: CardDef }
 
 const salesTotals: TotalLine[] = [
   { key: 'salesCount', label: 'Jumlah transaksi' },
@@ -46,6 +52,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'grossProfit', label: 'Untung dari jualan', money: true },
     ],
     totals: salesTotals,
+    card: { title: 'name', subtitle: ['number', 'time', 'cashier'], facts: ['qty', 'lineTotal', 'grossProfit'] },
   },
   produk: {
     kind: 'products',
@@ -60,6 +67,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'grossProfit', label: 'Untung dari jualan', money: true },
     ],
     totals: productTotals,
+    card: { title: 'name', subtitle: ['sku'], facts: ['qty', 'sales', 'grossProfit'] },
   },
   shift: {
     kind: 'shifts',
@@ -89,6 +97,8 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'grossProfit', label: 'Untung dari jualan', money: true },
       { key: 'rounding', label: 'Pembulatan', money: true },
     ],
+    // The difference itself is the card's badge (the `cashDiff` column), so it is not a fact.
+    card: { title: 'cashier', subtitle: ['openedAt'], facts: ['revenue', 'salesCount'] },
   },
   pembelian: {
     kind: 'purchasing',
@@ -108,7 +118,24 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'qty', label: 'Jumlah barang' },
       { key: 'total', label: 'Total pembelian', money: true },
     ],
+    card: { title: 'name', subtitle: ['date', 'supplier'], facts: ['qty', 'unitCost', 'lineTotal'] },
   },
+}
+
+export type CardLayout = { title: Column | null; subtitle: Column[]; facts: Column[]; badge: Column | null; more: Column[] }
+
+/**
+ * Which columns a phone card shows where. Only columns the report still has count, so solo mode (no cashier) titles a
+ * shift by its first subtitle column instead. The `cashDiff` column is the badge; whatever is left goes under Rincian.
+ */
+export function cardLayout(def: ReportDef): CardLayout {
+  const col = (k: string) => def.columns.find((c) => c.key === k)
+  const named = [def.card.title, ...def.card.subtitle].map(col).filter((c): c is Column => !!c)
+  const [title = null, ...subtitle] = named
+  const badge = def.columns.find((c) => c.cashDiff) ?? null
+  const facts = def.card.facts.map(col).filter((c): c is Column => !!c && c !== badge)
+  const shown = new Set<Column | null>([...named, ...facts, badge])
+  return { title, subtitle, facts, badge, more: def.columns.filter((c) => !shown.has(c)) }
 }
 
 /** A drawer difference as the shift close screen words it: "Pas", "Kurang Rp500", "Lebih Rp500". */
@@ -164,26 +191,39 @@ export function soloReport(def: ReportDef, solo: boolean, rows: readonly Record<
 }
 
 /** One cashier's line in "Laporan kasir"'s summary (design 58): their shifts and the drawer difference of the closed ones. */
-export type CashierSummary = { id: string; name: string; shifts: number; counted: number; difference: number }
+/** `difference` nets the shifts; `short` (zero or less) and `over` (zero or more) keep a shortage and a surplus apart. */
+export type CashierSummary = {
+  id: string
+  name: string
+  shifts: number
+  counted: number
+  difference: number
+  short: number
+  over: number
+}
 
 /**
- * Groups the shift rows by who ran them (`cashierId`, else the name for an older pos-api), shortest drawer first: a
- * cashier who came up short leads. A shift without a count (still open) adds to `shifts` but not to the difference.
+ * Groups the shift rows by who ran them (`cashierId`, else the name for an older pos-api), the largest shortage
+ * first: a cashier who came up short leads, even when a surplus on another day nets it out. A shift without a count (still open) adds to `shifts` but not to the difference.
  */
 export function cashierSummary(rows: Record<string, string | number | null>[]): CashierSummary[] {
   const by = new Map<string, CashierSummary>()
   for (const r of rows) {
     const name = String(r.cashier ?? 'Staf')
     const id = typeof r.cashierId === 'string' && r.cashierId ? r.cashierId : `name:${name}`
-    const s = by.get(id) ?? { id, name, shifts: 0, counted: 0, difference: 0 }
+    const s = by.get(id) ?? { id, name, shifts: 0, counted: 0, difference: 0, short: 0, over: 0 }
     s.shifts += 1
     if (typeof r.difference === 'number') {
       s.counted += 1
       s.difference += r.difference
+      if (r.difference < 0) s.short += r.difference
+      else s.over += r.difference
     }
     by.set(id, s)
   }
-  return [...by.values()].sort((a, b) => a.difference - b.difference || a.name.localeCompare(b.name, 'id'))
+  return [...by.values()].sort(
+    (a, b) => a.short - b.short || a.difference - b.difference || a.name.localeCompare(b.name, 'id'),
+  )
 }
 
 export type QuickRange = 'today' | 'yesterday' | 'week' | 'month'

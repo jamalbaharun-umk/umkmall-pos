@@ -4,7 +4,7 @@ import { Card } from '@umkmall/ui/compositions'
 import { Alert, Badge, Button, Chip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, rupiah, type FieldErrors, type Report } from './-api'
-import { cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
+import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 import { ActionRow } from '@/components/action-row'
@@ -216,8 +216,8 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
         </div>
       ) : (
         <>
-        {def.kind === 'shifts' && <ShiftCards def={def} rows={rows} />}
-        <div className={def.kind === 'shifts' ? 'hidden md:block print:block' : undefined}>
+        <ReportCards def={def} rows={rows} />
+        <div className="hidden md:block print:block">
         <Table density="compact">
           <TableHeader>
             <TableRow>
@@ -288,7 +288,18 @@ function DiffBadge({ value }: { value: number }) {
   )
 }
 
-/** Design 58 "Ringkasan per kasir": the range's total difference, then one line per cashier, shortest drawer first. */
+/** A shortage and a surplus side by side, so +Rp500 on one shift and −Rp500 on another never read as "Pas". */
+function DiffBadges({ short, over }: { short: number; over: number }) {
+  if (short === 0 && over === 0) return <DiffBadge value={0} />
+  return (
+    <span className="flex flex-wrap justify-end gap-1">
+      {short !== 0 && <DiffBadge value={short} />}
+      {over !== 0 && <DiffBadge value={over} />}
+    </span>
+  )
+}
+
+/** Design 58 "Ringkasan per kasir": the range's shortage and surplus, then one line per cashier, largest shortage first. */
 function CashierPanel({
   rows,
   picked,
@@ -301,12 +312,13 @@ function CashierPanel({
   truncated: boolean
 }) {
   const people = cashierSummary(rows)
-  const total = people.reduce((n, p) => n + p.difference, 0)
+  const short = people.reduce((n, p) => n + p.short, 0)
+  const over = people.reduce((n, p) => n + p.over, 0)
   return (
     <section aria-label="Ringkasan per kasir" className="mb-4 rounded-xl border border-default-secondary p-4 print:hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-default-primary">Selisih kas pada rentang ini</h3>
-        <DiffBadge value={total} />
+        <DiffBadges short={short} over={over} />
       </div>
       <ul className="mt-3 divide-y divide-default-secondary">
         {people.map((p) => (
@@ -323,58 +335,73 @@ function CashierPanel({
                   {p.shifts} shift{p.counted < p.shifts ? `, ${p.shifts - p.counted} belum dihitung` : ''}
                 </span>
               </span>
-              <DiffBadge value={p.difference} />
+              <DiffBadges short={p.short} over={p.over} />
             </button>
           </li>
         ))}
       </ul>
       <p className="mt-2 text-sm text-default-secondary">
-        {picked ? 'Menampilkan shift kasir ini saja. Ketuk namanya lagi untuk melihat semua.' : 'Ketuk nama untuk melihat shift-nya.'}
+        {picked
+          ? 'Menampilkan shift kasir ini saja; total di bawah tetap untuk semua kasir. Ketuk namanya lagi untuk melihat semua.'
+          : 'Ketuk nama untuk melihat shift-nya.'}
         {truncated ? ' Ringkasan hanya dari baris yang ditampilkan.' : ''}
       </p>
     </section>
   )
 }
 
-/** Design 58 on a phone: each shift is a card with the difference, sales and count in view; the rest under Rincian. */
-function ShiftCards({ def, rows }: { def: ReportDef; rows: Report['rows'] }) {
-  const lead = new Set(['cashier', 'openedAt', 'difference', 'revenue', 'salesCount'])
-  const more = def.columns.filter((c) => !lead.has(c.key))
-  const col = (key: string) => def.columns.find((c) => c.key === key)
+/**
+ * Design 58 on a phone: each row is a card. The title, the two or three values a decision needs and (for shifts) the
+ * difference in words stay in view; every other column opens under Rincian (`cardLayout`).
+ */
+function ReportCards({ def, rows }: { def: ReportDef; rows: Report['rows'] }) {
+  const l = cardLayout(def)
   return (
-    <ul className="flex flex-col gap-3 md:hidden print:hidden">
-      {rows.map((r, i) => (
-        <li key={i} className="rounded-xl border border-default-secondary p-3">
-          <div className="flex items-start justify-between gap-3">
-            <span className="min-w-0">
-              {col('cashier') && <span className="block truncate font-semibold text-default-primary">{String(r.cashier ?? 'Staf')}</span>}
-              <span className="text-sm text-default-secondary">{String(r.openedAt ?? '–')}</span>
-            </span>
-            {typeof r.difference === 'number' ? <DiffBadge value={r.difference} /> : <Badge color="light" size="small">Belum dihitung</Badge>}
-          </div>
-          <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <dt className="text-default-secondary">Pendapatan</dt>
-              <dd className="font-semibold tabular-nums text-default-primary">{rupiah(Number(r.revenue ?? 0))}</dd>
+    <ul aria-label={def.title} className="flex flex-col gap-3 md:hidden print:hidden">
+      {rows.map((r, i) => {
+        const sub = l.subtitle
+          .filter((c) => r[c.key] != null && r[c.key] !== '')
+          .map((c) => (c.key === 'number' ? `No. ${r[c.key]}` : cell(c, r[c.key])))
+        return (
+          <li key={i} className="rounded-xl border border-default-secondary p-3">
+            <div className="flex items-start justify-between gap-3">
+              <span className="min-w-0">
+                {l.title && <span className="block font-semibold break-words text-default-primary">{cell(l.title, r[l.title.key])}</span>}
+                {sub.length > 0 && <span className="text-sm text-default-secondary">{sub.join(' · ')}</span>}
+              </span>
+              {l.badge &&
+                (typeof r[l.badge.key] === 'number' ? (
+                  <DiffBadge value={r[l.badge.key] as number} />
+                ) : (
+                  <Badge color="light" size="small">
+                    Belum dihitung
+                  </Badge>
+                ))}
             </div>
-            <div>
-              <dt className="text-default-secondary">Transaksi</dt>
-              <dd className="font-semibold tabular-nums text-default-primary">{String(r.salesCount ?? 0)}</dd>
-            </div>
-          </dl>
-          <details className="mt-2 text-sm">
-            <summary className="min-h-11 cursor-pointer py-2 font-medium text-default-brand">Rincian</summary>
-            <dl className="grid gap-1">
-              {more.map((c) => (
-                <div key={c.key} className="flex justify-between gap-3">
+            <dl className={`mt-2 grid gap-2 text-sm ${l.facts.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {l.facts.map((c) => (
+                <div key={c.key} className="min-w-0">
                   <dt className="text-default-secondary">{c.label}</dt>
-                  <dd className="tabular-nums text-default-primary">{cell(c, r[c.key])}</dd>
+                  <dd className="font-semibold tabular-nums break-words text-default-primary">{cell(c, r[c.key])}</dd>
                 </div>
               ))}
             </dl>
-          </details>
-        </li>
-      ))}
+            {l.more.length > 0 && (
+              <details className="mt-2 text-sm">
+                <summary className="min-h-11 cursor-pointer py-2 font-medium text-default-brand">Rincian</summary>
+                <dl className="grid gap-1">
+                  {l.more.map((c) => (
+                    <div key={c.key} className="flex justify-between gap-3">
+                      <dt className="text-default-secondary">{c.label}</dt>
+                      <dd className="text-right tabular-nums text-default-primary">{cell(c, r[c.key])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

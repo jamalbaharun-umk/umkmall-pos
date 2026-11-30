@@ -16,6 +16,7 @@ import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { ActionRow } from '@/components/action-row'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { required } from '@/lib/validate'
@@ -78,6 +79,24 @@ function DevicesPage() {
       },
       { body, label, action: failing },
     )
+  const askRevokeDevice = (d: (typeof devices)[number]) =>
+    ask(
+      `Cabut ${d.name}?`,
+      'Kasir yang sedang masuk di perangkat ini akan keluar, dan perangkat harus dihubungkan lagi.',
+      'Cabut',
+      () => revokeDevice({ data: d.id }),
+      'Perangkat dicabut',
+      'mencabut perangkat',
+    )
+  const askEndSession = (s: (typeof sessions)[number]) =>
+    ask(
+      `Keluarkan ${s.staff.name}?`,
+      'Kasir harus masuk lagi dengan PIN.',
+      'Keluarkan',
+      () => revokeSession({ data: s.id }),
+      'Sesi kasir diakhiri',
+      'mengakhiri sesi kasir',
+    )
 
   return (
     <Page
@@ -113,6 +132,29 @@ function DevicesPage() {
             Kasir masuk dengan PIN hanya di HP atau tablet yang sudah dipasang.
           </Empty>
         ) : (
+          <>
+          <CardList label="Perangkat kasir">
+            {devices.map((d) => (
+              <MobileCard
+                key={d.id}
+                title={d.id === thisDeviceId ? `${d.name} (perangkat ini)` : d.name}
+                facts={[{ label: 'Terhubung', value: dateTime(d.createdAt) }]}
+                status={
+                  <Badge color={d.revokedAt ? 'light' : 'success'} size="small">
+                    {d.revokedAt ? `Dicabut ${dateTime(d.revokedAt)}` : 'Aktif'}
+                  </Badge>
+                }
+                actions={
+                  !d.revokedAt && (
+                    <Button type="outline" color="danger" width="auto" onClick={() => askRevokeDevice(d)}>
+                      Cabut
+                    </Button>
+                  )
+                }
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table density="comfortable" containerClassName="border-0" className="whitespace-nowrap">
             <TableHeader>
               <TableRow>
@@ -145,14 +187,7 @@ function DevicesPage() {
                         size="small"
                         width="auto"
                         onClick={() =>
-                          ask(
-                            `Cabut ${d.name}?`,
-                            'Kasir yang sedang masuk di perangkat ini akan keluar, dan perangkat harus dihubungkan lagi.',
-                            'Cabut',
-                            () => revokeDevice({ data: d.id }),
-                            'Perangkat dicabut',
-                            'mencabut perangkat',
-                          )
+                          askRevokeDevice(d)
                         }
                       >
                         Cabut
@@ -163,6 +198,8 @@ function DevicesPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
       </Panel>
 
@@ -171,6 +208,26 @@ function DevicesPage() {
         {sessions.length === 0 ? (
           <Empty title="Tidak ada sesi kasir">Sesi muncul di sini saat kasir masuk dengan PIN.</Empty>
         ) : (
+          <>
+          <CardList label="Kasir yang sedang masuk">
+            {sessions.map((s) => (
+              <MobileCard
+                key={s.id}
+                title={s.staff.name}
+                subtitle={s.device.name}
+                facts={[
+                  { label: 'Masuk', value: dateTime(s.createdAt) },
+                  { label: 'Berakhir', value: dateTime(s.expiresAt) },
+                ]}
+                actions={
+                  <Button type="outline" color="danger" width="auto" onClick={() => askEndSession(s)}>
+                    Keluarkan
+                  </Button>
+                }
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table density="comfortable" containerClassName="border-0" className="whitespace-nowrap">
             <TableHeader>
               <TableRow>
@@ -197,14 +254,7 @@ function DevicesPage() {
                       size="small"
                       width="auto"
                       onClick={() =>
-                        ask(
-                          `Keluarkan ${s.staff.name}?`,
-                          'Kasir harus masuk lagi dengan PIN.',
-                          'Keluarkan',
-                          () => revokeSession({ data: s.id }),
-                          'Sesi kasir diakhiri',
-                          'mengakhiri sesi kasir',
-                        )
+                        askEndSession(s)
                       }
                     >
                       Keluarkan
@@ -214,6 +264,8 @@ function DevicesPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
       </Panel>
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cashDiff, cashierSummary, change, checkRange, costMissingText, quickRange, REPORTS, soloReport } from './-reports'
+import { cardLayout, cashDiff, cashierSummary, change, checkRange, costMissingText, quickRange, REPORTS, soloReport } from './-reports'
 
 describe('change', () => {
   it('rounds the percentage and refuses a zero base', () => {
@@ -98,15 +98,27 @@ describe('cashierSummary (design 58)', () => {
       { cashier: 'Dani', cashierId: 's3', difference: 500 },
     ]
     expect(cashierSummary(rows)).toEqual([
-      { id: 's2', name: 'Dani', shifts: 1, counted: 1, difference: -12_500 },
-      { id: 's1', name: 'Dina', shifts: 2, counted: 1, difference: 0 },
-      { id: 's3', name: 'Dani', shifts: 1, counted: 1, difference: 500 },
+      { id: 's2', name: 'Dani', shifts: 1, counted: 1, difference: -12_500, short: -12_500, over: 0 },
+      { id: 's1', name: 'Dina', shifts: 2, counted: 1, difference: 0, short: 0, over: 0 },
+      { id: 's3', name: 'Dani', shifts: 1, counted: 1, difference: 500, short: 0, over: 500 },
     ])
   })
 
   it('falls back to the name when pos-api sends no cashier id', () => {
     expect(cashierSummary([{ cashier: 'Pemilik', difference: -300 }, { cashier: 'Pemilik', difference: 100 }])).toEqual([
-      { id: 'name:Pemilik', name: 'Pemilik', shifts: 2, counted: 2, difference: -200 },
+      { id: 'name:Pemilik', name: 'Pemilik', shifts: 2, counted: 2, difference: -200, short: -300, over: 100 },
+    ])
+  })
+
+  it('keeps a shortage and a surplus apart, and puts the larger shortage first even when it nets out', () => {
+    const rows = [
+      { cashier: 'Dani', cashierId: 'a', difference: -500 },
+      { cashier: 'Dani', cashierId: 'a', difference: 500 },
+      { cashier: 'Dina', cashierId: 'b', difference: -200 },
+    ]
+    expect(cashierSummary(rows).map((p) => [p.name, p.difference, p.short, p.over])).toEqual([
+      ['Dani', 0, -500, 500],
+      ['Dina', -200, -200, 0],
     ])
   })
 })
@@ -121,5 +133,26 @@ describe('quickRange (design 59)', () => {
   })
   it('uses the store day, not the UTC day, after 17:00 UTC', () => {
     expect(quickRange('today', Date.parse('2026-12-01T18:00:00Z')).to).toBe('2026-12-02')
+  })
+})
+
+describe('cardLayout (design 58 phone cards)', () => {
+  const keys = (cs: { key: string }[]) => cs.map((c) => c.key)
+
+  it('every report puts its title and facts on the card and every other column under Rincian, once', () => {
+    for (const def of Object.values(REPORTS)) {
+      const l = cardLayout(def)
+      expect(l.title).not.toBeNull()
+      expect(l.facts.length).toBeGreaterThanOrEqual(2)
+      const all = [l.title!, ...l.subtitle, ...l.facts, ...(l.badge ? [l.badge] : []), ...l.more]
+      expect(keys(all).sort()).toEqual(keys(def.columns).sort())
+    }
+  })
+
+  it('a shift card shows the difference as its badge, and solo mode titles it by the opening time', () => {
+    const l = cardLayout(REPORTS.shift)
+    expect([l.title?.key, keys(l.subtitle), keys(l.facts), l.badge?.key]).toEqual(['cashier', ['openedAt'], ['revenue', 'salesCount'], 'difference'])
+    const solo = cardLayout({ ...REPORTS.shift, columns: REPORTS.shift.columns.filter((c) => c.key !== 'cashier') })
+    expect([solo.title?.key, keys(solo.subtitle)]).toEqual(['openedAt', []])
   })
 })
