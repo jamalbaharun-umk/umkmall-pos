@@ -56,7 +56,7 @@ function NetProfit({ r, period }: { r: ProfitLoss; period: 'today' | 'week' | 'm
   const loss = r.current.netProfit < 0
   return (
     <Card variant="outlined" padding="medium" className={loss ? 'bg-weak-error' : 'bg-weak-success'}>
-      <p className="text-sm text-default-secondary">Untung bersih {periodNoun(period)} (tanpa pajak)</p>
+      <p className="text-sm text-default-secondary">Untung setelah biaya toko {periodNoun(period)} (tanpa pajak)</p>
       <p className={`text-3xl font-bold ${loss ? 'text-default-error' : 'text-default-success'}`}>{money(r.current.netProfit)}</p>
       <p className="text-sm text-default-secondary">{profitChangeText(r.netProfitChange, period)}</p>
       {noExpensesNote(r.current.expenses) && (

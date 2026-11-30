@@ -174,10 +174,10 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
       'Susut stok (selisih stok opname),7500,0',
     );
     // Between gross profit and expenses.
-    expect(at('Untung kotor')).toBe(at('Susut stok') - 1);
+    expect(at('Untung dari jualan')).toBe(at('Susut stok') - 1);
     expect(at('Pengeluaran,')).toBe(at('Susut stok') + 1);
-    expect(rows[at('Untung bersih')]).toBe(
-      'Untung bersih (tanpa pajak),-4500,0',
+    expect(rows[at('Untung setelah biaya toko')]).toBe(
+      'Untung setelah biaya toko (tanpa pajak),-4500,0',
     );
     // The dashboard shows gross profit: the same number, the opname not in it.
     const dash = await get(s.auth, '/reports/dashboard?period=today').expect(

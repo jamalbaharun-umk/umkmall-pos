@@ -245,10 +245,10 @@ export class ReportVisualsService {
       categories: [
         'Hasil jualan',
         'Modal barang',
-        'Untung kotor',
+        'Untung dari jualan',
         'Susut stok',
         'Pengeluaran',
-        'Untung bersih',
+        'Untung setelah biaya toko',
       ],
       series: [
         {

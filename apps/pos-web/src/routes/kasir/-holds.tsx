@@ -4,7 +4,7 @@ import { ActionRow } from '@/components/action-row'
 import { ErrorText } from '@/components/pos-page'
 import { showError } from '@/lib/feedback'
 import { deleteHold, listHolds, type HeldCart } from './-api'
-import { holdLabel } from './-holds-helpers'
+import { holdContents, holdLabel } from './-holds-helpers'
 
 /**
  * UMK-2155: "Tahan keranjang" and the list of held carts. The page owns the cart: it puts the cart aside
@@ -96,6 +96,7 @@ export function HoldRow({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">{holdLabel(h.number, h.createdAt)}</p>
+                    <p className="break-words">{holdContents(h.firstItem, h.itemCount, h.estimatedTotal)}</p>
                     <p className="text-default-secondary">
                       {h.itemCount} barang · ditahan {h.heldBy}
                     </p>
