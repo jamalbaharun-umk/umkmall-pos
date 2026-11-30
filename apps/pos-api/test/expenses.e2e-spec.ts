@@ -309,6 +309,22 @@ describe('expense log and profit and loss (UMK-1984)', () => {
       expect(await rowCount(s.tenantId)).toBe(2);
       expect(await ledger(s.tenantId)).toHaveLength(1);
       expect(await current(s.auth)).toMatchObject({ expectedCash: 70_000 });
+      // Two at once from the DRAWER (they queue on the shift lock): the loser's cash-out rolls back with its claim.
+      const key3 = randomUUID();
+      const fromDrawer = {
+        amount: 5000,
+        category: 'transport',
+        source: 'drawer',
+      };
+      const racing = await Promise.all([
+        spend(s.auth, fromDrawer, key3),
+        spend(s.auth, fromDrawer, key3),
+      ]);
+      expect(racing.map((r) => r.status)).toEqual([201, 201]);
+      expect(racing[0].body.id).toBe(racing[1].body.id);
+      expect(await rowCount(s.tenantId)).toBe(3);
+      expect(await ledger(s.tenantId)).toHaveLength(2);
+      expect(await current(s.auth)).toMatchObject({ expectedCash: 65_000 });
       const other = await spend(
         s.auth,
         { ...body, amount: 31_000 },
@@ -317,7 +333,7 @@ describe('expense log and profit and loss (UMK-1984)', () => {
       expect(other.body.errors).toEqual({
         idempotencyKey: 'Kunci ini sudah dipakai untuk pengeluaran lain',
       });
-      expect(await rowCount(s.tenantId)).toBe(2);
+      expect(await rowCount(s.tenantId)).toBe(3);
     });
 
     it('refuses bad input with 422 and an Indonesian message, never 500', async () => {
