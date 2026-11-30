@@ -135,6 +135,8 @@ describe('solo-owner mode: the first cash action opens the shift (UMK-2120)', ()
       const s = await shop();
       expect(await current(s.auth)).toEqual({
         shift: null,
+        // A store that never closed a shift has no last close to show.
+        lastClosing: null,
         autoOpen: true,
         discountPinRequired: false,
       });
@@ -260,11 +262,15 @@ describe('solo-owner mode: the first cash action opens the shift (UMK-2120)', ()
       const cashier = await createCashier(app, s);
       expect(await current(s.auth)).toEqual({
         shift: null,
+        // A store that never closed a shift has no last close to show.
+        lastClosing: null,
         autoOpen: false,
         discountPinRequired: true,
       });
       expect(await current(cashier.auth)).toEqual({
         shift: null,
+        // A store that never closed a shift has no last close to show.
+        lastClosing: null,
         autoOpen: false,
         discountPinRequired: true,
       });
