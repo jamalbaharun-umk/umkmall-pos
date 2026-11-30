@@ -20,11 +20,31 @@ export const toMoney = (s: string) => {
   return s.trim() && r.ok ? r.value : NaN
 }
 
+/** Design 61's ways to pay a supplier; anything else is "Lainnya" with the words typed (pos-api keeps free text). */
+export const PURCHASE_METHODS = ['Tunai', 'Transfer', 'QRIS toko', 'EDC'] as const
+export const OTHER_METHOD = 'Lainnya'
+export type MethodPick = { choice: string; other: string }
+
+/** A saved method back into the pick-list: a known word picks itself, any other text is "Lainnya" with that text. */
+export function methodPick(saved: string | null | undefined): MethodPick {
+  const v = (saved ?? '').trim()
+  if (!v) return { choice: '', other: '' }
+  const known = PURCHASE_METHODS.find((m) => m.toLowerCase() === v.toLowerCase())
+  return known ? { choice: known, other: '' } : { choice: OTHER_METHOD, other: v }
+}
+
+/** What is sent: the picked word, the typed words for "Lainnya", or null when nothing is picked. */
+export const methodValue = (m: MethodPick): string | null =>
+  m.choice === OTHER_METHOD ? m.other.trim() || null : m.choice || null
+
 // Mirrors pos-api's OrderCreate: supplier required, qty 1–100.000, unit cost Rp0–1.000.000.000, one line per
 // product, total ≤ Rp1 triliun. Field keys match the server's (`lines.0.qty`) so both land on the same field.
-export function validateOrder(v: { supplierId: string; lines: OrderLine[] }): FieldErrors {
+export function validateOrder(v: { supplierId: string; lines: OrderLine[]; method?: MethodPick }): FieldErrors {
   const seen = new Set<string>()
-  const e: Record<string, string | undefined> = { supplierId: v.supplierId ? undefined : 'Pilih pemasok' }
+  const e: Record<string, string | undefined> = {
+    supplierId: v.supplierId ? undefined : 'Pilih pemasok',
+    paymentMethod: v.method?.choice === OTHER_METHOD && !v.method.other.trim() ? 'Tulis cara bayarnya' : undefined,
+  }
   v.lines.forEach((l, i) => {
     e[`lines.${i}.productId`] = !l.productId
       ? 'Pilih produk'

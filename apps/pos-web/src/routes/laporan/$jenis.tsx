@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { Card } from '@umkmall/ui/compositions'
-import { Alert, Badge, Button, Chip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, rupiah, type FieldErrors, type Report } from './-api'
 import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
@@ -9,7 +9,7 @@ import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 import { ActionRow } from '@/components/action-row'
 import { ReportVisuals } from '@/components/report-visual'
-import { PdfButton } from './-pdf-button'
+import { downloadPdf } from './-pdf-download'
 import { rangeLabel } from './-pdf'
 import { KIND_BY_JENIS } from './-visuals'
 
@@ -124,6 +124,16 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
     setErrors(e)
     return Object.keys(e).length === 0
   }
+  // CSV and PDF share one lock: the dates are checked first, and a second pick while one runs starts nothing.
+  const exportWith = async (run: () => Promise<unknown>) => {
+    if (exportRunning.current || !valid()) return
+    exportRunning.current = true
+    setExporting(true)
+    await run().finally(() => {
+      exportRunning.current = false
+      setExporting(false)
+    })
+  }
   return (
     <Card variant="outlined" padding="medium" className="mb-4 print:hidden">
       {/* Design 59: the usual ranges one tap away; "Pilih tanggal" is the two date fields below. */}
@@ -157,27 +167,28 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
           <TextField label="Sampai tanggal" type="date" value={to} required error={errors.to} onChange={(e) => setTo(e.target.value)} />
         </div>
         {errors._ && <Alert variant="danger" className="mt-3">{errors._}</Alert>}
+        {/* Design 59 follow-up: one "Unduh" button holds CSV, PDF and Cetak, so a phone reaches the data after two buttons, not four. */}
         <ActionRow align="start" className="mt-4">
-          <Button
-            htmlType="button"
-            type="outline"
-            color="primary"
-            width="auto"
-            isLoading={exporting}
-            onClick={async () => {
-              if (exportRunning.current || !valid()) return
-              exportRunning.current = true
-              setExporting(true)
-              await downloadCsv(jenis, from, to).finally(() => {
-                exportRunning.current = false
-                setExporting(false)
-              })
-            }}
-          >
-            Unduh CSV
-          </Button>
-          <PdfButton jenis={jenis} query={{ from, to }} label={rangeLabel(from, to)} disabled={!!serverErrors} beforeStart={valid} />
-          <Button htmlType="button" type="outline" color="primary" width="auto" disabled={!!serverErrors} onClick={() => window.print()}>Cetak</Button>
+          <Menu
+            label="Unduh laporan"
+            side="bottom"
+            align="start"
+            trigger={
+              <Button htmlType="button" type="outline" color="primary" width="auto" isLoading={exporting}>
+                Unduh <Icon name="chevron-down" size="sm" />
+              </Button>
+            }
+            items={[
+              { id: 'csv', label: 'Unduh CSV (Excel)', onSelect: () => void exportWith(() => downloadCsv(jenis, from, to)) },
+              {
+                id: 'pdf',
+                label: 'Unduh PDF',
+                disabled: !!serverErrors,
+                onSelect: () => void exportWith(() => downloadPdf({ jenis, query: { from, to }, label: rangeLabel(from, to) })),
+              },
+              { id: 'cetak', label: 'Cetak', disabled: !!serverErrors, onSelect: () => window.print() },
+            ]}
+          />
           <Button htmlType="submit" type="primary" color="primary" width="auto">Tampilkan</Button>
         </ActionRow>
       </form>
@@ -378,11 +389,12 @@ function ReportCards({ def, rows }: { def: ReportDef; rows: Report['rows'] }) {
                   </Badge>
                 ))}
             </div>
-            <dl className={`mt-2 grid gap-2 text-sm ${l.facts.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {/* One fact per line, label left: a long label ("Untung setelah biaya toko") stays on one line at 360 px. */}
+            <dl className="mt-2 grid gap-1 text-sm">
               {l.facts.map((c) => (
-                <div key={c.key} className="min-w-0">
-                  <dt className="text-default-secondary">{c.label}</dt>
-                  <dd className="font-semibold tabular-nums break-words text-default-primary">{cell(c, r[c.key])}</dd>
+                <div key={c.key} className="flex items-baseline justify-between gap-3">
+                  <dt className="whitespace-nowrap text-default-secondary">{c.label}</dt>
+                  <dd className="min-w-0 text-right font-semibold tabular-nums break-words text-default-primary">{cell(c, r[c.key])}</dd>
                 </div>
               ))}
             </dl>

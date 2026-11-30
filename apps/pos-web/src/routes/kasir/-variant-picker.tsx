@@ -175,7 +175,8 @@ function Options({
               aria-label={can ? o : `${o}, habis`}
               onClick={() => onPick(o)}
             >
-              {o}
+              {/* Design 65: a sold-out option says "Habis" in words, not only by its grey. */}
+              {can || value === o ? o : `${o} · Habis`}
             </Chip>
           )
         })}

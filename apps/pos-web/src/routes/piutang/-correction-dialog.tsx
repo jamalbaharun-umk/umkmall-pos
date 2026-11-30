@@ -163,7 +163,7 @@ export function CorrectionDialog({ receivable: r, payment, methods, shift, canOp
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
         <p className="text-sm text-default-secondary">
           Pembayaran lama: <span className="font-semibold text-default-primary">{rupiah(payment.amount)}</span>{' '}
-          {payment.paymentMethod.toLowerCase()}, {formatMomentDay(payment.createdAt)}. Pembayaran lama tidak dihapus:
+          {payment.paymentMethod}, {formatMomentDay(payment.createdAt)}. Pembayaran lama tidak dihapus:
           dibatalkan dengan baris pembalik.
         </p>
 

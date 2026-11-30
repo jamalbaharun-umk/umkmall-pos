@@ -169,7 +169,11 @@ function ReceivablePage() {
           )}
           <dt className="font-medium">Status</dt>
           <dd className="text-right">
-            {r.rest === 0 ? <Badge color="success">Lunas</Badge> : <Badge color="warning">Belum lunas</Badge>}
+            <span className="inline-flex flex-wrap justify-end gap-1">
+              {r.rest === 0 ? <Badge color="success">Lunas</Badge> : <Badge color="warning">Belum lunas</Badge>}
+              {/* Design 58/60: the list says how late it is; the detail says it too. */}
+              {r.overdueDays > 0 && <Badge color="danger">Terlambat {r.overdueDays} hari</Badge>}
+            </span>
           </dd>
         </dl>
 
@@ -177,6 +181,21 @@ function ReceivablePage() {
           <Text as="h2" variant="h5" weight="bold">
             Barang
           </Text>
+          {/* Design 58: on a phone a line is one row of name, quantity × price and its subtotal. */}
+          <ul aria-label="Barang" className="divide-y divide-default-primary md:hidden">
+            {r.lines.map((l, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block break-words text-default-primary">{l.name}</span>
+                  <span className="text-sm text-default-secondary">
+                    {l.qty} × {rupiah(l.unitPrice)}
+                  </span>
+                </span>
+                <span className="font-semibold whitespace-nowrap tabular-nums">{rupiah(l.lineTotal)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -197,6 +216,7 @@ function ReceivablePage() {
               ))}
             </TableBody>
           </Table>
+          </div>
         </section>
 
         <section className="space-y-2">
@@ -226,7 +246,7 @@ function ReceivablePage() {
                         <div className="min-w-0">
                           <p className={`font-semibold tabular-nums ${p.status === 'reversed' ? 'text-default-secondary line-through' : 'text-default-primary'}`}>
                             {p.status === 'reversal' ? 'Pembalik ' : ''}
-                            {signedRupiah(p.amount, rupiah)} · {p.paymentMethod.toLowerCase()}
+                            {signedRupiah(p.amount, rupiah)} · {p.paymentMethod}
                           </p>
                           <p className="text-xs text-default-secondary">
                             {formatMomentDay(p.createdAt)} · {p.actorName}

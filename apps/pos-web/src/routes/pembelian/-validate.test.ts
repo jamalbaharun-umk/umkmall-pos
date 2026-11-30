@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { check, clearKeys } from '../../lib/form-checks'
-import { toMoney, validateOpname, validateOrder } from './-validate'
+import { methodPick, methodValue, toMoney, validateOpname, validateOrder } from './-validate'
 
 // The client checks mirror pos-api's zod rules and use the same field keys, so both land on the same field.
 describe('purchase and opname form checks', () => {
@@ -79,5 +79,26 @@ describe('rupiah shorthand in the purchase form (UMK-2149)', () => {
     const line = { productId: 'p', qty: '1', unitCost: '20rb' }
     expect(validateOrder({ supplierId: 's', lines: [line] })).toEqual({})
     expect(validateOrder({ supplierId: 's', lines: [{ ...line, unitCost: '20xyz' }] })['lines.0.unitCost']).toContain('rb')
+  })
+})
+
+describe('purchase payment method pick-list (design 61)', () => {
+  it('reads a saved method back into the list, any other text as Lainnya', () => {
+    expect(methodPick('Tunai')).toEqual({ choice: 'Tunai', other: '' })
+    expect(methodPick('transfer')).toEqual({ choice: 'Transfer', other: '' })
+    expect(methodPick('Tempo 30 hari')).toEqual({ choice: 'Lainnya', other: 'Tempo 30 hari' })
+    expect(methodPick(null)).toEqual({ choice: '', other: '' })
+  })
+  it('sends the picked word, the typed words for Lainnya, or null', () => {
+    expect(methodValue({ choice: 'EDC', other: 'x' })).toBe('EDC')
+    expect(methodValue({ choice: 'Lainnya', other: ' Giro ' })).toBe('Giro')
+    expect(methodValue({ choice: '', other: '' })).toBeNull()
+  })
+  it('asks for the words when Lainnya is picked', () => {
+    const line = { productId: 'p1', qty: '1', unitCost: '1000' }
+    expect(validateOrder({ supplierId: 's', lines: [line], method: { choice: 'Lainnya', other: ' ' } }).paymentMethod).toBe(
+      'Tulis cara bayarnya',
+    )
+    expect(validateOrder({ supplierId: 's', lines: [line], method: { choice: 'Lainnya', other: 'Giro' } })).toEqual({})
   })
 })

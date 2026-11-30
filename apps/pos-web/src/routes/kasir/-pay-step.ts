@@ -33,8 +33,14 @@ export const qrisScanHint = (amountText: string) =>
 
 export const QRIS_NO_BANK_CHECK = 'Tombol ini tidak memeriksa ke bank. Tekan hanya setelah uang benar-benar masuk.'
 
-export const confirmButtonLabel = (kind: PayMethodKind | undefined, gatewayMethod?: string | null) =>
-  isStaticQris(kind)
+/**
+ * Cash with "Uang diterima" left empty reads "Bayar uang pas" and pays the exact amount: the 5th tap of a 3-item
+ * cash sale (design 51), and the button says what it will record, so nothing is assumed silently.
+ */
+export const confirmButtonLabel = (kind: PayMethodKind | undefined, gatewayMethod?: string | null, paidTyped = true) =>
+  kind === 'cash' && !paidTyped
+    ? 'Bayar uang pas'
+    : isStaticQris(kind)
     ? 'Sudah diterima'
     : kind === 'online'
       ? gatewayMethod === 'fake_va'
