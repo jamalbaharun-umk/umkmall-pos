@@ -19,6 +19,7 @@ import {
 } from './-helpers'
 import { ActionRow } from '@/components/action-row'
 import { MoneyOutConfirm } from '@/components/money-out-confirm'
+import { categoryHint } from './-category-hint'
 
 export const Route = createFileRoute('/pengeluaran/baru')({
   loader: () => loadExpenseForm(),
@@ -117,6 +118,7 @@ function NewExpense() {
               </Chip>
             ))}
           </div>
+          {categoryHint(category) && <p className="text-sm text-default-secondary">{categoryHint(category)}</p>}
           {errors.category && (
             <p role="alert" className="text-sm text-default-error">
               {errors.category}
