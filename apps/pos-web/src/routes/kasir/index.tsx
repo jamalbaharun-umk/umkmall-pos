@@ -8,6 +8,7 @@ import {
   Dialog,
   Icon,
   SegmentedControl,
+  Spinner,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -138,6 +139,8 @@ import { LeaveTillButton } from './-cashier-switch'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import {
   addedResult,
+  createDedupe,
+  createKeyBurst,
   looksLikeTypedBarcode,
   soldOutResult,
   unknownResult,
@@ -145,6 +148,7 @@ import {
   type ScanResult,
 } from '@/lib/barcode-scan'
 import { GuideButton } from '@/components/guide'
+import { useHydrated } from '@/lib/use-hydrated'
 import { DailyTargetCard } from '../ringkasan/-panels'
 
 // Lakasir's classic cashier (/member/cashier, not PosV2), full screen: product grid with search and category tabs on
@@ -564,20 +568,50 @@ function Register({
     setCart(next)
     return addedResult(product.name, next.reduce((n, l) => n + l.qty, 0))
   }
-  // A keyboard scanner types the code into the search field and presses Enter.
-  const searchEnter = async () => {
-    if (!looksLikeTypedBarcode(q, shown.length)) return
-    const code = q.trim()
+  // A keyboard scanner's code (design 47: the same code twice within 1.5 s counts once).
+  // L2-01: on a slow phone the tiles show long before a tap reaches React; until then they say they are loading.
+  const ready = useHydrated()
+  const keyDedupe = useRef(createDedupe())
+  const keyboardScan = async (code: string) => {
+    if (!keyDedupe.current.accept(code, Date.now())) return
     try {
       const r = await scanCode(code)
       if (r.kind === 'unknown') return setSoldOut(unknownTypedText(code))
       if (r.kind === 'warn') return setSoldOut(r.detail)
-      setQ('')
+      setSoldOut(undefined)
       notifySuccess(r.detail)
     } catch (e) {
-      showError(e, { action: 'mencari barcode', retry: () => void searchEnter() })
+      keyDedupe.current.forget(code)
+      showError(e, { action: 'mencari barcode', retry: () => void keyboardScan(code) })
     }
   }
+  // A keyboard scanner types the code into the search field and presses Enter. L2-02: the field is emptied at once,
+  // before the lookup, so a second code scanned right after lands in an empty field instead of being wiped.
+  const searchEnter = () => {
+    if (!looksLikeTypedBarcode(q, shown.length)) return
+    const code = q.trim()
+    setQ('')
+    void keyboardScan(code)
+  }
+  // L2-02: with no field focused (the cashier tapped a tile or the cart), a scanner's keys still reach the till.
+  const keyboardScanRef = useRef(keyboardScan)
+  keyboardScanRef.current = keyboardScan
+  useEffect(() => {
+    const burst = createKeyBurst()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const el = e.target instanceof HTMLElement ? e.target : null
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return
+      // A dialog or sheet is open: its own fields and buttons own the keys.
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      const code = burst.key(e.key, e.timeStamp)
+      if (code === null) return
+      e.preventDefault()
+      void keyboardScanRef.current(code)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const setQty = (key: string, qty: number) => setCart((c) => setEntryQty(c, key, qty))
 
   return (
@@ -602,7 +636,7 @@ function Register({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
-                  void searchEnter()
+                  searchEnter()
                 }
               }}
             />
@@ -677,7 +711,18 @@ function Register({
             />
           </Card>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-guide="kasir-products">
+          <>
+          {!ready && (
+            <div role="status" className="flex items-center gap-2 text-sm text-default-secondary">
+              <Spinner /> Memuat kasir… produk bisa diketuk sebentar lagi.
+            </div>
+          )}
+          <ul
+            inert={!ready}
+            aria-busy={!ready || undefined}
+            className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5${ready ? '' : ' cursor-wait opacity-60'}`}
+            data-guide="kasir-products"
+          >
             {tiles.map((t) => {
               if (t.kind === 'group') return <VariantTile key={t.key} tile={t} count={t.variants.reduce((n, v) => n + qtyOf(v.id), 0)} onOpen={() => setVariantTile({ groupId: t.groupId, name: t.name })} />
               const p = t.product
@@ -720,6 +765,7 @@ function Register({
               )
             })}
           </ul>
+          </>
         )}
       </section>
 

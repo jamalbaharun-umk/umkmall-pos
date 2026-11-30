@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  createKeyBurst,
   BEEP_KEY,
   audioAction,
   setBeep,
@@ -271,5 +272,52 @@ describe('hasDecoder', () => {
     expect(hasDecoder({ hasNative: false, hasWasm: true })).toBe(true)
     expect(hasDecoder({ hasNative: true, hasWasm: false })).toBe(true)
     expect(hasDecoder({ hasNative: false, hasWasm: false })).toBe(false)
+  })
+})
+
+describe('createKeyBurst (L2-02: a keyboard scanner without the search field focused)', () => {
+  const type = (burst: ReturnType<typeof createKeyBurst>, text: string, start: number, step: number) => {
+    let t = start
+    for (const ch of text) burst.key(ch, (t += step))
+    return t
+  }
+
+  it('reads a fast burst ended by Enter', () => {
+    const b = createKeyBurst()
+    const t = type(b, '8991234567890', 0, 8)
+    expect(b.key('Enter', t + 8)).toBe('8991234567890')
+  })
+
+  it('reads two codes scanned one right after the other', () => {
+    const b = createKeyBurst()
+    let t = type(b, '8991234567890', 0, 8)
+    expect(b.key('Enter', (t += 8))).toBe('8991234567890')
+    t = type(b, '4800361', t, 8)
+    expect(b.key('Enter', t + 8)).toBe('4800361')
+  })
+
+  it('ignores a person typing and a short burst', () => {
+    const b = createKeyBurst()
+    const t = type(b, 'gula', 0, 180)
+    expect(b.key('Enter', t + 180)).toBeNull()
+    const t2 = type(b, 'abc', t + 1000, 8)
+    expect(b.key('Enter', t2 + 8)).toBeNull()
+  })
+
+  it('starts again after a slow key or a control key', () => {
+    const b = createKeyBurst()
+    let t = type(b, 'xx', 0, 8)
+    t = type(b, '12345678', t + 500, 8)
+    expect(b.key('Enter', t + 8)).toBe('12345678')
+    t = type(b, '1234', t + 500, 8)
+    b.key('Backspace', t + 4)
+    expect(b.key('Enter', t + 8)).toBeNull()
+  })
+
+  it('keeps capital letters typed with Shift', () => {
+    const b = createKeyBurst()
+    b.key('Shift', 0)
+    const t = type(b, 'AB-1234', 0, 8)
+    expect(b.key('Enter', t + 8)).toBe('AB-1234')
   })
 })

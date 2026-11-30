@@ -458,6 +458,43 @@ describe('device pairing code (UMK-2022)', () => {
     await start();
   });
 
+  it('a device asking again retires its own unused code, so one shop Wi-Fi is not used up (L9-03)', async () => {
+    const address = '203.0.113.30';
+    let last = (await startFrom(address).send({}).expect(201)).body as {
+      pairingToken: string;
+    };
+    const first = last.pairingToken;
+    // Past the cap (and within the per-minute limit), all from one device: each ask retires the one before it.
+    for (let i = 0; i < MAX_LIVE_PAIRINGS_PER_ADDRESS + 4; i++)
+      last = (
+        await startFrom(address)
+          .send({ previousToken: last.pairingToken })
+          .expect(201)
+      ).body;
+    expect(await openFrom(address)).toBe(1);
+    await status(first).expect(404);
+    await status(last.pairingToken).expect(200);
+  });
+
+  it('a token with the wrong secret retires nothing, and a used code is never retired', async () => {
+    const s = await createStore();
+    const a = (await startFrom('203.0.113.31').send({}).expect(201)).body as {
+      pairingToken: string;
+      code: string;
+    };
+    const [id] = a.pairingToken.split('.');
+    await startFrom('203.0.113.32')
+      .send({ previousToken: `${id}.${'A'.repeat(43)}` })
+      .expect(201);
+    await status(a.pairingToken).expect(200);
+    await pair(s.auth, a.code).expect(201);
+    await startFrom('203.0.113.31')
+      .send({ previousToken: a.pairingToken })
+      .expect(201);
+    const paired = await status(a.pairingToken).expect(200);
+    expect(paired.body.status).toBe('paired');
+  });
+
   it('caps the open codes of one network address, without touching another address', async () => {
     const s = await createStore();
     const codes: string[] = [];
@@ -551,8 +588,11 @@ describe('device pairing code (UMK-2022)', () => {
         expect(statuses.filter((code) => code === 201)).toHaveLength(
           MAX_LIVE_PAIRINGS_PER_ADDRESS,
         );
+        // The rest are refused: by the open-code cap, then by the in-memory limit.
         expect(statuses.slice(MAX_LIVE_PAIRINGS_PER_ADDRESS)).toEqual(
-          new Array(PAIRING_STARTS_PER_MINUTE).fill(429),
+          new Array(
+            PAIRING_STARTS_PER_MINUTE + 5 - MAX_LIVE_PAIRINGS_PER_ADDRESS,
+          ).fill(429),
         );
         expect(reached).toHaveBeenCalledTimes(PAIRING_STARTS_PER_MINUTE);
         // The in-memory refusal names the wait until the next minute, at most 60 seconds.

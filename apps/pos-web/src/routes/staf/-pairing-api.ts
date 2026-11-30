@@ -52,12 +52,16 @@ export const currentPairing = createServerFn().handler(async (): Promise<Pairing
   return p ? { ok: true, code: p.code, remaining: Math.max(1, Math.ceil((p.expiresAt - Date.now()) / 1000)) } : null
 })
 
-/** Asks for a new code. The previous one (if any) is dropped from this device; it simply expires on the server. */
+/**
+ * Asks for a new code. L9-03: the previous one (if this device still holds it) goes along, so pos-api retires it and
+ * one device never holds more than one open code on the shop's network.
+ */
 export const startPairing = createServerFn({ method: 'POST' }).handler(async (): Promise<PairingResult> => {
+  const previous = parsePairingCookie(getCookie(PAIRING_COOKIE), Date.now())
   const res = await fetch(`${posApiUrl()}/auth/device/pairing`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...deviceHeaders() },
-    body: '{}',
+    body: JSON.stringify(previous ? { previousToken: previous.token } : {}),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
   if (!res) return unreachable
