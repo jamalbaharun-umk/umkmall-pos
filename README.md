@@ -228,7 +228,7 @@ built.
 |---|---|---|
 | Shifts, drawer in and out, **Kas laci** | Know where tonight's money went | ✅ POS tools `open_shift` (only when asked), `ledger_entries` |
 | Money fields read **20rb** and **1,5jt** | Type the amount the way you say it; **Terbaca: Rp20.000** shows under the field | 💡 The same reader in UMKMall's forms |
-| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased; above Rp100.000 the owner's PIN is needed | The agent cannot correct cash, by design |
+| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open shift the owner's PIN is needed above Rp100.000; a closed shift's correction always needs a second person's PIN | The agent cannot correct cash, by design |
 | **Tutup hari** | One screen: count the drawer, take your share, leave the float | 💡 A daily summary in UMKMall |
 | **Kas toko** and collector deposits | Cash collected on the road is tracked until handed in | ✅ Money movements in `ledger_entries` |
 | Receivables (**Piutang**), instalments, corrections | Ibu Rina's balance and due date | ✅ POS tools `list_receivables`, `record_receivable_payment` |
@@ -853,10 +853,12 @@ Shortcuts for the days when one person does everything.
   allowed. A customer who still owes cannot be deleted.
 - In **Kas laci**, **Kas toko** or a shift's detail, a wrong entry of an open shift gets **Batalkan entri**: a reversing
   line in the same shift. An entry of a closed shift gets **Koreksi entri**: the difference goes through store cash
-  today and the closed shift keeps its totals. Both need a reason, and the owner's PIN above Rp100.000.
+  today and the closed shift keeps its totals. Both need a reason. **Batalkan entri** needs the owner's PIN above
+  Rp100.000. **Koreksi entri** always needs a second person to approve with their own PIN: another admin or the owner,
+  never the person asking. The owner may approve their own correction.
 
-<p><img src="docs/screenshots/kasbon-batas/pelanggan-desktop.png" alt="Customer form with Batas utang" width="64%" /> <img src="docs/screenshots/kasbon-batas/kasir-hp.png" alt="Melewati batas utang at the till" width="28%" /></p>
-<p><img src="docs/screenshots/koreksi-kas/kas-laci-desktop.png" alt="Batalkan entri on Kas laci" width="64%" /> <img src="docs/screenshots/koreksi-kas/dialog-hp.png" alt="Correction dialog on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/kasbon-batas/pelanggan-desktop.png" alt="Customer form with Batas utang" width="64%" /> <img src="docs/screenshots/kasbon-batas/kasir-hp.png" alt="Pak Joko melewati batas utang at the till" width="28%" /></p>
+<p><img src="docs/screenshots/koreksi-kas/kas-laci-desktop.png" alt="Batalkan entri on Kas laci" width="64%" /> <img src="docs/screenshots/koreksi-kas/dialog-hp.png" alt="Batalkan entri dialog on a phone" width="28%" /></p>
 
 ### 32. Buying per dus, paid at once
 
