@@ -17,7 +17,7 @@ import {
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
-import { useCan, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
+import { useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
@@ -131,6 +131,7 @@ import { QtyField, UnitPicker } from './-line-fields'
 import { HelperTill } from './-helper-till'
 import { CloseHandoverDialog, HandoverButton } from './-handover'
 import { OpeningCard } from './-opening-card'
+import { SignOutButton, SwitchCashierButton } from './-cashier-switch'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import {
   addedResult,
@@ -180,6 +181,8 @@ function CashierPage() {
 
 function OpenShift() {
   const router = useRouter()
+  // A cashier's dashboard is not theirs to open; the one way out is handing the till to the right cashier.
+  const cashier = useIsCashier()
   const [cash, setCash] = useState('')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -225,10 +228,18 @@ function OpenShift() {
           <Button htmlType="submit" width="full" size="large" isLoading={busy}>
             Buka shift
           </Button>
-          <Button asChild type="text" width="full">
-            <Link to="/">Kembali ke dasbor</Link>
-          </Button>
+          {!cashier && (
+            <Button asChild type="text" width="full">
+              <Link to="/">Kembali ke dasbor</Link>
+            </Button>
+          )}
         </form>
+        {/* Outside the shift form: a form cannot hold another. */}
+        {cashier && (
+          <div className="mt-2 flex justify-center">
+            <SwitchCashierButton size="medium" />
+          </div>
+        )}
       </Card>
     </main>
   )
@@ -271,6 +282,7 @@ function Register({
   const router = useRouter()
   const solo = useSolo()
   const owner = useIsOwner()
+  const cashier = useIsCashier()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState(ALL)
   const [cart, setCart] = useState<CartLine[]>([])
@@ -724,9 +736,12 @@ function Register({
             </Button>
             {/* UMK-2124: the owner hands the till to a helper behind the owner PIN. */}
             {owner && <HandoverButton />}
+            {/* UMK-2172: a cashier hands the till over without closing the shift, or signs out. */}
+            {cashier && <SwitchCashierButton />}
             <Button width="auto" asChild type="text" size="compact" color="danger">
               <Link to="/kasir/tutup">{solo ? 'Tutup hari' : 'Tutup shift'}</Link>
             </Button>
+            {cashier && <SignOutButton />}
           </div>
           <SinceNotices ownIds={pend.state.sales.map((t) => t.id)} />
         </div>

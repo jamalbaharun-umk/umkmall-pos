@@ -35,6 +35,7 @@ import { Route as PembelianIndexRouteImport } from './routes/pembelian/index'
 import { Route as PembelianIdRouteImport } from './routes/pembelian/$id'
 import { Route as PembelianBaruRouteImport } from './routes/pembelian/baru'
 import { Route as PengaturanIndexRouteImport } from './routes/pengaturan/index'
+import { Route as PengaturanAsistenRouteImport } from './routes/pengaturan/asisten'
 import { Route as PengaturanKeamananRouteImport } from './routes/pengaturan/keamanan'
 import { Route as PengaturanLogAktivitasRouteImport } from './routes/pengaturan/log-aktivitas'
 import { Route as PengaturanLogoRouteImport } from './routes/pengaturan/logo'
@@ -213,6 +214,11 @@ const PembelianBaruRoute = PembelianBaruRouteImport.update({
 const PengaturanIndexRoute = PengaturanIndexRouteImport.update({
   id: '/pengaturan/',
   path: '/pengaturan/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanAsistenRoute = PengaturanAsistenRouteImport.update({
+  id: '/pengaturan/asisten',
+  path: '/pengaturan/asisten',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PengaturanKeamananRoute = PengaturanKeamananRouteImport.update({
@@ -477,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/mulai/template': typeof MulaiTemplateRoute
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
+  '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
@@ -553,6 +560,7 @@ export interface FileRoutesByTo {
   '/mulai/template': typeof MulaiTemplateRoute
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
+  '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
@@ -630,6 +638,7 @@ export interface FileRoutesById {
   '/mulai/template': typeof MulaiTemplateRoute
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
+  '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
@@ -708,6 +717,7 @@ export interface FileRouteTypes {
     | '/mulai/template'
     | '/pembelian/$id'
     | '/pembelian/baru'
+    | '/pengaturan/asisten'
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
     | '/pengaturan/logo'
@@ -784,6 +794,7 @@ export interface FileRouteTypes {
     | '/mulai/template'
     | '/pembelian/$id'
     | '/pembelian/baru'
+    | '/pengaturan/asisten'
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
     | '/pengaturan/logo'
@@ -860,6 +871,7 @@ export interface FileRouteTypes {
     | '/mulai/template'
     | '/pembelian/$id'
     | '/pembelian/baru'
+    | '/pengaturan/asisten'
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
     | '/pengaturan/logo'
@@ -937,6 +949,7 @@ export interface RootRouteChildren {
   MulaiTemplateRoute: typeof MulaiTemplateRoute
   PembelianIdRoute: typeof PembelianIdRoute
   PembelianBaruRoute: typeof PembelianBaruRoute
+  PengaturanAsistenRoute: typeof PengaturanAsistenRoute
   PengaturanKeamananRoute: typeof PengaturanKeamananRoute
   PengaturanLogAktivitasRoute: typeof PengaturanLogAktivitasRoute
   PengaturanLogoRoute: typeof PengaturanLogoRoute
@@ -1179,6 +1192,13 @@ declare module '@tanstack/react-router' {
       path: '/pengaturan'
       fullPath: '/pengaturan/'
       preLoaderRoute: typeof PengaturanIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan/asisten': {
+      id: '/pengaturan/asisten'
+      path: '/pengaturan/asisten'
+      fullPath: '/pengaturan/asisten'
+      preLoaderRoute: typeof PengaturanAsistenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pengaturan/keamanan': {
@@ -1537,6 +1557,7 @@ const rootRouteChildren: RootRouteChildren = {
   MulaiTemplateRoute: MulaiTemplateRoute,
   PembelianIdRoute: PembelianIdRoute,
   PembelianBaruRoute: PembelianBaruRoute,
+  PengaturanAsistenRoute: PengaturanAsistenRoute,
   PengaturanKeamananRoute: PengaturanKeamananRoute,
   PengaturanLogAktivitasRoute: PengaturanLogAktivitasRoute,
   PengaturanLogoRoute: PengaturanLogoRoute,
