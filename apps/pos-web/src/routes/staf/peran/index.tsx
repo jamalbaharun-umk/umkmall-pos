@@ -1,6 +1,5 @@
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Pencil, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { loadRolesPage } from '../-api'
@@ -38,7 +37,7 @@ function RolesPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cari"
-              leadingAdornment={<Search className="size-4 text-default-secondary" aria-hidden />}
+              leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
             />
           </div>
         </div>
@@ -73,7 +72,7 @@ function RolesPage() {
                         width="auto"
                         onClick={() => void navigate({ to: '/staf/peran/$id', params: { id: r.id } })}
                       >
-                        <Pencil className="size-4" aria-hidden /> Ubah
+                        <Icon name="pen" className="size-4" aria-hidden /> Ubah
                       </Button>
                     </div>
                   </TableCell>

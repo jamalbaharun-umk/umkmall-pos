@@ -86,7 +86,7 @@ describe('validation: catalog, staff, roles, error filter', () => {
         'Nama produk wajib diisi',
       );
       await refused(
-        product({ ...base, categoryId: undefined }),
+        product({ ...base, categoryId: 'bukan-id' }),
         422,
         'categoryId',
         'Pilih kategori',

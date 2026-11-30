@@ -1,7 +1,7 @@
-import { Button, Skeleton } from '@umkmall/ui/primitives'
+import { Button, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { Link, useRouter, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
-import { ChevronRight, Inbox } from 'lucide-react'
+import { Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { actionRowClass } from '@/lib/action-row'
 import { isNotFoundError, parentPath } from '@/lib/not-found'
@@ -31,7 +31,7 @@ export function Page({
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-default-secondary">
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight className="size-4" aria-hidden />}
+                {i > 0 && <Icon name="chevron-right" className="size-4" aria-hidden />}
                 {c.to ? (
                   <Link to={c.to} params={c.params} className="hover:text-default-primary">
                     {c.label}

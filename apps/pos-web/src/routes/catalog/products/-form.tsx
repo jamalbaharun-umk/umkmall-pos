@@ -1,7 +1,6 @@
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { Plus, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
@@ -49,6 +48,7 @@ export const TYPE_LABEL: Record<ProductType, string> = {
 }
 const TYPES = (Object.keys(TYPE_LABEL) as ProductType[]).map((value) => ({ value, label: TYPE_LABEL[value] }))
 
+const DEFAULT_CATEGORY = 'Umum'
 const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers'] as const
 
 /**
@@ -65,7 +65,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   const blank = {
     name: '',
     sku: '',
-    categoryId: categories[0]?.id ?? '',
+    categoryId: categories.find((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())?.id ?? '',
     unit: 'PCS',
     costPrice: '0',
     sellingPrice: '',
@@ -286,7 +286,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
                   setErrors((all) => Object.fromEntries(Object.entries(all).filter(([k]) => !k.startsWith('barcodes'))))
                 }}
               >
-                <X className="size-4" aria-hidden />
+                <Icon name="x" className="size-4" aria-hidden />
               </Button>
             </div>
           ))}
@@ -297,7 +297,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
               width="auto"
               onClick={() => set('barcodes', [...form.barcodes, ''])}
             >
-              <Plus className="size-4" aria-hidden /> Tambah barcode
+              <Icon name="plus" className="size-4" aria-hidden /> Tambah barcode
             </Button>
             {canShowScan(scanSupport) && (
               <Button
@@ -351,8 +351,13 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           {!product && <span className="text-xs text-default-secondary">Kosongkan agar dibuat otomatis.</span>}
         </div>
         <Select
-          label={<RequiredLabel>Kategori</RequiredLabel>}
-          options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          label="Kategori"
+          options={[
+            ...(categories.some((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())
+              ? []
+              : [{ value: '', label: `${DEFAULT_CATEGORY} (dibuat otomatis)` }]),
+            ...categories.map((c) => ({ value: c.id, label: c.name })),
+          ]}
           value={form.categoryId}
           onValueChange={(v) => set('categoryId', v)}
           showSearch
@@ -360,6 +365,9 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           emptyMessage="Kategori tidak ditemukan"
           error={errors.categoryId}
         />
+        <Link to="/catalog/categories" className="-mt-2 self-start text-sm font-semibold text-default-brand hover:underline">
+          Buat kategori
+        </Link>
 
         {!product && (
           <TextField
@@ -558,7 +566,7 @@ function UnitsEditor({
         disabled={rows.length >= MAX_UNITS}
         onClick={() => onChange([...rows, blankUnit()])}
       >
-        <Plus className="size-4" aria-hidden /> Tambah satuan
+        <Icon name="plus" className="size-4" aria-hidden /> Tambah satuan
       </Button>
     </Panel>
   )
@@ -631,7 +639,7 @@ function TiersEditor({
         disabled={rows.length >= MAX_TIERS}
         onClick={() => onChange([...rows, blankTier()])}
       >
-        <Plus className="size-4" aria-hidden /> Tambah harga grosir
+        <Icon name="plus" className="size-4" aria-hidden /> Tambah harga grosir
       </Button>
     </Panel>
   )
@@ -647,7 +655,7 @@ function Thumb({ src, label, onRemove }: { src: string; label: string; onRemove:
         onClick={onRemove}
         className="absolute top-1 right-1 rounded-full bg-default-primary p-1 text-default-error shadow"
       >
-        <X className="size-3" aria-hidden />
+        <Icon name="x" className="size-3" aria-hidden />
       </button>
     </li>
   )

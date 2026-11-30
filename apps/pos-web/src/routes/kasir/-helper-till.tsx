@@ -60,7 +60,10 @@ export function HelperTill({
   const [paying, setPaying] = useState(false)
   const [done, setDone] = useState<{ id: string; change: number }>()
   const [returning, setReturning] = useState(false)
-  const methods = useMemo(() => helperMethods(allMethods), [allMethods])
+  const methods = useMemo(
+    () => helperMethods(allMethods).filter((m) => qris.configured || !isStaticQris(m.kind)),
+    [allMethods, qris.configured],
+  )
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase()

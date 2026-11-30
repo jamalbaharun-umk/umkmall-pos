@@ -1,10 +1,10 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { Card } from '@umkmall/ui/compositions'
-import { Alert, Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Chip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, rupiah, type FieldErrors, type Report } from './-api'
-import { cashDiff, cashierSummary, checkRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
+import { cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 import { ActionRow } from '@/components/action-row'
@@ -55,6 +55,7 @@ function ReportPage() {
       {result.ok ? (
         <>
           <RangeForm key={`${result.data.from}_${result.data.to}`} jenis={jenis} from={result.data.from} to={result.data.to} />
+          <TopTotals def={def} report={result.data} />
           <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />
           <Printable def={def} report={result.data} />
         </>
@@ -62,6 +63,28 @@ function ReportPage() {
         <RangeForm jenis={jenis} from={search.from ?? ''} to={search.to ?? ''} serverErrors={result.errors ?? { _: result.error }} />
       )}
     </ReportLayout>
+  )
+}
+
+/** Design 59: the answer first. The two figures an owner asks for sit above the chart and the table. */
+function TopTotals({ def, report }: { def: ReportDef; report: Report }) {
+  const keys = def.kind === 'sales' ? (['revenue', 'grossProfit'] as const) : []
+  const tiles = keys.map((k) => def.totals.find((t) => t.key === k)).filter((t) => !!t)
+  if (tiles.length === 0) return null
+  return (
+    <section aria-label="Ringkasan" className="mb-4 grid grid-cols-2 gap-3 print:hidden">
+      {tiles.map((t) => (
+        <Card key={t.key} variant="outlined" padding="medium">
+          <p className="text-sm text-default-secondary">{t.label}</p>
+          <p className="mt-1 text-xl font-bold tabular-nums text-default-primary">{rupiah(report.totals[t.key] ?? 0)}</p>
+        </Card>
+      ))}
+      {tiles.some((t) => t.key === 'grossProfit') && (
+        <p className="col-span-2 text-xs text-default-secondary">
+          Untung dari jualan = penjualan dikurangi modal barang, sebelum biaya toko. Tidak termasuk pajak.
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -103,6 +126,25 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
   }
   return (
     <Card variant="outlined" padding="medium" className="mb-4 print:hidden">
+      {/* Design 59: the usual ranges one tap away; "Pilih tanggal" is the two date fields below. */}
+      <div role="group" aria-label="Rentang cepat" className="mb-3 flex flex-wrap gap-2">
+        {QUICK_RANGES.map((q) => {
+          const r = quickRange(q.key)
+          return (
+            <Chip
+              key={q.key}
+              className="min-h-11"
+              state={r.from === from0 && r.to === to0 ? 'active' : 'default'}
+              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: r })}
+            >
+              {q.label}
+            </Chip>
+          )
+        })}
+        <Chip className="min-h-11" state="default" onClick={() => document.getElementById('laporan-dari')?.focus()}>
+          Pilih tanggal
+        </Chip>
+      </div>
       <form
         noValidate
         onSubmit={(e) => {
@@ -111,7 +153,7 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField label="Dari tanggal" type="date" value={from} required error={errors.from} onChange={(e) => setFrom(e.target.value)} />
+          <TextField id="laporan-dari" label="Dari tanggal" type="date" value={from} required error={errors.from} onChange={(e) => setFrom(e.target.value)} />
           <TextField label="Sampai tanggal" type="date" value={to} required error={errors.to} onChange={(e) => setTo(e.target.value)} />
         </div>
         {errors._ && <Alert variant="danger" className="mt-3">{errors._}</Alert>}

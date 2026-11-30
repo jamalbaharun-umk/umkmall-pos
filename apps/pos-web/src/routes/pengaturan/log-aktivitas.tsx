@@ -1,6 +1,5 @@
-import { Badge, Button, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
+import { Badge, Button, Icon, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { ChevronDown, ChevronUp } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Page, Panel } from '@/components/page'
@@ -232,7 +231,7 @@ function LogScreen() {
                         </TableCell>
                         <TableCell>{targetLabel(r)}</TableCell>
                         <TableCell className="text-default-secondary">{detailText(r, permissionLabel)}</TableCell>
-                        <TableCell>{open === r.id ? <ChevronUp className="size-4" aria-hidden /> : <ChevronDown className="size-4" aria-hidden />}</TableCell>
+                        <TableCell>{open === r.id ? <Icon name="chevron-up" className="size-4" aria-hidden /> : <Icon name="chevron-down" className="size-4" aria-hidden />}</TableCell>
                       </TableRow>
                       {open === r.id && (
                         <TableRow>

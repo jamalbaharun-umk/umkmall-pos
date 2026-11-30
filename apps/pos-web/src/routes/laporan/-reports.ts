@@ -15,7 +15,7 @@ const salesTotals: TotalLine[] = [
   { key: 'tax', label: 'Pajak', money: true },
   { key: 'revenue', label: 'Pendapatan', money: true },
   { key: 'cost', label: 'Modal', money: true },
-  { key: 'grossProfit', label: 'Laba kotor', money: true },
+  { key: 'grossProfit', label: 'Untung dari jualan', money: true },
   { key: 'rounding', label: 'Pembulatan', money: true },
 ]
 
@@ -43,7 +43,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'unitPrice', label: 'Harga', money: true },
       { key: 'lineTotal', label: 'Jumlah', money: true },
       { key: 'cost', label: 'Modal', money: true },
-      { key: 'grossProfit', label: 'Laba kotor', money: true },
+      { key: 'grossProfit', label: 'Untung dari jualan', money: true },
     ],
     totals: salesTotals,
   },
@@ -57,7 +57,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'qty', label: 'Terjual', num: true },
       { key: 'sales', label: 'Penjualan', money: true },
       { key: 'cost', label: 'Modal', money: true },
-      { key: 'grossProfit', label: 'Laba kotor', money: true },
+      { key: 'grossProfit', label: 'Untung dari jualan', money: true },
     ],
     totals: productTotals,
   },
@@ -71,7 +71,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'closedAt', label: 'Tutup' },
       { key: 'salesCount', label: 'Transaksi', num: true },
       { key: 'revenue', label: 'Pendapatan', money: true },
-      { key: 'grossProfit', label: 'Laba kotor', money: true },
+      { key: 'grossProfit', label: 'Untung dari jualan', money: true },
       { key: 'rounding', label: 'Pembulatan', money: true },
       { key: 'openingCash', label: 'Kas awal', money: true },
       { key: 'receivablePayments', label: 'Pembayaran piutang', money: true },
@@ -86,7 +86,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'salesCount', label: 'Jumlah transaksi' },
       { key: 'revenue', label: 'Pendapatan', money: true },
       { key: 'cost', label: 'Modal', money: true },
-      { key: 'grossProfit', label: 'Laba kotor', money: true },
+      { key: 'grossProfit', label: 'Untung dari jualan', money: true },
       { key: 'rounding', label: 'Pembulatan', money: true },
     ],
   },
@@ -184,4 +184,34 @@ export function cashierSummary(rows: Record<string, string | number | null>[]): 
     by.set(id, s)
   }
   return [...by.values()].sort((a, b) => a.difference - b.difference || a.name.localeCompare(b.name, 'id'))
+}
+
+export type QuickRange = 'today' | 'yesterday' | 'week' | 'month'
+export const QUICK_RANGES: { key: QuickRange; label: string }[] = [
+  { key: 'today', label: 'Hari ini' },
+  { key: 'yesterday', label: 'Kemarin' },
+  { key: 'week', label: '7 hari' },
+  { key: 'month', label: 'Bulan ini' },
+]
+
+const WIB_MS = 7 * 3_600_000
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+/**
+ * Design 59: the ready-made ranges above a report, as store days (WIB until stores keep a zone; the report shows the
+ * zone it used). `week` is today and the 6 days before.
+ */
+export function quickRange(key: QuickRange, now = Date.now()): { from: string; to: string } {
+  const today = now + WIB_MS
+  const day = 86_400_000
+  switch (key) {
+    case 'today':
+      return { from: iso(today), to: iso(today) }
+    case 'yesterday':
+      return { from: iso(today - day), to: iso(today - day) }
+    case 'week':
+      return { from: iso(today - 6 * day), to: iso(today) }
+    case 'month':
+      return { from: `${iso(today).slice(0, 8)}01`, to: iso(today) }
+  }
 }

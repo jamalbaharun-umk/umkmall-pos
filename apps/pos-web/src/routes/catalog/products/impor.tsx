@@ -19,7 +19,17 @@ import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { previewImport, runImport, type ImportPreview, type ImportResult } from '../-api'
-import { doneText, importFileError, importToast, previewSummary, SAMPLE_CSV, saveLabel } from './-import'
+import { columnLines, doneText, importFileError, importToast, previewSummary, SAMPLE_CSV, saveLabel } from './-import'
+
+function ImportColumnsNote({ columns }: { columns: ImportPreview['columns'] }) {
+  const lines = columnLines(columns)
+  return (
+    <div className="flex flex-col gap-1 text-sm text-default-secondary">
+      <p>{lines.read}</p>
+      {lines.ignored && <p className="font-semibold text-default-primary">{lines.ignored}</p>}
+    </div>
+  )
+}
 
 export const Route = createFileRoute('/catalog/products/impor')({
   loader: () => requireSession(),
@@ -125,6 +135,7 @@ function ImportProducts() {
           )}
           {(state.step === 'preview' || state.step === 'saving') && (
             <>
+              <ImportColumnsNote columns={state.preview.columns} />
               <PreviewTable preview={state.preview} />
               <p className="text-sm text-default-secondary">{previewSummary(state.preview)}</p>
               <ActionRow>

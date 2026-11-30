@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cashDiff, cashierSummary, change, checkRange, costMissingText, REPORTS, soloReport } from './-reports'
+import { cashDiff, cashierSummary, change, checkRange, costMissingText, quickRange, REPORTS, soloReport } from './-reports'
 
 describe('change', () => {
   it('rounds the percentage and refuses a zero base', () => {
@@ -108,5 +108,18 @@ describe('cashierSummary (design 58)', () => {
     expect(cashierSummary([{ cashier: 'Pemilik', difference: -300 }, { cashier: 'Pemilik', difference: 100 }])).toEqual([
       { id: 'name:Pemilik', name: 'Pemilik', shifts: 2, counted: 2, difference: -200 },
     ])
+  })
+})
+
+describe('quickRange (design 59)', () => {
+  const now = Date.parse('2026-12-02T05:00:00Z') // 12:00 WIB, Wednesday
+  it('gives store days for the ready-made ranges', () => {
+    expect(quickRange('today', now)).toEqual({ from: '2026-12-02', to: '2026-12-02' })
+    expect(quickRange('yesterday', now)).toEqual({ from: '2026-12-01', to: '2026-12-01' })
+    expect(quickRange('week', now)).toEqual({ from: '2026-11-26', to: '2026-12-02' })
+    expect(quickRange('month', now)).toEqual({ from: '2026-12-01', to: '2026-12-02' })
+  })
+  it('uses the store day, not the UTC day, after 17:00 UTC', () => {
+    expect(quickRange('today', Date.parse('2026-12-01T18:00:00Z')).to).toBe('2026-12-02')
   })
 })

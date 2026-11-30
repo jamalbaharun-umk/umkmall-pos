@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Chip,
+  Icon,
   Menu,
   Pagination,
   SegmentedControl,
@@ -16,7 +17,6 @@ import {
   TextField,
   } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { EllipsisVertical, Eye, Pencil, Search, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
@@ -145,7 +145,7 @@ function ProductsPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cari (SKU, nama, barcode)"
-              leadingAdornment={<Search className="size-4 text-default-secondary" aria-hidden />}
+              leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
             />
           </form>
         </div>
@@ -256,14 +256,14 @@ function ProductsPage() {
                       align="end"
                       trigger={
                         <Button type="text" color="light" size="small" iconOnly aria-label={`Aksi ${p.name}`}>
-                          <EllipsisVertical className="size-4" aria-hidden />
+                          <Icon name="ellipsis-vertical" className="size-4" aria-hidden />
                         </Button>
                       }
                       items={[
                         {
                           id: 'lihat',
                           label: 'Lihat',
-                          icon: <Eye className="size-4" />,
+                          icon: <Icon name="eye" className="size-4" />,
                           onSelect: () => void navigate({ to: '/catalog/products/$id', params: { id: p.id } }),
                         },
                         ...(canEdit
@@ -271,7 +271,7 @@ function ProductsPage() {
                               {
                                 id: 'ubah',
                                 label: 'Ubah',
-                                icon: <Pencil className="size-4" />,
+                                icon: <Icon name="pen" className="size-4" />,
                                 onSelect: () =>
                                   void navigate({ to: '/catalog/products/$id/ubah', params: { id: p.id } }),
                               },
@@ -279,7 +279,7 @@ function ProductsPage() {
                                 id: 'hapus',
                                 label: 'Hapus',
                                 danger: true,
-                                icon: <Trash2 className="size-4" />,
+                                icon: <Icon name="trash" className="size-4" />,
                                 onSelect: () => remove(p.id, p.name),
                               },
                             ]
