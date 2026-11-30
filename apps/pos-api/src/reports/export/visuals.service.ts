@@ -189,9 +189,9 @@ export class ReportVisualsService {
       {
         ...hbars(
           'pendapatan-shift',
-          'Pendapatan per shift (10 terakhir)',
+          'Uang masuk dari jualan per shift (10 terakhir)',
           'rupiah',
-          'Pendapatan',
+          'Uang masuk dari jualan',
           latest.map((x) => ({
             label: `${x.cashier} · ${dayMonth(x.openedAt)}`,
             value: x.revenue,
@@ -202,7 +202,7 @@ export class ReportVisualsService {
         categories: latest.map((x) => `${x.cashier} · ${dayMonth(x.openedAt)}`),
         series: [
           {
-            label: 'Pendapatan',
+            label: 'Uang masuk dari jualan',
             values: latest.map((x) => x.revenue),
             color: 1,
           },

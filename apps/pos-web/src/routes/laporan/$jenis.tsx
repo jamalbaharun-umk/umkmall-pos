@@ -345,7 +345,7 @@ function SalesSplit({ totals }: { totals: Record<string, number> }) {
   return (
     <section aria-label="Lunas dan kasbon" className="mt-4 border-t border-default-secondary pt-4">
       <dl className="grid max-w-md gap-y-1">
-        {line('Pendapatan', totals.revenue ?? 0)}
+        {line('Uang masuk dari jualan', totals.revenue ?? 0)}
         {line('Lunas', totals.settledSales ?? 0, true)}
         {line('Kasbon', totals.creditSales ?? 0, true)}
         {line('Piutang dibayar (uang masuk)', totals.receivablePaid ?? 0)}

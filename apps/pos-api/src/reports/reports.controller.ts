@@ -90,7 +90,7 @@ export class ReportsController {
         'Jumlah',
         // UMK-1990: the line discount; 'Untung dari jualan' of a line is after it.
         'Diskon',
-        'Modal',
+        'Harga beli barang',
         'Untung dari jualan',
       ],
       [
@@ -148,7 +148,7 @@ export class ReportsController {
         ],
         ['Pajak', null, null, null, null, null, null, t.tax, null, null, null],
         [
-          'Pendapatan',
+          'Uang masuk dari jualan',
           null,
           null,
           null,
@@ -190,8 +190,8 @@ export class ReportsController {
         // UMK-1964: revenue split into Lunas and Kasbon; kasbon instalments are money in, not revenue.
         ...(
           [
-            ['Pendapatan lunas', t.settledSales],
-            ['Pendapatan kasbon', t.creditSales],
+            ['Dibayar langsung', t.settledSales],
+            ['Dijual kasbon (belum dibayar)', t.creditSales],
             ['Piutang dibayar (uang masuk)', t.receivablePaid],
           ] as const
         ).map(([label, v]) => [
@@ -267,7 +267,14 @@ export class ReportsController {
     const r = await this.reports.products(s.tenantId, parse(DateRange, q));
     const t = r.totals;
     return toCsv(
-      ['SKU', 'Produk', 'Qty', 'Penjualan', 'Modal', 'Untung dari jualan'],
+      [
+        'SKU',
+        'Produk',
+        'Qty',
+        'Penjualan',
+        'Harga beli barang',
+        'Untung dari jualan',
+      ],
       [
         ...r.rows.map((x) => [
           x.sku,
@@ -281,7 +288,7 @@ export class ReportsController {
         ['Diskon pesanan', null, null, t.orderDiscount, null, null],
         ['Voucher', null, null, t.voucher, null, null],
         ['Pajak', null, null, t.tax, null, null],
-        ['Pendapatan', null, null, t.revenue, null, null],
+        ['Uang masuk dari jualan', null, null, t.revenue, null, null],
         ['Untung dari jualan', null, null, t.grossProfit, null, null],
         ['Pembulatan', null, null, t.rounding, null, null],
       ],
@@ -305,8 +312,8 @@ export class ReportsController {
         'Buka',
         'Tutup',
         'Transaksi',
-        'Pendapatan',
-        'Modal',
+        'Uang masuk dari jualan',
+        'Harga beli barang',
         'Untung dari jualan',
         'Pembulatan',
         'Kas awal',

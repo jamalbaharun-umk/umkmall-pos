@@ -28,12 +28,12 @@ export interface ReportDef {
 const salesTotals: TotalDef[] = [
   { key: 'salesCount', label: 'Jumlah transaksi', as: 'int' },
   { key: 'qty', label: 'Jumlah barang', as: 'int' },
-  { key: 'grossSales', label: 'Penjualan kotor', as: 'rp' },
+  { key: 'grossSales', label: 'Total sebelum diskon', as: 'rp' },
   { key: 'discount', label: 'Diskon', as: 'rp' },
   { key: 'voucher', label: 'Voucher', as: 'rp' },
   { key: 'tax', label: 'Pajak', as: 'rp' },
-  { key: 'revenue', label: 'Pendapatan', as: 'rp' },
-  { key: 'cost', label: 'Modal', as: 'rp' },
+  { key: 'revenue', label: 'Uang masuk dari jualan', as: 'rp' },
+  { key: 'cost', label: 'Harga beli barang', as: 'rp' },
   { key: 'grossProfit', label: 'Untung dari jualan', as: 'rp' },
   { key: 'rounding', label: 'Pembulatan', as: 'rp' },
 ];
@@ -52,7 +52,7 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
       { key: 'qty', label: 'Qty', as: 'int', weight: 0.8 },
       { key: 'unitPrice', label: 'Harga', as: 'rp', weight: 1.5 },
       { key: 'lineTotal', label: 'Jumlah', as: 'rp', weight: 1.6 },
-      { key: 'cost', label: 'Modal', as: 'rp', weight: 1.5 },
+      { key: 'cost', label: 'Harga beli barang', as: 'rp', weight: 1.5 },
       {
         key: 'grossProfit',
         label: 'Untung dari jualan',
@@ -71,7 +71,7 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
       { key: 'name', label: 'Produk', as: 'text', weight: 3.5 },
       { key: 'qty', label: 'Terjual', as: 'int', weight: 1 },
       { key: 'sales', label: 'Penjualan', as: 'rp', weight: 1.7 },
-      { key: 'cost', label: 'Modal', as: 'rp', weight: 1.7 },
+      { key: 'cost', label: 'Harga beli barang', as: 'rp', weight: 1.7 },
       {
         key: 'grossProfit',
         label: 'Untung dari jualan',
@@ -90,7 +90,12 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
       { key: 'openedAt', label: 'Buka', as: 'text', weight: 1.8, code: true },
       { key: 'closedAt', label: 'Tutup', as: 'text', weight: 1.8, code: true },
       { key: 'salesCount', label: 'Transaksi', as: 'int', weight: 1 },
-      { key: 'revenue', label: 'Pendapatan', as: 'rp', weight: 1.7 },
+      {
+        key: 'revenue',
+        label: 'Uang masuk dari jualan',
+        as: 'rp',
+        weight: 1.7,
+      },
       {
         key: 'grossProfit',
         label: 'Untung dari jualan',
@@ -111,8 +116,8 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
     totals: [
       { key: 'shifts', label: 'Jumlah shift', as: 'int' },
       { key: 'salesCount', label: 'Jumlah transaksi', as: 'int' },
-      { key: 'revenue', label: 'Pendapatan', as: 'rp' },
-      { key: 'cost', label: 'Modal', as: 'rp' },
+      { key: 'revenue', label: 'Uang masuk dari jualan', as: 'rp' },
+      { key: 'cost', label: 'Harga beli barang', as: 'rp' },
       { key: 'grossProfit', label: 'Untung dari jualan', as: 'rp' },
       { key: 'rounding', label: 'Pembulatan', as: 'rp' },
     ],
