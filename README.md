@@ -11,9 +11,9 @@
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-339933)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-[Why](#-why-umkmall-pos) · [UMKMall ecosystem](#-a-tool-of-the-umkmall-ecosystem) · [Features](#-features) · [Install](#-installation) · [How to use](#-how-to-use-a-day-at-warung-berkah) · [Coming soon](#-coming-soon) · [Contributing](#-contributing)
+[Why](#-why-umkmall-pos) · [UMKMall ecosystem](#-a-tool-of-the-umkmall-ecosystem) · [**Recipes and HPP**](#-star-feature-ingredients-recipes-and-production) · [All features](#-features) · [Install](#-installation) · [How to use](#-how-to-use-a-day-at-warung-berkah) · [Coming soon](#-coming-soon) · [Contributing](#-contributing)
 
-<img src="docs/screenshots/53-kasir-desktop.png" alt="Cashier screen on a desktop" width="68%" />
+<img src="docs/screenshots/83-kasir.png" alt="Cashier screen on a desktop" width="68%" />
 <img src="docs/screenshots/21-hp-qris-menunggu.png" alt="Dynamic QRIS payment on a phone" width="21%" />
 
 </div>
@@ -38,6 +38,8 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 | Who still owes me? | Every *kasbon* has a name, a balance and a due date |
 | What must I restock? | Stock moves with each sale and purchase, with a running-low filter |
 | Did I make money today? | Sales minus cost of goods minus expenses, on one page |
+| What does one portion really cost me? | A [recipe](#-star-feature-ingredients-recipes-and-production) adds up ingredients, waste, packaging and labour |
+| Egg price went up. Which menu suffers? | The dashboard shows which recipe cost rose, the new margin and a suggested price |
 | Can I trust my staff's receipts? | Own PIN per person; cancelling needs an admin PIN and a reason |
 
 > **Project status:** in active development, not yet deployed to production. Online payments work only with a built-in
@@ -61,30 +63,187 @@ How it fits:
 - **One account, one ecosystem.** The owner signs in with their **UMKMall account** by a WhatsApp code (a one-time
   password checked by UMKMall); no second password, and the POS never sees UMKMall's login cookie. One UMKMall account is one store. Cashiers are local POS users with a PIN on a
   paired device.
-- **UMKMall's agent works the POS for the owner** over MCP ([docs/agent-integration.md](docs/agent-integration.md)):
-  it reads the catalog, stock, sales, margins and profit and loss, and fills the catalog, including importing HPP
-  results. It cannot void, change prices at the till, take cash out of a drawer or touch store settings.
-- **UMKMall's features feed on POS data**: "Strategi Harga dan Profit" and the HPP calculator (cost, price, actual
-  margin), the finance notebook and cashflow templates (sales, purchases, profit), chat and label tools (products,
-  prices, stock). The full map is in the PRD's "Dukungan fitur UMKMall".
+- **UMKMall's agent can work the POS for the owner** over MCP ([docs/agent-integration.md](docs/agent-integration.md)):
+  it reads the catalog, stock, sales, margins, profit and loss, the money ledger and recipe costs, and, with the
+  owner's write consent, creates products and recipes, imports HPP results, adds product photos, receives stock, opens
+  a shift when asked and records sales, members, kasbon payments and suppliers. Every write previews first and runs
+  once. It never changes an existing product's price, voids a receipt, takes cash out of a drawer or touches store
+  settings, and the owner can switch it off (through the POS API; there is no screen for it yet). **The POS side is built; connecting UMKMall's own agent to it is still
+  planned.**
+- **UMKMall's features can feed on POS data**: "Strategi Harga dan Profit" and the HPP calculator (cost, price, actual
+  margin), the finance notebook (Catatan Keuangan) and cashflow templates (the ledger feed), chat and label tools
+  (products, prices, stock). [Feature by feature](#-features) below.
 - **Erasure follows UMKMall.** When a UMKMall account is erased, UMKMall calls the POS purge endpoint, which deletes
   that store's data, payments included.
 
 The app speaks **Indonesian**. This documentation is in English and quotes the on-screen labels exactly, **in bold**.
 
+## ⭐ Star feature: ingredients, recipes and production
+
+Many food sellers know their selling price by heart and their real cost only by feeling. **Resep** (recipe) and
+**Produksi** (production) turn that feeling into a number.
+
+<img src="docs/screenshots/63-resep-detail.png" alt="Recipe of fried rice: cost per portion, margin and cost composition" width="80%" />
+
+| What you get | What it means |
+|---|---|
+| **Bahan baku** | Ingredients are products of type ingredient, with their own unit (gram, ml, pcs), stock and cost from your latest purchase, or a manual cost before the first one |
+| **Biaya per porsi** | True ingredient cost of one portion, including waste (**Susut**) and packaging |
+| **HPP lengkap** | The same plus labour per batch. Fixed costs such as rent stay in expenses, so they are not counted twice |
+| **Sub-resep** | A sambal or sauce made once and used in many menus, up to 3 levels deep |
+| **Margin and Harga usulan** | Your margin now, and the price that reaches your target margin, rounded up to Rp100 |
+| **Pakai harga modal** | One button saves the recipe cost as the product's cost, so profit reports use it. Selling prices never change by themselves |
+| **Biaya resep naik** | A dashboard card when your purchases push a recipe's cost up |
+| **Produksi** | Record a batch: ingredients leave stock oldest first, finished goods enter with their actual cost, and a short plan tells you what is missing (**Pakai n batch**) |
+
+### Three shops, three stories
+
+*Illustrative stories. The screens and numbers come from a demo shop.*
+
+#### 🍳 Warung makan: "Why is my profit thinner this week?"
+
+Bu Ani sells fried rice at Rp18.000. She buys eggs again and they cost Rp2.600 instead of Rp2.000. Nothing on her
+menu changed, yet the dashboard says **Nasi Goreng naik 16,6%**: from Rp6.315 to Rp7.365 a portion, margin now 59,1%.
+To keep a 60% margin the suggestion is Rp18.500. She decides; the POS does not touch her price.
+
+<img src="docs/screenshots/61-biaya-resep-naik.png" alt="Dashboard card showing recipe cost increases" width="80%" />
+
+#### ☕ Kedai kopi: "Which drink earns the least?"
+
+The recipe list compares cost per portion. *Kopi Susu Gula Aren* costs Rp7.543 for coffee, milk, palm sugar,
+cup and straw; at Rp15.000 the margin is under 50%. The owner can raise the price, shrink the dose or push another
+drink, with numbers instead of guesses.
+
+<img src="docs/screenshots/62-resep.png" alt="Recipe list with cost per portion" width="80%" />
+
+#### 🍞 Bakery: "Can I take tomorrow's big order?"
+
+A customer wants 400 butter buns. Planning 20 batches shows at once that flour is short by 17.450 gram and butter by
+3.400 gram, and offers **Pakai 2 batch**, what the current stock allows. When an earlier run of 2 batches gave 38 buns instead
+of 40, the owner recorded the real result, and the cost per bun came from what actually came out.
+
+<img src="docs/screenshots/67-produksi-baru.png" alt="Production plan with missing ingredients" width="80%" />
+
+### How to do it
+
+1. **Add ingredients.** **Produk** → **Tambah produk**, set **Jenis** to **Bahan baku** and a usage unit (gram, ml, pcs).
+2. **Give them a cost** by buying them in **Pembelian**. Before the first purchase, set **Harga bahan manual** from
+   the recipe page.
+3. **Create the recipe.** **Resep** → **Resep baru**: pick the product, add ingredients and sub-recipes with quantity
+   (**Takaran**) and waste, set the batch result, unit and labour, then **Simpan resep**.
+4. **Read the result.** Open the recipe for cost per portion, margin and cost composition. Press **Pakai harga modal**
+   to use that cost in reports.
+5. **Record production** (for products that keep stock): **Produksi** → **Produksi baru**, choose the recipe and the
+   number of batches, type the real result (**Hasil sebenarnya**) and press **Catat produksi**. Menus made to order,
+   such as fried rice, keep no stock, so they need no production record.
+
+A product page has **Resep** and **Produksi** shortcuts.
+
+<p><img src="docs/screenshots/66-resep-baru.png" alt="New recipe form" width="48%" /> <img src="docs/screenshots/68-produksi.png" alt="Production history" width="48%" /></p>
+<p><img src="docs/screenshots/65-resep-saran.png" alt="Suggested price" width="48%" /> <img src="docs/screenshots/69-produk-resep.png" alt="Product page with recipe and production shortcuts" width="48%" /></p>
+<p><img src="docs/screenshots/86-hp-resep.png" alt="Recipe on a phone" width="24%" /> <img src="docs/screenshots/87-hp-produksi.png" alt="Production plan on a phone" width="24%" /> <img src="docs/screenshots/88-hp-biaya-naik.png" alt="Cost rise card on a phone" width="24%" /></p>
+
+**With UMKMall:** the agent tool `hpp_product_data` hands UMKMall's HPP calculators each product's price, cost, sales,
+purchases and recipe breakdown; `import_hpp_products` turns an HPP result into POS products; `create_recipe` writes a
+recipe for a new product. All three exist in the POS today.
+
+### 🔜 Planned: ingredient prices from Tipku
+
+> **Not built yet.** This is the direction we plan. The Tipku connection, its data and its timing are not designed.
+
+Today the POS learns that an ingredient got dearer only **after** you buy it. The plan is to connect with **Tipku** to
+get ingredient price details, so you can hear about a price change earlier and see what it does to your HPP and margin.
+
+```mermaid
+flowchart LR
+  T["Tipku<br/>ingredient price details"] -.->|planned| P["POS ingredient"]
+  P -.-> R["Recipe cost (HPP)"]
+  R -.-> M["Margin and suggested price"]
+  M -.-> N["Notice to the owner<br/>who decides"]
+```
+
+| Use case | Example of what we want to tell you |
+|---|---|
+| 🔔 Price change alert | "Eggs are up. Fried rice would cost more per portion" |
+| 📉 Margin impact | Which menus fall below your target margin, and a suggested price |
+| 🛒 Buying decision | Compare what you paid with current price details before you restock |
+
+As with today's cost card, the intent is that **you** decide: no selling price changes by itself.
+
 ## ✨ Features
 
-| Area | What you can do |
-|---|---|
-| 🧾 Selling | Cashier screen, discounts, vouchers, notes, customers, cash / debit / static QRIS / kasbon, receipts |
-| 📱 Online payments *(test gateway only)* | Dynamic QRIS and virtual accounts, switch to cash, refunds |
-| 💵 Cash control | Shifts, drawer in and out, closing differences, store cash, collector deposits |
-| 📚 Inventory | Products, categories, barcodes, extra units, wholesale prices, purchases, suppliers, stock counts |
-| 👥 People | Staff with PINs, roles and permissions, paired cashier devices |
-| 📊 Money | Receivables, expenses, sales / product / cashier / purchase reports, profit and loss, CSV export |
-| 🔒 Safety | Void with an admin PIN, per-store data isolation, PIN lockout, no double sale on retry |
-| 🤝 UMKMall agent (MCP) | Agent session from the UMKMall login, catalog and report reads, HPP import with preview and once-only writes |
-| 🖥 Every screen size | Desktop and phone layouts, a success message or a clear error dialog after each action |
+Every feature, with a use case at the shop and with UMKMall. **✅ POS tool** means UMKMall's agent can already do it
+through the POS MCP server (connecting UMKMall's agent is still planned). **💡 Idea** means a possible use that is not
+built.
+
+### Getting started and people
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| Owner sign-in by WhatsApp code | No new password for Bu Ani | ✅ Built into the POS: UMKMall checks the code, one account is one store |
+| Setup paths (**Mulai**): business templates, HPP, CSV import | A new coffee stall starts with 22 ready products instead of a blank list | ✅ POS tool `import_hpp_products` for HPP results |
+| Setup checklist (**Kelengkapan toko**) | Shows what is left: owner PIN, tax, first sale | 💡 Show the same progress in UMKMall |
+| Step-by-step guides (**Panduan**) and **Teks besar** | An older owner learns each screen, with larger text | 💡 Link the guides from UMKMall help |
+| Store profile, logo, static QRIS, tax, timezone | Receipts and reports carry the shop's identity | ✅ POS tool `business_context` |
+| Staff with PINs, roles and permissions | Each receipt has a name; helpers see only what they need | 💡 Invite staff with their own UMKMall account |
+| Paired cashier devices (6-digit code) | A staff phone sells without the owner's login | 💡 Manage devices from UMKMall |
+| Owner-alone mode | A one-person warung skips staff menus and shift opening | ✅ POS tools `current_shift`, `record_sale` |
+| Hand over to a helper (**Serahkan ke pembantu**) | A relative sells for an hour; no cost, profit or void access | 💡 Show helper sales in UMKMall's daily summary |
+| Activity log (**Log aktivitas**) | See who cancelled, discounted or took drawer cash | ✅ POS tool `agent_activity` lists what the agent did |
+
+### Selling
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| Cashier screen on desktop and phone | Sell a plate of rice in a few taps | ✅ POS tool `record_sale`: "record two iced teas, cash" |
+| Camera barcode scan | A phone replaces a barcode scanner | 💡 Reuse scanned codes in UMKMall labels |
+| **Produk cepat** (quick product at the till) | Sell a new snack now, complete its cost later | ✅ POS tool `create_product` |
+| Order and item discounts (large ones need a PIN) | Reward a regular without hiding it | 💡 Discount results in UMKMall promos |
+| Vouchers | `DISKON10` for neighbourhood customers | 💡 Vouchers handed out by UMKMall campaigns |
+| Customers (**Pelanggan**) | Know the regulars | ✅ POS tools `search_members`, `create_member` |
+| Cash, debit, static QRIS, **Kasbon** | Take money the way the customer pays | ✅ POS tool `list_payment_methods` |
+| Receipts: print and **Kirim struk WhatsApp** | Paper or a WhatsApp message | 💡 Link the receipt to a UMKMall shop page |
+| Void with admin PIN and reason | Mistakes are corrected openly | The agent cannot void, by design |
+| Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
+| **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
+
+### Cash and credit
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| Shifts, drawer in and out, **Kas laci** | Know where tonight's money went | ✅ POS tools `open_shift` (only when asked), `ledger_entries` |
+| **Tutup hari** | One screen: count the drawer, take your share, leave the float | 💡 A daily summary in UMKMall |
+| **Kas toko** and collector deposits | Cash collected on the road is tracked until handed in | ✅ Money movements in `ledger_entries` |
+| Receivables (**Piutang**), instalments, corrections | Ibu Rina's balance and due date | ✅ POS tools `list_receivables`, `record_receivable_payment` |
+| **Laporan kasbon** (debts by age) and **Kirim pengingat** by WhatsApp on **Piutang** | Remind late payers politely | 💡 Cashflow planning in UMKMall |
+| Expenses (**Pengeluaran**) | Electricity and wages stop hiding | ✅ Read through `ledger_entries` into Catatan Keuangan |
+
+### Stock, buying and cost
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| Products, categories, photos, barcodes, units, wholesale prices | Sell per piece or per box | ✅ POS tools `search_products`, `create_category`, `create_product`, `add_product_photo` |
+| CSV import (Excel, Moka, Majoo) | Move an old product list in one go | 💡 Import a UMKMall catalog the same way |
+| Low stock and expiry warnings | Restock the oil, sell the bread first | ✅ POS tool `get_product_stock` |
+| Suppliers | Know who sells what | ✅ POS tools `list_suppliers`, `create_supplier` |
+| Purchases, due dates, supplier payments and returns | Keep supplier debts visible | ✅ POS tools `stock_in`, `purchasing_report` |
+| Stock count (**Stok opname**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
+| [Ingredients, recipes, production](#-star-feature-ingredients-recipes-and-production) | True cost per portion | ✅ POS tools `hpp_product_data`, `create_recipe` |
+
+### Seeing the business
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| Dashboard with charts, best sellers, daily target | See today in one glance | ✅ POS tool `store_summary` |
+| Sales, product, cashier, purchase reports, CSV and PDF | Send the month to a bookkeeper | ✅ POS tools `sales_report`, `product_report` |
+| Profit and loss, sales against expenses | Is the shop really earning? | ✅ POS tools `profit_loss`, `product_margins` |
+| Usage events (optional PostHog, no personal data) | No work for the shop | 💡 Measure adoption across UMKMall |
+
+### Safety and every screen
+
+- Per-store data isolation, PIN lockout, no double sale on retry, append-only money records.
+- Store erasure when the UMKMall account is erased.
+- Desktop and phone layouts; every action ends in a success message or a clear error dialog.
 
 ## 🚀 Installation
 
@@ -154,14 +313,14 @@ NODE_ENV=development DATABASE_URL=postgres://pos_app:local-pos@localhost:5544/po
 Terminal 3, the web app (replace `<user id>` with the id from step 3):
 
 ```bash
-POS_API_URL=http://localhost:3000 POS_DEV_USER_ID=<user id> npm run dev -w pos-web
+NODE_ENV=development POS_API_URL=http://localhost:3000 POS_DEV_USER_ID=<user id> npm run dev -w pos-web
 ```
 
 ### Step 6: open the shop
 
 Go to **http://localhost:3101** and press **Masuk (pengembangan)**. Your store starts empty; follow
-[the story below](#-how-to-use-a-day-at-warung-berkah) to fill it. All settings are listed in
-[.env.example](.env.example).
+[the story below](#-how-to-use-a-day-at-warung-berkah) to fill it. The WhatsApp sign-in and UMKMall agent need extra settings
+(`UMKMALL_API_URL`, `POS_AGENT_SERVICE_KEY`); all of them are listed in [.env.example](.env.example).
 
 ### Next time
 
@@ -214,6 +373,9 @@ neighbour who loves to say *"kasbon dulu ya"*.
 | [🛒 Chapter 3 · The shop is open](#-chapter-3--the-shop-is-open) | [Sign in as a cashier](#10-sign-in-as-a-cashier) · [Open a shift](#11-open-a-shift) · [Make a sale](#12-make-a-sale) · [Dynamic QRIS and virtual account](#13-dynamic-qris-and-virtual-account) · [Vouchers, customers and kasbon](#14-vouchers-customers-and-kasbon) · [Sales history, void and refund](#15-sales-history-void-and-refund) · [Cash in and out of the drawer](#16-cash-in-and-out-of-the-drawer) |
 | [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the shift](#17-close-the-shift) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dashboard and reports](#20-dashboard-and-reports) |
 | [📆 Chapter 5 · The weeks after](#-chapter-5--the-weeks-after) | [Collect kasbon (receivables)](#21-collect-kasbon-receivables) · [Store cash and collector deposits](#22-store-cash-and-collector-deposits) · [Turn on online payments](#23-turn-on-online-payments) |
+| [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) |
+
+Recipes and production have [their own section](#-star-feature-ingredients-recipes-and-production). Chapter 6 and the recipe section use a second demo day, so their numbers differ from chapters 1 to 5.
 
 ## 🌅 Chapter 1 · Moving in
 
@@ -564,6 +726,68 @@ press **Cek status**.
 
 <img src="docs/screenshots/19-pembayaran-online.png" alt="Online payments" width="66%" />
 
+## 🧰 Chapter 6 · More helpers
+
+Shortcuts for the days when one person does everything.
+
+### 24. Start from a template, HPP or CSV
+
+> A neighbour opens a coffee stall and wants to sell today, not type for a week.
+
+1. Open **Mulai** (a new store sees it on the dashboard) and answer **Usaha Anda apa?**
+2. **Mulai dari template**: choose the business type (food stall, grocery, café, bakery, fashion, stationery, services),
+   then fill in your prices.
+3. **Mulai dari HPP**: start from one recipe or an HPP import from UMKMall.
+4. **Pindahkan data**: upload a CSV from Excel, Moka or Majoo (**Nama** and **Harga jual** are required, at most 500
+   rows). A preview shows errors, and existing products are never overwritten.
+
+<p><img src="docs/screenshots/71-template.png" alt="Business templates" width="48%" /> <img src="docs/screenshots/81-impor-csv.png" alt="CSV import" width="48%" /></p>
+
+### 25. Selling alone, helper and Tutup hari
+
+> Bu Ani runs the stall alone on Monday and steps out for an hour.
+
+- Without staff, the shift opens by itself at the first cash action.
+- **Serahkan ke pembantu** parks your session behind your owner PIN and leaves a selling-only till: cash, debit or
+  static QRIS, no discounts, no costs, no cancelling.
+- **Tutup hari**: count the drawer, see today's sales and profit, choose how much you take home, and close.
+
+<img src="docs/screenshots/91-tutup-hari.png" alt="Close the day" width="66%" />
+
+### 26. Faster selling
+
+> A queue forms. Budi needs speed.
+
+- **Scan** reads barcodes with the camera.
+- **Produk cepat** adds a missing product and sells it; its cost is flagged **Modal belum diisi** until you fill it.
+- **Beri diskon** discounts one item. A staff discount above 30% needs an approver's PIN.
+- After paying, **Kirim struk WhatsApp** sends the receipt through WhatsApp.
+
+<p><img src="docs/screenshots/89-diskon-item.png" alt="Item discount" width="32%" /> <img src="docs/screenshots/90-produk-cepat.png" alt="Quick product" width="32%" /> <img src="docs/screenshots/85-struk-whatsapp.png" alt="Receipt with WhatsApp button" width="32%" /></p>
+
+### 27. Money follow-up
+
+> Supplier bills and kasbon both have dates. Sari keeps an eye on both.
+
+- **Pembelian** shows what you owe suppliers. Open a purchase for **Bayar pemasok**, **Retur barang** or a new due date.
+- Enter an expiry date on purchase lines to get **Segera kedaluwarsa** warnings.
+- A wrong kasbon payment is corrected by a reversing line (with approval), never erased.
+- **Laporan kasbon** lists debts by age. On **Piutang**, **Kirim pengingat** opens a WhatsApp reminder.
+
+<p><img src="docs/screenshots/82-pembelian-detail.png" alt="Purchase detail" width="48%" /> <img src="docs/screenshots/72-laporan-kasbon.png" alt="Kasbon report" width="48%" /></p>
+
+### 28. Watch the business
+
+> At night Bu Ani checks the shape of the week, not only the total.
+
+- The **Dashboard** charts sales by day and hour, payment mix, best sellers, low stock, expiry and debts.
+- **Penjualan dan pengeluaran** compares income and costs per day, month or year; reports export to CSV or PDF.
+- Set a daily sales target in **Pengaturan**.
+- **Log aktivitas** records sensitive actions; **Panduan** replays the guides and enlarges text.
+
+<p><img src="docs/screenshots/60-dasbor-resep.png" alt="Dashboard" width="48%" /> <img src="docs/screenshots/73-penjualan-pengeluaran.png" alt="Sales and expenses" width="48%" /></p>
+<p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/78-panduan.png" alt="Guides" width="48%" /></p>
+
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
 
@@ -571,26 +795,19 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 
 ## 🔭 Coming soon
 
-Ideas on the roadmap. **None of these is available yet**, there are no promised dates, and plans may change.
+**None of these is available yet**, there are no promised dates, and plans may change.
 
-| Soon you may be able to… | What it means for your shop |
+| Planned | What it means for your shop |
 |---|---|
-| 🤖 **Ask UMKMall's assistant to record sales, purchases and kasbon** (more MCP tools) | Say "record this order" or "record this purchase" and let the assistant type |
-| 📸 Product photos and finance notes from UMKMall land in the POS | Photos made in UMKMall go to the catalog; POS sales fill the UMKMall finance notebook |
-| 💳 **Take real QRIS payments** through a payment gateway | Self-confirming QR with real money, after legal approval |
-| 🔁 Renew a QR, send a payment link, choose the VA bank | Fewer stuck payments at the counter |
-| 🔎 A "needs review" list for odd payments | Late or unmatched money is easy to check |
+| 🏷 [**Tipku** ingredient price details](#-planned-ingredient-prices-from-tipku) | Hear about price changes and their effect on HPP and margin |
+| 🤖 UMKMall's agent connected to the POS, plus a UMKMall menu link | Ask the assistant to do the typing; open the POS from UMKMall |
+| 💳 Real QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🖨 Thermal printer receipts | Print straight from the counter |
-| 💬 Receipts and kasbon reminders on WhatsApp | Remind politely, without the notebook |
-| 📷 Scan barcodes with the phone camera | No scanner to buy |
-| 🏷 Discounts per item | Discount one product, not only the whole order |
-| 📈 Best sellers and expiring stock on the dashboard | See what to restock or push first |
-| 🧾 Purchase due dates and returns | Keep supplier bills under control |
-| 👤 Invite an admin with their own UMKMall account, staff activity log | Share the work with a clear trail |
+| 👤 Invite an admin with their own UMKMall account | Share the work safely |
 | 📶 Offline cashier and 🛍 online store stock sync *(being explored)* | Keep selling without signal; one stock for shop and online |
-| 🌐 Launch on `pos.umkmall.id` with a menu link in UMKMall | Open the POS with no installation |
+| 🌐 Launch on `pos.umkmall.id` | Use it with no installation |
 
-Also noted for later: multiple outlets, restaurant tables, product import and label printing.
+Also noted for later: multiple outlets, restaurant tables and label printing.
 
 ---
 
@@ -641,8 +858,8 @@ flowchart LR
 | Where | Libraries (see each `package.json`) |
 |---|---|
 | Repository | npm workspaces, Turborepo, commitlint, Node.js 22+ |
-| APIs | NestJS 11, Drizzle ORM and drizzle-kit, `postgres` driver, zod, RxJS; `jose` (pos-api); Jest and Supertest |
-| Web | React 19, TanStack Start and Router, Vite 8, Nitro, Tailwind CSS 4, `tw-animate-css`, lucide-react, `qrcode-generator`; Vitest |
+| APIs | NestJS 11, Drizzle ORM and drizzle-kit, `postgres` driver, zod, RxJS; pos-api also `jose`, the MCP SDK, PDFKit with Noto fonts, the AWS S3 client; Jest and Supertest |
+| Web | React 19, TanStack Start and Router, Vite 8, Nitro, Tailwind CSS 4, `tw-animate-css`, lucide-react, `qrcode-generator`, `barcode-detector` (with zxing-wasm); Vitest |
 | UI package | Radix UI (dialog, dropdown, popover, tooltip), TanStack Table, class-variance-authority, clsx, tailwind-merge, react-day-picker, sonner |
 | Database | PostgreSQL 16 (Docker Compose for local work) |
 

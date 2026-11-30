@@ -26,7 +26,9 @@ NODE_ENV=development DATABASE_URL=... POS_SESSION_SECRET=... UMKMALL_WEB_URL=...
 |---|---|
 | `DATABASE_URL` | The `pos_app` role (created once by [`ops/pos-role.sql`](../../ops/pos-role.sql)) |
 | `POS_SESSION_SECRET` | At least 32 characters; signs POS sessions |
-| `UMKMALL_WEB_URL` | Owner sign-in asks `/api/auth/me` there |
+| `UMKMALL_WEB_URL` | The agent session asks `/api/auth/me` there |
+| `UMKMALL_API_URL` | Optional: owner WhatsApp sign-in through UMKMall's API |
+| `POS_S3_*`, `POSTHOG_*` | Optional: images in an S3-compatible bucket; usage events |
 | `POS_SERVICE_KEY` | Authenticates the tenant purge call |
 | `POS_AGENT_SERVICE_KEY` | Optional, at least 32 characters, never the purge key. UMKMall's agent backend sends it on `POST /auth/agent/session` ([agent integration](../../docs/agent-integration.md)); unset = no agent sessions |
 | `NODE_ENV` | `production` in production. `development` or `test` explicitly for the dev sign-in routes (unset refuses them) |
@@ -49,6 +51,8 @@ See [`.env.example`](../../.env.example) for the rest.
 | `payment-methods`, `payments-client` | `/payment-methods`, `/online-payments`, `/sales/:id/payment`, `/payment-sync/issues` |
 | `store-cash`, `expenses`, `reports`, `store` | `/store-cash`, `/expenses`, `/reports/*`, `/store/profile` |
 | `purge` | `/internal/tenants/purge` |
+| `recipes`, `production` | `/recipes`, `/ingredient-costs`, `/production-runs` |
+| `onboarding`, `guides`, `summaries`, `helper`, `audit` | `/onboarding`, `/guides/progress`, `/summaries`, `/helper`, `/audit-log` |
 | `agent` | `/mcp`, `/agent/activity`, `/agent/access*` (UMKMall's agent, MCP) |
 
 ## Test
