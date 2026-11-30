@@ -47,3 +47,16 @@ export const needsShift = (p: PayChoice, d: Drawer) => p.lunas && p.source === '
 
 /** "Belum dibayar": nothing when Lunas, the whole total when paid later. */
 export const unpaidOf = (p: PayChoice, total: number) => (p.lunas ? 0 : total)
+
+type SavedLine = { qty: number; unitCost?: number; unitName?: string | null; unitCount?: number | null; unitPrice?: number | null }
+
+/** "2 Dus (80)" for a line bought per a unit, else the base quantity. */
+export const qtyText = (l: SavedLine) => (l.unitName && l.unitCount ? `${l.unitCount} ${l.unitName} (${l.qty})` : String(l.qty))
+
+/** "Rp110.000 per dus · Rp2.750 per pcs (dibulatkan)" for a line bought per a unit, else the cost per unit. */
+export function costText(l: SavedLine, fmt: (n: number) => string) {
+  const each = fmt(l.unitCost ?? 0)
+  if (!l.unitName || l.unitPrice == null || !l.unitCount) return each
+  const rounded = l.unitPrice * l.unitCount !== (l.unitCost ?? 0) * l.qty
+  return `${fmt(l.unitPrice)} per ${l.unitName.toLowerCase()} · ${each} per satuan${rounded ? ' (dibulatkan)' : ''}`
+}

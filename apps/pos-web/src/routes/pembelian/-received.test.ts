@@ -62,3 +62,18 @@ describe('a refused Simpan pembelian says what to do', () => {
     expect(refusalTodo('SHIFT_REQUIRED', {}, fmt, 'purchase')).toBe('Buka shift dulu, pilih Di luar laci, atau Bayar nanti.')
   })
 })
+
+describe('a saved line on the purchase page', () => {
+  it('names the unit bought and says when the cost per pcs was rounded', async () => {
+    const { costText, qtyText } = await import('./-received')
+    const fmt = (n: number) => `Rp${n}`
+    const pak = { qty: 3, unitCost: 3_334, unitName: 'Pak', unitCount: 1, unitPrice: 10_000 }
+    expect(qtyText(pak)).toBe('1 Pak (3)')
+    expect(costText(pak, fmt)).toBe('Rp10000 per pak · Rp3334 per satuan (dibulatkan)')
+    expect(costText({ qty: 80, unitCost: 2_750, unitName: 'Dus', unitCount: 2, unitPrice: 110_000 }, fmt)).toBe(
+      'Rp110000 per dus · Rp2750 per satuan',
+    )
+    expect(costText({ qty: 5, unitCost: 2_000 }, fmt)).toBe('Rp2000')
+    expect(qtyText({ qty: 5 })).toBe('5')
+  })
+})

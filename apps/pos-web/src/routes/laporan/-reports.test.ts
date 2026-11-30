@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cashDiff, change, checkRange, costMissingText, quickRange, REPORTS, soloReport } from './-reports'
+import { cashDiff, cashierSummary, change, checkRange, costMissingText, quickRange, REPORTS, soloReport } from './-reports'
 
 describe('change', () => {
   it('rounds the percentage and refuses a zero base', () => {
@@ -86,6 +86,28 @@ describe('soloReport', () => {
   it('keeps it when another cashier is in the rows, and leaves reports without it alone', () => {
     expect(soloReport(REPORTS.penjualan, true, [...owner, { cashier: 'Rina' }])).toBe(REPORTS.penjualan)
     expect(soloReport(REPORTS.produk, true, owner)).toBe(REPORTS.produk)
+  })
+})
+
+describe('cashierSummary (design 58)', () => {
+  it('groups shifts by who ran them, shortest drawer first, and leaves an uncounted shift out of the difference', () => {
+    const rows = [
+      { cashier: 'Dina', cashierId: 's1', difference: 0 },
+      { cashier: 'Dani', cashierId: 's2', difference: -12_500 },
+      { cashier: 'Dina', cashierId: 's1', difference: null },
+      { cashier: 'Dani', cashierId: 's3', difference: 500 },
+    ]
+    expect(cashierSummary(rows)).toEqual([
+      { id: 's2', name: 'Dani', shifts: 1, counted: 1, difference: -12_500 },
+      { id: 's1', name: 'Dina', shifts: 2, counted: 1, difference: 0 },
+      { id: 's3', name: 'Dani', shifts: 1, counted: 1, difference: 500 },
+    ])
+  })
+
+  it('falls back to the name when pos-api sends no cashier id', () => {
+    expect(cashierSummary([{ cashier: 'Pemilik', difference: -300 }, { cashier: 'Pemilik', difference: 100 }])).toEqual([
+      { id: 'name:Pemilik', name: 'Pemilik', shifts: 2, counted: 2, difference: -200 },
+    ])
   })
 })
 

@@ -1,3 +1,4 @@
+import { costText, qtyText } from './-received'
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
 import { useState } from 'react'
@@ -307,16 +308,22 @@ function OrderPage() {
           <TableBody>
             {order.lines.map((l) => (
               <TableRow key={l.id}>
-                <TableCell className="font-medium">{l.productName}</TableCell>
+                <TableCell className="font-medium">
+                  {l.productName}
+                  {/* The cost column is hidden on a phone: the line's cost (and "dibulatkan") goes under the name. */}
+                  {l.unitCost !== undefined && (
+                    <span className="block text-xs font-normal text-default-secondary sm:hidden">{costText(l, rupiah)}</span>
+                  )}
+                </TableCell>
                 <TableCell className="max-sm:hidden">{l.sku}</TableCell>
-                <TableCell className="text-right">{l.qty}</TableCell>
+                <TableCell className="text-right">{qtyText(l)}</TableCell>
                 {approved && <TableCell className="text-right">{l.returnedQty}</TableCell>}
                 <TableCell className="text-right max-sm:hidden">
-                  {l.unitCost === undefined ? '–' : rupiah(l.unitCost)}
+                  {l.unitCost === undefined ? '–' : costText(l, rupiah)}
                 </TableCell>
                 <TableCell className="max-sm:hidden">{l.expiresAt ? formatDay(l.expiresAt) : '–'}</TableCell>
                 <TableCell className="text-right">
-                  {l.unitCost === undefined ? '–' : rupiah(l.qty * l.unitCost)}
+                  {l.unitCost === undefined ? '–' : rupiah(l.lineTotal ?? l.qty * l.unitCost)}
                 </TableCell>
               </TableRow>
             ))}
