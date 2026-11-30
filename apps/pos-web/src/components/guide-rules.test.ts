@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { blocksGuide, DEVICE_GUIDES_KEY, readDeviceProgress, writeDeviceProgress } from './guide-rules'
+import {
+  AUTO_STARTED_KEY,
+  autoStartedThisSession,
+  blocksGuide,
+  DEVICE_GUIDES_KEY,
+  markAutoStarted,
+  readDeviceProgress,
+  shownStep,
+  writeDeviceProgress,
+} from './guide-rules'
 
 describe('guide rules (UMK-2134)', () => {
   const doc = (match: string | null) => ({ querySelector: (s: string) => (match && s.includes(match) ? {} : null) }) as never
@@ -29,5 +38,38 @@ describe('guide rules (UMK-2134)', () => {
     expect(writeDeviceProgress(undefined, 'x', 'done')).toBe(false)
     const throwing = { getItem: () => null, setItem: () => { throw new Error('full') } }
     expect(writeDeviceProgress(throwing, 'x', 'done')).toBe(false)
+  })
+})
+
+describe('guide rules (UMK-2154, design 55)', () => {
+  const targets = ['search', 'scan', 'cart', 'guide-button']
+  const on = (...present: string[]) => (t: string) => present.includes(t)
+
+  it('skips steps whose element is not on the page, forward and back', () => {
+    expect(shownStep(targets, 0, 1, on('search', 'cart', 'guide-button'))).toBe(0)
+    expect(shownStep(targets, 1, 1, on('search', 'cart', 'guide-button'))).toBe(2)
+    expect(shownStep(targets, 1, -1, on('search', 'cart'))).toBe(0)
+  })
+
+  it('answers -1 when no step is left, so the guide ends instead of showing an empty card', () => {
+    expect(shownStep(targets, 3, 1, on('search'))).toBe(-1)
+    expect(shownStep(targets, 0, 1, on())).toBe(-1)
+    expect(shownStep(targets, 0, -1, on('cart'))).toBe(-1)
+  })
+
+  it('starts at most one guide by itself per browser session', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    expect(autoStartedThisSession(storage)).toBe(false)
+    markAutoStarted(storage)
+    expect(autoStartedThisSession(storage)).toBe(true)
+    expect(store.get(AUTO_STARTED_KEY)).toBe('1')
+  })
+
+  it('reads a browser without storage as "not started" and never throws', () => {
+    const throwing = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
+    expect(autoStartedThisSession(undefined)).toBe(false)
+    expect(autoStartedThisSession(throwing)).toBe(false)
+    expect(() => markAutoStarted(throwing)).not.toThrow()
   })
 })

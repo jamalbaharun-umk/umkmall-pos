@@ -28,8 +28,10 @@ export type ErrorDescription = {
   todo: string
   /** The small help code: a stable code, the HTTP status, or OFFLINE. */
   code: string
-  /** What the main button does; `none` leaves only "Tutup". */
+  /** What the main button does; `none` leaves only the close button. */
   primary: PrimaryAction
+  /** The close button's label when it is the only one ("Mengerti" by default; design 55's message says "Tutup"). */
+  closeLabel?: string
 }
 
 export const OFFLINE_TEXT = 'Perangkat tidak terhubung ke internet. Data belum tersimpan.'
