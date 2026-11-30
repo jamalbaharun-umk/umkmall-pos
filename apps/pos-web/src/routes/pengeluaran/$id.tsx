@@ -1,3 +1,4 @@
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { Alert, Badge, Button, Chip, Dialog, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
@@ -132,14 +133,17 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
       <form noValidate onSubmit={submit} className="flex flex-col gap-4">
         <h2 className="font-semibold text-default-primary">Ubah pengeluaran</h2>
         {outside ? (
+          <>
           <TextField
             label="Jumlah"
             prefix="Rp"
-            inputMode="numeric"
+            inputMode="text"
             value={amountText}
             error={errors.amount}
             onChange={(ev) => setAmountText(formatAmountInput(ev.target.value))}
           />
+          <MoneyShortcuts value={amountText} onChange={setAmountText} />
+          </>
         ) : (
           <p className="text-sm text-default-secondary">
             Jumlah dan tanggal tidak bisa diubah karena uangnya sudah keluar dari laci. Batalkan lalu catat ulang bila salah.

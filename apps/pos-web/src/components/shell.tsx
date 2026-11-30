@@ -103,13 +103,22 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const exists = (to: string) => Boolean((router.routesByPath as unknown as Record<string, unknown>)[to])
   const groups = visibleNav(NAV, exists, me.actor.permissions, me.solo)
   const active = activeNav(groups, pathname)
-  const store = me.tenant.name || 'Toko Anda'
+  const store = me.tenant.name?.trim() ?? ''
+  const canEditStore = me.actor.permissions.includes('catalog.manage')
   const actor = me.actor.kind === 'owner' ? 'Pemilik' : (me.actor.name ?? 'Kasir')
 
   const storeName = (
     <span className="flex min-w-0 items-center gap-2 px-2 text-lg font-semibold text-default-primary">
       <Store className="size-5 shrink-0 text-default-brand" aria-hidden />
-      <span className="truncate">{store}</span>
+      {store ? (
+        <span className="truncate">{store}</span>
+      ) : canEditStore ? (
+        <Link to="/pengaturan" className="truncate underline">
+          Isi nama toko
+        </Link>
+      ) : (
+        <span className="truncate">Toko</span>
+      )}
     </span>
   )
 

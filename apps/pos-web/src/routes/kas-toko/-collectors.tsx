@@ -1,3 +1,4 @@
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import {
   Alert,
@@ -223,7 +224,7 @@ function DepositDialog({
             <TextField
               label="Jumlah uang diterima"
               prefix="Rp"
-              inputMode="numeric"
+              inputMode="text"
               size="large"
               required
               placeholder="0"
@@ -231,6 +232,7 @@ function DepositDialog({
               error={errors.amount}
               onChange={(e) => setAmountText(formatAmountInput(e.target.value))}
             />
+            <MoneyShortcuts value={amountText} onChange={setAmountText} />
             {who && (
               <p className="-mt-2 text-xs text-default-secondary">
                 Belum disetor {who.collectorName}: {rupiah(who.outstanding)}. Jumlah di atas itu ditolak.

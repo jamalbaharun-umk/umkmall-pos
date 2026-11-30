@@ -1,3 +1,4 @@
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { Alert, Button, Chip, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
@@ -112,7 +113,7 @@ export function PayDialog({
         <TextField
           label="Jumlah"
           prefix="Rp"
-          inputMode="numeric"
+          inputMode="text"
           size="large"
           placeholder="0"
           required
@@ -123,6 +124,7 @@ export function PayDialog({
             setError(undefined)
           }}
         />
+        <MoneyShortcuts value={amountText} onChange={(t) => { setAmountText(t); setError(undefined) }} />
         <p className="-mt-2 text-sm text-default-secondary">
           Paling banyak {rupiah(remaining)} (sisa hutang).{' '}
           {remaining > 0 && (
@@ -445,7 +447,7 @@ export function RefundDialog({
         <TextField
           label="Jumlah"
           prefix="Rp"
-          inputMode="numeric"
+          inputMode="text"
           size="large"
           placeholder="0"
           required
@@ -456,6 +458,7 @@ export function RefundDialog({
             setError(undefined)
           }}
         />
+        <MoneyShortcuts value={amountText} onChange={(t) => { setAmountText(t); setError(undefined) }} />
         <p className="-mt-2 text-sm text-default-secondary">
           Paling banyak {rupiah(due)} (yang masih harus dikembalikan pemasok). Boleh sebagian.{' '}
           {due > 0 && (

@@ -1,3 +1,4 @@
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Alert, Button, Chip, SegmentedControl, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
@@ -90,7 +91,7 @@ function NewExpense() {
         <TextField
           label="Berapa rupiah?"
           prefix="Rp"
-          inputMode="numeric"
+          inputMode="text"
           autoFocus
           size="large"
           value={amountText}
@@ -99,6 +100,7 @@ function NewExpense() {
           error={errors.amount}
           onChange={(e) => setAmountText(formatAmountInput(e.target.value))}
         />
+        <MoneyShortcuts value={amountText} onChange={setAmountText} />
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm text-default-secondary">Untuk apa?</legend>
           <div className="flex flex-wrap gap-2">

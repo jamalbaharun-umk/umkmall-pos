@@ -28,19 +28,22 @@ describe('period', () => {
 })
 
 describe('amount input', () => {
-  it('groups digits by thousands and drops everything else', () => {
+  it('groups digits by thousands and drops a leading Rp', () => {
     expect(formatAmountInput('45000')).toBe('45.000')
     expect(formatAmountInput('Rp 1.250.000')).toBe('1.250.000')
     expect(formatAmountInput('007')).toBe('7')
-    expect(formatAmountInput('20rb')).toBe('20rb') // letters stay visible so they can be corrected
+    expect(formatAmountInput('20rb')).toBe('20rb') // shorthand stays as typed
   })
   it('parses the grouped text to integer rupiah', () => {
     expect(parseAmount('45.000')).toBe(45000)
     expect(parseAmount('')).toBe(0)
   })
-  it('reads text with letters as 0 and names the problem', () => {
-    expect(parseAmount('20rb')).toBe(0)
-    expect(amountTextError('20rb')).toBe('Ketik angka saja, tanpa huruf. Contoh: 20.000')
+  it('reads shorthand and refuses what is not a whole rupiah', () => {
+    expect(parseAmount('20rb')).toBe(20000)
+    expect(parseAmount('1,5jt')).toBe(1500000)
+    expect(parseAmount('1,5')).toBe(0)
+    expect(amountTextError('1,5')).toContain('pecahan')
+    expect(amountTextError('abc')).toContain('rb')
     expect(amountTextError('20.000')).toBeUndefined()
     expect(amountTextError('')).toBeUndefined()
   })

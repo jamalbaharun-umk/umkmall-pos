@@ -26,26 +26,8 @@ export const SOURCES: { value: ExpenseSource; label: string }[] = [
 /** The list's wording for where the money came from. */
 export const sourceLabel = (s: ExpenseSource) => (s === 'drawer' ? 'Dari laci' : 'Di luar laci')
 
-/** UMK-2149: an amount is digits, with thousands dots or spaces. "20rb" is none of these. */
-/** Letters other than a leading "Rp" (a pasted "Rp 500.000" is fine; "20rb" is not). */
-export const hasNonDigits = (text: string): boolean => /[^\d.\s]/.test(text.replace(/^\s*rp\.?/i, ''))
-export const AMOUNT_LETTERS_ERROR = 'Ketik angka saja, tanpa huruf. Contoh: 20.000'
-/** The field's error for a typed amount with letters in it, else undefined. */
-export const amountTextError = (text: string): string | undefined => (hasNonDigits(text) ? AMOUNT_LETTERS_ERROR : undefined)
-
-/**
- * Digits only, grouped by thousands as the owner types: "45000" -> "45.000". Empty stays empty. A text with letters
- * ("20rb") is NOT cleaned up: it stays as typed so the owner sees it, and `parseAmount` reads it as 0, so nothing is
- * sent until the letters are gone (it used to record "20rb" as Rp20).
- */
-export function formatAmountInput(text: string): string {
-  if (hasNonDigits(text)) return text.slice(0, 24)
-  const digits = text.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 12)
-  return digits ? Number(digits).toLocaleString('id-ID') : ''
-}
-
-/** Whole rupiah from the grouped text; 0 when empty (pos-api refuses 0 with its own message). */
-export const parseAmount = (text: string): number => (hasNonDigits(text) ? 0 : Number(text.replace(/\D/g, '')) || 0)
+// UMK-2149: every amount field reads its text through lib/money-input ("20rb" is Rp20.000, "1,5jt" is Rp1.500.000).
+export { formatMoneyInput as formatAmountInput, moneyTextError as amountTextError, moneyValue as parseAmount } from '../../lib/money-input'
 
 /** The form's own check before sending, in pos-api's words. */
 export const amountError = (amount: number): string | undefined => (amount > 0 ? undefined : 'Harus lebih dari 0')

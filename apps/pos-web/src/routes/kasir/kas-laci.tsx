@@ -1,3 +1,4 @@
+import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import {
   Alert,
@@ -261,7 +262,7 @@ function CashEntryDialog({
           label={out ? 'Jumlah yang diambil' : 'Jumlah yang ditambahkan'}
           aria-label={out ? 'Jumlah yang diambil dari laci, dalam rupiah' : 'Jumlah yang ditambahkan ke laci, dalam rupiah'}
           prefix="Rp"
-          inputMode="numeric"
+          inputMode="text"
           size="large"
           autoFocus
           required
@@ -270,6 +271,7 @@ function CashEntryDialog({
           error={errors.amount}
           onChange={(e) => setAmountText(formatAmountInput(e.target.value))}
         />
+        <MoneyShortcuts value={amountText} onChange={setAmountText} />
         {out && <p className="-mt-2 text-xs text-default-secondary">Paling banyak {rupiah(maxTakeOut(drawerCash))} (uang di laci).</p>}
         {overDrawer ? (
           <Alert variant="danger" size="small" role="alert">
