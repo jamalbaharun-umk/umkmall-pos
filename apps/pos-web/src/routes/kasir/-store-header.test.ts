@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { receiptFooterText, storeHeaderLines } from './-store-header-lines'
+import { receiptFooterText, receiptPaper, storeHeaderLines } from './-store-header-lines'
 
 describe('storeHeaderLines', () => {
   it('prints the name and address the profile has', () => {
@@ -21,5 +21,13 @@ describe('receiptFooterText (F9-08)', () => {
     expect(receiptFooterText({ name: 'W', address: '', receiptFooter: ' Follow IG @tokosari ', hasLogo: false })).toBe('Follow IG @tokosari')
     expect(receiptFooterText({ name: 'W', address: '', receiptFooter: '  ', hasLogo: false })).toBe('Terima kasih')
     expect(receiptFooterText(null)).toBe('Terima kasih')
+  })
+})
+
+describe('receiptPaper (F9-08)', () => {
+  it('lays the receipt out for 80 mm only when the store says so, else 58 mm', () => {
+    expect(receiptPaper({ name: 'W', address: '', receiptPaperWidth: 80, hasLogo: false }).mm).toBe(80)
+    expect(receiptPaper({ name: 'W', address: '', receiptPaperWidth: 58, hasLogo: false }).className).toContain('print:w-[58mm]')
+    expect(receiptPaper(null).mm).toBe(58)
   })
 })

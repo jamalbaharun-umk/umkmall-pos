@@ -396,6 +396,8 @@ export type StoreHeaderData = {
   phone?: string | null
   /** F9-08: the store's own last line; the receipt says "Terima kasih" without one. */
   receiptFooter?: string | null
+  /** F9-08: the receipt printer's paper in mm (58 when unknown). */
+  receiptPaperWidth?: number
   hasLogo: boolean
 }
 

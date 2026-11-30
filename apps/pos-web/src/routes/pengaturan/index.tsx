@@ -34,6 +34,12 @@ export const Route = createFileRoute('/pengaturan/')({
   component: SettingsPage,
 })
 
+// F9-08: the two receipt printer papers sold in Indonesia.
+const PAPER_WIDTHS = [
+  { value: '58', label: '58 mm (printer kecil)' },
+  { value: '80', label: '80 mm (printer besar)' },
+]
+
 const TIMEZONES = [
   { value: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
   { value: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
@@ -132,6 +138,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     address: profile.address ?? '',
     phone: profile.phone ?? '',
     receiptFooter: profile.receiptFooter ?? '',
+    receiptPaperWidth: String(profile.receiptPaperWidth ?? 58),
   })
   const [logo, setLogo] = useState<File | null>(null)
   const [errors, setErrors] = useState<Errors>({})
@@ -158,6 +165,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
           address: form.address.trim(),
           phone: form.phone.trim(),
           receiptFooter: form.receiptFooter.trim(),
+          receiptPaperWidth: form.receiptPaperWidth === '80' ? 80 : 58,
           ...(form.businessType === 'other' ? { otherBusinessType: form.otherBusinessType.trim() } : {}),
         },
       })
@@ -252,6 +260,17 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
             placeholder="Misalnya: Terima kasih. Follow IG @tokosari"
             error={errors.receiptFooter}
           />
+        </div>
+        <div className="md:col-span-2">
+          {/* F9-08: the receipt prints at the printer's own paper width. */}
+          <Select
+            label="Lebar kertas printer struk"
+            options={PAPER_WIDTHS}
+            value={form.receiptPaperWidth}
+            onValueChange={(v) => set('receiptPaperWidth', v)}
+            error={errors.receiptPaperWidth}
+          />
+          <p className="mt-1 text-sm text-default-secondary">Lihat di dus atau bawah printer. Printer kecil biasanya 58 mm.</p>
         </div>
         <div className="flex flex-col gap-3 md:col-span-2">
           <Upload

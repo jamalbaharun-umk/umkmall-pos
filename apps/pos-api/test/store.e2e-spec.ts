@@ -101,6 +101,19 @@ describe('store profile (settings)', () => {
       'receiptFooter',
       'Maksimal 200 karakter',
     );
+    // F9-08: the paper width starts at 58 mm, is saved, kept when left out, and only 58 or 80.
+    expect(footer.body.receiptPaperWidth).toBe(58);
+    expect(
+      (await put({ ...profile, receiptPaperWidth: 80 }, s).expect(200)).body
+        .receiptPaperWidth,
+    ).toBe(80);
+    expect((await put(profile, s).expect(200)).body.receiptPaperWidth).toBe(80);
+    await refused(
+      put({ ...profile, receiptPaperWidth: 76 }, s),
+      422,
+      'receiptPaperWidth',
+      'Pilih 58 mm atau 80 mm',
+    );
     const cleared = await put({ ...profile, phone: '' }, s).expect(200);
     expect((cleared.body as { phone: string | null }).phone).toBeNull();
     await refused(

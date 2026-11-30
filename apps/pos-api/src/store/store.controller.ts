@@ -78,6 +78,12 @@ const ProfileInput = z
       .max(200, 'Maksimal 200 karakter')
       .optional()
       .transform((v) => (v === '' ? null : v)),
+    // F9-08: left out keeps the saved width.
+    receiptPaperWidth: z
+      .union([z.literal(58), z.literal(80)], {
+        errorMap: () => ({ message: 'Pilih 58 mm atau 80 mm' }),
+      })
+      .optional(),
   })
   .strict()
   .refine((p) => p.businessType !== 'other' || Boolean(p.otherBusinessType), {
@@ -113,6 +119,7 @@ export class StoreController {
       address: row?.address ?? null,
       phone: row?.phone ?? null,
       receiptFooter: row?.receiptFooter ?? null,
+      receiptPaperWidth: row?.receiptPaperWidth ?? 58,
       hasLogo: Boolean(row?.logoKey),
       // UMK-1992: the cashier's wallet step needs to know whether a QRIS image exists.
       qrisConfigured: Boolean(row?.qrisKey),
@@ -140,6 +147,7 @@ export class StoreController {
       address: input.address,
       phone: input.phone,
       receiptFooter: input.receiptFooter,
+      receiptPaperWidth: input.receiptPaperWidth,
     };
     await this.db
       .insert(storeProfiles)

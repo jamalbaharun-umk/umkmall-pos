@@ -22,12 +22,14 @@ export type Profile = {
   phone?: string | null
   /** F9-08: the store's own line at the bottom of a receipt. */
   receiptFooter?: string | null
+  /** F9-08: the receipt printer's paper in mm. */
+  receiptPaperWidth?: 58 | 80
   hasLogo: boolean
   /** UMK-1992: the store has uploaded its static QRIS. */
   qrisConfigured: boolean
   updatedAt: string | null
 }
-export type ProfileInput = { name: string; businessType: string; otherBusinessType?: string; address: string; phone?: string; receiptFooter?: string }
+export type ProfileInput = { name: string; businessType: string; otherBusinessType?: string; address: string; phone?: string; receiptFooter?: string; receiptPaperWidth?: 58 | 80 }
 type Result = { error?: string; errors?: Record<string, string>; status?: number }
 
 async function read<T>(path: string): Promise<T | null> {

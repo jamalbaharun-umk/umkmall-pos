@@ -35,6 +35,8 @@ voucher, report and agent paths no longer end in a dead end or a misleading answ
 - [test] F9-08 / a9-14: the store profile keeps an optional receipt footer (max 200, kept when left out, cleared when
   empty), printed as the receipt's last line instead of "Terima kasih" (`test/store.e2e-spec.ts`,
   `kasir/-store-header.test.ts`); the settings tab "Aplikasi" reads "Pajak dan umum".
+- [test] F9-08 (part 2): the receipt paper width is 58 (default) or 80 mm, kept when left out (`test/store.e2e-spec.ts`,
+  migration `0076_receipt_paper_width`); the receipt is laid out at that width in print (`kasir/-store-header.test.ts`).
 - [qa] a1-07 / L1-04: the import preview shows Kategori, Modal and Stok.
 - [qa] a1-13: `/panduan` opens Pengaturan, Panduan.
 - [qa] F1-06: on Isi harga the count and "Mulai jualan" stay at the bottom of the screen.
@@ -57,6 +59,5 @@ voucher, report and agent paths no longer end in a dead end or a misleading answ
 ## Not in this part
 
 - F1-01 / L1-05 (cash keypad row on 360x640) and a1-03's reminder card on the till: the till engineer's.
-- Paper width and receipt header settings (F9-08's second half): printers are not exercised headless.
 - Prefilling the business type from the template (a1-05): the applied template is not stored.
 - F1-07 / a1-17 (production-build load on 3G): a measurement, not a change.
