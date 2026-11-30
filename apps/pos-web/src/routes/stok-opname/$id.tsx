@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-r
 import { Alert, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
 import { act, formatDate, LoadError, Page, Pending, useConfirm } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { loadOpname, opnameAction } from '../pembelian/-api'
 import { StatusBadge } from '../pembelian/-ui'
 
@@ -96,6 +97,24 @@ function OpnamePage() {
         <Text as="h2" variant="h6" weight="bold" className="p-4">
           Item
         </Text>
+        <CardList label="Item stok opname">
+          {opname.lines.map((l) => (
+            <MobileCard
+              key={l.id}
+              title={l.productName}
+              subtitle={[l.sku, l.reason].filter(Boolean).join(' · ')}
+              facts={[
+                { label: 'Stok sistem', value: l.systemQty },
+                { label: 'Dihitung', value: l.countedQty },
+                {
+                  label: 'Selisih',
+                  value: l.difference === 0 ? 'Pas' : `${l.difference < 0 ? 'Kurang' : 'Lebih'} ${Math.abs(l.difference)}`,
+                },
+              ]}
+            />
+          ))}
+        </CardList>
+        <WideTable>
         <Table density="comfortable">
           <TableHeader>
             <TableRow>
@@ -124,6 +143,7 @@ function OpnamePage() {
             ))}
           </TableBody>
         </Table>
+        </WideTable>
       </Card>
       {dialog}
     </Page>

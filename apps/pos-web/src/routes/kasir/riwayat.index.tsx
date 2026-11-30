@@ -14,6 +14,7 @@ import {
   TextField,
 } from '@umkmall/ui'
 import { useState } from 'react'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { SALE_STATE_LABEL, SALE_STATE_TONE, saleState } from '@/lib/sale-status'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadHistory } from './-api'
@@ -137,6 +138,22 @@ function HistoryPage() {
           />
         ) : (
           <>
+            <CardList label="Riwayat penjualan">
+              {data.map((s) => (
+                <MobileCard
+                  key={s.id}
+                  title={`#${s.number}`}
+                  subtitle={[formatDate(s.paidAt ?? s.createdAt), withCashier ? s.cashier : null].filter(Boolean).join(' · ')}
+                  to={{ to: '/kasir/riwayat/$id', params: { id: s.id } }}
+                  facts={[
+                    { label: 'Total akhir', value: rupiah(s.total) },
+                    { label: 'Metode', value: s.methodName ?? '—' },
+                  ]}
+                  status={<StateBadge row={s} />}
+                />
+              ))}
+            </CardList>
+            <WideTable>
             <Table density="comfortable">
               <TableHeader>
                 <TableRow>
@@ -192,6 +209,7 @@ function HistoryPage() {
                 ))}
               </TableBody>
             </Table>
+            </WideTable>
             <Pagination
               className="p-4"
               page={search.page ?? 1}

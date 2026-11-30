@@ -27,6 +27,7 @@ import {
 import { useCan } from '@/components/shell'
 import { deleteSupplier, loadSuppliers, saveSupplier, type Supplier } from '../pembelian/-api'
 import { ActionRow } from '@/components/action-row'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { SuppliersSummary } from '../ringkasan/-panels'
 
 // Lakasir's Suppliers resource: a table (name, phone, address) with edit/delete row actions and a modal form.
@@ -93,6 +94,32 @@ function SuppliersPage() {
             hint={suppliers.length === 0 ? 'Tambahkan pemasok tempat Anda membeli barang.' : 'Coba kata lain.'}
           />
         ) : (
+          <>
+          <CardList label="Pemasok">
+            {shown.map((sup) => (
+              <MobileCard
+                key={sup.id}
+                title={sup.name}
+                facts={[
+                  { label: 'Telepon', value: sup.phone ?? '–' },
+                  { label: 'Alamat', value: <span className="break-words">{sup.address ?? '–'}</span> },
+                ]}
+                actions={
+                  canManage && (
+                    <ActionRow stacked>
+                      <Button type="outline" color="danger" width="auto" onClick={() => remove(sup)}>
+                        Hapus
+                      </Button>
+                      <Button type="outline" color="primary" width="auto" onClick={() => setEditing(sup)}>
+                        Ubah
+                      </Button>
+                    </ActionRow>
+                  )
+                }
+              />
+            ))}
+          </CardList>
+          <WideTable>
           <Table density="comfortable">
             <TableHeader>
               <TableRow>
@@ -124,6 +151,8 @@ function SuppliersPage() {
               ))}
             </TableBody>
           </Table>
+          </WideTable>
+          </>
         )}
       </Card>
       <Dialog
