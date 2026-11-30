@@ -157,7 +157,7 @@ export class MembersService {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtextextended(${`${tenantId}:member-phone:${digits}`}, 0))`,
       );
-      return op(tx as unknown as Db);
+      return op(tx);
     });
   }
 
