@@ -1,7 +1,17 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { Uuid } from '../catalog/catalog.schemas';
 import { LocalDate, validate } from '../common/validation';
+import { WRITE_OFF_REASONS } from '../db/schema';
+import { IdempotencyKey } from '../sales/sales.schemas';
 import { parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
@@ -26,6 +36,19 @@ const OpeningInput = z
   })
   .strict();
 
+// a6-07: "Kurangi stok". A reason from the list; the note is free text (never logged).
+const WriteOffInput = z
+  .object({
+    qty: z
+      .number({ invalid_type_error: 'Isi jumlah yang dikurangi' })
+      .int('Jumlah harus bilangan bulat')
+      .positive('Jumlah harus lebih dari 0')
+      .max(1_000_000),
+    reason: z.enum(WRITE_OFF_REASONS),
+    note: z.string().trim().max(200, 'Catatan maksimal 200 huruf').optional(),
+  })
+  .strict();
+
 @Controller('stock')
 export class StockController {
   constructor(private readonly stock: StockService) {}
@@ -45,6 +68,27 @@ export class StockController {
   @Get('products/:id')
   get(@CurrentSession() s: PosSession, @Param('id') id: string) {
     return this.stock.productStock(s.tenantId, parseId(id));
+  }
+
+  @Post('products/:id/write-offs')
+  @RequirePermission('catalog.manage')
+  writeOff(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @Headers('idempotency-key') key: unknown,
+    @Body() body: unknown,
+  ) {
+    const { idempotencyKey } = validate(
+      z.object({ idempotencyKey: IdempotencyKey }),
+      { idempotencyKey: key },
+    );
+    return this.stock.writeOff(
+      s.tenantId,
+      s.actorId,
+      parseId(id),
+      idempotencyKey,
+      validate(WriteOffInput, body),
+    );
   }
 
   @Post('opening')

@@ -512,6 +512,13 @@
       "when": 1796077505922,
       "tag": "0072_expense_custom_category_photo",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796078262356,
+      "tag": "0073_stock_write_offs",
+      "breakpoints": true
     }
   ]
 }
