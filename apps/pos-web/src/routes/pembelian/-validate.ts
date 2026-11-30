@@ -2,7 +2,8 @@ import { check, compact, type FieldErrors } from '../../lib/form-checks'
 import { moneyTextError, readMoney } from '../../lib/money-input'
 
 /** `expiresAt` is `YYYY-MM-DD` or empty (UMK-2087: the batch does not expire). */
-export type OrderLine = { productId: string; qty: string; unitCost: string; expiresAt?: string }
+/** `qty` and `unitCost` are per the chosen unit: per `unitId` when set (feature 61), else per base unit. */
+export type OrderLine = { productId: string; qty: string; unitCost: string; expiresAt?: string; unitId?: string }
 export type OpnameLine = { productId: string; countedQty: string; reason: string }
 /** An empty date is fine; a filled one must be a real calendar day. Whether it is before today is the server's call. */
 export function checkExpiry(v: string | undefined): string | undefined {

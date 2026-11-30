@@ -30,6 +30,7 @@ import {
   OrderCreate,
   OrderUpdate,
   PurchasingService,
+  ReceivedCreate,
 } from './purchasing.service';
 
 /** Purchase costs are for `purchasing.manage` or `reports.view` (like sale cost); others see the rest. */
@@ -102,13 +103,29 @@ export class PurchasingController {
     );
   }
 
+  /** Feature 61 "Simpan pembelian": written, received and optionally paid in full at once; `Idempotency-Key`. */
+  @Post('received')
+  @RequirePermission('purchasing.manage')
+  received(
+    @CurrentSession() s: PosSession,
+    @Headers('idempotency-key') key: unknown,
+    @Body() body: unknown,
+  ) {
+    return this.orders.received(s, keyOf(key), validate(ReceivedCreate, body));
+  }
+
   @Get(':id')
   async get(@CurrentSession() s: PosSession, @Param('id') id: string) {
     const order = await this.orders.get(s.tenantId, parseId(id));
     if (seesCost(s)) return order;
     return {
       ...withoutMoney(order),
-      lines: order.lines.map((l) => ({ ...l, unitCost: undefined })),
+      lines: order.lines.map((l) => ({
+        ...l,
+        unitCost: undefined,
+        unitPrice: undefined,
+        lineTotal: undefined,
+      })),
       payments: undefined,
       returns: undefined,
       refunds: undefined,
