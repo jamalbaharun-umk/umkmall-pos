@@ -1,12 +1,15 @@
 import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { Alert, Badge, Button, Chip, Dialog, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Dialog, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { dateTime, Page, PageError, PageLoading } from '@/components/page'
 import { placeErrors } from '@/lib/refusal'
-import { loadExpense, updateExpense, voidExpense, type Category, type ExpenseDetail } from './-api'
+import { deleteExpensePhoto, loadExpense, updateExpense, uploadExpensePhoto, voidExpense, type Category, type ExpenseDetail } from './-api'
+import { CategoryPicker } from './-category-picker'
+import { PhotoField } from './-photo-field'
+import { useConfirm } from '@/components/confirm'
 import { amountError, dayLabel, describeChanges, formatAmountInput, parseAmount, amountTextError, rupiah, sourceLabel } from './-helpers'
 import { ActionRow } from '@/components/action-row'
 
@@ -18,7 +21,7 @@ export const Route = createFileRoute('/pengeluaran/$id')({
 })
 
 function ExpensePage() {
-  const { expense: e, categories, today } = Route.useLoaderData()
+  const { expense: e, categories, customNames, today } = Route.useLoaderData()
   const labels = Object.fromEntries(categories.map((c) => [c.category, c.label]))
   const voided = !!e.voidedAt
   return (
@@ -61,9 +64,12 @@ function ExpensePage() {
                     : ' Shift itu sudah ditutup, hitungannya tidak berubah.')}
             </Alert>
           )}
+          <ReceiptPhoto expense={e} />
           {!voided && <VoidAction expense={e} />}
         </Card>
-        {!voided && <EditForm key={`${e.id}:${e.edits.length}`} expense={e} categories={categories} today={today} />}
+        {!voided && (
+          <EditForm key={`${e.id}:${e.edits.length}`} expense={e} categories={categories} customNames={customNames} today={today} />
+        )}
       </div>
       <History expense={e} labels={labels} />
     </Page>
@@ -79,10 +85,21 @@ function Row({ k, v }: { k: string; v: string }) {
   )
 }
 
-function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; categories: Category[]; today: string }) {
+function EditForm({
+  expense: e,
+  categories,
+  customNames,
+  today,
+}: {
+  expense: ExpenseDetail
+  categories: Category[]
+  customNames: string[]
+  today: string
+}) {
   const router = useRouter()
   const outside = e.source === 'outside'
   const [category, setCategory] = useState(e.category)
+  const [customName, setCustomName] = useState(e.customCategory ?? '')
   const [note, setNote] = useState(e.note ?? '')
   const [amountText, setAmountText] = useState(formatAmountInput(String(e.amount)))
   const [date, setDate] = useState(e.date)
@@ -102,6 +119,8 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
     // Only what changed is sent: the server records one history row per real change.
     const body: Parameters<typeof updateExpense>[0]['data']['body'] = {}
     if (category !== e.category) body.category = category
+    const ownName = category === 'lainnya' ? customName.trim() : ''
+    if (category === 'lainnya' && ownName !== (e.customCategory ?? '')) body.customCategory = ownName || null
     if (note.trim() !== (e.note ?? '')) body.note = note.trim() || null
     if (outside && amount !== e.amount) body.amount = amount
     if (outside && date !== e.date) body.date = date
@@ -111,7 +130,7 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
     try {
       const res = await updateExpense({ data: { id: e.id, body } })
       if (!res.ok) {
-        const placed = placeErrors(res, ['amount', 'category', 'note', 'date'])
+        const placed = placeErrors(res, ['amount', 'category', 'customCategory', 'note', 'date'])
         setErrors(placed.byField)
         setFormError(placed.formError)
         showError(res, 'menyimpan perubahan pengeluaran')
@@ -149,17 +168,19 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
             Jumlah dan tanggal tidak bisa diubah karena uangnya sudah keluar dari laci. Batalkan lalu catat ulang bila salah.
           </p>
         )}
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-default-secondary">Kategori</legend>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <Chip key={c.category} state={category === c.category ? 'active' : 'default'} onClick={() => setCategory(c.category)}>
-                {c.label}
-              </Chip>
-            ))}
-          </div>
-          {errors.category && <p role="alert" className="text-sm text-default-error">{errors.category}</p>}
-        </fieldset>
+        <CategoryPicker
+          legend="Kategori"
+          categories={categories}
+          customNames={customNames}
+          category={category}
+          customName={customName}
+          onChange={(c, n) => {
+            setCategory(c)
+            setCustomName(n)
+          }}
+          error={errors.category}
+          customError={errors.customCategory}
+        />
         <TextField label="Catatan" value={note} maxLength={200} error={errors.note} onChange={(ev) => setNote(ev.target.value)} />
         {outside && (
           <TextField label="Tanggal" type="date" value={date} max={today} error={errors.date} onChange={(ev) => setDate(ev.target.value)} />
@@ -170,6 +191,86 @@ function EditForm({ expense: e, categories, today }: { expense: ExpenseDetail; c
         </Button>
       </form>
     </Card>
+  )
+}
+
+/** a7-05: the receipt photo: shown, added, replaced or removed (a voided expense only shows it). */
+function ReceiptPhoto({ expense: e }: { expense: ExpenseDetail }) {
+  const router = useRouter()
+  const confirm = useConfirm()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const voided = !!e.voidedAt
+
+  async function upload(file: File | null, err?: string) {
+    setError(err)
+    if (!file) return
+    setBusy(true)
+    try {
+      const form = new FormData()
+      form.set('id', e.id)
+      form.set('file', file)
+      const res = await uploadExpensePhoto({ data: form })
+      if (!res.ok) {
+        setError(res.errors?.file ?? res.error)
+        showError(res, 'mengirim foto nota')
+        return
+      }
+      await router.invalidate()
+      notifySuccess('Foto nota tersimpan')
+    } catch (err2) {
+      setError('Foto belum terkirim. Cek sinyal lalu coba lagi.')
+      showError(err2, 'mengirim foto nota')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {e.hasPhoto && (
+        <a href={`/pengeluaran/foto/${e.id}`} target="_blank" rel="noreferrer" className="w-fit">
+          <img
+            src={`/pengeluaran/foto/${e.id}`}
+            alt="Foto nota"
+            className="max-h-64 rounded-lg border border-border-light object-contain"
+          />
+        </a>
+      )}
+      {!voided && (
+        <PhotoField
+          label={e.hasPhoto ? 'Ganti foto nota' : 'Foto nota'}
+          file={null}
+          busy={busy}
+          error={error}
+          onFile={(f, err) => void upload(f, err)}
+        />
+      )}
+      {!voided && e.hasPhoto && (
+        <Button
+          type="text"
+          color="danger"
+          size="small"
+          width="auto"
+          disabled={busy}
+          onClick={() =>
+            confirm.ask(
+              'Hapus foto nota?',
+              async () => {
+                const r = await deleteExpensePhoto({ data: e.id })
+                if (!r.ok) return r
+                notifySuccess('Foto nota dihapus')
+                await router.invalidate()
+              },
+              { action: 'menghapus foto nota' },
+            )
+          }
+        >
+          Hapus foto nota
+        </Button>
+      )}
+      {confirm.dialog}
+    </div>
   )
 }
 

@@ -1,12 +1,36 @@
 import { z } from 'zod';
 import { LocalDate, Paging, Rupiah } from '../common/validation';
-import { EXPENSE_CATEGORIES, EXPENSE_SOURCES } from '../db/schema';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_SOURCES,
+  MAX_CUSTOM_CATEGORY,
+} from '../db/schema';
 
 const Category = z.enum(EXPENSE_CATEGORIES, {
   errorMap: () => ({ message: 'Pilih salah satu kategori' }),
 });
 const Amount = Rupiah.positive('Harus lebih dari 0');
 const Note = z.string().trim().max(200);
+/** a7-04: the owner's own name for a "Lainnya" expense. Blank means none. */
+const CustomCategory = z
+  .string()
+  .trim()
+  .max(
+    MAX_CUSTOM_CATEGORY,
+    `Nama kategori maksimal ${MAX_CUSTOM_CATEGORY} huruf`,
+  );
+const OTHER = 'lainnya';
+const customOnlyForOther = (
+  v: { category?: string; customCategory?: string | null },
+  ctx: z.RefinementCtx,
+) => {
+  if (v.customCategory && v.category !== undefined && v.category !== OTHER)
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['customCategory'],
+      message: 'Nama kategori sendiri hanya untuk Lainnya',
+    });
+};
 /** Not before 2000: a typo like 0206-11-25 is refused instead of filed centuries back. */
 const ExpenseDate = LocalDate.refine(
   (d) => d >= '2000-01-01',
@@ -22,22 +46,27 @@ export const ExpenseInput = z
         message: 'Pilih sumber uang: laci kasir atau di luar laci',
       }),
     }),
+    customCategory: CustomCategory.optional(),
     note: Note.optional(),
     // Default: today in the store's timezone.
     date: ExpenseDate.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine(customOnlyForOther);
 export type ExpenseInput = z.infer<typeof ExpenseInput>;
 
 export const ExpenseUpdate = z
   .object({
     category: Category.optional(),
+    // null or '' clears it; a category other than Lainnya clears it too.
+    customCategory: CustomCategory.nullable().optional(),
     // null or '' clears the note.
     note: Note.nullable().optional(),
     amount: Amount.optional(),
     date: ExpenseDate.optional(),
   })
   .strict()
+  .superRefine(customOnlyForOther)
   .refine((u) => Object.keys(u).length > 0, {
     message: 'Tidak ada yang diubah',
     path: ['_'],

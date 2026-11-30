@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -10,8 +11,15 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { z } from 'zod';
+import { createObjectStorage, OBJECT_STORAGE } from '../catalog/storage';
+import { loadEnv } from '../config';
 import { validate } from '../common/validation';
 import { ReportsModule } from '../reports/reports.controller';
 import { toCsv } from '../reports/csv';
@@ -28,7 +36,7 @@ import {
   PeriodQuery,
   VoidInput,
 } from './expenses.schemas';
-import { ExpensesService } from './expenses.service';
+import { ExpensesService, MAX_EXPENSE_PHOTO_BYTES } from './expenses.service';
 import { ProfitLossService } from './profit-loss.service';
 
 const CSV = 'text/csv; charset=utf-8';
@@ -64,8 +72,12 @@ export class ExpensesController {
   }
 
   @Get('categories')
-  categories() {
-    return { data: this.expenses.categories() };
+  async categories(@CurrentSession() s: PosSession) {
+    return {
+      data: this.expenses.categories(),
+      // a7-04: names the store gave its own "Lainnya" expenses, last used first.
+      custom: await this.expenses.customNames(s.tenantId),
+    };
   }
 
   @Get('csv')
@@ -116,6 +128,44 @@ export class ExpensesController {
     @Body() body: unknown,
   ) {
     return this.expenses.update(s, parseId(id), validate(ExpenseUpdate, body));
+  }
+
+  // a7-05: the receipt photo of an expense, same scope as the expense itself.
+  @Post(':id/photo')
+  @HttpCode(200)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_EXPENSE_PHOTO_BYTES + 1, files: 1 },
+    }),
+  )
+  setPhoto(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+  ) {
+    return this.expenses.setPhoto(s, parseId(id), file?.buffer);
+  }
+
+  @Get(':id/photo')
+  async photo(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @Res() res: Response,
+  ) {
+    const p = await this.expenses.photo(s, parseId(id));
+    res
+      .set({
+        'Content-Type': p.contentType,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'private, max-age=300',
+      })
+      .send(p.body);
+  }
+
+  @Delete(':id/photo')
+  @HttpCode(204)
+  async deletePhoto(@CurrentSession() s: PosSession, @Param('id') id: string) {
+    await this.expenses.deletePhoto(s, parseId(id));
   }
 
   @Post(':id/void')
@@ -178,7 +228,14 @@ export class ProfitLossController {
 @Module({
   imports: [ShiftsModule, ReportsModule],
   controllers: [ExpensesController, ProfitLossController],
-  providers: [ExpensesService, ProfitLossService],
+  providers: [
+    ExpensesService,
+    ProfitLossService,
+    {
+      provide: OBJECT_STORAGE,
+      useFactory: () => createObjectStorage(loadEnv()),
+    },
+  ],
   exports: [ExpensesService, ProfitLossService],
 })
 export class ExpensesModule {}

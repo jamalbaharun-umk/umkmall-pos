@@ -1,12 +1,12 @@
 import { MoneyShortcuts } from '@/components/money-shortcuts'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Alert, Button, Chip, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
+import { createFileRoute, isRedirect, useNavigate } from '@tanstack/react-router'
+import { Alert, Button, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { Page, PageError, PageLoading } from '@/components/page'
 import { placeErrors } from '@/lib/refusal'
-import { createExpense, loadExpenseForm } from './-api'
+import { createExpense, loadExpenseForm, uploadExpensePhoto, type NewExpense } from './-api'
 import {
   amountError,
   exceedsDrawer,
@@ -14,12 +14,16 @@ import {
   parseAmount,
   amountTextError,
   rupiah,
-  SOURCES,
+  SOURCE_CHOICES,
   type ExpenseSource,
 } from './-helpers'
 import { ActionRow } from '@/components/action-row'
 import { MoneyOutConfirm } from '@/components/money-out-confirm'
-import { categoryHint } from './-category-hint'
+import { CategoryPicker } from './-category-picker'
+import { addToOutbox, deviceStore } from './-outbox'
+import { useActorId } from '@/components/shell'
+import { OutboxPanel } from './-outbox-panel'
+import { PhotoField } from './-photo-field'
 
 export const Route = createFileRoute('/pengeluaran/baru')({
   loader: () => loadExpenseForm(),
@@ -28,14 +32,19 @@ export const Route = createFileRoute('/pengeluaran/baru')({
   component: NewExpense,
 })
 
-const FIELDS = ['amount', 'category', 'source', 'note', 'date'] as const
+const FIELDS = ['amount', 'category', 'customCategory', 'source', 'note', 'date'] as const
 
 function NewExpense() {
-  const { categories, today, expectedCash, hasShift } = Route.useLoaderData()
+  const { categories, customNames, today, expectedCash, hasShift } = Route.useLoaderData()
   const navigate = useNavigate()
+  const actorId = useActorId()
   const [amountText, setAmountText] = useState('')
   const [category, setCategory] = useState('')
-  const [source, setSource] = useState<ExpenseSource>('outside')
+  const [customName, setCustomName] = useState('')
+  // a7-13: with a shift open, cash for a small cost usually comes out of the till; the confirm step says so.
+  const [source, setSource] = useState<ExpenseSource>(hasShift ? 'drawer' : 'outside')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [outboxVersion, setOutboxVersion] = useState(0)
   const [note, setNote] = useState('')
   const [date, setDate] = useState(today)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -46,12 +55,32 @@ function NewExpense() {
   const inFlight = useRef(false) // set synchronously: a double tap sends one request
   // One key per submit attempt: a retry of the same form is one expense; changing anything makes a new key.
   const [key, setKey] = useState(() => crypto.randomUUID())
-  useEffect(() => setKey(crypto.randomUUID()), [amountText, category, source, note, date])
+  useEffect(() => setKey(crypto.randomUUID()), [amountText, category, customName, source, note, date])
 
   const amount = parseAmount(amountText)
   const drawer = source === 'drawer'
   const warn = exceedsDrawer(source, amount, expectedCash)
-  const categoryLabel = (categories.find((c) => c.category === category)?.label ?? 'pengeluaran ini').toLowerCase()
+  const ownName = category === 'lainnya' ? customName.trim() : ''
+  const categoryName = ownName || (categories.find((c) => c.category === category)?.label ?? 'Pengeluaran')
+  const categoryLabel = (ownName || (categories.find((c) => c.category === category)?.label ?? 'pengeluaran ini')).toLowerCase()
+
+  /** F7-07: no signal. The expense waits on this phone under the same key and is sent when the signal is back. */
+  function keepOnPhone(body: NewExpense): boolean {
+    const kept = addToOutbox(deviceStore(), { key, actorId, body, label: categoryName, savedAt: new Date().toISOString() })
+    if (!kept) return false
+    notifySuccess(
+      `Belum ada sinyal. Pengeluaran ${rupiah(amount)} disimpan di HP ini dan dikirim otomatis${photo ? '. Foto nota ditambahkan setelah terkirim' : ''}`,
+    )
+    // Stay here: without signal the list page cannot load. The form is cleared for the next one.
+    setConfirming(false)
+    setAmountText('')
+    setNote('')
+    setPhoto(null)
+    setCategory('')
+    setCustomName('')
+    setOutboxVersion((v) => v + 1)
+    return true
+  }
 
   async function submit(e?: FormEvent) {
     e?.preventDefault()
@@ -66,13 +95,17 @@ function NewExpense() {
     if (!confirming) return setConfirming(true)
     inFlight.current = true
     setBusy(true)
+    const body: NewExpense = {
+      amount,
+      category,
+      source,
+      ...(ownName ? { customCategory: ownName } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+      date: drawer ? today : date,
+    }
     try {
-      const res = await createExpense({
-        data: {
-          key,
-          body: { amount, category, source, ...(note.trim() ? { note: note.trim() } : {}), date: drawer ? today : date },
-        },
-      })
+      const res = await createExpense({ data: { key, body } })
+      if (!res.ok && res.status === 0 && keepOnPhone(body)) return
       if (!res.ok) {
         setConfirming(false)
         const placed = placeErrors(res, FIELDS)
@@ -82,8 +115,17 @@ function NewExpense() {
         return
       }
       notifySuccess(`Pengeluaran ${rupiah(amount)} tersimpan`)
+      if (photo) {
+        const form = new FormData()
+        form.set('id', res.data.id)
+        form.set('file', photo)
+        const up = await uploadExpensePhoto({ data: form }).catch(() => null)
+        if (!up?.ok) showError(up ?? new Error('offline'), 'mengirim foto nota (pengeluaran sudah tersimpan, foto bisa ditambah dari halamannya)')
+      }
       await navigate({ to: '/pengeluaran/$id', params: { id: res.data.id } })
     } catch (e) {
+      if (isRedirect(e)) throw e // the session ended: go to sign-in, never keep it for another login
+      if (keepOnPhone(body)) return
       setConfirming(false)
       setFormError('Pengeluaran belum tersimpan. Cek sinyal lalu coba lagi.')
       showError(e, 'menyimpan pengeluaran')
@@ -95,6 +137,7 @@ function NewExpense() {
 
   return (
     <Page title="Catat pengeluaran" crumbs={[{ label: 'Pengeluaran', to: '/pengeluaran' }, { label: 'Catat pengeluaran' }]}>
+      <OutboxPanel version={outboxVersion} />
       <form noValidate onSubmit={submit} className="flex max-w-xl flex-col gap-5">
         <TextField
           label="Berapa rupiah?"
@@ -109,39 +152,36 @@ function NewExpense() {
           onChange={(e) => setAmountText(formatAmountInput(e.target.value, amountText))}
         />
         <MoneyShortcuts value={amountText} onChange={setAmountText} />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-default-secondary">Untuk apa?</legend>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <Chip key={c.category} state={category === c.category ? 'active' : 'default'} onClick={() => setCategory(c.category)}>
-                {c.label}
-              </Chip>
-            ))}
-          </div>
-          {categoryHint(category) && <p className="text-sm text-default-secondary">{categoryHint(category)}</p>}
-          {errors.category && (
-            <p role="alert" className="text-sm text-default-error">
-              {errors.category}
-            </p>
-          )}
-        </fieldset>
+        <CategoryPicker
+          legend="Untuk apa?"
+          categories={categories}
+          customNames={customNames}
+          category={category}
+          customName={customName}
+          onChange={(c, n) => {
+            setCategory(c)
+            setCustomName(n)
+          }}
+          error={errors.category}
+          customError={errors.customCategory}
+        />
         <div className="flex flex-col gap-2">
           <span id="sumber-uang" className="text-sm text-default-secondary">
-            Uangnya dari mana?
+            Uangnya diambil dari laci kasir?
           </span>
           <SegmentedControl
             aria-labelledby="sumber-uang"
-            options={SOURCES.map((s) => ({ value: s.value, label: s.label }))}
+            options={SOURCE_CHOICES}
             value={source}
             onChange={setSource}
           />
           {drawer ? (
             <Alert variant="info" size="small">
-              Uang diambil dari laci. Hitungan laci langsung berkurang{amount > 0 ? ` ${rupiah(amount)}` : ''}. Tanggal otomatis hari ini.
-              {!hasShift && ' Anda belum membuka shift: buka shift dulu, atau pilih Di luar laci.'}
+              Uang di laci berkurang{amount > 0 ? ` ${rupiah(amount)}` : ''}. Tanggal otomatis hari ini.
+              {!hasShift && ' Anda belum membuka shift: buka shift dulu, atau pilih Tidak.'}
             </Alert>
           ) : (
-            <p className="text-sm text-default-secondary">Tidak mengubah uang di laci. Tanggal boleh hari lain.</p>
+            <p className="text-sm text-default-secondary">Dibayar dari uang lain, uang di laci tidak berubah. Tanggal boleh hari lain.</p>
           )}
           {warn && (
             <Alert variant="warning" size="small" role="alert">
@@ -159,12 +199,22 @@ function NewExpense() {
           error={errors.date}
           onChange={(e) => setDate(e.target.value)}
         />
+        <PhotoField
+          file={photo}
+          busy={busy}
+          error={errors.file}
+          onFile={(f, err) => {
+            setPhoto(f)
+            setErrors(({ file: _gone, ...rest }) => (err ? { ...rest, file: err } : rest))
+          }}
+        />
         {formError && (
           <Alert variant="danger" role="alert">
             {formError}
           </Alert>
         )}
-        <Card variant="outlined" padding="small" className="sticky bottom-2 md:static md:border-0 md:p-0">
+        {/* a7-12: floats only on a tall phone screen; on a short one it would hide the fields above it. */}
+        <Card variant="outlined" padding="small" className="bottom-2 [@media(min-height:760px)]:sticky md:static md:border-0 md:p-0 md:[@media(min-height:760px)]:static">
           <ActionRow>
             <Button htmlType="button" type="outline" color="light" width="auto" disabled={busy} onClick={() => void navigate({ to: '/pengeluaran', search: { period: 'today' } })}>
               Batal

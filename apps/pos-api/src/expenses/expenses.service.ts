@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,11 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { createHash, randomUUID } from 'node:crypto';
+import {
+  detectImage,
+  OBJECT_STORAGE,
+  type ObjectStorage,
+} from '../catalog/storage';
 import { storeToday } from '../common/store-day';
 import { fieldError } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
@@ -61,11 +67,19 @@ const requestHash = (i: ExpenseInput) =>
         i.source,
         i.note ?? null,
         i.date ?? null,
+        // Only when sent, so a key from before a7-04 keeps its fingerprint.
+        ...(i.customCategory ? [i.customCategory] : []),
       ]),
     )
     .digest('hex');
 
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk pengeluaran lain';
+
+/** a7-05: a receipt photo. The screen shrinks a camera photo before sending, so 2 MB is plenty. */
+export const MAX_EXPENSE_PHOTO_BYTES = 2 * 1024 * 1024;
+const PHOTO_ERROR = 'Foto nota harus JPG, PNG atau WebP, paling besar 2 MB';
+/** How many of the store's own category names the form offers. */
+const CUSTOM_NAMES_SHOWN = 12;
 
 /**
  * Whose expenses the actor works on (owner ruling 2026-11-25). With `reports.view` (owners hold every
@@ -154,6 +168,8 @@ const columns = {
   category: expenses.category,
   amount: expenses.amount,
   note: expenses.note,
+  customCategory: expenses.customCategory,
+  hasPhoto: sql<boolean>`${expenses.photoKey} is not null`,
   date: expenses.expenseDate,
   source: expenses.source,
   shiftId: expenses.shiftId,
@@ -185,12 +201,13 @@ const columns = {
 
 type Selected = {
   category: ExpenseCategory;
+  customCategory: string | null;
   amount: number;
   drawerCashBefore: number | null;
 };
 const present = <T extends Selected>(r: T) => ({
   ...r,
-  categoryLabel: EXPENSE_CATEGORY_LABELS[r.category],
+  categoryLabel: r.customCategory ?? EXPENSE_CATEGORY_LABELS[r.category],
   // The design's warning: more was taken than the drawer should have held. Saved all the same.
   exceedsDrawerCash:
     r.drawerCashBefore !== null && r.amount > r.drawerCashBefore,
@@ -207,7 +224,86 @@ export class ExpensesService {
   constructor(
     @InjectDb() private readonly db: Db,
     private readonly shifts: ShiftsService,
+    @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
   ) {}
+
+  /** a7-04: the store's own category names, last used first, so the form can offer them again. */
+  async customNames(tenantId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ name: expenses.customCategory })
+      .from(expenses)
+      .where(
+        and(
+          eq(expenses.tenantId, tenantId),
+          isNotNull(expenses.customCategory),
+          isNull(expenses.voidedAt),
+        ),
+      )
+      .groupBy(expenses.customCategory)
+      .orderBy(desc(sql`max(${expenses.createdAt})`))
+      .limit(CUSTOM_NAMES_SHOWN);
+    return rows.map((r) => r.name!);
+  }
+
+  /** a7-05: the row a photo route works on, within the actor's scope (404 otherwise). */
+  private async photoRow(s: PosSession, id: string) {
+    const [row] = await this.db
+      .select({
+        key: expenses.photoKey,
+        contentType: expenses.photoContentType,
+        voidedAt: expenses.voidedAt,
+      })
+      .from(expenses)
+      .where(
+        and(
+          eq(expenses.tenantId, s.tenantId),
+          eq(expenses.id, id),
+          ownScope(s),
+        ),
+      );
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
+  /** a7-05: attaches (or replaces) the receipt photo. Stored under the tenant's prefix, so the purge removes it. */
+  async setPhoto(s: PosSession, id: string, file: Buffer | undefined) {
+    const row = await this.photoRow(s, id);
+    if (row.voidedAt)
+      throw new ConflictException('Pengeluaran ini sudah dibatalkan');
+    const kind =
+      file && file.length <= MAX_EXPENSE_PHOTO_BYTES ? detectImage(file) : null;
+    if (!kind) throw fieldError('file', PHOTO_ERROR);
+    const key = `tenants/${s.tenantId}/expenses/${id}/${randomUUID()}.${kind.ext}`;
+    await this.storage.put(key, file!);
+    try {
+      await this.db
+        .update(expenses)
+        .set({ photoKey: key, photoContentType: kind.contentType })
+        .where(and(eq(expenses.tenantId, s.tenantId), eq(expenses.id, id)));
+    } catch (e) {
+      await this.storage.delete(key);
+      throw e;
+    }
+    if (row.key) await this.storage.delete(row.key);
+    return this.read(s.tenantId, id);
+  }
+
+  async photo(s: PosSession, id: string) {
+    const row = await this.photoRow(s, id);
+    const body = row.key ? await this.storage.get(row.key) : null;
+    if (!body || !row.contentType) throw new NotFoundException();
+    return { body, contentType: row.contentType };
+  }
+
+  async deletePhoto(s: PosSession, id: string) {
+    const row = await this.photoRow(s, id);
+    if (!row.key) throw new NotFoundException();
+    await this.db
+      .update(expenses)
+      .set({ photoKey: null, photoContentType: null })
+      .where(and(eq(expenses.tenantId, s.tenantId), eq(expenses.id, id)));
+    await this.storage.delete(row.key);
+  }
 
   categories() {
     return EXPENSE_CATEGORIES.map((c) => ({
@@ -350,6 +446,7 @@ export class ExpensesService {
           category: input.category,
           amount: input.amount,
           note: input.note || null,
+          customCategory: input.customCategory || null,
           expenseDate: date,
           source: input.source,
           shiftId,
@@ -376,6 +473,7 @@ export class ExpensesService {
         .select({
           source: expenses.source,
           category: expenses.category,
+          customCategory: expenses.customCategory,
           note: expenses.note,
           amount: expenses.amount,
           date: expenses.expenseDate,
@@ -411,6 +509,18 @@ export class ExpensesService {
         throw fieldError('date', 'Tanggal tidak boleh di masa depan');
       const category = input.category ?? row.category;
       const note = input.note === undefined ? row.note : input.note || null;
+      // A7-04: only a Lainnya row keeps an own name; moving away from Lainnya drops it.
+      if (input.customCategory && category !== 'lainnya')
+        throw fieldError(
+          'customCategory',
+          'Nama kategori sendiri hanya untuk Lainnya',
+        );
+      const customCategory =
+        category !== 'lainnya'
+          ? null
+          : input.customCategory === undefined
+            ? row.customCategory
+            : input.customCategory || null;
       // The history: before and after of every field this edit really changed.
       const changes: ExpenseChanges = {
         ...(category !== row.category
@@ -418,6 +528,14 @@ export class ExpensesService {
           : {}),
         ...(amount !== row.amount
           ? { amount: { from: row.amount, to: amount } }
+          : {}),
+        ...(customCategory !== row.customCategory
+          ? {
+              customCategory: {
+                from: row.customCategory,
+                to: customCategory,
+              },
+            }
           : {}),
         ...(note !== row.note ? { note: { from: row.note, to: note } } : {}),
         ...(date !== row.date ? { date: { from: row.date, to: date } } : {}),
@@ -436,6 +554,7 @@ export class ExpensesService {
         .set({
           category,
           kind: kindOf(category),
+          customCategory,
           note,
           amount,
           expenseDate: date,
@@ -525,6 +644,7 @@ export class ExpensesService {
     const rows = await this.db
       .select({
         category: expenses.category,
+        customCategory: expenses.customCategory,
         total: sql<string>`coalesce(sum(${expenses.amount}), 0)`,
         fromDrawer: sql<string>`coalesce(sum(${expenses.amount}) filter (where ${expenses.source} = 'drawer'), 0)`,
         n: count(),
@@ -533,11 +653,13 @@ export class ExpensesService {
       .where(
         and(this.inRange(tenantId, from, to), isNull(expenses.voidedAt), scope),
       )
-      .groupBy(expenses.category);
+      .groupBy(expenses.category, expenses.customCategory);
     const byCategory = rows
       .map((r) => ({
         category: r.category,
-        label: EXPENSE_CATEGORY_LABELS[r.category],
+        // a7-04: an own name is its own row (category stays `lainnya`, the label is the owner's).
+        customCategory: r.customCategory,
+        label: r.customCategory ?? EXPENSE_CATEGORY_LABELS[r.category],
         kind: kindOf(r.category),
         total: Number(r.total),
         count: r.n,
@@ -547,7 +669,8 @@ export class ExpensesService {
         (a, b) =>
           b.total - a.total ||
           EXPENSE_CATEGORIES.indexOf(a.category) -
-            EXPENSE_CATEGORIES.indexOf(b.category),
+            EXPENSE_CATEGORIES.indexOf(b.category) ||
+          a.label.localeCompare(b.label),
       );
     const sum = (
       pick: (r: (typeof byCategory)[number]) => number,
@@ -564,13 +687,17 @@ export class ExpensesService {
       supplierPayments: sum((r) => r.total, 'supplier_payment'),
       fromDrawer,
       outside: all - fromDrawer,
-      byCategory: byCategory.map(({ category, label, kind, total, count }) => ({
-        category,
-        label,
-        kind,
-        total,
-        count,
-      })),
+      byCategory: byCategory.map(
+        ({ category, customCategory, label, kind, total, count }) => ({
+          category,
+          // Only on an own-named row, so the usual rows keep their shape.
+          ...(customCategory ? { customCategory } : {}),
+          label,
+          kind,
+          total,
+          count,
+        }),
+      ),
     };
   }
 

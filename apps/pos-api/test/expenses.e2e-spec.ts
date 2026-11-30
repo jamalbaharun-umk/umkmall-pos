@@ -460,6 +460,8 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         'Sewa',
         'Gaji',
         'Transport',
+        'Gas & BBM',
+        'Kemasan',
         'Lainnya',
       ]);
     });
@@ -498,6 +500,134 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         label: 'Belanja pasar/bahan',
         kind: 'expense',
       });
+    });
+  });
+
+  describe('own category names and receipt photos (a7-04, a7-05)', () => {
+    const PNG = Buffer.from(
+      '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4b50000000049454e44ae426082',
+      'hex',
+    );
+    const upload = (auth: string, id: string, file: Buffer, name = 'n.png') =>
+      http()
+        .post(`/expenses/${id}/photo`)
+        .set('Authorization', auth)
+        .attach('file', file, name);
+
+    it('a Lainnya expense takes the owner`s own name: shown, totalled as its own row and offered again', async () => {
+      const s = await createStore();
+      const gas = await spend(s.auth, {
+        amount: 30_000,
+        category: 'lainnya',
+        customCategory: '  Iuran RT ',
+        source: 'outside',
+      }).expect(201);
+      expect(gas.body).toMatchObject({
+        category: 'lainnya',
+        customCategory: 'Iuran RT',
+        categoryLabel: 'Iuran RT',
+        hasPhoto: false,
+      });
+      await spend(s.auth, {
+        amount: 10_000,
+        category: 'lainnya',
+        source: 'outside',
+      }).expect(201);
+      await spend(s.auth, {
+        amount: 12_000,
+        category: 'gas_bbm',
+        source: 'outside',
+      }).expect(201);
+      const pl = await get(s.auth, '/reports/profit-loss').expect(200);
+      expect(pl.body.topExpenses).toEqual([
+        { category: 'lainnya', label: 'Iuran RT', total: 30_000, count: 1 },
+        { category: 'gas_bbm', label: 'Gas & BBM', total: 12_000, count: 1 },
+        { category: 'lainnya', label: 'Lainnya', total: 10_000, count: 1 },
+      ]);
+      const cats = await get(s.auth, '/expenses/categories').expect(200);
+      expect(cats.body.custom).toEqual(['Iuran RT']);
+
+      // Only Lainnya has an own name; moving away from Lainnya drops it, and the history keeps both.
+      const refused = await spend(s.auth, {
+        amount: 1_000,
+        category: 'sewa',
+        customCategory: 'Kios',
+        source: 'outside',
+      }).expect(422);
+      expect(refused.body.errors.customCategory).toBe(
+        'Nama kategori sendiri hanya untuk Lainnya',
+      );
+      const moved = await patch(s.auth, `/expenses/${gas.body.id}`, {
+        category: 'sewa',
+      }).expect(200);
+      expect(moved.body).toMatchObject({
+        customCategory: null,
+        categoryLabel: 'Sewa',
+      });
+      expect(moved.body.edits[0].changes.customCategory).toEqual({
+        from: 'Iuran RT',
+        to: null,
+      });
+      const long = await spend(s.auth, {
+        amount: 1_000,
+        category: 'lainnya',
+        customCategory: 'x'.repeat(41),
+        source: 'outside',
+      }).expect(422);
+      expect(long.body.errors.customCategory).toContain('maksimal 40');
+    });
+
+    it('a receipt photo is attached, read back, replaced and removed; under the store`s prefix; never another store`s', async () => {
+      const a = await createStore();
+      const b = await createStore();
+      const e = await spend(a.auth, {
+        amount: 5_000,
+        category: 'kemasan',
+        source: 'outside',
+      }).expect(201);
+      const id = e.body.id as string;
+      await get(a.auth, `/expenses/${id}/photo`).expect(404);
+      const up = await upload(a.auth, id, PNG).expect(200);
+      expect(up.body.hasPhoto).toBe(true);
+      const [{ key }] = await admin<{ key: string }[]>`
+        select photo_key as key from pos.expenses where id = ${id}`;
+      expect(key.startsWith(`tenants/${a.tenantId}/expenses/${id}/`)).toBe(
+        true,
+      );
+      const read = await get(a.auth, `/expenses/${id}/photo`).expect(200);
+      expect(read.headers['content-type']).toBe('image/png');
+      expect(read.headers['x-content-type-options']).toBe('nosniff');
+
+      // Not an image, or too big: 422 with the rule, the old photo kept.
+      const bad = await upload(a.auth, id, Buffer.from('<html>'), 'x.html');
+      expect(bad.status).toBe(422);
+      expect(bad.body.errors.file).toContain('2 MB');
+      const big = await upload(
+        a.auth,
+        id,
+        Buffer.concat([PNG, Buffer.alloc(2 * 1024 * 1024)]),
+      );
+      expect([413, 422]).toContain(big.status);
+
+      // Store B sees nothing of it.
+      await get(b.auth, `/expenses/${id}/photo`).expect(404);
+      await upload(b.auth, id, PNG).expect(404);
+      await http()
+        .delete(`/expenses/${id}/photo`)
+        .set('Authorization', b.auth)
+        .expect(404);
+
+      await http()
+        .delete(`/expenses/${id}/photo`)
+        .set('Authorization', a.auth)
+        .expect(204);
+      await get(a.auth, `/expenses/${id}/photo`).expect(404);
+      const after = await get(a.auth, `/expenses/${id}`).expect(200);
+      expect(after.body.hasPhoto).toBe(false);
+
+      // A voided expense takes no new photo.
+      await post(a.auth, `/expenses/${id}/void`, {}).expect(200);
+      await upload(a.auth, id, PNG).expect(409);
     });
   });
 

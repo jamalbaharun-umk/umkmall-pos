@@ -76,6 +76,7 @@ import { Route as LaporanKasbonIndexRouteImport } from './routes/laporan/kasbon.
 import { Route as LaporanKasbonMemberIdRouteImport } from './routes/laporan/kasbon.$memberId'
 import { Route as LaporanPdfJenisRouteImport } from './routes/laporan/pdf.$jenis'
 import { Route as PembelianIdUbahRouteImport } from './routes/pembelian/$id_.ubah'
+import { Route as PengeluaranFotoIdRouteImport } from './routes/pengeluaran/foto.$id'
 import { Route as StafPeranIndexRouteImport } from './routes/staf/peran/index'
 import { Route as StafPeranIdRouteImport } from './routes/staf/peran/$id'
 import { Route as StafPeranBaruRouteImport } from './routes/staf/peran/baru'
@@ -422,6 +423,11 @@ const PembelianIdUbahRoute = PembelianIdUbahRouteImport.update({
   path: '/pembelian/$id/ubah',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PengeluaranFotoIdRoute = PengeluaranFotoIdRouteImport.update({
+  id: '/pengeluaran/foto/$id',
+  path: '/pengeluaran/foto/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StafPeranIndexRoute = StafPeranIndexRouteImport.update({
   id: '/staf/peran/',
   path: '/staf/peran/',
@@ -530,6 +536,7 @@ export interface FileRoutesByFullPath {
   '/laporan/kasbon/$memberId': typeof LaporanKasbonMemberIdRoute
   '/laporan/pdf/$jenis': typeof LaporanPdfJenisRoute
   '/pembelian/$id/ubah': typeof PembelianIdUbahRoute
+  '/pengeluaran/foto/$id': typeof PengeluaranFotoIdRoute
   '/staf/peran/$id': typeof StafPeranIdRoute
   '/staf/peran/baru': typeof StafPeranBaruRoute
   '/catalog/products/': typeof CatalogProductsIndexRoute
@@ -607,6 +614,7 @@ export interface FileRoutesByTo {
   '/laporan/kasbon/$memberId': typeof LaporanKasbonMemberIdRoute
   '/laporan/pdf/$jenis': typeof LaporanPdfJenisRoute
   '/pembelian/$id/ubah': typeof PembelianIdUbahRoute
+  '/pengeluaran/foto/$id': typeof PengeluaranFotoIdRoute
   '/staf/peran/$id': typeof StafPeranIdRoute
   '/staf/peran/baru': typeof StafPeranBaruRoute
   '/catalog/products': typeof CatalogProductsIndexRoute
@@ -685,6 +693,7 @@ export interface FileRoutesById {
   '/laporan/kasbon/$memberId': typeof LaporanKasbonMemberIdRoute
   '/laporan/pdf/$jenis': typeof LaporanPdfJenisRoute
   '/pembelian/$id_/ubah': typeof PembelianIdUbahRoute
+  '/pengeluaran/foto/$id': typeof PengeluaranFotoIdRoute
   '/staf/peran/$id': typeof StafPeranIdRoute
   '/staf/peran/baru': typeof StafPeranBaruRoute
   '/catalog/products/': typeof CatalogProductsIndexRoute
@@ -764,6 +773,7 @@ export interface FileRouteTypes {
     | '/laporan/kasbon/$memberId'
     | '/laporan/pdf/$jenis'
     | '/pembelian/$id/ubah'
+    | '/pengeluaran/foto/$id'
     | '/staf/peran/$id'
     | '/staf/peran/baru'
     | '/catalog/products/'
@@ -841,6 +851,7 @@ export interface FileRouteTypes {
     | '/laporan/kasbon/$memberId'
     | '/laporan/pdf/$jenis'
     | '/pembelian/$id/ubah'
+    | '/pengeluaran/foto/$id'
     | '/staf/peran/$id'
     | '/staf/peran/baru'
     | '/catalog/products'
@@ -918,6 +929,7 @@ export interface FileRouteTypes {
     | '/laporan/kasbon/$memberId'
     | '/laporan/pdf/$jenis'
     | '/pembelian/$id_/ubah'
+    | '/pengeluaran/foto/$id'
     | '/staf/peran/$id'
     | '/staf/peran/baru'
     | '/catalog/products/'
@@ -996,6 +1008,7 @@ export interface RootRouteChildren {
   LaporanKasbonMemberIdRoute: typeof LaporanKasbonMemberIdRoute
   LaporanPdfJenisRoute: typeof LaporanPdfJenisRoute
   PembelianIdUbahRoute: typeof PembelianIdUbahRoute
+  PengeluaranFotoIdRoute: typeof PengeluaranFotoIdRoute
   StafPeranIdRoute: typeof StafPeranIdRoute
   StafPeranBaruRoute: typeof StafPeranBaruRoute
   CatalogProductsIndexRoute: typeof CatalogProductsIndexRoute
@@ -1481,6 +1494,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PembelianIdUbahRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pengeluaran/foto/$id': {
+      id: '/pengeluaran/foto/$id'
+      path: '/pengeluaran/foto/$id'
+      fullPath: '/pengeluaran/foto/$id'
+      preLoaderRoute: typeof PengeluaranFotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staf/peran/': {
       id: '/staf/peran/'
       path: '/staf/peran'
@@ -1604,6 +1624,7 @@ const rootRouteChildren: RootRouteChildren = {
   LaporanKasbonMemberIdRoute: LaporanKasbonMemberIdRoute,
   LaporanPdfJenisRoute: LaporanPdfJenisRoute,
   PembelianIdUbahRoute: PembelianIdUbahRoute,
+  PengeluaranFotoIdRoute: PengeluaranFotoIdRoute,
   StafPeranIdRoute: StafPeranIdRoute,
   StafPeranBaruRoute: StafPeranBaruRoute,
   CatalogProductsIndexRoute: CatalogProductsIndexRoute,
