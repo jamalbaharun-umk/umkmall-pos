@@ -158,6 +158,12 @@ export function Headline({ overview: [state, reload], period }: { overview: Over
           values={trend((b) => b.grossProfit)}
         />
       </div>
+      <p className="mt-3 text-sm text-default-secondary">
+        Untung dari jualan belum dikurangi biaya toko.{' '}
+        <Link to="/laporan/untung-rugi" search={{ period: 'month' }} className="inline-flex min-h-11 items-center text-default-brand hover:underline">
+          Lihat untung setelah biaya toko
+        </Link>
+      </p>
     </section>
   )
 }

@@ -67,7 +67,12 @@ describe('held carts (UMK-2155)', () => {
     );
     expect(numbers).toEqual([1, 2]);
     expect(list.body.data[1].heldBy).toBe('Pemilik');
-    expect(list.body.data[0]).toMatchObject({ stale: false });
+    expect(list.body.data[0]).toMatchObject({
+      stale: false,
+      firstItem: 'Mi goreng',
+      estimatedTotal: 10_000,
+    });
+    expect(list.body.data[1].estimatedTotal).toBe(15_000);
     expect(list.body.data[0]).not.toHaveProperty('actorId');
 
     const taken = await http()

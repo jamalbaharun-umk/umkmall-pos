@@ -31,7 +31,7 @@ export const Route = createFileRoute('/laporan/$jenis')({
 })
 
 const cell = (c: Column, v: string | number | null | undefined) =>
-  v == null ? '–' : c.cashDiff ? cashDiff(Number(v)) : c.money ? rupiah(Number(v)) : String(v)
+  v == null ? (c.cashDiff ? 'Belum dihitung' : '–') : c.cashDiff ? cashDiff(Number(v)) : c.money ? rupiah(Number(v)) : String(v)
 
 const PRINT_CSS = `@media print {
   body * { visibility: hidden; }
@@ -115,6 +115,13 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
   const [from, setFrom] = useState(from0)
   const [to, setTo] = useState(to0)
   const [errors, setErrors] = useState<FieldErrors>(serverErrors ?? {})
+  // L8-03: the date fields open only for "Pilih tanggal", a range no chip gives, or a refused range; otherwise the
+  // totals sit right under the chips instead of 1.3 screens down.
+  const chipRange = QUICK_RANGES.some((q) => {
+    const r = quickRange(q.key)
+    return r.from === from0 && r.to === to0
+  })
+  const [custom, setCustom] = useState(!!serverErrors || !chipRange)
   const [exporting, setExporting] = useState(false)
   // The busy state only applies on the next render; two clicks in one tick must still start one export.
   const exportRunning = useRef(false)
@@ -141,7 +148,17 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
             </Chip>
           )
         })}
-        <Chip className="min-h-11" state="default" onClick={() => document.getElementById('laporan-dari')?.focus()}>
+        <Chip
+          className="min-h-11"
+          state={custom ? 'active' : 'default'}
+          aria-expanded={custom}
+          aria-controls="laporan-tanggal"
+          onClick={() => {
+            if (custom && chipRange && !serverErrors) return setCustom(false)
+            setCustom(true)
+            setTimeout(() => document.getElementById('laporan-dari')?.focus(), 0)
+          }}
+        >
           Pilih tanggal
         </Chip>
       </div>
@@ -152,10 +169,14 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
           if (valid()) void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from, to } })
         }}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField id="laporan-dari" label="Dari tanggal" type="date" value={from} required error={errors.from} onChange={(e) => setFrom(e.target.value)} />
-          <TextField label="Sampai tanggal" type="date" value={to} required error={errors.to} onChange={(e) => setTo(e.target.value)} />
-        </div>
+        {custom ? (
+          <div id="laporan-tanggal" className="grid gap-3 sm:grid-cols-2">
+            <TextField id="laporan-dari" label="Dari tanggal" type="date" value={from} required error={errors.from} onChange={(e) => setFrom(e.target.value)} />
+            <TextField label="Sampai tanggal" type="date" value={to} required error={errors.to} onChange={(e) => setTo(e.target.value)} />
+          </div>
+        ) : (
+          <p id="laporan-tanggal" className="text-sm text-default-secondary">{rangeLabel(from, to)}</p>
+        )}
         {errors._ && <Alert variant="danger" className="mt-3">{errors._}</Alert>}
         <ActionRow align="start" className="mt-4">
           <Button
@@ -178,7 +199,7 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
           </Button>
           <PdfButton jenis={jenis} query={{ from, to }} label={rangeLabel(from, to)} disabled={!!serverErrors} beforeStart={valid} />
           <Button htmlType="button" type="outline" color="primary" width="auto" disabled={!!serverErrors} onClick={() => window.print()}>Cetak</Button>
-          <Button htmlType="submit" type="primary" color="primary" width="auto">Tampilkan</Button>
+          {custom && <Button htmlType="submit" type="primary" color="primary" width="auto">Tampilkan</Button>}
         </ActionRow>
       </form>
     </Card>

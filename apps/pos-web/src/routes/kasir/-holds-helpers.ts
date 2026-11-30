@@ -29,3 +29,10 @@ export function holdTapFor(
   const sig = JSON.stringify(body)
   return previous?.sig === sig ? previous : { sig, key: crypto.randomUUID() }
 }
+
+/** "Mi goreng dan 2 lainnya · sekitar Rp15.000": what tells one held cart from another. */
+export function holdContents(firstItem: string | null, itemCount: number, estimatedTotal: number): string {
+  const rp = `Rp${estimatedTotal.toLocaleString('id-ID')}`
+  if (!firstItem) return `${itemCount} barang · sekitar ${rp}`
+  return `${firstItem}${itemCount > 1 ? ` dan ${itemCount - 1} lainnya` : ''} · sekitar ${rp}`
+}

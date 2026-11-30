@@ -15,7 +15,13 @@ import {
 import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type Db, InjectDb } from '../db/db.module';
-import { cartHolds, members, products, staff } from '../db/schema';
+import {
+  cartHolds,
+  members,
+  productUnits,
+  products,
+  staff,
+} from '../db/schema';
 import { takeNumber } from '../sales/numbers';
 import { isUniqueViolation, parseBody, parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
@@ -188,6 +194,7 @@ export class HoldsService {
       .select({
         ...summary,
         staffName: staff.name,
+        cart: cartHolds.cart,
         stale: sql<boolean>`${cartHolds.day} < (now() at time zone 'Asia/Jakarta')::date`,
       })
       .from(cartHolds)
@@ -200,16 +207,74 @@ export class HoldsService {
       )
       .where(alive(tenantId))
       .orderBy(asc(cartHolds.createdAt));
+    const linesOf = (r: (typeof rows)[number]) =>
+      ((r.cart as { lines?: Held['lines'] }).lines ?? []).filter(
+        (l) => typeof l.productId === 'string',
+      );
+    const ids = [
+      ...new Set(rows.flatMap((r) => linesOf(r).map((l) => l.productId))),
+    ];
+    const prods = ids.length
+      ? await this.db
+          .select({
+            id: products.id,
+            name: products.name,
+            price: products.sellingPrice,
+          })
+          .from(products)
+          .where(
+            and(eq(products.tenantId, tenantId), inArray(products.id, ids)),
+          )
+      : [];
+    const units = ids.length
+      ? await this.db
+          .select({
+            productId: productUnits.productId,
+            name: productUnits.name,
+            price: productUnits.price,
+          })
+          .from(productUnits)
+          .where(
+            and(
+              eq(productUnits.tenantId, tenantId),
+              inArray(productUnits.productId, ids),
+            ),
+          )
+      : [];
+    const byId = new Map(prods.map((p) => [p.id, p]));
+    const unitPrice = (productId: string, unit?: string | null) =>
+      unit
+        ? units.find(
+            (u) =>
+              u.productId === productId &&
+              u.name.toLowerCase() === unit.toLowerCase(),
+          )?.price
+        : undefined;
     return {
-      data: rows.map((r) => ({
-        id: r.id,
-        number: r.number,
-        day: r.day,
-        itemCount: r.itemCount,
-        createdAt: r.createdAt,
-        stale: r.stale,
-        heldBy: r.actorKind === 'owner' ? 'Pemilik' : (r.staffName ?? 'Kasir'),
-      })),
+      data: rows.map((r) => {
+        const lines = linesOf(r);
+        return {
+          id: r.id,
+          number: r.number,
+          day: r.day,
+          itemCount: r.itemCount,
+          createdAt: r.createdAt,
+          stale: r.stale,
+          heldBy:
+            r.actorKind === 'owner' ? 'Pemilik' : (r.staffName ?? 'Kasir'),
+          /** Only to tell holds apart: the first item's name and the list-price total (before discounts and wholesale tiers; the till prices the cart again when it is opened). */
+          firstItem: byId.get(lines[0]?.productId)?.name ?? null,
+          estimatedTotal: lines.reduce(
+            (sum, l) =>
+              sum +
+              l.qty *
+                (unitPrice(l.productId, l.unit) ??
+                  byId.get(l.productId)?.price ??
+                  0),
+            0,
+          ),
+        };
+      }),
     };
   }
 
