@@ -128,13 +128,10 @@ const costNotAboveSelling = (p: {
   p.costPrice <= p.sellingPrice;
 
 // UMK-2176: no category chosen puts the product in the store's "Umum" category (made the first time).
+// a6-12: a cost above the selling price is saved with a `selling_below_cost` warning (clearance prices), not refused.
 export const ProductCreate = z
   .object({ ...productFields, categoryId: productFields.categoryId.optional() })
-  .strict()
-  .refine(costNotAboveSelling, {
-    message: 'Harga modal tidak boleh melebihi harga jual',
-    path: ['costPrice'],
-  });
+  .strict();
 
 // sku on update: a non-blank code (blank would mean "regenerate", which nobody asked for).
 export const ProductUpdate = z
@@ -178,7 +175,10 @@ export const ProductQuery = z.object({
   // stock-opname pickers: products and ingredients).
   use: z.enum(['sale', 'stock']).optional(),
   // UMK-1966: only tracked products that are running low (0 < on-hand <= threshold) or out (on-hand 0).
-  stock: z.enum(['low', 'out']).optional(),
+  // a6-06: `expiring` = a batch still holding stock expires within EXPIRING_DAYS (or already has).
+  stock: z.enum(['low', 'out', 'expiring']).optional(),
+  // a6-04: list order. `newest` (default), `name` A-Z, `stock` lowest first (untracked last), `price` lowest first.
+  sort: z.enum(['newest', 'name', 'stock', 'price']).default('newest'),
   // UMK-2130: products whose cost is still 0 ("Modal belum diisi").
   cost: z.enum(['missing']).optional(),
   page: z.coerce.number().int().min(1).default(1),

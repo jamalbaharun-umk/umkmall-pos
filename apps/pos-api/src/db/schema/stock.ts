@@ -6,6 +6,8 @@ import {
   integer,
   text,
   timestamp,
+  unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, pos, rupiah } from './_base';
@@ -41,6 +43,8 @@ export const STOCK_REASONS = [
   // UMK-2132: a production run's finished batch in, and its ingredients out.
   'production',
   'production_use',
+  // a6-07: units written off (damaged, lost, expired, used by the store); ref_id = pos.stock_write_offs.id.
+  'write_off',
 ] as const;
 export type StockReason = (typeof STOCK_REASONS)[number];
 
@@ -105,7 +109,57 @@ export const stockMovements = pos
       check('stock_movements_delta_ck', sql`${t.delta} <> 0`),
       check(
         'stock_movements_reason_ck',
-        sql`${t.reason} in ('opening', 'sale', 'sale_void', 'purchase', 'opname', 'purchase_return', 'purchase_return_reversal', 'production', 'production_use')`,
+        sql`${t.reason} in ('opening', 'sale', 'sale_void', 'purchase', 'opname', 'purchase_return', 'purchase_return_reversal', 'production', 'production_use', 'write_off')`,
+      ),
+    ],
+  )
+  .enableRLS();
+
+/** a6-07: why units left the shelf without a sale or a stock count ("Kurangi stok"). */
+export const WRITE_OFF_REASONS = [
+  'damaged',
+  'lost',
+  'expired',
+  'own_use',
+] as const;
+export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
+export const WRITE_OFF_REASON_LABELS: Record<WriteOffReason, string> = {
+  damaged: 'Rusak',
+  lost: 'Hilang',
+  expired: 'Kedaluwarsa',
+  own_use: 'Dipakai sendiri',
+};
+
+// a6-07: one write-off of one product. Its units leave FIFO as `write_off` movements (ref_id = this row) and their
+// batch cost counts in "Susut stok". Append only: a mistake is corrected by a stock count or a purchase.
+export const stockWriteOffs = pos
+  .table(
+    'stock_write_offs',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      productId: uuid('product_id')
+        .notNull()
+        .references(() => products.id, { onDelete: 'restrict' }),
+      qty: integer('qty').notNull(),
+      reason: text('reason', { enum: WRITE_OFF_REASONS }).notNull(),
+      note: text('note'),
+      // The batch cost of the units taken out, integer rupiah.
+      costTotal: rupiah('cost_total').notNull(),
+      actorId: uuid('actor_id').notNull(),
+      idempotencyKey: text('idempotency_key').notNull(),
+      requestHash: text('request_hash').notNull(),
+      createdAt: createdAt(),
+    },
+    (t) => [
+      unique().on(t.tenantId, t.id),
+      uniqueIndex('stock_write_offs_key_uq').on(t.tenantId, t.idempotencyKey),
+      index('stock_write_offs_tenant_time_idx').on(t.tenantId, t.createdAt),
+      check('stock_write_offs_qty_ck', sql`${t.qty} > 0`),
+      check('stock_write_offs_cost_ck', sql`${t.costTotal} >= 0`),
+      check(
+        'stock_write_offs_reason_ck',
+        sql`${t.reason} in ('damaged', 'lost', 'expired', 'own_use')`,
       ),
     ],
   )

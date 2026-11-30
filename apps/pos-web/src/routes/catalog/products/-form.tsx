@@ -7,6 +7,7 @@ import { useConfirm } from '@/components/confirm'
 import { Panel, RequiredLabel } from '@/components/page'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { firstFieldMessage, focusFirstInvalid } from '@/lib/field-focus'
+import { shrinkImage } from '@/lib/shrink-image'
 import { IMAGE_ERROR, moneyPlain, plainNumber, productErrors, splitImages, type Errors } from '@/lib/validate'
 import { formatMoneyInput, moneyTextError } from '@/lib/money-input'
 import {
@@ -24,6 +25,8 @@ import {
 import {
   MAX_TIERS,
   MAX_UNITS,
+  TYPE_HELP,
+  belowCostText,
   blankTier,
   blankUnit,
   clearRowErrors,
@@ -39,6 +42,7 @@ import {
   type UnitRow,
 } from './-helpers'
 import { ActionRow } from '@/components/action-row'
+import { PackCostHelper } from './-pack-cost'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import { fieldScanResult, normalizeCode, type ScanResult } from '@/lib/barcode-scan'
 
@@ -123,6 +127,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     setForm((f) => ({ ...f, [k]: v }))
     setErrors(({ [k]: _gone, ...rest }) => rest)
   }
+  const belowCost = belowCostText(Number(moneyPlain(form.costPrice) || '0'), Number(moneyPlain(form.sellingPrice) || '0'), form.unit)
   const verb = product ? 'menyimpan produk' : 'membuat produk'
   const fail = (failure: FailureLike | string) => {
     const f = typeof failure === 'string' ? { error: failure } : failure
@@ -218,15 +223,16 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         <div className="flex flex-col gap-3 md:col-span-2">
           <Upload
             label="Gambar produk"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             multiple
             filled={files.length > 0}
-            onFilesChange={(picked) => {
-              const { accepted, refused } = splitImages(picked)
+            onFilesChange={async (picked) => {
+              // a6-10: a phone photo is often over 2 MB; it is shrunk here before the 2 MB check.
+              const { accepted, refused } = splitImages(await Promise.all(picked.map(shrinkImage)))
               setFiles((f) => [...f, ...accepted])
               setErrors(({ file: _gone, ...rest }) => (refused.length ? { ...rest, file: IMAGE_ERROR } : rest))
             }}
-            helperText="JPG, PNG atau WebP, paling besar 2 MB per gambar."
+            helperText="Foto dari kamera atau galeri. Foto besar diperkecil otomatis."
             browseLabel="Pilih"
             error={errors.file}
           >
@@ -416,15 +422,23 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
               : 'Stok dihitung. Kalau stok 0, produk tampil “Habis” dan tidak bisa dijual.'}
           </p>
         )}
-        <TextField
-          label="Batas stok menipis"
-          inputMode="numeric"
-          value={form.lowStockThreshold}
-          onChange={(e) => set('lowStockThreshold', e.target.value)}
-          disabled={!isStockedType(form.type)}
-          placeholder="5"
-          error={errors.lowStockThreshold}
-        />
+        <div className="flex flex-col gap-2">
+          <TextField
+            label="Batas stok menipis"
+            inputMode="numeric"
+            value={form.lowStockThreshold}
+            onChange={(e) => set('lowStockThreshold', e.target.value)}
+            disabled={!isStockedType(form.type)}
+            placeholder="5"
+            error={errors.lowStockThreshold}
+          />
+          {/* a6-19: the number is in the base unit, which matters for goods counted in grams or sold by the dus. */}
+          {isStockedType(form.type) && (
+            <p className="text-sm text-default-secondary">
+              Dalam {form.unit.trim() || 'satuan dasar'}. Tanda "menipis" muncul bila stok sama atau di bawah angka ini.
+            </p>
+          )}
+        </div>
         <TextField
           label="Satuan"
           value={form.unit}
@@ -434,34 +448,49 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           error={errors.unit}
         />
 
-        <TextField
-          label="Harga modal"
-          prefix="Rp"
-          inputMode="text"
-          value={form.costPrice}
-          onChange={(e) => set('costPrice', formatMoneyInput(e.target.value, form.costPrice))}
-          placeholder="Boleh kosong dulu"
-          error={errors.costPrice ?? moneyTextError(form.costPrice)}
-        />
-        <MoneyPreview value={form.costPrice} />
-        <TextField
-          label="Harga jual"
-          prefix="Rp"
-          inputMode="text"
-          value={form.sellingPrice}
-          onChange={(e) => set('sellingPrice', formatMoneyInput(e.target.value, form.sellingPrice))}
-          placeholder="5000"
-          required
-          error={errors.sellingPrice ?? moneyTextError(form.sellingPrice)}
-        />
-        <MoneyPreview value={form.sellingPrice} />
+        <div className="flex flex-col gap-2">
+          <TextField
+            label="Harga modal"
+            prefix="Rp"
+            inputMode="text"
+            value={form.costPrice}
+            onChange={(e) => set('costPrice', formatMoneyInput(e.target.value, form.costPrice))}
+            placeholder="Boleh kosong dulu"
+            error={errors.costPrice ?? moneyTextError(form.costPrice)}
+          />
+          <MoneyPreview value={form.costPrice} />
+          {/* a6-20: what "modal" means, and a calculator for goods bought by the dus (a7-16 for ingredients). */}
+          <p className="text-sm text-default-secondary">Modal = harga beli per {form.unit.trim() || 'satuan'}.</p>
+          <PackCostHelper unit={form.unit} onUse={(n) => set('costPrice', formatMoneyInput(String(n)))} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <TextField
+            label="Harga jual"
+            prefix="Rp"
+            inputMode="text"
+            value={form.sellingPrice}
+            onChange={(e) => set('sellingPrice', formatMoneyInput(e.target.value, form.sellingPrice))}
+            placeholder="5000"
+            required
+            error={errors.sellingPrice ?? moneyTextError(form.sellingPrice)}
+          />
+          <MoneyPreview value={form.sellingPrice} />
+          {belowCost && (
+            <Alert variant="warning" size="small" role="status">
+              {belowCost}
+            </Alert>
+          )}
+        </div>
 
-        <Select
-          label="Jenis"
-          options={TYPES}
-          value={form.type}
-          onValueChange={(v) => set('type', v as ProductType)}
-        />
+        <div className="flex flex-col gap-2">
+          <Select
+            label="Jenis"
+            options={TYPES}
+            value={form.type}
+            onValueChange={(v) => set('type', v as ProductType)}
+          />
+          <p className="text-sm text-default-secondary">{TYPE_HELP[form.type]}</p>
+        </div>
         <div className="flex items-end pb-3">
           <CheckBox
             label="Aktif (tampil di kasir)"

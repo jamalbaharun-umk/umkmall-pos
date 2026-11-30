@@ -1,5 +1,5 @@
 {
-  "id": "1c328162-a172-43ef-bdf4-c2def716fc04",
+  "id": "215e8a10-d6c3-48e3-a99a-555550b1eb38",
   "prevId": "28dc214a-f465-4cda-be47-06777b2cad3a",
   "version": "7",
   "dialect": "postgresql",
@@ -2053,7 +2053,182 @@
         },
         "stock_movements_reason_ck": {
           "name": "stock_movements_reason_ck",
-          "value": "\"pos\".\"stock_movements\".\"reason\" in ('opening', 'sale', 'sale_void', 'purchase', 'opname', 'purchase_return', 'purchase_return_reversal', 'production', 'production_use')"
+          "value": "\"pos\".\"stock_movements\".\"reason\" in ('opening', 'sale', 'sale_void', 'purchase', 'opname', 'purchase_return', 'purchase_return_reversal', 'production', 'production_use', 'write_off')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "pos.stock_write_offs": {
+      "name": "stock_write_offs",
+      "schema": "pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qty": {
+          "name": "qty",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cost_total": {
+          "name": "cost_total",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "idempotency_key": {
+          "name": "idempotency_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "stock_write_offs_key_uq": {
+          "name": "stock_write_offs_key_uq",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "idempotency_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "stock_write_offs_tenant_time_idx": {
+          "name": "stock_write_offs_tenant_time_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stock_write_offs_tenant_id_tenants_id_fk": {
+          "name": "stock_write_offs_tenant_id_tenants_id_fk",
+          "tableFrom": "stock_write_offs",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "stock_write_offs_product_id_products_id_fk": {
+          "name": "stock_write_offs_product_id_products_id_fk",
+          "tableFrom": "stock_write_offs",
+          "tableTo": "products",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "stock_write_offs_tenant_id_id_unique": {
+          "name": "stock_write_offs_tenant_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "stock_write_offs_qty_ck": {
+          "name": "stock_write_offs_qty_ck",
+          "value": "\"pos\".\"stock_write_offs\".\"qty\" > 0"
+        },
+        "stock_write_offs_cost_ck": {
+          "name": "stock_write_offs_cost_ck",
+          "value": "\"pos\".\"stock_write_offs\".\"cost_total\" >= 0"
+        },
+        "stock_write_offs_reason_ck": {
+          "name": "stock_write_offs_reason_ck",
+          "value": "\"pos\".\"stock_write_offs\".\"reason\" in ('damaged', 'lost', 'expired', 'own_use')"
         }
       },
       "isRLSEnabled": true
@@ -7825,12 +8000,6 @@
         },
         "phone": {
           "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "receipt_footer": {
-          "name": "receipt_footer",
           "type": "text",
           "primaryKey": false,
           "notNull": false

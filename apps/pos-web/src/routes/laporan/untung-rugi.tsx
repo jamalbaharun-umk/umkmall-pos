@@ -112,7 +112,7 @@ function Formula({ r }: { r: ProfitLoss }) {
         sudah mencakup barang dari pemasok.
       </p>
       <p className="text-xs text-default-secondary">
-        Susut stok adalah modal barang yang hilang menurut hitung stok yang disetujui, dikurangi modal barang yang ternyata lebih pada periode yang sama (paling kecil Rp0). Karena dihitung untuk seluruh periode yang dipilih, susut stok dua periode yang dijumlahkan bisa berbeda dari susut stok gabungan keduanya.
+        Susut stok adalah modal barang yang hilang menurut hitung stok yang disetujui, dikurangi modal barang yang ternyata lebih pada periode yang sama (paling kecil Rp0), ditambah modal barang yang dibuang lewat Kurangi stok (rusak, hilang, kedaluwarsa, dipakai sendiri). Karena dihitung untuk seluruh periode yang dipilih, susut stok dua periode yang dijumlahkan bisa berbeda dari susut stok gabungan keduanya.
       </p>
     </Card>
   )

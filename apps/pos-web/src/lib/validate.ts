@@ -71,7 +71,8 @@ export function productErrors(f: ProductFields, editing: boolean): Errors {
     categoryId: f.categoryId || !editing ? undefined : 'Pilih kategori',
     unit: required(f.unit, 'Satuan wajib diisi') ?? (f.unit.trim().length > 20 ? 'Maksimal 20 karakter' : undefined),
     sellingPrice: sellingBad,
-    costPrice: costBad ?? (!sellingBad && cost > selling ? 'Harga modal tidak boleh melebihi harga jual' : undefined),
+    // a6-12: a cost above the price is a warning on the form (belowCostText), not an error.
+    costPrice: costBad,
     sku: f.sku === '' ? (editing ? 'SKU wajib diisi' : undefined) : code(f.sku, 'SKU'),
   }
   const seen = new Set<string>()

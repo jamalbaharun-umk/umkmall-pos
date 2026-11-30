@@ -5,6 +5,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { createHash, randomUUID } from 'node:crypto';
 import { storeToday } from '../common/store-day';
 import { codedError, fieldError } from '../common/validation';
 import type { Db } from '../db/db.module';
@@ -14,11 +15,15 @@ import {
   recipes,
   stockBatches,
   stockMovements,
+  stockWriteOffs,
   type StockReason,
   type StockSource,
   isStocked,
   STOCKED_TYPES,
+  WRITE_OFF_REASON_LABELS,
+  type WriteOffReason,
 } from '../db/schema';
+import { isUniqueViolation } from '../staff/http';
 import { CostTooLargeError } from '../recipes/cost';
 
 /** A Drizzle transaction: every stock write runs inside the caller's (sale, purchase, opname) transaction. */
@@ -573,14 +578,25 @@ export class StockService {
   /** `GET /stock/products/:id/movements`: the product's latest stock changes (Lakasir's stock history tab). */
   async movements(tenantId: string, productId: string) {
     await this.product(this.db, tenantId, productId, false);
-    return this.db
+    const rows = await this.db
       .select({
         id: stockMovements.id,
         delta: stockMovements.delta,
         reason: stockMovements.reason,
         createdAt: stockMovements.createdAt,
+        // a6-07: why units were written off, and the note typed with it.
+        writeOffReason: stockWriteOffs.reason,
+        writeOffNote: stockWriteOffs.note,
       })
       .from(stockMovements)
+      .leftJoin(
+        stockWriteOffs,
+        and(
+          eq(stockMovements.reason, 'write_off'),
+          eq(stockWriteOffs.tenantId, stockMovements.tenantId),
+          eq(stockWriteOffs.id, stockMovements.refId),
+        ),
+      )
       .where(
         and(
           eq(stockMovements.tenantId, tenantId),
@@ -589,6 +605,108 @@ export class StockService {
       )
       .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
       .limit(50);
+    return rows.map(({ writeOffReason, writeOffNote, ...m }) => ({
+      ...m,
+      detail: writeOffReason
+        ? [WRITE_OFF_REASON_LABELS[writeOffReason], writeOffNote]
+            .filter(Boolean)
+            .join(': ')
+        : null,
+    }));
+  }
+
+  /**
+   * a6-07 "Kurangi stok": takes `qty` out FIFO (ledger reason `write_off`, ref_id = the write-off) for a reason, and
+   * keeps the batch cost so it counts in "Susut stok". One write-off per idempotency key: a retry answers the first
+   * one, the same key with another request is refused.
+   */
+  async writeOff(
+    tenantId: string,
+    actorId: string,
+    productId: string,
+    key: string,
+    input: { qty: number; reason: WriteOffReason; note?: string },
+  ) {
+    const hash = createHash('sha256')
+      .update(
+        JSON.stringify([productId, input.qty, input.reason, input.note ?? '']),
+      )
+      .digest('hex');
+    const byKey = async (db: Db | Tx) => {
+      const [prior] = await db
+        .select({ id: stockWriteOffs.id, hash: stockWriteOffs.requestHash })
+        .from(stockWriteOffs)
+        .where(
+          and(
+            eq(stockWriteOffs.tenantId, tenantId),
+            eq(stockWriteOffs.idempotencyKey, key),
+          ),
+        );
+      if (prior && prior.hash !== hash)
+        throw fieldError(
+          'idempotencyKey',
+          'Kunci ini sudah dipakai untuk pengurangan stok lain',
+        );
+      return prior?.id ?? null;
+    };
+    let id: string;
+    try {
+      id = await this.db.transaction(async (tx) => {
+        const prior = await byKey(tx);
+        if (prior) return prior;
+        const p = await this.product(tx, tenantId, productId, false);
+        if (!isStocked(p.type))
+          throw new UnprocessableEntityException(
+            'Produk ini tidak memakai stok',
+          );
+        const newId = randomUUID();
+        const { costTotal } = await costOr422(
+          this.draw(
+            tx,
+            { tenantId, productId, qty: input.qty, refId: newId, actorId },
+            'write_off',
+          ),
+        );
+        await tx.insert(stockWriteOffs).values({
+          id: newId,
+          tenantId,
+          productId,
+          qty: input.qty,
+          reason: input.reason,
+          note: input.note || null,
+          costTotal,
+          actorId,
+          idempotencyKey: key,
+          requestHash: hash,
+        });
+        return newId;
+      });
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e;
+      const prior = await byKey(this.db);
+      if (!prior) throw e;
+      id = prior;
+    }
+    const [row] = await this.db
+      .select({
+        id: stockWriteOffs.id,
+        productId: stockWriteOffs.productId,
+        qty: stockWriteOffs.qty,
+        reason: stockWriteOffs.reason,
+        note: stockWriteOffs.note,
+        costTotal: stockWriteOffs.costTotal,
+        createdAt: stockWriteOffs.createdAt,
+      })
+      .from(stockWriteOffs)
+      .where(
+        and(eq(stockWriteOffs.tenantId, tenantId), eq(stockWriteOffs.id, id)),
+      );
+    const { onHand } = await this.productStock(tenantId, productId);
+    return {
+      ...row,
+      reasonLabel: WRITE_OFF_REASON_LABELS[row.reason],
+      onHand,
+    };
   }
 
   /** `POST /stock/opening`: once per product (later stock is a purchase or opname, U6). */
@@ -620,7 +738,7 @@ export class StockService {
         .limit(1);
       if (any)
         throw new ConflictException(
-          'Stok awal sudah dicatat; tambah stok lewat pembelian atau opname',
+          'Stok awal sudah dicatat; tambah stok lewat pembelian atau hitung stok',
         );
       return this.receive(tx, {
         tenantId,

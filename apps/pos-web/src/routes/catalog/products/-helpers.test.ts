@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearRowErrors, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
+import { belowCostText, clearRowErrors, costPerUnit, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
 
 describe('unit rows', () => {
   it('accepts the design example (dus of 24 at Rp78.000)', () => {
@@ -123,5 +123,21 @@ describe('typeOnCreate', () => {
     expect(typeOnCreate('product', '12')).toBe('product')
     expect(typeOnCreate('ingredient', '')).toBe('ingredient')
     expect(typeOnCreate('service', '')).toBe('service')
+  })
+})
+
+describe('cost help (a6-12, a6-20)', () => {
+  it('says the loss when the price is under the cost, nothing otherwise', () => {
+    expect(belowCostText(5_800, 5_000, 'PCS')).toBe(
+      'Harga jual di bawah modal: rugi Rp800 per PCS. Tetap bisa disimpan, misalnya untuk harga obral.',
+    )
+    expect(belowCostText(5_000, 5_000, 'PCS')).toBeNull()
+    expect(belowCostText(5_800, 0, 'PCS')).toBeNull()
+  })
+  it('works out the cost of one unit from a pack price and its content', () => {
+    expect(costPerUnit(120_000, 24)).toBe(5_000)
+    expect(costPerUnit(10_000, 3)).toBe(3_333)
+    expect(costPerUnit(10_000, 0)).toBeNull()
+    expect(costPerUnit(0, 12)).toBeNull()
   })
 })

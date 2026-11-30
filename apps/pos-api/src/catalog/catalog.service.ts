@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { StockService } from '../stock/stock.service';
 import { RecipeStock } from '../recipes/recipe-stock.service';
 import { fieldError } from '../common/validation';
+import { storeToday } from '../common/store-day';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import {
@@ -36,6 +37,7 @@ import {
   STOCKED_TYPES,
 } from '../db/schema';
 import {
+  belowCostWarning,
   pricingIssues,
   pricingWarnings,
   type PriceTier,
@@ -50,6 +52,9 @@ import type {
   ProductUpdate,
 } from './catalog.schemas';
 import { detectImage, OBJECT_STORAGE, type ObjectStorage } from './storage';
+
+/** a6-06: how many days ahead a batch's expiry counts as "Segera kedaluwarsa" (the dashboard widget's default). */
+export const EXPIRING_DAYS = 30;
 import { type AuditActor, recordAudit } from '../audit/record';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -239,7 +244,7 @@ export class CatalogService {
           eq(productVariantGroups.id, products.variantGroupId),
         )
         .where(where)
-        .orderBy(desc(products.createdAt), desc(products.id))
+        .orderBy(...this.order(tenantId, q.sort))
         .limit(q.perPage)
         .offset((q.page - 1) * q.perPage),
       this.db.select({ total: count() }).from(products).where(where),
@@ -247,6 +252,7 @@ export class CatalogService {
         .select({
           low: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'low')})::int`,
           out: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'out')})::int`,
+          expiring: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'expiring')})::int`,
           costMissing: sql<number>`count(*) filter (where ${products.costPrice} = 0 and ${products.type} <> 'ingredient')::int`,
         })
         .from(products)
@@ -281,16 +287,50 @@ export class CatalogService {
       page: q.page,
       perPage: q.perPage,
       total,
-      stockCounts: { low: stockCounts.low, out: stockCounts.out },
+      stockCounts: {
+        low: stockCounts.low,
+        out: stockCounts.out,
+        expiring: stockCounts.expiring,
+      },
       // UMK-2130: "Modal belum diisi (n)", following the search and category like the stock counts.
       costMissingCount: stockCounts.costMissing,
     };
   }
 
-  /** On-hand from the batches (the only truth, see StockService.onHand) against the product's threshold. */
-  private stockStateIs(tenantId: string, state: 'low' | 'out') {
-    const onHand = sql`coalesce((select sum(b.qty_remaining) from ${stockBatches} b where b.product_id = ${products.id} and b.tenant_id = ${tenantId}), 0)`;
+  private onHandSql(tenantId: string) {
+    return sql`coalesce((select sum(b.qty_remaining) from ${stockBatches} b where b.product_id = ${products.id} and b.tenant_id = ${tenantId}), 0)`;
+  }
+
+  /** a6-04: the list's order; the id last keeps pages stable. */
+  private order(tenantId: string, sort: ProductQuery['sort']) {
     const stocked = inArray(products.type, [...STOCKED_TYPES]);
+    switch (sort) {
+      case 'name':
+        return [asc(sql`lower(${products.name})`), asc(products.id)];
+      case 'price':
+        return [asc(products.sellingPrice), asc(products.id)];
+      case 'stock':
+        return [
+          sql`case when ${stocked} then ${this.onHandSql(tenantId)} end asc nulls last`,
+          asc(sql`lower(${products.name})`),
+          asc(products.id),
+        ];
+      default:
+        return [desc(products.createdAt), desc(products.id)];
+    }
+  }
+
+  /**
+   * On-hand from the batches (the only truth, see StockService.onHand) against the product's threshold; or (a6-06)
+   * a batch with stock whose expiry is at most EXPIRING_DAYS after the store's today, past dates included.
+   */
+  private stockStateIs(tenantId: string, state: 'low' | 'out' | 'expiring') {
+    const onHand = this.onHandSql(tenantId);
+    const stocked = inArray(products.type, [...STOCKED_TYPES]);
+    if (state === 'expiring')
+      return sql`(${stocked} and exists (select 1 from ${stockBatches} b where b.product_id = ${products.id}
+        and b.tenant_id = ${tenantId} and b.qty_remaining > 0 and b.expires_at is not null
+        and b.expires_at <= ${storeToday(tenantId)}::date + ${EXPIRING_DAYS}::int))`;
     return state === 'out'
       ? sql`(${stocked} and ${onHand} = 0)`
       : sql`(${stocked} and ${onHand} > 0 and ${onHand} <= ${products.lowStockThreshold})`;
@@ -399,7 +439,14 @@ export class CatalogService {
         });
         return {
           ...(await this.getProduct(tenantId, id)),
-          warnings: pricingWarnings(pricing),
+          warnings: [
+            ...belowCostWarning(
+              input.costPrice ?? 0,
+              input.sellingPrice,
+              pricing.unit,
+            ),
+            ...pricingWarnings(pricing),
+          ],
         };
       } catch (e) {
         if (
@@ -464,14 +511,9 @@ export class CatalogService {
     if (!current) throw new NotFoundException();
     if (input.categoryId)
       await this.requireCategory(tenantId, input.categoryId);
+    // a6-12: a selling price under the cost is saved and answered as a warning (below), not refused.
     const cost = input.costPrice ?? current.costPrice;
     const selling = input.sellingPrice ?? current.sellingPrice;
-    if (cost > selling) {
-      throw fieldError(
-        'costPrice',
-        'Harga modal tidak boleh melebihi harga jual',
-      );
-    }
     const { barcodes, units, priceTiers, ...fields } = input;
     let pricing: ProductPricing;
     try {
@@ -512,7 +554,10 @@ export class CatalogService {
     }
     return {
       ...(await this.getProduct(tenantId, id)),
-      warnings: pricingWarnings(pricing),
+      warnings: [
+        ...belowCostWarning(cost, selling, pricing.unit),
+        ...pricingWarnings(pricing),
+      ],
     };
   }
 

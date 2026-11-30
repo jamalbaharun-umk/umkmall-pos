@@ -516,8 +516,15 @@
     {
       "idx": 73,
       "version": "7",
-      "when": 1796079364433,
-      "tag": "0073_receipt_footer",
+      "when": 1796078262356,
+      "tag": "0073_stock_write_offs",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796080449515,
+      "tag": "0074_receipt_footer",
       "breakpoints": true
     }
   ]

@@ -45,11 +45,18 @@ export type ProductPage = {
   page: number
   perPage: number
   total: number
-  stockCounts: { low: number; out: number }
+  stockCounts: { low: number; out: number; expiring?: number }
   // UMK-2130: products whose cost is 0; absent for actors who may not see costs.
   costMissingCount?: number
 }
-export type Movement = { id: string; delta: number; reason: string; createdAt: string }
+export type Movement = {
+  id: string
+  delta: number
+  reason: string
+  createdAt: string
+  /** a6-07: a write-off's reason and note ("Kedaluwarsa: jamur"); null otherwise. */
+  detail?: string | null
+}
 export type Batch = {
   id: string
   qtyInitial: number
@@ -112,9 +119,21 @@ export const deleteCategory = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
   .handler(({ data }) => write(`/catalog/categories/${encodeURIComponent(data)}`, 'DELETE'))
 
-export type ProductSearch = { q?: string; categoryId?: string; stock?: 'low' | 'out'; cost?: 'missing'; page?: number }
+export type ProductSort = 'name' | 'stock' | 'price'
+export type ProductSearch = {
+  q?: string
+  categoryId?: string
+  stock?: 'low' | 'out' | 'expiring'
+  cost?: 'missing'
+  /** a6-04: newest first when absent. */
+  sort?: ProductSort
+  /** a6-04: rows per page, PER_PAGE when absent. */
+  perPage?: number
+  page?: number
+}
 
-export const PER_PAGE = 10
+export const PER_PAGE = 25
+export const PAGE_SIZES = [25, 50, 100] as const
 
 /** A product page; each row carries its on-hand (Lakasir's "stocks" column), the page the Menipis/Habis counts. */
 export const listProducts = createServerFn({ method: 'GET' })
@@ -125,8 +144,9 @@ export const listProducts = createServerFn({ method: 'GET' })
     if (data.categoryId) qs.set('categoryId', data.categoryId)
     if (data.stock) qs.set('stock', data.stock)
     if (data.cost) qs.set('cost', data.cost)
+    if (data.sort) qs.set('sort', data.sort)
     qs.set('page', String(data.page ?? 1))
-    qs.set('perPage', String(PER_PAGE))
+    qs.set('perPage', String(data.perPage ?? PER_PAGE))
     return read<ProductPage>(`/catalog/products?${qs}`)
   })
 
@@ -163,6 +183,27 @@ export const getProductDetail = createServerFn({ method: 'GET' })
       recipeIdOf(data),
     ])
     return { product, stock, movements, recipeId }
+  })
+
+export type WriteOffReason = 'damaged' | 'lost' | 'expired' | 'own_use'
+/**
+ * a6-07 "Kurangi stok". `key` is made once per dialog, so a double tap or a retry takes the units once.
+ */
+export const writeOffStock = createServerFn({ method: 'POST' })
+  .validator((d: { productId: string; key: string; qty: number; reason: WriteOffReason; note?: string }) => d)
+  .handler(async ({ data }): Promise<Result & { onHand?: number }> => {
+    const res = await api(`/stock/products/${encodeURIComponent(data.productId)}/write-offs`, {
+      method: 'POST',
+      headers: { 'idempotency-key': data.key },
+      body: JSON.stringify({ qty: data.qty, reason: data.reason, ...(data.note ? { note: data.note } : {}) }),
+    }).catch((e: unknown) => {
+      if (isRedirect(e)) throw e
+      return null
+    })
+    if (!res) return { status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
+    if (!res.ok) return refusalOf(res)
+    const json = (await res.json().catch(() => null)) as { id?: string; onHand?: number } | null
+    return { id: json?.id, onHand: json?.onHand }
   })
 
 /** Lakasir's "Stock" field on create: recorded as the product's opening stock (once, at its cost price). */

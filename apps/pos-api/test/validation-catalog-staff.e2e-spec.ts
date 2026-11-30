@@ -121,12 +121,19 @@ describe('validation: catalog, staff, roles, error filter', () => {
         'costPrice',
         'Tidak boleh negatif',
       );
-      await refused(
-        product({ ...base, costPrice: 6000 }),
-        422,
-        'costPrice',
-        'Harga modal tidak boleh melebihi harga jual',
-      );
+      // a6-12: a cost above the price is a clearance price: saved, with the loss said out loud.
+      const clearance = await product({
+        ...base,
+        name: 'Es Teh obral',
+        costPrice: 6000,
+      }).expect(201);
+      expect(clearance.body.warnings).toEqual([
+        {
+          code: 'selling_below_cost',
+          field: 'sellingPrice',
+          message: 'Harga jual di bawah modal: rugi Rp1.000 per PCS',
+        },
+      ]);
       await refused(
         product({ ...base, lowStockThreshold: -1 }),
         422,
