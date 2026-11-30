@@ -1509,6 +1509,22 @@ describe('void a full sale (UMK-1962)', () => {
         await refusal(pins().verifyOwner(a.tenantId, b.userId, OWNER_PIN)),
       ).toMatchObject({ status: 422, body: { errors: { pin: 'PIN salah' } } });
     });
+
+    it('a till asking the owner to approve is told who must act, with no code sent', async () => {
+      const s = await shop();
+      await admin`delete from pos.void_pins where actor_id = ${s.userId}`;
+      const r = await refusal(pins().verify(s.tenantId, s.userId, OWNER_PIN));
+      expect(r).toMatchObject({
+        status: 422,
+        body: {
+          code: 'owner_pin_missing',
+          errors: {
+            approverId:
+              'Pemilik belum punya PIN. Minta pemilik membuka Riwayat penjualan.',
+          },
+        },
+      });
+    });
   });
 
   describe('validation', () => {

@@ -372,8 +372,13 @@ Plan: [docs/plans/2026-11-24-007-feat-umk-1991-pos-payment-integration-plan.md](
   the old PIN; making the first one, removing it and clearing its lock need a fresh sign-in (`freshSignIn` in
   `src/tenancy/session.ts`: the token's `auth_time` is at most `FRESH_SIGN_IN_SECONDS` old), else 403
   `fresh_sign_in_required`. "Lupa PIN" is one call, `PUT /void-pin/forgotten` `{ pin }` (owner, fresh): the PIN is
-  replaced and its lock cleared in one statement. Only a sign-in stamps `auth_time` (`POST /auth/otp/verify`, the
-  dev sign-in); **a refresh never does** (`POST /auth/umkmall/refresh`, pos-web's `api()` after a 401). A new route
+  replaced and its lock cleared in one statement. Only a WhatsApp code stamps `auth_time`: the sign-in (`POST /auth/otp/verify`, the
+  dev sign-in) or the owner's step-up (UMK-2121: `POST /auth/owner/step-up/request` sends a code through UMKMall,
+  `POST /auth/owner/step-up/verify` checks it, requires the code's account to be the session's owner, ends the native
+  session it opened and answers a fresh owner session; owner sessions only, limited per address and per store, number
+  and code never logged). **A refresh never stamps it** (`POST /auth/umkmall/refresh`, pos-web's `api()` after a 401).
+  A till (cashier or helper) never sends a code: a void approved by an owner with no PIN answers 422
+  `owner_pin_missing` ("Pemilik belum punya PIN. Minta pemilik membuka Riwayat penjualan."). A new route
   that touches the owner's `void_pins` row keeps both rules. Admin PINs are not gated. In tests `createStore`'s
   `auth` is a refreshed session and `freshAuth` a just-signed-in one.
 - **Never call payment-api inside a database transaction or under a row lock** (guard test; the purge is the one
