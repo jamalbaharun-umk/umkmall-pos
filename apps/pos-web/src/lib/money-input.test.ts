@@ -60,15 +60,28 @@ describe('appendUnit', () => {
 })
 
 describe('typing into a money field', () => {
-  const typed = (text: string, previous = '') => readMoney(formatMoneyInput(text, previous))
-  it('never turns "20.5" or "1.5" into another amount', () => {
-    expect(formatMoneyInput('20.5')).toBe('20.5')
-    expect(typed('20.5').ok).toBe(false)
-    expect(typed('1.5').ok).toBe(false)
+  // Types the text one key at a time, the way a field calls onChange with the previous value.
+  const typeKeys = (keys: string) => [...keys].reduce((shown, k) => formatMoneyInput(shown + k, shown), '')
+  const backspace = (shown: string) => formatMoneyInput(shown.slice(0, -1), shown)
+
+  it('groups what is typed digit by digit', () => {
+    expect(typeKeys('200000')).toBe('200.000')
+    expect(typeKeys('1250000')).toBe('1.250.000')
   })
-  it('regroups while typing and when deleting from a grouped number', () => {
-    expect(typed('20.000')).toEqual({ ok: true, value: 20000 })
-    expect(formatMoneyInput('20.00', '20.000')).toBe('2.000')
-    expect(formatMoneyInput('20.', '20.0')).toBe('20')
+  it('never turns "20.5" or "1.5" into another amount', () => {
+    expect(typeKeys('1.5')).toBe('1.5')
+    expect(readMoney(typeKeys('1.5')).ok).toBe(false)
+    expect(readMoney(typeKeys('20.5')).ok).toBe(false)
+    expect(readMoney(formatMoneyInput('20.5')).ok).toBe(false)
+  })
+  it('accepts a thousands dot typed by hand', () => {
+    expect(readMoney(typeKeys('20.000'))).toEqual({ ok: true, value: 20000 })
+  })
+  it('does not stick when deleting from a grouped number', () => {
+    let shown = typeKeys('20000')
+    expect(shown).toBe('20.000')
+    shown = backspace(shown)
+    expect(shown).toBe('2.000')
+    expect(readMoney(backspace(shown)).ok).toBe(true)
   })
 })
