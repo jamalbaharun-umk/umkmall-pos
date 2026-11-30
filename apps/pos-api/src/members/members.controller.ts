@@ -135,50 +135,58 @@ export class MembersService {
   }
 
   /**
+   * 409 PHONE_DUPLICATE when another live customer of the store has this number; "+62 812…", "62812…" and "0812…"
+   * are one number. The answer carries the customer so the till can ask "pelanggan yang sama?"; the number was typed
+   * by the caller, so showing it back reveals nothing new.
+   */
+  private async assertPhoneFree(
+    tenantId: string,
+    phone: string | null | undefined,
+    exceptId?: string,
+  ) {
+    const digits = phone ? phone.replace(/\D/g, '').replace(/^62/, '0') : null;
+    if (!digits) return;
+    const [same] = await this.db
+      .select({
+        id: members.id,
+        name: members.name,
+        code: members.code,
+        phone: members.phone,
+      })
+      .from(members)
+      .where(
+        and(
+          live(tenantId),
+          exceptId ? sql`${members.id} <> ${exceptId}` : undefined,
+          sql`regexp_replace(regexp_replace(${members.phone}, '[^0-9]', '', 'g'), '^62', '0') = ${digits}`,
+        ),
+      )
+      .limit(1);
+    if (!same) return;
+    const message = `Nomor HP sudah dipakai pelanggan lain: ${same.name}.`;
+    throw new HttpException(
+      {
+        message,
+        errors: { phone: message },
+        code: 'PHONE_DUPLICATE',
+        existing: {
+          id: same.id,
+          name: same.name,
+          code: same.code,
+          phone: same.phone,
+        },
+      },
+      HttpStatus.CONFLICT,
+    );
+  }
+
+  /**
    * A customer added at the till (UMK-2153): name and optional phone, code "PLG001", "PLG002", ... after the highest
    * one in the store. A phone another live customer already has is refused with that customer's id and name, so the
    * cashier can pick them instead. Two cashiers racing for one code retry on the unique index.
    */
   async quickAdd(tenantId: string, input: z.infer<typeof QuickMemberInput>) {
-    // "+62 812…", "62812…" and "0812…" are one number.
-    const digits = input.phone
-      ? input.phone.replace(/\D/g, '').replace(/^62/, '0')
-      : null;
-    if (digits) {
-      const [same] = await this.db
-        .select({
-          id: members.id,
-          name: members.name,
-          code: members.code,
-          phone: members.phone,
-        })
-        .from(members)
-        .where(
-          and(
-            live(tenantId),
-            sql`regexp_replace(regexp_replace(${members.phone}, '[^0-9]', '', 'g'), '^62', '0') = ${digits}`,
-          ),
-        )
-        .limit(1);
-      if (same) {
-        const message = `Nomor HP sudah dipakai pelanggan lain: ${same.name}.`;
-        throw new HttpException(
-          {
-            message,
-            errors: { phone: message },
-            code: 'PHONE_DUPLICATE',
-            // The cashier typed this number, so showing it back (with the name) lets them confirm it is the same person.
-            existing: {
-              id: same.id,
-              name: same.name,
-              code: same.code,
-              phone: same.phone,
-            },
-          },
-          HttpStatus.CONFLICT,
-        );
-      }
-    }
+    await this.assertPhoneFree(tenantId, input.phone);
     for (let attempt = 0; ; attempt++) {
       const code = await this.nextCode(tenantId);
       try {
@@ -219,6 +227,7 @@ export class MembersService {
   create(tenantId: string, input: MemberInput) {
     const { code, ...rest } = input;
     return this.write(async () => {
+      await this.assertPhoneFree(tenantId, rest.phone);
       if (!code) {
         // No typed code: the next PLG code, retried when two cashiers race for it.
         for (let attempt = 0; ; attempt++) {
@@ -259,6 +268,7 @@ export class MembersService {
     // An empty code on an edit keeps the code.
     const { code, ...rest } = input;
     return this.write(async () => {
+      await this.assertPhoneFree(tenantId, rest.phone, id);
       const [row] = await this.db
         .update(members)
         .set({ ...rest, ...(code ? { code } : {}), updatedAt: new Date() })
