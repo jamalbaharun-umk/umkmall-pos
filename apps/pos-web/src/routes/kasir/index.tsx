@@ -515,7 +515,7 @@ function Register({
 
   return (
     <main className="grid min-h-svh bg-default-secondary md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
-      <section aria-label="Produk" className="min-w-0 space-y-4 p-4">
+      <section aria-label="Produk" className={`min-w-0 space-y-4 p-4 ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}>
         <div className="flex flex-wrap items-center gap-3">
           <Button width="auto" asChild type="text" size="small" className="mr-auto">
             <Link to="/">
@@ -920,6 +920,35 @@ function Register({
           Lanjut ke pembayaran
         </Button>
       </aside>
+
+      {/* UMK-2150: on a phone the cart sits below the product grid, so the total and the pay button stay in reach. */}
+      {cart.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-default-primary bg-default-primary p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <ActionRow>
+            <Button
+              width="auto"
+              type="outline"
+              color="light"
+              size="large"
+              onClick={() =>
+                document.querySelector('[data-guide="kasir-cart"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+            >
+              Pesanan ({cart.reduce((n, l) => n + l.qty, 0)})
+            </Button>
+            <Button
+              width="auto"
+              size="large"
+              disabled={
+                !canProceedToPayment({ cartSize: cart.length, overCount: over.length, quoteState }) || !!discountProblem
+              }
+              onClick={() => setPaying(true)}
+            >
+              Bayar {rupiah(total + cashTotalRounding)}
+            </Button>
+          </ActionRow>
+        </div>
+      )}
 
       <UnitPicker
         product={picking}
@@ -1505,12 +1534,24 @@ function PayDialog({
                         : rupiah(change)}
                 </span>
               </p>
-              <div className="grid grid-cols-3 gap-2" aria-label="Nominal cepat">
+              {/* UMK-2150: one scrolling row, every chip on one line and 44px tall ("Uang pas" first). */}
+              <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Nominal cepat">
+                <Button
+                  width="auto"
+                  className="min-h-11 shrink-0 whitespace-nowrap"
+                  type={paid === payable ? 'primary' : 'outline'}
+                  color={paid === payable ? 'primary' : 'light'}
+                  disabled={busy}
+                  onClick={() => setPaidText(String(payable))}
+                >
+                  Uang pas
+                </Button>
                 {quickAmounts(payable)
                   .filter((n) => n !== payable)
                   .map((n) => (
                     <Button
                       width="auto"
+                      className="min-h-11 shrink-0 whitespace-nowrap"
                       key={n}
                       type={paid === n ? 'primary' : 'outline'}
                       color={paid === n ? 'primary' : 'light'}
@@ -1521,15 +1562,6 @@ function PayDialog({
                     </Button>
                   ))}
               </div>
-              <Button
-                width="full"
-                type={paid === payable ? 'primary' : 'outline'}
-                color={paid === payable ? 'primary' : 'light'}
-                disabled={busy}
-                onClick={() => setPaidText(String(payable))}
-              >
-                Uang pas
-              </Button>
               <div className="grid grid-cols-3 gap-2" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
