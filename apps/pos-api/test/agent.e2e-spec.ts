@@ -550,7 +550,8 @@ describe('UMKMall agent: session and MCP tools', () => {
         from: 'kemarin',
         to: '2026-11-26',
       });
-      expect(r.error).toBe('Tanggal mulai harus berformat TTTT-BB-HH');
+      // F9-03: the field is named, so the agent knows which argument to fix.
+      expect(r.error).toBe('from: Tanggal mulai harus berformat TTTT-BB-HH');
       expect(r.error).not.toMatch(/\n\s+at |Error:|stack/);
       expect(
         (await call(client, 'get_product', { productId: randomUUID() })).error,
