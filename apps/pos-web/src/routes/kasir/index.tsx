@@ -954,7 +954,7 @@ function Register({
       {cart.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-default-primary bg-default-primary p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           {/* A row at every width (the bar is two buttons wide on a phone); the pay button takes the rest. */}
-          <ActionRow className="flex-row! [&>*:last-child]:flex-1">
+          <ActionRow className="flex-row! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
             <Button
               width="auto"
               type="outline"
@@ -1407,9 +1407,9 @@ function PayDialog({
           e.preventDefault()
           void pay(paid)
         }}
-        className="grid max-h-[88dvh] gap-6 overflow-y-auto p-6 md:grid-cols-[1fr_minmax(0,0.8fr)]"
+        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <SegmentedControl
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
@@ -1677,7 +1677,7 @@ function PayDialog({
             </Button>
           </ActionRow>
         </div>
-        <ul className="hidden space-y-3 md:block" aria-label="Item pesanan">
+        <ul className="hidden min-w-0 space-y-3 md:block" aria-label="Item pesanan">
           {cart.map((l, i) => (
             <li key={entryKey(l)} className="flex justify-between gap-3 text-sm">
               <span>
