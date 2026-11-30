@@ -17,7 +17,7 @@ function CreateProduct() {
   return (
     <Page title="Tambah produk" crumbs={[{ label: 'Produk', to: '/catalog/products' }, { label: 'Tambah' }]}>
       {!canEdit ? (
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : (
         <ProductForm categories={categories} />
       )}

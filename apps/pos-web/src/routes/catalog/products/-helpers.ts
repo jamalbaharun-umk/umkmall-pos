@@ -117,3 +117,12 @@ export function clearRowErrors(errors: FieldErrors, list: string, row?: number):
 export function profitText(sellingPrice: number, costPrice: number | undefined, money: (n: number) => string): string {
   return !costPrice ? 'Belum diketahui' : money(sellingPrice - costPrice)
 }
+
+/**
+ * F1-02: a new goods product saved with Stok awal left empty is sold without counting stock ("Tanpa stok"), like the
+ * CSV import's empty stock column. Tracked at 0 it would show "Habis" and the first sale would be refused. Typing a
+ * number, even 0, keeps it counted; an ingredient (never sold) stays counted.
+ */
+export function typeOnCreate<T extends string>(type: T, stockText: string): T | 'non_stock' {
+  return type === 'product' && stockText.trim() === '' ? 'non_stock' : type
+}

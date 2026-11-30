@@ -29,7 +29,7 @@ function EditProduct() {
       {canEdit ? (
         <ProductForm key={product.id} categories={categories} product={product} />
       ) : (
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       )}
     </Page>
   )

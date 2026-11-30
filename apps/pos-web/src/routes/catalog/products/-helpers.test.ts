@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearRowErrors, profitText, formatRp, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
+import { clearRowErrors, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
 
 describe('unit rows', () => {
   it('accepts the design example (dus of 24 at Rp78.000)', () => {
@@ -110,5 +110,18 @@ describe('profitText', () => {
     expect(profitText(15000, 0, money)).toBe('Belum diketahui')
     expect(profitText(15000, undefined, money)).toBe('Belum diketahui')
     expect(profitText(15000, 9000, money)).toBe('Rp6000')
+  })
+})
+
+describe('typeOnCreate', () => {
+  it('sells a new product without stock counting while Stok awal is empty (F1-02)', () => {
+    expect(typeOnCreate('product', '')).toBe('non_stock')
+    expect(typeOnCreate('product', '  ')).toBe('non_stock')
+  })
+  it('keeps counting once a number is typed, 0 included, and leaves other types alone', () => {
+    expect(typeOnCreate('product', '0')).toBe('product')
+    expect(typeOnCreate('product', '12')).toBe('product')
+    expect(typeOnCreate('ingredient', '')).toBe('ingredient')
+    expect(typeOnCreate('service', '')).toBe('service')
   })
 })

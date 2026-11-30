@@ -78,7 +78,7 @@ function PricesScreen() {
   return (
     <Page title="Isi harga" crumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Isi harga' }]}>
       {!canEdit ? (
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : data.length === 0 ? (
         <Panel>
           <Empty
@@ -165,6 +165,8 @@ function PricesScreen() {
             ))}
             <button type="submit" hidden aria-hidden tabIndex={-1} />
           </form>
+          {/* F1-06: on a phone the list runs long; the count and "Mulai jualan" stay at the bottom of the screen. */}
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-border-light bg-default-primary px-4 py-3 md:-mx-6 md:px-6">
           <p className="text-default-secondary">{remainingText(left)}</p>
           <ActionRow>
             <Button width="auto" type="outline" color="primary" disabled={saving} onClick={fillNow}>
@@ -174,6 +176,7 @@ function PricesScreen() {
               Mulai jualan
             </Button>
           </ActionRow>
+          </div>
           <p className="text-sm text-default-secondary">
             Harga yang sudah diketik ikut disimpan.{' '}
             <button type="button" className="font-semibold text-default-brand underline" onClick={() => void navigate({ to: '/catalog/products' })}>
