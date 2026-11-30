@@ -420,7 +420,7 @@ export class ReportsService {
     // sale was rung up in keeps that sale, so a closed shift's row never changes. Each part is
     // aggregated apart (lateral), so none multiplies another's rows.
     const rows = await this.rows(sql`
-      select sh.id, sh.actor_kind, st.name as staff_name,
+      select sh.id, sh.actor_kind, sh.actor_id, st.name as staff_name,
              to_char(sh.opened_at at time zone ${tz}, 'YYYY-MM-DD HH24:MI') as opened_at,
              to_char(sh.closed_at at time zone ${tz}, 'YYYY-MM-DD HH24:MI') as closed_at,
              sh.opening_cash, sh.expected_cash, sh.counted_cash,
@@ -493,6 +493,8 @@ export class ReportsService {
       return {
         shiftId: r.id as string,
         cashier: cashierName(r),
+        // Who ran the shift (the owner's user id or a staff id): the per-cashier summary groups by it, not the name.
+        cashierId: r.actor_id as string,
         openedAt: r.opened_at as string,
         closedAt: (r.closed_at as string | null) ?? null,
         openingCash: n(r.opening_cash),

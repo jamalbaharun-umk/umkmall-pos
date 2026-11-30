@@ -104,7 +104,8 @@ export function OwnerCodeDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()} title={title} size="small" centered>
       <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-        <p className="text-sm text-default-secondary">{intro}</p>
+        {/* The intro only leads to the number; the code step drops it so the code and its buttons fit a phone held sideways (360 px tall). */}
+        {step === 'phone' && <p className="text-sm text-default-secondary">{intro}</p>}
         {step === 'phone' ? (
           <form onSubmit={submitPhone} noValidate className="flex flex-col gap-4">
             <TextField
@@ -143,7 +144,7 @@ export function OwnerCodeDialog({
         ) : (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-default-primary">
-              Kode {otpLength} digit dikirim ke WhatsApp <span className="font-semibold">{phone}</span>.
+              Kode {otpLength} digit dikirim ke WhatsApp <span className="font-semibold whitespace-nowrap">{phone}</span>.
             </p>
             <OtpInput
               aria-label="Kode verifikasi"

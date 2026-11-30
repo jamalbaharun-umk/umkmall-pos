@@ -67,7 +67,7 @@ export type Opname = OpnameSummary & {
     reason: string | null
   }[]
 }
-export type StockProduct = { id: string; name: string; sku: string; costPrice: number }
+export type StockProduct = { id: string; name: string; sku: string; costPrice: number; deductsIngredients?: boolean }
 export type Result = { ok: true; id?: string } | { ok: false; error: string; errors?: Record<string, string>; status?: number }
 
 const ERRORS: Record<number, string> = {
@@ -107,7 +107,7 @@ type ProductPage = { data: StockProduct[]; total: number }
 async function stockProducts(q = ''): Promise<ProductPage> {
   const page = await load<ProductPage>(searchPath(q))
   return {
-    data: page.data.map((p) => ({ id: p.id, name: p.name, sku: p.sku, costPrice: p.costPrice })),
+    data: page.data.map((p) => ({ id: p.id, name: p.name, sku: p.sku, costPrice: p.costPrice, ...(p.deductsIngredients ? { deductsIngredients: true } : {}) })),
     total: page.total,
   }
 }

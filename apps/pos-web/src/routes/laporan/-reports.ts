@@ -162,3 +162,26 @@ export function soloReport(def: ReportDef, solo: boolean, rows: readonly Record<
   const names = rows.map((r) => String(r.cashier ?? ''))
   return showCashier(solo, names) ? def : { ...def, columns: def.columns.filter((c) => c.key !== 'cashier') }
 }
+
+/** One cashier's line in "Laporan kasir"'s summary (design 58): their shifts and the drawer difference of the closed ones. */
+export type CashierSummary = { id: string; name: string; shifts: number; counted: number; difference: number }
+
+/**
+ * Groups the shift rows by who ran them (`cashierId`, else the name for an older pos-api), shortest drawer first: a
+ * cashier who came up short leads. A shift without a count (still open) adds to `shifts` but not to the difference.
+ */
+export function cashierSummary(rows: Record<string, string | number | null>[]): CashierSummary[] {
+  const by = new Map<string, CashierSummary>()
+  for (const r of rows) {
+    const name = String(r.cashier ?? 'Staf')
+    const id = typeof r.cashierId === 'string' && r.cashierId ? r.cashierId : `name:${name}`
+    const s = by.get(id) ?? { id, name, shifts: 0, counted: 0, difference: 0 }
+    s.shifts += 1
+    if (typeof r.difference === 'number') {
+      s.counted += 1
+      s.difference += r.difference
+    }
+    by.set(id, s)
+  }
+  return [...by.values()].sort((a, b) => a.difference - b.difference || a.name.localeCompare(b.name, 'id'))
+}

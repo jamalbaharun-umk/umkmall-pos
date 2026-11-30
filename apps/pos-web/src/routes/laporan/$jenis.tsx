@@ -1,10 +1,10 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { Card } from '@umkmall/ui/compositions'
-import { Alert, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, rupiah, type FieldErrors, type Report } from './-api'
-import { cashDiff, checkRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
+import { cashDiff, cashierSummary, checkRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 import { ActionRow } from '@/components/action-row'
@@ -144,6 +144,10 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
 }
 
 function Printable({ def, report }: { def: ReportDef; report: Report }) {
+  // Design 58: "Laporan kasir" leads with each cashier's drawer difference; a tap shows only that cashier's shifts.
+  const [cashier, setCashier] = useState<string | null>(null)
+  const perCashier = def.kind === 'shifts' && def.columns.some((c) => c.key === 'cashier')
+  const rows = perCashier && cashier ? report.rows.filter((r) => cashierKey(r) === cashier) : report.rows
   return (
     <Card id="laporan-cetak" variant="outlined" padding="medium">
       {/* Cetak prints only this card, not the app shell around it (Lakasir swapped body.innerHTML instead). */}
@@ -160,12 +164,18 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
           Hanya 5.000 baris pertama yang ditampilkan; total di bawah tetap mencakup seluruh rentang. Unduh CSV atau persempit tanggal.
         </Alert>
       )}
+      {perCashier && report.rows.length > 0 && (
+        <CashierPanel rows={report.rows} picked={cashier} onPick={setCashier} truncated={!!report.truncated} />
+      )}
       {report.rows.length === 0 ? (
         <div className="py-10 text-center">
           <p className="font-medium text-default-primary">Belum ada data pada rentang ini</p>
           <p className="text-sm text-default-secondary">Pilih tanggal lain lalu tekan Tampilkan.</p>
         </div>
       ) : (
+        <>
+        {def.kind === 'shifts' && <ShiftCards def={def} rows={rows} />}
+        <div className={def.kind === 'shifts' ? 'hidden md:block print:block' : undefined}>
         <Table density="compact">
           <TableHeader>
             <TableRow>
@@ -175,7 +185,7 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {report.rows.map((r, i) => (
+            {rows.map((r, i) => (
               <TableRow key={i}>
                 {def.columns.map((c) => (
                   <TableCell key={c.key} className={c.money || c.num ? 'whitespace-nowrap text-right tabular-nums' : 'whitespace-nowrap'}>{cell(c, r[c.key])}</TableCell>
@@ -184,6 +194,8 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
             ))}
           </TableBody>
         </Table>
+        </div>
+        </>
       )}
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-1 border-t border-default-secondary pt-4 sm:grid-cols-2">
         {def.totals.map((t) => (
@@ -219,5 +231,108 @@ function SalesSplit({ totals }: { totals: Record<string, number> }) {
       </dl>
       <p className="mt-2 text-sm text-default-secondary">Pembayaran piutang bukan penjualan baru; omzet tidak dihitung dua kali.</p>
     </section>
+  )
+}
+
+const cashierKey = (r: Record<string, string | number | null>) =>
+  typeof r.cashierId === 'string' && r.cashierId ? r.cashierId : `name:${String(r.cashier ?? 'Staf')}`
+
+/** A drawer difference with its word, never colour alone: "Pas", "Kurang Rp500", "Lebih Rp500". */
+function DiffBadge({ value }: { value: number }) {
+  return (
+    <Badge color={value === 0 ? 'success' : value < 0 ? 'danger' : 'warning'} size="small">
+      {cashDiff(value)}
+    </Badge>
+  )
+}
+
+/** Design 58 "Ringkasan per kasir": the range's total difference, then one line per cashier, shortest drawer first. */
+function CashierPanel({
+  rows,
+  picked,
+  onPick,
+  truncated,
+}: {
+  rows: Report['rows']
+  picked: string | null
+  onPick: (id: string | null) => void
+  truncated: boolean
+}) {
+  const people = cashierSummary(rows)
+  const total = people.reduce((n, p) => n + p.difference, 0)
+  return (
+    <section aria-label="Ringkasan per kasir" className="mb-4 rounded-xl border border-default-secondary p-4 print:hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold text-default-primary">Selisih kas pada rentang ini</h3>
+        <DiffBadge value={total} />
+      </div>
+      <ul className="mt-3 divide-y divide-default-secondary">
+        {people.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              aria-pressed={picked === p.id}
+              onClick={() => onPick(picked === p.id ? null : p.id)}
+              className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-default-secondary ${picked === p.id ? 'bg-default-secondary' : ''}`}
+            >
+              <span className="min-w-0">
+                <span className="block truncate font-medium text-default-primary">{p.name}</span>
+                <span className="text-sm text-default-secondary">
+                  {p.shifts} shift{p.counted < p.shifts ? `, ${p.shifts - p.counted} belum dihitung` : ''}
+                </span>
+              </span>
+              <DiffBadge value={p.difference} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-sm text-default-secondary">
+        {picked ? 'Menampilkan shift kasir ini saja. Ketuk namanya lagi untuk melihat semua.' : 'Ketuk nama untuk melihat shift-nya.'}
+        {truncated ? ' Ringkasan hanya dari baris yang ditampilkan.' : ''}
+      </p>
+    </section>
+  )
+}
+
+/** Design 58 on a phone: each shift is a card with the difference, sales and count in view; the rest under Rincian. */
+function ShiftCards({ def, rows }: { def: ReportDef; rows: Report['rows'] }) {
+  const lead = new Set(['cashier', 'openedAt', 'difference', 'revenue', 'salesCount'])
+  const more = def.columns.filter((c) => !lead.has(c.key))
+  const col = (key: string) => def.columns.find((c) => c.key === key)
+  return (
+    <ul className="flex flex-col gap-3 md:hidden print:hidden">
+      {rows.map((r, i) => (
+        <li key={i} className="rounded-xl border border-default-secondary p-3">
+          <div className="flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              {col('cashier') && <span className="block truncate font-semibold text-default-primary">{String(r.cashier ?? 'Staf')}</span>}
+              <span className="text-sm text-default-secondary">{String(r.openedAt ?? '–')}</span>
+            </span>
+            {typeof r.difference === 'number' ? <DiffBadge value={r.difference} /> : <Badge color="light" size="small">Belum dihitung</Badge>}
+          </div>
+          <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <dt className="text-default-secondary">Pendapatan</dt>
+              <dd className="font-semibold tabular-nums text-default-primary">{rupiah(Number(r.revenue ?? 0))}</dd>
+            </div>
+            <div>
+              <dt className="text-default-secondary">Transaksi</dt>
+              <dd className="font-semibold tabular-nums text-default-primary">{String(r.salesCount ?? 0)}</dd>
+            </div>
+          </dl>
+          <details className="mt-2 text-sm">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-default-brand">Rincian</summary>
+            <dl className="grid gap-1">
+              {more.map((c) => (
+                <div key={c.key} className="flex justify-between gap-3">
+                  <dt className="text-default-secondary">{c.label}</dt>
+                  <dd className="tabular-nums text-default-primary">{cell(c, r[c.key])}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </li>
+      ))}
+    </ul>
   )
 }
