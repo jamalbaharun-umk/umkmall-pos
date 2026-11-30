@@ -371,7 +371,7 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
     <WidgetCard
       link={
         <ReportButton>
-          <Link to="/catalog/products">Buka daftar produk</Link>
+          <Link to="/catalog/products" search={{ stock: 'expiring' }}>Buka daftar produk</Link>
         </ReportButton>
       }
     >
