@@ -51,6 +51,7 @@ describe('held carts (UMK-2155)', () => {
       lines: [{ productId: p.id, qty: 2 }],
       note: 'meja 4',
       discounts: {},
+      voucherCode: ' hemat10 ',
     }).expect(201);
     expect(a.body).toMatchObject({ number: 1, itemCount: 2 });
     const b = await hold(s, { lines: [{ productId: p.id, qty: 3 }] }).expect(
@@ -82,6 +83,8 @@ describe('held carts (UMK-2155)', () => {
     expect(taken.body.cart).toMatchObject({
       lines: [{ productId: p.id, qty: 2 }],
       note: 'meja 4',
+      // F2-02: the voucher code comes back with the cart (checked again when it is paid).
+      voucherCode: 'HEMAT10',
     });
     // Taken: a second cashier tapping the same hold gets nothing.
     await http()

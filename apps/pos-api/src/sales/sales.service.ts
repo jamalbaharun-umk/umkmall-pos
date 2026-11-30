@@ -1467,6 +1467,15 @@ export class SalesService {
           paymentMethodCode: sales.paymentMethodCode,
           // UMK-2157: the list says how it was paid and where a refund stands (one word per state).
           methodName: paymentMethods.name,
+          // a3-05: what tells two waiting sales apart on the till's list: the first item (by name, as the receipt
+          // orders lines), how many lines, and the customer.
+          firstItem: sql<
+            string | null
+          >`(select ${saleLines.name} from ${saleLines} where ${saleLines.tenantId} = ${sales.tenantId} and ${saleLines.saleId} = ${sales.id} order by ${saleLines.name}, ${saleLines.id} limit 1)`,
+          lineCount: sql<number>`(select count(*)::int from ${saleLines} where ${saleLines.tenantId} = ${sales.tenantId} and ${saleLines.saleId} = ${sales.id})`,
+          memberName: sql<
+            string | null
+          >`(select ${members.name} from ${members} where ${members.tenantId} = ${sales.tenantId} and ${members.id} = ${sales.memberId})`,
           refundStatus: saleVoids.refundStatus,
           voidedAt: sales.voidedAt,
           paidAt: sales.paidAt,
