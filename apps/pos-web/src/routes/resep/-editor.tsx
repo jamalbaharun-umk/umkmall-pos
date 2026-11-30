@@ -1,6 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Button, SegmentedControl, Select, TextField } from '@umkmall/ui'
-import { Trash2 } from 'lucide-react'
+import { Button, Icon, SegmentedControl, Select, TextField } from '@umkmall/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
@@ -193,7 +192,7 @@ export function RecipeEditor({
                     setErrors({})
                   }}
                 >
-                  <Trash2 className="size-4" aria-hidden /> Hapus baris
+                  <Icon name="trash" className="size-4" aria-hidden /> Hapus baris
                 </Button>
               </ActionRow>
             </li>

@@ -1,6 +1,5 @@
-import { Badge, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Badge, Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { Pencil, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
@@ -56,7 +55,7 @@ function StaffPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Cari"
-              leadingAdornment={<Search className="size-4 text-default-secondary" aria-hidden />}
+              leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
             />
           </div>
         </div>
@@ -108,10 +107,10 @@ function StaffPage() {
                         width="auto"
                         onClick={() => void navigate({ to: '/staf/$id', params: { id: s.id } })}
                       >
-                        <Pencil className="size-4" aria-hidden /> Ubah
+                        <Icon name="pen" className="size-4" aria-hidden /> Ubah
                       </Button>
                       <Button type="text" color="danger" size="small" width="auto" onClick={() => remove(s.id, s.name)}>
-                        <Trash2 className="size-4" aria-hidden /> Hapus
+                        <Icon name="trash" className="size-4" aria-hidden /> Hapus
                       </Button>
                     </div>
                   </TableCell>

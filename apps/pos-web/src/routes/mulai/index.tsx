@@ -1,6 +1,6 @@
-import { SelectionCard } from '@umkmall/ui/primitives'
+import { Icon, SelectionCard } from '@umkmall/ui/primitives'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
-import { FileSpreadsheet, LayoutTemplate, Calculator } from 'lucide-react'
+import { LayoutTemplate, Calculator } from 'lucide-react'
 import { NoAccess, Page, Panel } from '@/components/page'
 import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
@@ -57,7 +57,7 @@ function StartScreen() {
                 value: 'csv',
                 label: 'Pindahkan data',
                 description: 'Dari Excel, Moka, atau Majoo (CSV).',
-                icon: <FileSpreadsheet className="size-6" aria-hidden />,
+                icon: <Icon name="file-excel" className="size-6" aria-hidden />,
               },
             ]}
             onValueChange={(v) => v[0] && go(v[0])}

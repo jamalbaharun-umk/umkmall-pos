@@ -1,6 +1,5 @@
-import { Alert, Button, Skeleton } from '@umkmall/ui/primitives'
+import { Alert, Button, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { useRouter } from '@tanstack/react-router'
-import { CheckCircle2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { codeRequestBanner, codeRequestNeedsDialog, describeCodeRequestError } from '@/lib/pair-errors'
@@ -109,7 +108,7 @@ export function PairingScreen() {
   if (phase.kind === 'paired')
     return (
       <Frame title="Perangkat terhubung">
-        <CheckCircle2 className="size-12 text-default-success" aria-hidden />
+        <Icon name="check-circle" className="size-12 text-default-success" aria-hidden />
         <p className="text-sm text-default-secondary">
           {phase.deviceName} siap dipakai. Staf masuk dengan nama dan PIN.
         </p>

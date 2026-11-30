@@ -1,12 +1,12 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Card } from '@umkmall/ui/compositions'
 import {
   Button,
   CheckBox,
   Dialog,
   formatRupiah,
+  Icon,
   SegmentedControl,
   Skeleton,
   Table,
@@ -106,7 +106,7 @@ function TrendPage() {
               className="h-11! w-11! shrink-0"
               onClick={() => go({ to: pageAnchor(r, -1) })}
             >
-              <ChevronLeft className="size-5" aria-hidden />
+              <Icon name="chevron-left" className="size-5" aria-hidden />
             </Button>
             <p className="text-center font-semibold text-default-primary" aria-live="polite">
               {r.periodLabel}
@@ -121,7 +121,7 @@ function TrendPage() {
               className="h-11! w-11! shrink-0"
               onClick={() => go({ to: pageAnchor(r, 1) })}
             >
-              <ChevronRight className="size-5" aria-hidden />
+              <Icon name="chevron-right" className="size-5" aria-hidden />
             </Button>
           </div>
           <SegmentedControl

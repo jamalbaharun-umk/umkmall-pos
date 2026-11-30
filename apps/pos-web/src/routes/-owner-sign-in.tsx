@@ -1,6 +1,5 @@
-import { Alert, Button, CheckBox, Dialog, OtpInput, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, CheckBox, Dialog, Icon, OtpInput, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
-import { MessageCircle, Store } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { showError } from '@/lib/feedback'
 import { WHATSAPP_NOT_SET_UP, WHATSAPP_NOT_SET_UP_TEXT, failureText } from '@/lib/sign-in'
@@ -83,7 +82,7 @@ export function OwnerSignIn({ failed, devSignIn }: { failed?: number; devSignIn:
     <main className="flex min-h-svh items-center justify-center bg-default-secondary px-4">
       <Card variant="outlined" padding="large" className="flex w-full max-w-md flex-col items-center gap-5 bg-default-primary text-center">
         <span className="flex size-12 items-center justify-center rounded-full bg-weak-brand text-default-brand">
-          <Store className="size-6" aria-hidden />
+          <Icon name="tile-shop" className="size-6" aria-hidden />
         </span>
         {failed !== undefined && (
           <Alert variant="danger" className="w-full text-left">
@@ -135,7 +134,7 @@ export function OwnerSignIn({ failed, devSignIn }: { failed?: number; devSignIn:
             </div>
             <div className="flex w-full items-center gap-2 text-left">
               <span className="flex size-6 items-center justify-center rounded-full bg-default-success text-default-invert">
-                <MessageCircle className="size-3.5" aria-hidden />
+                <Icon name="message-circle" className="size-3.5" aria-hidden />
               </span>
               <span className="font-semibold text-default-primary">{phone}</span>
               <Button

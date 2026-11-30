@@ -1,6 +1,5 @@
-import { Alert, Button, CheckBox, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, CheckBox, Icon, TextField } from '@umkmall/ui/primitives'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { Panel } from '@/components/page'
@@ -69,7 +68,7 @@ export function RoleForm({ role, permissions }: { role?: Role; permissions: stri
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Ketik untuk mencari izin…"
-            leadingAdornment={<Search className="size-4 text-default-secondary" aria-hidden />}
+            leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
           />
           <button
             type="button"
