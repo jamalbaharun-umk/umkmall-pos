@@ -45,7 +45,7 @@ export const Route = createFileRoute('/pengaturan/log-aktivitas')({
 
 const crumbs = [{ label: 'Pengaturan', to: '/pengaturan' }, { label: 'Log aktivitas' }]
 const permissionLabel = (key: string) => PERMISSION_LABELS[key] ?? key
-const GROUP_TONE = { money: 'warning', access: 'primary', shift: 'light' } as const
+const GROUP_TONE = { money: 'warning', access: 'primary', shift: 'light', agent: 'success' } as const
 
 function LogLoading() {
   return (

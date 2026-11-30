@@ -130,6 +130,7 @@ export class ProductsController {
       s.kind === 'agent'
         ? parse(AgentProductCreate, body)
         : parse(ProductCreate, body),
+      { actor: s },
     );
   }
 

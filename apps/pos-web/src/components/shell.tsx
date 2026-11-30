@@ -66,6 +66,12 @@ export function useIsOwner(): boolean {
   return me?.actor.kind === 'owner'
 }
 
+/** UMK-2172: whether a cashier signed in with their PIN (the till offers "Ganti kasir"). */
+export function useIsCashier(): boolean {
+  const me = root.useLoaderData() as Me | null
+  return me?.actor.kind === 'cashier'
+}
+
 /** UMK-2124: whether this device runs the helper's sales-only till ("Mode pembantu"). */
 export function useIsHelper(): boolean {
   const me = root.useLoaderData() as Me | null

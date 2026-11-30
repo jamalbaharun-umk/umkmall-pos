@@ -825,6 +825,16 @@ export class SalesService {
             ),
           ),
         );
+    // UMK-2171 (design 64): what UMKMall's agent rang up shows in Log aktivitas as "Asisten UMKMall".
+    if (s.kind === 'agent')
+      await recordAudit(tx, s, 'agent_sale', {
+        target: {
+          type: 'sale',
+          id: sale.id,
+          label: charged ? undefined : `#${settings.number}`,
+        },
+        details: { saleId: sale.id, total },
+      });
     if (orderApproval)
       await recordAudit(tx, s, 'discount_approval', {
         target: { type: 'sale', id: sale.id },
