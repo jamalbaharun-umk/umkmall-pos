@@ -15,6 +15,10 @@ export type Field = {
   noSpaces?: boolean
   /** UMK-1991: the field exists only while this holds (the gateway method of an online payment method). */
   showWhen?: (values: Values) => boolean
+  /** The value a new form starts with (else a select's first option, else empty). */
+  initial?: string
+  /** A blank number is sent as null (clears the stored value, e.g. "Batas utang (boleh kosong)"), not left out. */
+  blankIsNull?: boolean
   /** Extra rule across fields (percentage ≤ 100, dates ordered): a message, or undefined when fine. */
   check?: (value: string, values: Values) => string | undefined
 }
@@ -67,7 +71,7 @@ export function toBody(fields: Field[], values: Values) {
   return Object.fromEntries(
     visibleFields(fields, values).flatMap((f): [string, unknown][] => {
       const raw = (values[f.name] ?? '').trim()
-      if (f.type === 'number') return raw === '' ? [] : [[f.name, parseRupiah(raw)]]
+      if (f.type === 'number') return raw === '' ? (f.blankIsNull ? [[f.name, null]] : []) : [[f.name, parseRupiah(raw)]]
       return [[f.name, raw === '' && f.optional ? null : raw]]
     }),
   )

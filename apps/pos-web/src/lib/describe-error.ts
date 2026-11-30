@@ -275,6 +275,15 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
       primary: 'none',
     }
   }
+  // Design 60 (UMK-2168): a customer who still owes is not deleted; the dialog's button opens their kasbon.
+  if (f.code === 'member_has_debt' && status === 409) {
+    return {
+      what: text ?? 'Pelanggan ini masih berutang.',
+      todo: 'Lunasi atau hapuskan utangnya dulu, baru pelanggan bisa dihapus.',
+      code: 'MEMBER_HAS_DEBT',
+      primary: 'retry',
+    }
+  }
   if (f.code === 'PIN_INVALID') {
     return {
       what: 'PIN yang dimasukkan tidak cocok.',

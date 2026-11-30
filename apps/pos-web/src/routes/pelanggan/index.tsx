@@ -3,7 +3,11 @@ import { TextField } from '@umkmall/ui'
 import { useState } from 'react'
 import { loadMembers, type Member } from './-api'
 import { LoadError, Pending, ResourcePage } from './-ui'
+import { rupiah } from '@/components/pos-page'
 import { MembersSummary } from '../ringkasan/-panels'
+
+/** "Jatuh tempo bawaan": the days a new kasbon of this customer is due in (14 unless the owner picks another). */
+const DUE_OPTIONS = [7, 14, 30, 60].map((d) => ({ value: String(d), label: `${d} hari` }))
 
 // Lakasir MemberResource: name, code, phone, address (email and identity fields dropped: minimised PII).
 export const Route = createFileRoute('/pelanggan/')({
@@ -62,13 +66,22 @@ function MembersPage() {
         { label: 'Kode', cell: (m) => m.code },
         { label: 'Telepon', cell: (m) => m.phone ?? '–' },
         { label: 'Alamat', cell: (m) => m.address ?? '–' },
+        { label: 'Batas utang', cell: (m) => (m.creditLimit == null ? 'Tanpa batas' : rupiah(m.creditLimit)), right: true },
       ]}
       fields={[
         { name: 'name', label: 'Nama', max: 120 },
         { name: 'code', label: 'Kode (boleh kosong)', optional: true, placeholder: 'Dibuat otomatis, misalnya PLG001', max: 40, noSpaces: true },
         { name: 'phone', label: 'Telepon', type: 'phone', optional: true, placeholder: '0812-3456-7890' },
         { name: 'address', label: 'Alamat', optional: true, max: 500 },
+        // Design 60 (UMK-2167): past the limit a kasbon needs the owner's PIN; blank means no limit.
+        { name: 'creditLimit', label: 'Batas utang', type: 'number', optional: true, blankIsNull: true, placeholder: 'Kosongkan bila tanpa batas' },
+        { name: 'defaultDueDays', label: 'Jatuh tempo bawaan', type: 'number', initial: '14', options: DUE_OPTIONS },
       ]}
+      deleteRefused={(res, m) =>
+        res.code === 'member_has_debt'
+          ? { label: 'Lihat utang', go: () => void navigate({ to: '/piutang', search: { q: m.name } }) }
+          : undefined
+      }
     />
   )
 }

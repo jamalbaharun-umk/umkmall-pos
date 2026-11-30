@@ -10,7 +10,16 @@ import { CORRECTION_NOTE_MAX, CORRECTION_REASONS } from '../piutang/-correction'
 // Server functions for the U7 screens (pelanggan, voucher, metode pembayaran, piutang). pos-api validates and
 // computes every amount; these only relay. Mutations return a Result instead of throwing, for forms.
 
-export type Member = { id: string; name: string; code: string; phone: string | null; address: string | null }
+export type Member = {
+  id: string
+  name: string
+  code: string
+  phone: string | null
+  address: string | null
+  /** UMK-2167 (design 60): the most this customer may owe; null = no limit. */
+  creditLimit?: number | null
+  defaultDueDays?: number
+}
 export type PaymentKind = 'cash' | 'debit' | 'credit' | 'wallet' | 'online'
 /** `gatewayMethod` (UMK-1991): payment-api's method of an `online` method (fake_qris, fake_va); null otherwise. */
 export type PaymentMethod = { id: string; name: string; kind: PaymentKind; gatewayMethod?: string | null }
@@ -77,7 +86,9 @@ export type Receivable = ReceivableSummary & {
 }
 /** A list row as JSON; each screen narrows it to its own type. */
 type Row = Record<string, string | number | null>
-export type Result = { ok: true } | { ok: false; error: string; errors?: Record<string, string>; status?: number }
+export type Result =
+  | { ok: true }
+  | { ok: false; error: string; errors?: Record<string, string>; status?: number; code?: string }
 
 /** The only collections these relays reach (never a client-chosen path). */
 export type Resource = 'members' | 'vouchers' | 'payment-methods'
@@ -109,11 +120,12 @@ async function mutate(path: string, method: string, body?: unknown, headers?: Re
   // pos-api unreachable: nothing was saved; a payment retry reuses its Idempotency-Key.
   if (!res) return { ok: false, status: 0, error: 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.' }
   if (res.ok) return { ok: true }
-  const err = (await res.json().catch(() => ({}))) as { message?: unknown; errors?: unknown }
+  const err = (await res.json().catch(() => ({}))) as { message?: unknown; errors?: unknown; code?: unknown }
   // 409 and 422 carry a safe Indonesian message and a field map from pos-api (common/validation.ts).
   if ((res.status === 409 || res.status === 422) && typeof err.message === 'string') {
     const errors = err.errors && typeof err.errors === 'object' ? (err.errors as Record<string, string>) : undefined
-    return { ok: false, status: res.status, error: err.message, errors }
+    const code = typeof err.code === 'string' && /^[a-z][a-z_]{1,39}$/.test(err.code) ? err.code : undefined
+    return { ok: false, status: res.status, error: err.message, errors, ...(code ? { code } : {}) }
   }
   return { ok: false, status: res.status, error: ERRORS[res.status] ?? 'Gagal menyimpan, coba lagi.' }
 }

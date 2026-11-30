@@ -154,4 +154,9 @@ describe('payment gateway codes (UMK-1991)', () => {
     expect(d.primary).toBe('retry')
     expect(d.code).toBe('PAYMENT_UNAVAILABLE')
   })
+  it('a customer who still owes: the server names them, the dialog says what to do first (design 60)', () => {
+    const d = describeError({ status: 409, code: 'member_has_debt', error: 'Pak Joko masih berutang Rp75.000.' }, FALLBACK)
+    expect(d).toMatchObject({ what: 'Pak Joko masih berutang Rp75.000.', code: 'MEMBER_HAS_DEBT', primary: 'retry' })
+    expect(d.todo).toContain('Lunasi')
+  })
 })
