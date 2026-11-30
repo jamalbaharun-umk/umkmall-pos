@@ -1,6 +1,6 @@
 import { MoneyShortcuts } from '@/components/money-shortcuts'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Alert, Button, Chip, SegmentedControl, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Chip, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -18,6 +18,7 @@ import {
   type ExpenseSource,
 } from './-helpers'
 import { ActionRow } from '@/components/action-row'
+import { MoneyOutConfirm } from '@/components/money-out-confirm'
 
 export const Route = createFileRoute('/pengeluaran/baru')({
   loader: () => loadExpenseForm(),
@@ -39,6 +40,8 @@ function NewExpense() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  // Design 50: the amount is shown large once more before the expense is saved.
+  const [confirming, setConfirming] = useState(false)
   const inFlight = useRef(false) // set synchronously: a double tap sends one request
   // One key per submit attempt: a retry of the same form is one expense; changing anything makes a new key.
   const [key, setKey] = useState(() => crypto.randomUUID())
@@ -47,9 +50,10 @@ function NewExpense() {
   const amount = parseAmount(amountText)
   const drawer = source === 'drawer'
   const warn = exceedsDrawer(source, amount, expectedCash)
+  const categoryLabel = (categories.find((c) => c.category === category)?.label ?? 'pengeluaran ini').toLowerCase()
 
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  async function submit(e?: FormEvent) {
+    e?.preventDefault()
     if (inFlight.current) return
     const local: Record<string, string> = {}
     const bad = amountTextError(amountText) ?? amountError(amount)
@@ -58,6 +62,7 @@ function NewExpense() {
     setErrors(local)
     setFormError(undefined)
     if (Object.keys(local).length) return
+    if (!confirming) return setConfirming(true)
     inFlight.current = true
     setBusy(true)
     try {
@@ -68,6 +73,7 @@ function NewExpense() {
         },
       })
       if (!res.ok) {
+        setConfirming(false)
         const placed = placeErrors(res, FIELDS)
         setErrors(placed.byField)
         setFormError(placed.formError)
@@ -77,6 +83,7 @@ function NewExpense() {
       notifySuccess(`Pengeluaran ${rupiah(amount)} tersimpan`)
       await navigate({ to: '/pengeluaran/$id', params: { id: res.data.id } })
     } catch (e) {
+      setConfirming(false)
       setFormError('Pengeluaran belum tersimpan. Cek sinyal lalu coba lagi.')
       showError(e, 'menyimpan pengeluaran')
     } finally {
@@ -166,6 +173,28 @@ function NewExpense() {
           </ActionRow>
         </Card>
       </form>
+      <Dialog
+        open={confirming}
+        onOpenChange={(o) => !o && !busy && setConfirming(false)}
+        title="Periksa jumlahnya"
+        size="small"
+        centered
+        closeDisabled={busy}
+      >
+        <div className="px-6 pt-2 pb-6">
+          <MoneyOutConfirm
+            amount={amount}
+            confirmLabel={drawer ? `Ya, ambil ${rupiah(amount)}` : `Ya, simpan ${rupiah(amount)}`}
+            busy={busy}
+            onConfirm={() => void submit()}
+            onBack={() => setConfirming(false)}
+          >
+            {drawer
+              ? `Diambil dari laci untuk ${categoryLabel}.${expectedCash != null ? ` Laci akan tersisa ${rupiah(Math.max(expectedCash - amount, 0))}.` : ''}`
+              : `Dicatat sebagai pengeluaran ${categoryLabel}. Uang di laci tidak berubah.`}
+          </MoneyOutConfirm>
+        </div>
+      </Dialog>
     </Page>
   )
 }
