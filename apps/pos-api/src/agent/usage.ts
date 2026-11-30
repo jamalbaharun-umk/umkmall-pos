@@ -3,6 +3,7 @@ import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import { agentAccess, agentToolCalls } from '../db/schema';
+import { type AuditActor, recordAudit } from '../audit/record';
 
 /** What UMKMall said a call is for (headers on /mcp): New Teman AI's goal, assistant, run and step mode. */
 export type CallContext = {
@@ -118,28 +119,40 @@ export class AgentUsage {
   }
 
   /** Turns the agent off for good (until the owner turns it on) and refuses every session issued so far. */
-  async revokeAll(tenantId: string): Promise<Date> {
+  async revokeAll(actor: AuditActor): Promise<Date> {
     const now = new Date();
-    await this.db
-      .insert(agentAccess)
-      .values({ tenantId, enabled: false, revokedBefore: now, updatedAt: now })
-      .onConflictDoUpdate({
-        target: agentAccess.tenantId,
-        set: { enabled: false, revokedBefore: now, updatedAt: now },
-      });
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(agentAccess)
+        .values({
+          tenantId: actor.tenantId,
+          enabled: false,
+          revokedBefore: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: agentAccess.tenantId,
+          set: { enabled: false, revokedBefore: now, updatedAt: now },
+        });
+      // UMK-2171: the switch is an access change, logged with it.
+      await recordAudit(tx, actor, 'agent_access_off');
+    });
     return now;
   }
 
   /** The owner lets the agent in again; sessions revoked before stay refused. */
-  async enable(tenantId: string): Promise<void> {
+  async enable(actor: AuditActor): Promise<void> {
     const now = new Date();
-    await this.db
-      .insert(agentAccess)
-      .values({ tenantId, enabled: true, updatedAt: now })
-      .onConflictDoUpdate({
-        target: agentAccess.tenantId,
-        set: { enabled: true, updatedAt: now },
-      });
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(agentAccess)
+        .values({ tenantId: actor.tenantId, enabled: true, updatedAt: now })
+        .onConflictDoUpdate({
+          target: agentAccess.tenantId,
+          set: { enabled: true, updatedAt: now },
+        });
+      await recordAudit(tx, actor, 'agent_access_on');
+    });
   }
 
   isEnabled(tenantId: string): Promise<boolean> {

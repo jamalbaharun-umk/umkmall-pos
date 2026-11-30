@@ -63,6 +63,7 @@ import { StoreCashDepositsService } from '../store-cash/store-cash-deposits.serv
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 import { VoidPins } from '../void/void-pin';
+import { recordAudit } from '../audit/record';
 import {
   CorrectionInput,
   ReceivableCorrectionsService,
@@ -655,6 +656,12 @@ export class ReceivablesService {
           .update(receivables)
           .set({ rest: r.rest - input.amount, lastPaymentAt: new Date() })
           .where(eq(receivables.id, id));
+        // UMK-2171: an instalment UMKMall's agent recorded shows in Log aktivitas.
+        if (s.kind === 'agent')
+          await recordAudit(tx, s, 'agent_receivable_payment', {
+            target: { type: 'receivable', id },
+            details: { receivableId: id, amount: input.amount },
+          });
         return this.payments.enabled ? paymentId : null;
       })
       .catch((e: unknown) => {

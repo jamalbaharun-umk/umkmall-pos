@@ -50,6 +50,7 @@ import type {
   ProductUpdate,
 } from './catalog.schemas';
 import { detectImage, OBJECT_STORAGE, type ObjectStorage } from './storage';
+import { type AuditActor, recordAudit } from '../audit/record';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -331,7 +332,10 @@ export class CatalogService {
   async createProduct(
     tenantId: string,
     input: ProductCreate,
-    { awaitingPrice = false }: { awaitingPrice?: boolean } = {},
+    {
+      awaitingPrice = false,
+      actor,
+    }: { awaitingPrice?: boolean; actor?: AuditActor } = {},
   ) {
     const categoryId =
       input.categoryId ??
@@ -382,6 +386,12 @@ export class CatalogService {
           );
           await this.replaceUnits(tx, tenantId, row.id, pricing.units);
           await this.replaceTiers(tx, tenantId, row.id, pricing.tiers);
+          // UMK-2171: a product UMKMall's agent made shows in Log aktivitas.
+          if (actor?.kind === 'agent')
+            await recordAudit(tx, actor, 'agent_product_create', {
+              target: { type: 'product', id: row.id, label: input.name },
+              details: { productId: row.id },
+            });
           return row.id;
         });
         return {

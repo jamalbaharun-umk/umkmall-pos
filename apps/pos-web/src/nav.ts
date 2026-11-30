@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   ListChecks,
   ListOrdered,
+  MessagesSquare,
   MonitorSmartphone,
   PackagePlus,
   PiggyBank,
@@ -111,6 +112,8 @@ export const NAV: NavGroup[] = [
       { to: '/perlu-ditinjau', label: 'Perlu ditinjau', icon: AlertTriangle, permission: 'payments.manage' },
       // UMK-1969: the staff audit log (design 32); owner only (staff.manage is held by no default role but Pemilik).
       { to: '/pengaturan/log-aktivitas', label: 'Log aktivitas', icon: ScrollText, permission: 'staff.manage', team: true },
+      // UMK-2171 (design 64): UMKMall's agent, its switch and today's actions; owner only (pos-api checks the kind too).
+      { to: '/pengaturan/asisten', label: 'Asisten UMKMall', icon: MessagesSquare, permission: 'payments.manage' },
       { to: '/pengaturan/keamanan', label: 'Keamanan', icon: ShieldCheck, permission: 'sales.void' },
       // UMK-2134: every person's own guides (coach marks), replay and "Teks besar".
       { to: '/pengaturan/panduan', label: 'Panduan', icon: BookOpen },

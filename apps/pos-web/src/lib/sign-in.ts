@@ -71,3 +71,14 @@ export function landingPath(key: string | undefined): string {
 }
 
 export const seeOther = (location: string) => new Response(null, { status: 303, headers: { location } })
+
+/**
+ * Where `/keluar` lands. `masuk`: the cashier screen's "Masuk sebagai pemilik toko" (the sign-in, no toast). `kasir`:
+ * the till's "Ganti kasir" (UMK-2172): the cashier picker of this device, where the next cashier enters their PIN; the
+ * shift stays open. Anything else: the sign-in with the sign-out toast.
+ */
+export function afterSignOut(ke: unknown): string {
+  if (ke === 'masuk') return '/'
+  if (ke === 'kasir') return '/kasir/masuk'
+  return '/?keluar=1'
+}

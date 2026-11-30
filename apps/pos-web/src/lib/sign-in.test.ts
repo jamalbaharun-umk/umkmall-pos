@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { devSignInUser, failureText, landingPath, parseNativeSession, returnKeyOf, sessionKind, whatsappNotSetUp, WHATSAPP_NOT_SET_UP_TEXT } from './sign-in'
+import { afterSignOut, devSignInUser, failureText, landingPath, parseNativeSession, returnKeyOf, sessionKind, whatsappNotSetUp, WHATSAPP_NOT_SET_UP_TEXT } from './sign-in'
 
 const token = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
 
@@ -51,5 +51,14 @@ describe('WhatsApp sign-in availability', () => {
     expect(whatsappNotSetUp(404)).toBe(true)
     for (const s of [0, 200, 401, 422, 429, 503]) expect(whatsappNotSetUp(s)).toBe(false)
     expect(WHATSAPP_NOT_SET_UP_TEXT).toBe('Masuk lewat WhatsApp belum diatur di lingkungan ini.')
+  })
+})
+
+describe('afterSignOut', () => {
+  it('sends "Ganti kasir" to the cashier picker, the owner link to the sign-in, the rest with the toast', () => {
+    expect(afterSignOut('kasir')).toBe('/kasir/masuk')
+    expect(afterSignOut('masuk')).toBe('/')
+    expect(afterSignOut(null)).toBe('/?keluar=1')
+    expect(afterSignOut('https://evil.example')).toBe('/?keluar=1')
   })
 })
