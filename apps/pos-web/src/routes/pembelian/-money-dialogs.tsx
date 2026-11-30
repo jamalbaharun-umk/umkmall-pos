@@ -2,6 +2,7 @@ import { Alert, Button, Chip, Dialog, SegmentedControl, TextField } from '@umkma
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'
+import { amountTextError } from '../pengeluaran/-helpers'
 import { notifySuccess, showError } from '@/lib/feedback'
 import {
   type MoneyResult,
@@ -79,7 +80,7 @@ export function PayDialog({
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (lock.current) return
-    const bad = payAmountError(amount, remaining)
+    const bad = amountTextError(amountText) ?? payAmountError(amount, remaining)
     setError(bad)
     if (bad) return
     lock.current = true
@@ -410,7 +411,7 @@ export function RefundDialog({
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (lock.current) return
-    const bad = refundAmountError(amount, due)
+    const bad = amountTextError(amountText) ?? refundAmountError(amount, due)
     setError(bad)
     if (bad) return
     lock.current = true

@@ -17,7 +17,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { formatAmountInput, parseAmount } from '../pengeluaran/-helpers'
+import { amountTextError, formatAmountInput, parseAmount } from '../pengeluaran/-helpers'
 import { createCashEntry, loadCashDrawer, type DrawerPage } from './-cash-api'
 import { entryKindLabel } from './-shift-helpers'
 import {
@@ -217,6 +217,8 @@ function CashEntryDialog({
     e?.preventDefault()
     if (inFlight.current) return
     const local = cashFormErrors({ direction, amount, reason, note }, reasons, drawerCash)
+    const letters = amountTextError(amountText)
+    if (letters) local.amount = letters
     setErrors(local)
     if (Object.keys(local).length) return
     inFlight.current = true

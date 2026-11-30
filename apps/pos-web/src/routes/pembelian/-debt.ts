@@ -412,10 +412,12 @@ export const signedRupiah = (n: number, fmt: (n: number) => string, plus = false
   n < 0 ? `−${fmt(-n)}` : `${plus ? '+' : ''}${fmt(n)}`
 
 /** Amount text to integer rupiah: digits only ("Rp 500.000" → 500000). */
-export const parseAmount = (text: string): number => Number(text.replace(/\D/g, '')) || 0
+export const parseAmount = (text: string): number => (/[^\d.\s]/.test(text.replace(/^\s*rp\.?/i, '')) ? 0 : Number(text.replace(/\D/g, '')) || 0)
 
 /** Thousands dots while typing: "500000" → "500.000". */
 export function formatAmountInput(text: string): string {
+  if (/[^\d.\s]/.test(text.replace(/^\s*rp\.?/i, ''))) return text.slice(0, 24)
+  if (/[^\d.\s]/.test(text)) return text.slice(0, 24)
   const n = parseAmount(text)
   return n ? n.toLocaleString('id-ID') : ''
 }

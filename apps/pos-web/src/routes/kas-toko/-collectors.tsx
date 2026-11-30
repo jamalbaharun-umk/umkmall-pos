@@ -18,7 +18,7 @@ import { Empty, rupiah } from '@/components/pos-page'
 import { useCan, type Me } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { withCode } from '../kasir/-cash-helpers'
-import { formatAmountInput, parseAmount } from '../pengeluaran/-helpers'
+import { amountTextError, formatAmountInput, parseAmount } from '../pengeluaran/-helpers'
 import { createDeposit } from './-deposit-api'
 import {
   depositableCollectors,
@@ -161,6 +161,8 @@ function DepositDialog({
     e?.preventDefault()
     if (inFlight.current) return
     const local = depositErrors({ collectorId, amount }, options)
+    const letters = amountTextError(amountText)
+    if (letters) local.amount = letters
     setErrors(local)
     if (Object.keys(local).length) return
     inFlight.current = true
