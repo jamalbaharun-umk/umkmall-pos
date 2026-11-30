@@ -45,7 +45,16 @@ const HEADERS: Record<ImportField, string[]> = {
   category: ['kategori', 'category', 'kategoriproduk'],
   unit: ['satuan', 'unit', 'uom'],
   barcode: ['barcode', 'kodebarcode', 'ean'],
-  stock: ['stok', 'stock', 'stokawal', 'qty', 'quantity', 'kuantitas', 'jumlah', 'jumlahstok'],
+  stock: [
+    'stok',
+    'stock',
+    'stokawal',
+    'qty',
+    'quantity',
+    'kuantitas',
+    'jumlah',
+    'jumlahstok',
+  ],
 };
 
 const key = (h: string) => h.toLowerCase().replace(/[\s._\-()]/g, '');

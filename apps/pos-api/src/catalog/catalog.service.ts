@@ -334,7 +334,8 @@ export class CatalogService {
     { awaitingPrice = false }: { awaitingPrice?: boolean } = {},
   ) {
     const categoryId =
-      input.categoryId ?? (await this.namedCategory(tenantId, DEFAULT_CATEGORY));
+      input.categoryId ??
+      (await this.namedCategory(tenantId, DEFAULT_CATEGORY));
     const category = await this.requireCategory(tenantId, categoryId);
     const pricing: ProductPricing = {
       unit: input.unit ?? 'PCS',
