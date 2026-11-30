@@ -38,13 +38,15 @@ export const MAX_LIVE_PAIRINGS = 1000;
  * pairing for every store. A shop pairing several tablets behind one address stays under it: a code stops
  * counting when it is used or expired. "One address" is `addressKey`: an IPv4 address, or an IPv6 /64.
  */
-export const MAX_LIVE_PAIRINGS_PER_ADDRESS = 5;
+// L9-03: a shop sets up several phones on one Wi-Fi, and a device that asks again retires its own last code (`start`),
+// so this caps devices waiting at once on one network, not codes asked.
+export const MAX_LIVE_PAIRINGS_PER_ADDRESS = 20;
 /**
  * Requests for a code one network address may make per minute, per pos-api process. Checked in memory
  * BEFORE the database: a request for a code takes a lock all such requests share, so a flood must not get
  * that far.
  */
-export const PAIRING_STARTS_PER_MINUTE = 10;
+export const PAIRING_STARTS_PER_MINUTE = 30;
 /** How long after the claim the paired device may still fetch its token (a poll just after the code's end). */
 export const PAIRING_TOKEN_GRACE_SECONDS = 10 * 60;
 /** Status polls one network address may make per minute, per pos-api process. Also before the database. */
@@ -78,6 +80,12 @@ function withRetryAfter(error: unknown, res: Response | undefined): unknown {
 const TOKEN =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([A-Za-z0-9_-]{43})$/;
 
+/** The device's own last pairing token, when it asks for a new code: that unused code is retired first (L9-03). */
+// Not strict: anything else in the body (a code, a store) is ignored, never read (UMK-2022).
+const PairingStart = z.object({
+  previousToken: z.string().max(120).optional(),
+});
+
 const PairingStatus = z.object({
   pairingToken: z
     .string({ required_error: 'Wajib diisi' })
@@ -106,11 +114,34 @@ export class DevicePairing {
    * per address and in all. The count and the insert are one step (a transaction-scoped advisory lock), so
    * parallel requests cannot pass the caps together.
    */
-  async start(address: string) {
+  async start(address: string, previousToken?: string) {
     const requesterHash = hashSecret(address);
     const secret = newDeviceSecret();
+    const previous = previousToken ? TOKEN.exec(previousToken) : null;
     return this.db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(${START_LOCK})`);
+      // L9-03: "Minta kode baru" on a device retires that device's unused code, so one device holds one open code
+      // and a shop's phones on one Wi-Fi do not use up the address cap. Proven by its secret; a used code stays.
+      if (previous) {
+        const [old] = await tx
+          .select({ secretHash: devicePairings.secretHash })
+          .from(devicePairings)
+          .where(
+            and(
+              eq(devicePairings.id, previous[1]),
+              isNull(devicePairings.claimedAt),
+            ),
+          );
+        if (old && secretMatches(previous[2], old.secretHash))
+          await tx
+            .delete(devicePairings)
+            .where(
+              and(
+                eq(devicePairings.id, previous[1]),
+                isNull(devicePairings.claimedAt),
+              ),
+            );
+      }
       // Housekeeping: pairings long past their end (also the used ones; the device row is what stays).
       await tx
         .delete(devicePairings)
@@ -312,12 +343,17 @@ export class DevicePairingController {
   @Public()
   @Post()
   @HttpCode(201)
-  start(@Ip() address: string, @Res({ passthrough: true }) res?: Response) {
+  start(
+    @Ip() address: string,
+    @Body() body?: unknown,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const { previousToken } = parseBody(PairingStart, body ?? {});
     // No address (the connection is gone, or the platform gives none): nothing to count by, so refused.
     const key = address ? addressKey(address) : null;
     if (!key || !this.starts.allow(key))
       throw withRetryAfter(TOO_MANY(this.starts.retryAfter()), res);
-    return this.pairing.start(key).catch((error: unknown) => {
+    return this.pairing.start(key, previousToken).catch((error: unknown) => {
       throw withRetryAfter(error, res);
     });
   }
