@@ -1041,6 +1041,8 @@ describe('UMKMall agent: session and MCP tools', () => {
         .expect(200);
       expect(current.body).toEqual({
         shift: null,
+        // A store that never closed a shift has no last close to show.
+        lastClosing: null,
         autoOpen: true,
         discountPinRequired: false,
       });

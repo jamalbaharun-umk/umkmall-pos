@@ -65,7 +65,7 @@ export const NAV: NavGroup[] = [
       { to: '/pemasok', label: 'Pemasok', icon: ListOrdered, permission: 'purchasing.manage' },
       { to: '/pelanggan', label: 'Pelanggan', icon: UsersRound, permission: 'members.manage' },
       { to: '/metode-pembayaran', label: 'Metode pembayaran', icon: CreditCard, permission: 'catalog.manage' },
-      { to: '/piutang', label: 'Piutang', icon: CalendarDays, permission: 'receivables.manage' },
+      { to: '/piutang', label: 'Kasbon pelanggan', icon: CalendarDays, permission: 'receivables.manage' },
       { to: '/pengeluaran', label: 'Pengeluaran', icon: Receipt, permission: 'expenses.manage' },
     ],
   },

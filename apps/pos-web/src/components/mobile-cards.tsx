@@ -3,18 +3,18 @@ import { Card } from '@umkmall/ui'
 import type { ReactNode } from 'react'
 
 // UMK-2159/2160, design 58: a wide table is a list of cards on a phone. The two or three values a decision needs sit
-// on the card without scrolling sideways; the buttons that matter stay visible. Tablet and desktop keep the table
+// on the card without scrolling sideways; the buttons that matter stay visible. Desktop keeps the table
 // (`WideTable`), with the same rows.
 
-/** The table, from `md` up. */
+/** The table, from `lg` up: at tablet width the sidebar leaves a table too little room (it ran under the buttons at 800 px). */
 export function WideTable({ children }: { children: ReactNode }) {
-  return <div className="hidden md:block">{children}</div>
+  return <div className="hidden lg:block">{children}</div>
 }
 
-/** The cards, below `md`. */
+/** The cards, below `lg`. */
 export function CardList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="flex flex-col gap-3 p-3 md:hidden">
+    <ul aria-label={label} className="flex flex-col gap-3 p-3 lg:hidden">
       {children}
     </ul>
   )

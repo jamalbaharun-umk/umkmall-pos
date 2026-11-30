@@ -159,4 +159,12 @@ describe('payment gateway codes (UMK-1991)', () => {
     expect(d).toMatchObject({ what: 'Pak Joko masih berutang Rp75.000.', code: 'MEMBER_HAS_DEBT', primary: 'retry' })
     expect(d.todo).toContain('Lunasi')
   })
+  it('a phone number another customer has: advice to use that customer or another number, never "muat ulang" (a5L-04)', () => {
+    const d = describeError(
+      { status: 409, code: 'PHONE_DUPLICATE', error: 'Nomor HP sudah dipakai pelanggan lain: Bu Siti.' },
+      FALLBACK,
+    )
+    expect(d).toMatchObject({ what: 'Nomor HP sudah dipakai pelanggan lain: Bu Siti.', code: 'PHONE_DUPLICATE', primary: 'none' })
+    expect(d.todo).not.toContain('Muat ulang')
+  })
 })

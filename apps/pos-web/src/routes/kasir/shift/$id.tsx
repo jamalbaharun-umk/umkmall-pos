@@ -71,7 +71,7 @@ function ShiftPage() {
             {closed && (
               <>
                 <div className="flex justify-between text-default-secondary">
-                  <dt>Dihitung</dt>
+                  <dt>Uang di laci</dt>
                   <dd>{rupiah(shift.countedCash ?? 0)}</dd>
                 </div>
                 <div

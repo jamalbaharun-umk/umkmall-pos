@@ -178,15 +178,15 @@ describe('U7 lists: paging, search, cross-tenant', () => {
     const list = async (s: Store, qs: string) =>
       (await get(s, `/receivables?${qs}`).expect(200)).body as R;
 
-    it('pages newest first with the total; the summary covers every page', async () => {
+    it('pages what is still owed first (longest overdue, then newest), settled last; the summary covers every page', async () => {
       const p1 = await list(a, 'perPage=2');
       expect(p1).toMatchObject({ total: 3, page: 1, perPage: 2 });
       expect(p1.data.map((r) => r.id)).toEqual([
         sales[2].receivableId,
-        sales[1].receivableId,
+        sales[0].receivableId,
       ]);
       const p2 = await list(a, 'perPage=2&page=2');
-      expect(p2.data.map((r) => r.id)).toEqual([sales[0].receivableId]);
+      expect(p2.data.map((r) => r.id)).toEqual([sales[1].receivableId]);
       // Open: Bu Sari 6.000 + 18.000; Pak Budi settled.
       expect(p1.summary).toEqual({
         openRest: 24_000,

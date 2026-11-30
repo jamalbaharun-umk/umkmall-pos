@@ -119,6 +119,7 @@ describe('dashboard widgets (UMK-1972)', () => {
     from: string;
     current: Figures;
     previous: Figures;
+    previousFull: Figures;
     delta: Record<string, number | null>;
     trend: Bucket[];
   };
@@ -152,6 +153,9 @@ describe('dashboard widgets (UMK-1972)', () => {
           grossProfit: 4000,
         },
       });
+      // The whole of yesterday, not cut at this time of day (F8-01): at least what the same-time figure holds.
+      expect(o.previousFull.sales).toBeGreaterThanOrEqual(o.previous.sales);
+      expect(o.previousFull.sales).toBe(10_000);
       // Server-made changes: 15.000 against 10.000 is +50%, 6.000 against 4.000 +50%, one transaction each.
       expect(o.delta).toEqual({
         sales: 50,
@@ -365,7 +369,7 @@ describe('dashboard widgets (UMK-1972)', () => {
         ]),
       );
       expect(by['Kartu Debit']).toBe(10_000);
-      expect(by['Kasbon']).toBe(5000);
+      expect(by['Kasbon (belum dibayar)']).toBe(5000);
       expect(mix.parts[0].value).toBe(20_000); // largest first
       expect(mix.total).toBe(35_000);
       expect((await overview(s.auth)).current.sales).toBe(mix.total);

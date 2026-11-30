@@ -99,9 +99,14 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
       },
       { key: 'rounding', label: 'Pembulatan', as: 'rp', weight: 1.2 },
       { key: 'openingCash', label: 'Kas awal', as: 'rp', weight: 1.5 },
-      { key: 'expectedCash', label: 'Kas seharusnya', as: 'rp', weight: 1.7 },
-      { key: 'countedCash', label: 'Kas dihitung', as: 'rp', weight: 1.7 },
-      { key: 'difference', label: 'Selisih', as: 'diff', weight: 1.5 },
+      { key: 'expectedCash', label: 'Harusnya ada', as: 'rp', weight: 1.7 },
+      { key: 'countedCash', label: 'Uang di laci', as: 'rp', weight: 1.7 },
+      {
+        key: 'difference',
+        label: 'Uang kurang/lebih',
+        as: 'diff',
+        weight: 1.5,
+      },
     ],
     totals: [
       { key: 'shifts', label: 'Jumlah shift', as: 'int' },

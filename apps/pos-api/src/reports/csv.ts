@@ -1,4 +1,7 @@
-/** RFC 4180 CSV. Cells starting with = + - @ (or tab/CR) are prefixed with ' so spreadsheets never run them. */
+/**
+ * CSV the way Indonesian spreadsheets open it: semicolon between cells (their list separator, as in the product import
+ * sample) and a byte order mark so Excel reads UTF-8. Quoting follows RFC 4180. Cells starting with = + - @ (or tab/CR) are prefixed with ' so spreadsheets never run them.
+ */
 export function toCsv(
   header: string[],
   rows: (string | number | null)[][],
@@ -7,9 +10,11 @@ export function toCsv(
     if (v === null) return '';
     if (typeof v === 'number') return String(v);
     const s = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return (
-    [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'
+    '\uFEFF' +
+    [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n') +
+    '\r\n'
   );
 }

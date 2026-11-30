@@ -7,6 +7,7 @@ import {
   lowStockFooter,
   mixParts,
   noComparison,
+  previousLine,
   peakText,
   periodInfo,
   topRows,
@@ -18,18 +19,23 @@ import {
 describe('dashboard widget wording', () => {
   it('labels a trend bucket by its store date, with no timezone shift', () => {
     // 2026-11-25 is a Wednesday.
-    expect(trendLabel('today', '2026-11-25')).toBe('Rab')
-    expect(trendLabel('today', '2026-11-22')).toBe('Min')
+    expect(trendLabel('today', '2026-11-25')).toBe('Rab 25')
+    expect(trendLabel('today', '2026-11-22')).toBe('Min 22')
     expect(trendLabel('week', '2026-11-09')).toBe('9 Nov')
     expect(trendLabel('month', '2026-06-01')).toBe('Jun')
     expect(trendLabel('year', '2026-01-01')).toBe('2026')
     expect(trendLabel('today', 'bukan tanggal')).toBe('bukan tanggal')
   })
 
+  it('says yesterday in full beside the same-time figure, never a part-day Rp0 as "Kemarin"', () => {
+    expect(previousLine('today', 2016920, 0)).toBe('Kemarin seluruhnya: Rp2.016.920 · kemarin sampai jam ini: Rp0')
+    expect(previousLine('today', 500, 500)).toBe('Kemarin: Rp500')
+  })
+
   it('words the change against the period before; nothing before is a hint, not a number', () => {
-    expect(deltaOf('today', 23)).toEqual({ value: 23, unit: 'percent', label: 'dari kemarin' })
-    expect(deltaOf('month', -4)).toEqual({ value: -4, unit: 'percent', label: 'dari bulan lalu' })
-    expect(deltaOf('today', 5, 'count')).toEqual({ value: 5, unit: 'count', label: 'dari kemarin' })
+    expect(deltaOf('today', 23)).toEqual({ value: 23, unit: 'percent', label: 'dari kemarin sampai jam ini' })
+    expect(deltaOf('month', -4)).toEqual({ value: -4, unit: 'percent', label: 'dari bulan lalu sampai tanggal yang sama' })
+    expect(deltaOf('today', 5, 'count')).toEqual({ value: 5, unit: 'count', label: 'dari kemarin sampai jam ini' })
     expect(deltaOf('year', 0)).toMatchObject({ value: 0 })
     expect(deltaOf('today', null)).toBeUndefined()
     expect(noComparison('week')).toBe('Belum ada data minggu lalu')

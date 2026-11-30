@@ -321,8 +321,16 @@ function DiffBadge({ value }: { value: number }) {
 }
 
 /** A shortage and a surplus side by side, so +Rp500 on one shift and −Rp500 on another never read as "Pas". */
-function DiffBadges({ short, over }: { short: number; over: number }) {
-  if (short === 0 && over === 0) return <DiffBadge value={0} />
+function DiffBadges({ short, over, uncounted = 0 }: { short: number; over: number; uncounted?: number }) {
+  // "Pas" is said only when every shift is counted (L8-04); an open shift has no difference yet.
+  if (short === 0 && over === 0)
+    return uncounted > 0 ? (
+      <Badge color="light" size="small">
+        Belum dihitung
+      </Badge>
+    ) : (
+      <DiffBadge value={0} />
+    )
   return (
     <span className="flex flex-wrap justify-end gap-1">
       {short !== 0 && <DiffBadge value={short} />}
@@ -346,11 +354,12 @@ function CashierPanel({
   const people = cashierSummary(rows)
   const short = people.reduce((n, p) => n + p.short, 0)
   const over = people.reduce((n, p) => n + p.over, 0)
+  const uncounted = people.reduce((n, p) => n + p.shifts - p.counted, 0)
   return (
     <section aria-label="Ringkasan per kasir" className="mb-4 rounded-xl border border-default-secondary p-4 print:hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-default-primary">Selisih kas pada rentang ini</h3>
-        <DiffBadges short={short} over={over} />
+        <DiffBadges short={short} over={over} uncounted={uncounted} />
       </div>
       <ul className="mt-3 divide-y divide-default-secondary">
         {people.map((p) => (
@@ -367,7 +376,7 @@ function CashierPanel({
                   {p.shifts} shift{p.counted < p.shifts ? `, ${p.shifts - p.counted} belum dihitung` : ''}
                 </span>
               </span>
-              <DiffBadges short={p.short} over={p.over} />
+              <DiffBadges short={p.short} over={p.over} uncounted={p.shifts - p.counted} />
             </button>
           </li>
         ))}

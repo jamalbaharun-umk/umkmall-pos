@@ -15,7 +15,7 @@ export function MoneyShortcuts({ value, onChange }: { value: string; onChange: (
           {read.error}
         </span>
       ) : read.value > 0 ? (
-        <span role="status" className="font-semibold text-default-primary">
+        <span role="status" className="text-base font-semibold text-default-primary">
           Terbaca: {rupiah(read.value)}
         </span>
       ) : (

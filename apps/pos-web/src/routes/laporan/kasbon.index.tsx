@@ -22,6 +22,7 @@ import { ReportVisuals } from '@/components/report-visual'
 import { PdfButton } from './-pdf-button'
 import { rangeLabel } from './-pdf'
 import { useCan } from '@/components/shell'
+import { ScrollCue } from '@/components/scroll-cue'
 import { SCROLL_ROW } from '@/lib/scroll-row'
 import { loadKasbon, rupiah } from './-api'
 import {
@@ -87,7 +88,9 @@ function KasbonPage() {
       {summary.customers > 0 && <ReportVisuals kind="receivables" query={{ filter: filter === 'all' ? undefined : filter }} />}
       <Panel>
         <div className="flex flex-col gap-3 border-b border-default-primary p-4 md:flex-row md:items-center md:justify-between">
-          <SegmentedControl aria-label="Filter jatuh tempo" className={SCROLL_ROW} options={FILTERS} value={filter} onChange={setFilter} />
+          <ScrollCue>
+            <SegmentedControl aria-label="Filter jatuh tempo" className={SCROLL_ROW} options={FILTERS} value={filter} onChange={setFilter} />
+          </ScrollCue>
           {summary.customers > 0 && (
             <ActionRow className="md:w-auto">
               <Button type="outline" color="primary" width="auto" onClick={() => setExportOpen(true)}>

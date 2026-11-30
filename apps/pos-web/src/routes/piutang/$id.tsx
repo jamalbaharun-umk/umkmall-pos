@@ -139,7 +139,7 @@ function ReceivablePage() {
           )}
           {r.rest > 0 && (
             <Button width="auto" onClick={openDialog}>
-              Tambah pembayaran
+              Terima pembayaran
             </Button>
           )}
         </>
@@ -366,7 +366,7 @@ function ReceivablePage() {
           }}
         />
       )}
-      <Dialog open={open} onOpenChange={setOpen} centered title="Tambah pembayaran">
+      <Dialog open={open} onOpenChange={setOpen} centered title="Terima pembayaran">
         <form onSubmit={submit} noValidate className="space-y-4 px-6 pb-6">
           <p className="text-sm text-default-secondary">Sisa piutang {rupiah(r.rest)}</p>
           <TextField

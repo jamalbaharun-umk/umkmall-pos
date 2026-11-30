@@ -243,16 +243,20 @@ async function send<T>(path: string, body: unknown, headers: Record<string, stri
   return { ok: true, data: (await res.json()) as T }
 }
 
+/** What the drawer held at the store's last close, and who closed it (a4-08). */
+export type LastClosing = { countedCash: number; closedAt: string; closedBy: string }
+
 export const loadCashier = createServerFn().handler(async () => {
-  const { shift, discountPinRequired } = await load<{
+  const { shift, discountPinRequired, lastClosing } = await load<{
     shift: (Shift & { expectedCash: number; revenue?: number }) | null
     discountPinRequired?: boolean
+    lastClosing?: LastClosing | null
   }>('/shifts/current')
   // UMK-2123: a solo owner's big discount needs no PIN. Absent (an older pos-api): the PIN is asked as before.
   const pinRequired = discountPinRequired !== false
   const noQris = { configured: false, version: '' }
   if (!shift)
-    return { shift: null, pinRequired, products: [], taxBps: 0, methods: [] as PaymentMethod[], qris: noQris, chargeable: [] as string[], onlineUnavailable: false, banks: {} as Record<string, Bank[]> }
+    return { shift: null, lastClosing: lastClosing ?? null, pinRequired, products: [], taxBps: 0, methods: [] as PaymentMethod[], qris: noQris, chargeable: [] as string[], onlineUnavailable: false, banks: {} as Record<string, Bank[]> }
   // shortcut: first 100 active products, searched in the browser; add server search when catalogs grow.
   const [page, settings, methods, profile, chargeable] = await Promise.all([
     load<{ data: Product[] }>('/catalog/products?perPage=100&use=sale'),
@@ -266,6 +270,7 @@ export const loadCashier = createServerFn().handler(async () => {
   ])
   return {
     shift,
+    lastClosing: null as LastClosing | null,
     pinRequired,
     products: page.data.filter((p) => p.isActive).map(asTillProduct),
     taxBps: settings.taxBps,

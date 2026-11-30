@@ -1,5 +1,6 @@
 import { SegmentedControl } from '@umkmall/ui/primitives'
 import { useCallback, useRef, useState } from 'react'
+import { ScrollCue } from '@/components/scroll-cue'
 import { showError, type FailureLike } from '@/lib/feedback'
 import { SCROLL_ROW } from '@/lib/scroll-row'
 import {
@@ -48,9 +49,11 @@ export function DashboardWidgets() {
   return (
     <div className="flex flex-col gap-4">
       <div data-guide="dashboard-period">
-        <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
+        <ScrollCue>
+          <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
+        </ScrollCue>
       </div>
-      <Headline overview={overview} period={period} />
+      <Headline overview={overview} period={period} ctx={ctx} />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <TrendCard overview={overview} period={period} />
         <HourlyCard ctx={ctx} />

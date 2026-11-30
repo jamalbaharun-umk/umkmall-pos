@@ -1,3 +1,4 @@
+import './support/comma-csv';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import postgres from 'postgres';
@@ -1607,7 +1608,7 @@ describe('expense log and profit and loss (UMK-1984)', () => {
           revenue: 'Hasil jualan (tanpa pajak)',
           cost: 'Modal barang terjual',
           grossProfit: 'Untung dari jualan (tanpa pajak)',
-          shrinkage: 'Susut stok (selisih stok opname)',
+          shrinkage: 'Susut stok (selisih hitung stok)',
           expenses: 'Pengeluaran',
           netProfit: 'Untung setelah biaya toko (tanpa pajak)',
           tax: 'Pajak (titipan, di luar hasil jualan)',
@@ -1791,10 +1792,10 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         'Hasil jualan (tanpa pajak),37250,5000',
         'Modal barang terjual,20700,3000',
         'Untung dari jualan (tanpa pajak),16550,2000',
-        'Susut stok (selisih stok opname),0,0',
+        'Susut stok (selisih hitung stok),0,0',
         'Pengeluaran,17100,1000',
         'Untung setelah biaya toko (tanpa pajak),-550,1000',
-        '"Pajak (titipan, di luar hasil jualan)",2225,500',
+        'Pajak (titipan, di luar hasil jualan),2225,500',
         'Pembulatan tunai (di luar hasil jualan),25,0',
         'Bayar pemasok (bukan pengeluaran),4000,0',
         'Pengeluaran: Listrik & air,12000,',
