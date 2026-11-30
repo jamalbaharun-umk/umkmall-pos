@@ -11,13 +11,13 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { recordAudit } from '../audit/record';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
-import { pinAttempts, staff, staffSessions } from '../db/schema';
+import { devices, pinAttempts, staff, staffSessions } from '../db/schema';
 import { Public } from '../tenancy/decorators';
 import { signSession } from '../tenancy/session';
 import { parseBody } from './http';
@@ -44,7 +44,12 @@ export function lockSeconds(failures: number): number {
 }
 
 type Outcome =
-  { ok: true; sessionId: string } | { ok: false; retryAfter?: number };
+  | {
+      ok: true;
+      sessionId: string;
+      otherDevice: { name: string; since: string } | null;
+    }
+  | { ok: false; retryAfter?: number };
 
 // Device routes: authenticated by the bound device's `X-Pos-Device` token, not by a session.
 @Controller('auth')
@@ -142,6 +147,28 @@ export class PinAuthController {
         .update(pinAttempts)
         .set({ failures: 0, lockedUntil: null })
         .where(where);
+      // Warn, never block: the same cashier is already signed in on another device (two tills, one drawer).
+      const [elsewhere] = await tx
+        .select({ name: devices.name, since: staffSessions.createdAt })
+        .from(staffSessions)
+        .innerJoin(
+          devices,
+          and(
+            eq(devices.tenantId, staffSessions.tenantId),
+            eq(devices.id, staffSessions.deviceId),
+          ),
+        )
+        .where(
+          and(
+            eq(staffSessions.tenantId, tenantId),
+            eq(staffSessions.staffId, staffId),
+            ne(staffSessions.deviceId, device.id),
+            isNull(staffSessions.revokedAt),
+            gt(staffSessions.expiresAt, sql`now()`),
+          ),
+        )
+        .orderBy(desc(staffSessions.createdAt))
+        .limit(1);
       const [session] = await tx
         .insert(staffSessions)
         .values({
@@ -157,7 +184,13 @@ export class PinAuthController {
         'sign_in',
         { details: { deviceId: device.id } },
       );
-      return { ok: true, sessionId: session.id };
+      return {
+        ok: true,
+        sessionId: session.id,
+        otherDevice: elsewhere
+          ? { name: elsewhere.name, since: elsewhere.since.toISOString() }
+          : null,
+      };
     });
 
     if (!outcome.ok) {
@@ -193,6 +226,8 @@ export class PinAuthController {
       expiresIn: CASHIER_SESSION_SECONDS,
       staff: member,
       permissions: await this.access.permissionsOf(tenantId, staffId),
+      // Another device where this cashier is still signed in, or null. A warning only.
+      otherDevice: outcome.otherDevice,
     };
   }
 }

@@ -17,7 +17,7 @@ export type CashierSession = {
   expiresAt: string
 }
 export type Result =
-  | { ok: true }
+  | { ok: true; otherDevice?: string | null }
   | { ok: false; error: string; errors?: Record<string, string>; retryAfter?: number; status?: number; code?: string }
 
 export { PERMISSION_HELP, PERMISSION_LABELS } from './-permission-help'
@@ -138,9 +138,13 @@ export const pinSignIn = createServerFn({ method: 'POST' })
     }).catch(() => null)
     if (!res) return { ok: false, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
     if (res.ok) {
-      const { sessionToken, expiresIn } = (await res.json()) as { sessionToken: string; expiresIn: number }
+      const { sessionToken, expiresIn, otherDevice } = (await res.json()) as {
+        sessionToken: string
+        expiresIn: number
+        otherDevice?: { name?: unknown } | null
+      }
       setSessionToken(sessionToken, expiresIn)
-      return { ok: true }
+      return { ok: true, otherDevice: typeof otherDevice?.name === 'string' ? otherDevice.name : null }
     }
     if (res.status === 429) {
       const retryAfter = Number(res.headers.get('retry-after')) || 30
