@@ -427,6 +427,10 @@ describe('UMKMall agent: session and MCP tools', () => {
       expect(
         (await call(client, 'search_products', { q: 'Kopi' })).data,
       ).toEqual(rest.body);
+      // F9-02: an unknown argument is refused with the arguments the tool takes, never the whole catalog.
+      const wrong = await call(client, 'search_products', { query: 'Kopi' });
+      expect(wrong.data).toBeUndefined();
+      expect(wrong.error).toContain('takes only: q, sku');
       const exact = await call(client, 'search_products', {
         sku: product.sku,
       });
@@ -979,7 +983,17 @@ describe('UMKMall agent: session and MCP tools', () => {
           rounding: 27,
           amountDue: 33600,
         },
+        // F9-03: an owner-readable sentence with the count, total, method and what is paid.
+        summary:
+          'Penjualan 2 barang, total Rp33.573. Dibayar Rp33.600 lewat Tunai. Belum dicatat: kirim lagi dengan confirm true untuk mencatat.',
       });
+      // F9-03: a bad payment method names its field.
+      const badMethod = await call(client, 'record_sale', {
+        ...cart,
+        paymentMethodId: 'not-a-method',
+        idempotencyKey: 'sale-agent-bad-method',
+      });
+      expect(badMethod.error).toMatch(/paymentMethodId/);
       const made = await call(client, 'record_sale', {
         ...cart,
         idempotencyKey: 'sale-agent-1',
