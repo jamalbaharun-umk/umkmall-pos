@@ -1,3 +1,4 @@
+import { notifySuccess, showError } from '@/lib/feedback'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -14,7 +15,7 @@ import {
   Text,
   TextField,
 } from '@umkmall/ui'
-import { useState, type FormEvent, useRef } from 'react'
+import { useEffect, useState, type FormEvent, useRef } from 'react'
 import {
   act,
   check,
@@ -30,40 +31,82 @@ import {
 } from '@/components/pos-page'
 import { clearKeys } from '../../lib/form-checks'
 import { useCan } from '@/components/shell'
-import { createOrder, type Order, type StockProduct, type Supplier, updateOrder } from './-api'
+import {
+  createOrder,
+  loadProductUnits,
+  type Order,
+  saveReceived,
+  type StockProduct,
+  type Supplier,
+  updateOrder,
+} from './-api'
+import { refused, useAttemptKey } from './-money-dialogs'
+import { defaultPay, type Drawer, lineBody, needsShift, orderTotal, perBase, type ProductUnits } from './-received'
+import { PaymentStep, SupplierDialog } from './-received-parts'
 import { formatMoneyInput, moneyTextError } from '../../lib/money-input'
 import { type OrderLine as Line, toInt, toMoney, validateOrder } from './-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
 
+const NO_DRAWER: Drawer = { canUse: false, open: false, autoOpen: false }
+
 /**
  * The purchase form: create (no `order`) or edit a draft (`order`). Header grid plus a line table, like Lakasir's
- * create purchasing with its stock relation manager on one screen.
+ * create purchasing with its stock relation manager on one screen. A new purchase (feature 61) goes on to a payment
+ * step and is saved received and, when Lunas, paid in one step; it can still be kept as a draft.
  */
 export function OrderForm({
-  suppliers,
+  suppliers: loadedSuppliers,
   products,
   productTotal,
   order,
+  drawer: loadedDrawer = NO_DRAWER,
 }: {
   suppliers: Supplier[]
   products: StockProduct[]
   productTotal: number
   order?: Order
+  drawer?: Drawer
 }) {
   const navigate = useNavigate()
-  const [supplierId, setSupplierId] = useState(order?.supplierId ?? suppliers[0]?.id ?? '')
+  const [suppliers, setSuppliers] = useState(loadedSuppliers)
+  const [addingSupplier, setAddingSupplier] = useState(false)
+  const [supplierId, setSupplierId] = useState(order?.supplierId ?? loadedSuppliers[0]?.id ?? '')
   const [paymentMethod, setPaymentMethod] = useState(order ? (order.paymentMethod ?? '') : 'Tunai')
   const [note, setNote] = useState(order?.note ?? '')
   const [dueDate, setDueDate] = useState(order?.dueDate ?? '')
   const [lines, setLines] = useState<Line[]>(
-    order?.lines.map((l) => ({
-      productId: l.productId,
-      qty: String(l.qty),
-      unitCost: String(l.unitCost ?? ''),
-      expiresAt: l.expiresAt ?? '',
-    })) ?? [{ productId: '', qty: '1', unitCost: '', expiresAt: '' }],
+    order?.lines.map((l) =>
+      l.unitCount != null && l.unitPrice != null
+        ? { productId: l.productId, qty: String(l.unitCount), unitCost: String(l.unitPrice), expiresAt: l.expiresAt ?? '' }
+        : { productId: l.productId, qty: String(l.qty), unitCost: String(l.unitCost ?? ''), expiresAt: l.expiresAt ?? '' },
+    ) ?? [{ productId: '', qty: '1', unitCost: '', expiresAt: '' }],
   )
+  // "Dibeli per" (feature 61): each picked product's base unit and other units, fetched once per product.
+  const [unitsOf, setUnitsOf] = useState<Record<string, ProductUnits>>({})
+  const [step, setStep] = useState<'lines' | 'pay'>('lines')
+  const [drawer, setDrawer] = useState(loadedDrawer)
+  const [pay, setPay] = useState(() => defaultPay(loadedDrawer))
+  const [saving, setSaving] = useState(false)
+  const key = useAttemptKey([supplierId, paymentMethod, note, dueDate, lines, pay])
+
+  async function fetchUnits(productId: string): Promise<ProductUnits | undefined> {
+    if (unitsOf[productId]) return unitsOf[productId]
+    const u = await loadProductUnits({ data: productId }).catch(() => undefined)
+    if (u) setUnitsOf((m) => ({ ...m, [productId]: u }))
+    return u
+  }
+
+  // A saved draft's lines bought per a unit find that unit again by its name (the line keeps a snapshot, not the id).
+  useEffect(() => {
+    order?.lines.forEach((l, i) => {
+      void fetchUnits(l.productId).then((u) => {
+        const match = l.unitName ? u?.units.find((x) => x.name === l.unitName) : undefined
+        if (match) setLines((ls) => ls.map((x, j) => (j === i ? { ...x, unitId: match.id } : x)))
+      })
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the saved lines
+  }, [])
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -94,20 +137,16 @@ export function OrderForm({
       </Page>
     )
 
-  if (suppliers.length === 0 || productTotal === 0)
+  if (productTotal === 0)
     return (
       <Page crumbs={crumbs} title={title}>
         <Card variant="outlined">
           <Empty
-            title={suppliers.length === 0 ? 'Belum ada pemasok' : 'Belum ada produk berstok'}
-            hint={
-              suppliers.length === 0 ? 'Tambahkan pemasok dulu.' : 'Tambahkan produk berjenis Barang di katalog dulu.'
-            }
+            title="Belum ada produk berstok"
+            hint="Tambahkan produk berjenis Barang di katalog dulu."
             action={
               <Button width="auto" asChild type="outline">
-                <Link to={suppliers.length === 0 ? '/pemasok' : '/catalog/products'}>
-                  {suppliers.length === 0 ? 'Buka pemasok' : 'Buka katalog'}
-                </Link>
+                <Link to="/catalog/products">Buka katalog</Link>
               </Button>
             }
           />
@@ -120,11 +159,64 @@ export function OrderForm({
     // An edited field drops its own error (and the duplicate/total notes that depend on it) until the next submit.
     setErrors((e) => clearKeys(e, [...Object.keys(patch).map((k) => `lines.${i}.${k}`), 'lines']))
   }
-  // Preview only: pos-api computes the stored total.
-  const total = lines.reduce((sum, l) => sum + (toInt(l.qty) * toMoney(l.unitCost) || 0), 0)
+  const unitOf = (l: Line) => unitsOf[l.productId]?.units.find((u) => u.id === l.unitId)
+  const base = (l: Line) => unitsOf[l.productId]?.unit ?? 'pcs'
+  /** "dus" for a line bought per Dus, else the product's base unit. */
+  const unitName = (l: Line) => (unitOf(l)?.name ?? base(l)).toLowerCase()
+  /** "= 80 pcs. Rp2.750 per pcs (dibulatkan)." for a line bought per a unit. */
+  const baseNote = (l: Line) => {
+    const b = perBase(l, unitOf(l))
+    if (!b) return undefined
+    return `= ${b.qty} ${base(l)}. ${rupiah(b.costEach)} per ${base(l)}${b.rounded ? ' (dibulatkan)' : ''}.`
+  }
+  // Preview only, as the invoice reads: pos-api computes the stored total.
+  const total = orderTotal(lines)
   // A saved line's product shows by name before any search (it may not be on the first page).
   const savedProducts: StockProduct[] =
     order?.lines.map((l) => ({ id: l.productId, name: l.productName, sku: l.sku, costPrice: l.unitCost ?? 0 })) ?? []
+
+  /** Step 1 of a new purchase: checked here, then on to the payment step. */
+  function next() {
+    const local = validateOrder({ supplierId, lines })
+    setErrors(local)
+    if (Object.keys(local).length) return setError(local.lines ?? 'Periksa kembali isian yang ditandai.')
+    setError(undefined)
+    setStep('pay')
+  }
+
+  /** "Simpan pembelian": written, received and, when Lunas, paid in full in one step (feature 61). */
+  async function saveAll() {
+    if (lock.current || needsShift(pay, drawer)) return
+    lock.current = true
+    setSaving(true)
+    try {
+      const res = await saveReceived({
+        data: {
+          key,
+          body: {
+            supplierId,
+            paymentMethod: paymentMethod.trim() || null,
+            note: note.trim() || null,
+            dueDate: pay.lunas ? null : dueDate || null,
+            lines: lines.map(lineBody),
+            payment: pay.lunas ? { source: pay.source } : null,
+          },
+        },
+      })
+      if (!res.ok) {
+        setErrors(res.errors ?? {})
+        if (res.errors && Object.keys(res.errors).some((k) => k === 'supplierId' || k.startsWith('lines'))) setStep('lines')
+        return refused(res, 'menyimpan pembelian', 'purchase')
+      }
+      notifySuccess(pay.lunas ? 'Pembelian dicatat dan lunas' : 'Pembelian dicatat, belum dibayar')
+      await navigate({ to: '/pembelian/$id', params: { id: res.data.id } })
+    } catch (err) {
+      showError(err, 'menyimpan pembelian')
+    } finally {
+      lock.current = false
+      setSaving(false)
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -144,12 +236,7 @@ export function OrderForm({
             paymentMethod: paymentMethod.trim() || null,
             note: note.trim() || null,
             dueDate: dueDate || null,
-            lines: lines.map((l) => ({
-              productId: l.productId,
-              qty: toInt(l.qty),
-              unitCost: toMoney(l.unitCost),
-              expiresAt: l.expiresAt || null,
-            })),
+            lines: lines.map(lineBody),
           },
         }),
       order ? 'Draf pembelian diperbarui' : 'Pembelian disimpan sebagai draf',
@@ -167,19 +254,62 @@ export function OrderForm({
   return (
     <Page crumbs={crumbs} title={title}>
       <form onSubmit={submit} noValidate className="space-y-6">
-        <Card variant="outlined" padding="large">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Select
-              label={req('Pemasok')}
-              error={errors.supplierId}
-              options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
-              value={supplierId}
-              onValueChange={(v) => {
-                setSupplierId(v)
-                setErrors((e) => clearKeys(e, ['supplierId']))
-              }}
-              showSearch
+        <SupplierDialog
+          open={addingSupplier}
+          onClose={() => setAddingSupplier(false)}
+          onSaved={(sup) => {
+            setSuppliers((list) => [...list, sup].sort((a, b) => a.name.localeCompare(b.name)))
+            setSupplierId(sup.id)
+            setErrors((e) => clearKeys(e, ['supplierId']))
+            setAddingSupplier(false)
+          }}
+        />
+        {step === 'pay' && (
+          <Card variant="outlined" padding="large">
+            <PaymentStep
+              total={total}
+              pay={pay}
+              onPay={setPay}
+              drawer={drawer}
+              onDrawer={setDrawer}
+              dueDate={dueDate}
+              onDueDate={setDueDate}
+              dueError={errors.dueDate}
             />
+          </Card>
+        )}
+        <Card variant="outlined" padding="large" className={step === 'pay' ? 'hidden' : undefined}>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              {suppliers.length > 0 ? (
+                <Select
+                  label={req('Pemasok')}
+                  error={errors.supplierId}
+                  options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+                  value={supplierId}
+                  onValueChange={(v) => {
+                    setSupplierId(v)
+                    setErrors((e) => clearKeys(e, ['supplierId']))
+                  }}
+                  showSearch
+                />
+              ) : (
+                <p className="text-sm text-default-secondary">
+                  {req('Pemasok')} Belum ada pemasok. Tambahkan dulu, cukup namanya.
+                  {errors.supplierId && <span className="block text-default-error">{errors.supplierId}</span>}
+                </p>
+              )}
+              <Button
+                htmlType="button"
+                width="auto"
+                size="small"
+                type={suppliers.length ? 'text' : 'outline'}
+                className="min-h-11 self-start"
+                onClick={() => setAddingSupplier(true)}
+              >
+                <Icon name="plus" size="sm" /> Tambah pemasok baru
+              </Button>
+            </div>
             <TextField
               label="Metode pembayaran"
               value={paymentMethod}
@@ -188,13 +318,15 @@ export function OrderForm({
               error={errors.paymentMethod}
               placeholder="Tunai, Transfer, Tempo…"
             />
-            <TextField
-              label="Jatuh tempo (boleh kosong)"
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              error={errors.dueDate}
-            />
+            {order && (
+              <TextField
+                label="Jatuh tempo (boleh kosong)"
+                type="date"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                error={errors.dueDate}
+              />
+            )}
             <div className="lg:col-span-2">
               <TextField
                 label="Catatan"
@@ -208,7 +340,7 @@ export function OrderForm({
             </div>
           </div>
         </Card>
-        <Card variant="outlined" padding="none">
+        <Card variant="outlined" padding="none" className={step === 'pay' ? 'hidden' : undefined}>
           <div className="flex items-center justify-between p-4">
             <Text as="h2" variant="h6" weight="bold">
               Barang
@@ -227,10 +359,11 @@ export function OrderForm({
             <TableHeader className="max-lg:hidden">
               <TableRow>
                 <TableHead>{req('Produk')}</TableHead>
+                <TableHead className="w-36">Dibeli per</TableHead>
                 <TableHead className="w-24">{req('Jumlah')}</TableHead>
-                <TableHead className="w-36">{req('Harga beli')}</TableHead>
+                <TableHead className="w-36">{req('Harga per satuan')}</TableHead>
                 <TableHead className="w-40">Kedaluwarsa (boleh kosong)</TableHead>
-                <TableHead className="text-right">Subtotal</TableHead>
+                <TableHead className="text-right">Total baris</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
@@ -245,7 +378,27 @@ export function OrderForm({
                       initial={products}
                       known={savedProducts}
                       value={l.productId}
-                      onPick={(p) => set(i, { productId: p.id, unitCost: l.unitCost || String(p.costPrice || '') })}
+                      onPick={(p) => {
+                        set(i, { productId: p.id, unitId: undefined, unitCost: l.unitCost || String(p.costPrice || '') })
+                        void fetchUnits(p.id)
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell className="max-lg:col-span-full max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Dibeli per</span>
+                    <Select
+                      aria-label={`Dibeli per baris ${i + 1}`}
+                      size="small"
+                      disabled={!l.productId}
+                      options={[
+                        { value: '', label: unitsOf[l.productId]?.unit ?? 'pcs' },
+                        ...(unitsOf[l.productId]?.units ?? []).map((u) => ({
+                          value: u.id,
+                          label: `${u.name} (${u.unitQty} ${unitsOf[l.productId]?.unit ?? 'pcs'})`,
+                        })),
+                      ]}
+                      value={l.unitId ?? ''}
+                      onValueChange={(v) => set(i, { unitId: v || undefined })}
                     />
                   </TableCell>
                   <TableCell className="max-lg:block">
@@ -261,9 +414,11 @@ export function OrderForm({
                     />
                   </TableCell>
                   <TableCell className="max-lg:block">
-                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Harga beli</span>
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">
+                      Harga per {unitName(l)}
+                    </span>
                     <TextField
-                      aria-label={`Harga beli baris ${i + 1}`}
+                      aria-label={`Harga per ${unitName(l)} baris ${i + 1}`}
                       size="small"
                       prefix="Rp"
                       inputMode="text"
@@ -286,8 +441,9 @@ export function OrderForm({
                     />
                   </TableCell>
                   <TableCell className="text-right max-lg:order-last max-lg:col-span-full max-lg:block">
-                    <span className="text-xs text-default-secondary lg:hidden">Subtotal </span>
+                    <span className="text-xs text-default-secondary lg:hidden">Total baris </span>
                     {rupiah(toInt(l.qty) * toMoney(l.unitCost) || 0)}
+                    {baseNote(l) && <span className="block text-xs text-default-secondary">{baseNote(l)}</span>}
                   </TableCell>
                   <TableCell className="max-lg:block">
                     <Button
@@ -316,20 +472,36 @@ export function OrderForm({
           </p>
         </Card>
         <ErrorText>{error}</ErrorText>
-        <ActionRow>
-          <Button width="auto" asChild type="outline" color="light" disabled={busy}>
-            {order ? (
+        {order ? (
+          <ActionRow>
+            <Button width="auto" asChild type="outline" color="light" disabled={busy}>
               <Link to="/pembelian/$id" params={{ id: order.id }}>
                 Batal
               </Link>
-            ) : (
-              <Link to="/pembelian">Batal</Link>
-            )}
-          </Button>
-          <Button width="auto" htmlType="submit" isLoading={busy}>
-            Simpan sebagai draf
-          </Button>
-        </ActionRow>
+            </Button>
+            <Button width="auto" htmlType="submit" isLoading={busy}>
+              Simpan sebagai draf
+            </Button>
+          </ActionRow>
+        ) : step === 'lines' ? (
+          <ActionRow>
+            <Button width="auto" htmlType="submit" type="outline" color="light" isLoading={busy}>
+              Simpan sebagai draf
+            </Button>
+            <Button width="auto" htmlType="button" disabled={busy} onClick={next}>
+              Lanjut ke pembayaran
+            </Button>
+          </ActionRow>
+        ) : (
+          <ActionRow>
+            <Button width="auto" htmlType="button" type="outline" color="light" disabled={saving} onClick={() => setStep('lines')}>
+              Kembali
+            </Button>
+            <Button width="auto" htmlType="button" isLoading={saving} disabled={needsShift(pay, drawer)} onClick={saveAll}>
+              Simpan pembelian
+            </Button>
+          </ActionRow>
+        )}
       </form>
     </Page>
   )

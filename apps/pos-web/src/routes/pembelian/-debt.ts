@@ -193,7 +193,8 @@ export function refundNotice(
  * The dialog a refusal came from: its "what to do" names only what that dialog offers (the pay dialog's other source
  * is "Di luar laci", the refund dialog's is "Kas toko"; a void has no amount to change).
  */
-export type RefusalContext = 'pay' | 'return' | 'payment_void' | 'refund' | 'refund_void' | 'return_undo'
+/** `purchase`: "Simpan pembelian" paying the whole purchase at once (feature 61). */
+export type RefusalContext = 'pay' | 'purchase' | 'return' | 'payment_void' | 'refund' | 'refund_void' | 'return_undo'
 
 export function refusalTodo(
   code: string | undefined,
@@ -206,10 +207,12 @@ export function refusalTodo(
     case 'PURCHASE_OVERPAY':
       return extra.remaining ? `Isi paling banyak ${fmt(extra.remaining)}.` : 'Pembelian ini sudah lunas. Retur tetap bisa dicatat.'
     case 'SHIFT_REQUIRED':
-      return `Buka shift dulu, atau pilih ${other}.`
+      return context === 'purchase' ? 'Buka shift dulu, pilih Di luar laci, atau Bayar nanti.' : `Buka shift dulu, atau pilih ${other}.`
     case 'DRAWER_INSUFFICIENT':
       if (context === 'refund_void')
         return `Laci shift itu sekarang berisi ${fmt(extra.drawerCash ?? 0)}, kurang dari uang yang dibatalkan. Tambah uang ke laci lewat Kas laci, atau batalkan setelah shift ditutup (uang keluar dari kas toko).`
+      if (context === 'purchase')
+        return `Laci sekarang berisi ${fmt(extra.drawerCash ?? 0)}. Pilih Di luar laci, atau Bayar nanti.`
       return `Isi paling banyak ${fmt(extra.drawerCash ?? 0)}, atau pilih ${other}.`
     case 'DRAWER_PERMISSION':
       return `Pilih ${other}, atau minta pemilik memberi izin kasir.`

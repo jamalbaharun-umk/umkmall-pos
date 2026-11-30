@@ -42,12 +42,12 @@ import {
 // undo a return, take the money the supplier hands back and void it, set the due date. Each is a form that stays filled when pos-api refuses it (error dialog with what to do).
 
 /** The shared error dialog for a refused payment or return, with the code's "what to do". */
-function refused(res: Extract<MoneyResult<unknown>, { ok: false }>, action: string, context: RefusalContext) {
+export function refused(res: Extract<MoneyResult<unknown>, { ok: false }>, action: string, context: RefusalContext) {
   showError({ ...res, todo: refusalTodo(res.code, res, rupiah, context) }, action)
 }
 
 /** A fresh idempotency key whenever the form changes: a retry of the same form is one record. */
-function useAttemptKey(form: unknown) {
+export function useAttemptKey(form: unknown) {
   const [key, setKey] = useState(() => crypto.randomUUID())
   const signature = JSON.stringify(form)
   useEffect(() => setKey(crypto.randomUUID()), [signature])
@@ -126,7 +126,7 @@ export function PayDialog({
         />
         <MoneyShortcuts value={amountText} onChange={(t) => { setAmountText(t); setError(undefined) }} />
         <p className="-mt-2 text-sm text-default-secondary">
-          Paling banyak {rupiah(remaining)} (sisa hutang).{' '}
+          Paling banyak {rupiah(remaining)} (belum dibayar).{' '}
           {remaining > 0 && (
             <button
               type="button"

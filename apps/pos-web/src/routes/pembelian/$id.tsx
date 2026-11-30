@@ -191,7 +191,7 @@ function OrderPage() {
           <dl className="grid gap-3 md:grid-cols-3">
             <Figure label="Total" value={order.total ?? 0} />
             <Figure label="Dibayar" value={order.paid ?? 0} />
-            <Figure label="Sisa hutang" value={remaining} strong />
+            <Figure label="Belum dibayar" value={remaining} strong />
           </dl>
           {((order.returned ?? 0) > 0 || (order.credit ?? 0) > 0) && (
             <p className="mt-3 text-sm text-default-secondary">

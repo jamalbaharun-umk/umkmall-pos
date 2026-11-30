@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
 import { searchPath } from '@/lib/product-search'
 import type { Payment, PaymentStatus, PaySource, Refund, RefundDestination, Return } from './-debt'
+import type { BuyUnit, Drawer, lineBody, ProductUnits } from './-received'
 
 // Server functions for the U6 screens (pemasok, pembelian, stok opname). pos-api validates and computes
 // every total; these only relay. Mutations return a Result instead of throwing, for forms.
@@ -49,6 +50,12 @@ export type Order = OrderSummary & {
     /** Units sent back so far, and what is left in the line's stock batch (the most a return may take). */
     returnedQty: number
     returnable: number
+    /** Feature 61: bought per a unit ("Dus" of `unitQty`): the count and price per that unit, and the invoice money. */
+    unitName?: string | null
+    unitQty?: number | null
+    unitCount?: number | null
+    unitPrice?: number | null
+    lineTotal?: number
   }[]
   payments?: Payment[]
   returns?: Return[]
@@ -138,10 +145,38 @@ export const loadOrders = createServerFn().handler(async () => {
   return { orders: body.data, summary: body.summary ?? null }
 })
 
-export const loadOrderForm = createServerFn().handler(async () => ({
-  suppliers: (await load<{ data: Supplier[] }>('/suppliers')).data,
-  ...(await productsForForm()),
-}))
+/**
+ * The drawer as "Simpan pembelian" sees it (feature 61). /shifts/current needs sales.create: without it the person
+ * cannot pay from a drawer (`canUse` false). `autoOpen`: pos-api opens the solo owner's shift itself.
+ */
+async function drawerState(): Promise<Drawer> {
+  const res = await api('/shifts/current').catch(() => null)
+  if (!res?.ok) return { canUse: false, open: false, autoOpen: false }
+  const body = (await res.json().catch(() => ({}))) as { shift?: unknown; autoOpen?: boolean }
+  return { canUse: true, open: !!body.shift, autoOpen: body.autoOpen === true }
+}
+
+export const loadOrderForm = createServerFn().handler(async () => {
+  const [suppliers, products, drawer] = await Promise.all([
+    load<{ data: Supplier[] }>('/suppliers'),
+    productsForForm(),
+    drawerState(),
+  ])
+  return { suppliers: suppliers.data, ...products, drawer }
+})
+
+export const loadDrawer = createServerFn().handler(() => drawerState())
+
+/** A product's base unit and the other units it can be bought in ("Dibeli per", feature 61). */
+export const loadProductUnits = createServerFn()
+  .validator((id: string) => id)
+  .handler(async ({ data }): Promise<ProductUnits> => {
+    const p = await load<{ unit: string | null; units?: BuyUnit[] }>(`/catalog/products/${enc(data)}`)
+    return {
+      unit: p.unit || 'pcs',
+      units: (p.units ?? []).map((u) => ({ id: u.id, name: u.name, unitQty: u.unitQty })),
+    }
+  })
 
 export const loadOrder = createServerFn()
   .validator((id: string) => id)
@@ -264,7 +299,7 @@ type OrderInput = {
   paymentMethod: string | null
   note: string | null
   dueDate: string | null
-  lines: { productId: string; qty: number; unitCost: number; expiresAt: string | null }[]
+  lines: ReturnType<typeof lineBody>[]
 }
 export const updateOrder = createServerFn({ method: 'POST' })
   .validator((d: OrderInput & { id?: string }) => d)
@@ -304,3 +339,11 @@ export const opnameAction = createServerFn({ method: 'POST' })
       ? mutate(`/stock-opnames/${enc(data.id)}`, 'DELETE')
       : mutate(`/stock-opnames/${enc(data.id)}/approve`, 'POST'),
   )
+
+/**
+ * Feature 61 "Simpan pembelian": written, received and, with `payment`, paid in full at once. `key` is made once per
+ * form, so a double tap or a retry saves one purchase and one payment.
+ */
+export const saveReceived = createServerFn({ method: 'POST' })
+  .validator((d: { key: string; body: Record<string, unknown> }) => d)
+  .handler(({ data }) => sendMoney<Order>('/purchasing/orders/received', data.body, data.key))
