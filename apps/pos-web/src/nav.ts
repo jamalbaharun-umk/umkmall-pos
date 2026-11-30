@@ -73,7 +73,7 @@ export const NAV: NavGroup[] = [
     label: 'Inventori',
     items: [
       { to: '/pembelian', label: 'Pembelian', icon: PackagePlus, permission: 'purchasing.manage' },
-      { to: '/stok-opname', label: 'Stok opname', icon: Database, permission: 'purchasing.manage' },
+      { to: '/stok-opname', label: 'Hitung stok', icon: Database, permission: 'purchasing.manage' },
       { to: '/catalog/products', label: 'Produk', icon: Archive },
       // UMK-2125 (design 43): the cost of one portion from its recipe.
       { to: '/resep', label: 'Resep', icon: CookingPot, permission: 'catalog.manage' },

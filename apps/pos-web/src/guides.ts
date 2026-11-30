@@ -131,7 +131,7 @@ const STEPS: Record<string, GuideStep[]> = {
     'Ketuk satu pembelian untuk membayar pemasok atau meretur barang.',
   ),
   '/stok-opname': screen(
-    'Stok opname',
+    'Hitung stok',
     'Hitung stok di rak lalu bandingkan dengan stok di sistem.',
     'Selisih yang disimpan menjadi susut stok di laporan untung rugi.',
   ),
