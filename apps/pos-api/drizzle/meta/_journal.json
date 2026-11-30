@@ -498,6 +498,13 @@
       "when": 1796047254398,
       "tag": "0070_member_credit_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796048354116,
+      "tag": "0071_purchase_line_units",
+      "breakpoints": true
     }
   ]
 }

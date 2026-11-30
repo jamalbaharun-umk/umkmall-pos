@@ -120,6 +120,9 @@ export type ReturnInput = z.infer<typeof ReturnInput>;
 const hashOf = (parts: unknown[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
+const paymentHash = (orderId: string, input: PaymentInput) =>
+  hashOf(['payment', orderId, input.amount, input.source, input.note || null]);
+
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk catatan lain';
 const NO_SHIFT =
   'Belum ada shift buka. Buka shift untuk membayar dari laci, atau pilih Di luar laci.';
@@ -302,88 +305,16 @@ export class PurchasePaymentsService {
    * permission that holds a drawer (`sales.create`); one `purchase_payment` cash-out entry. Not an expense.
    */
   async pay(s: PosSession, orderId: string, key: string, input: PaymentInput) {
-    const hash = hashOf([
-      'payment',
-      orderId,
-      input.amount,
-      input.source,
-      input.note || null,
-    ]);
+    const hash = paymentHash(orderId, input);
     const replay = this.replayer(s, hash);
     // A retry answers the first payment and changes nothing, whatever happened since (the debt, the shift).
     const done = await this.paymentByKey(this.db, s.tenantId, key);
     if (done) return this.payment(s.tenantId, orderId, replay(done));
     let id: string;
     try {
-      id = await this.db.transaction(async (tx) => {
-        // Lock order: the purchase row, then (drawer) the shift.
-        const order = await this.lockOrder(tx, s.tenantId, orderId);
-        const prior = await this.paymentByKey(tx, s.tenantId, key);
-        if (prior) return replay(prior);
-        // After both replay checks: a retry of a recorded payment answers it, whatever the actor holds now.
-        if (input.source === 'drawer' && !hasPermission(s, 'sales.create'))
-          throw new ForbiddenException({
-            message: 'Membayar dari laci butuh izin kasir. Pilih Di luar laci.',
-            error: 'Forbidden',
-            statusCode: 403,
-            code: 'DRAWER_PERMISSION',
-          });
-        this.assertApproved(order.status, 'dibayar');
-        const remaining = order.debt.remaining ?? 0;
-        if (input.amount > remaining)
-          throw codedError(
-            'PURCHASE_OVERPAY',
-            'amount',
-            remaining === 0
-              ? 'Pembelian ini sudah lunas, tidak bisa dibayar lagi'
-              : `Jumlah ${formatRupiah(input.amount)} melebihi sisa hutang ${formatRupiah(remaining)}`,
-            { remaining },
-          );
-        const newId = randomUUID();
-        let shiftId: string | null = null;
-        let drawerCashBefore: number | null = null;
-        if (input.source === 'drawer') {
-          shiftId = await recordShiftCash(
-            tx,
-            s,
-            {
-              direction: 'out',
-              kind: 'purchase_payment',
-              amount: input.amount,
-              refId: newId,
-              note: `${purchaseNumber(order.number)} · ${order.supplierName}`,
-            },
-            NO_SHIFT,
-          );
-          // Under the shift's lock: what the drawer held just before this payment.
-          drawerCashBefore =
-            (await this.shifts.expectedCashOf(tx, s.tenantId, shiftId)) +
-            input.amount;
-          if (input.amount > drawerCashBefore)
-            throw codedError(
-              'DRAWER_INSUFFICIENT',
-              'amount',
-              `Uang di laci (${formatRupiah(Math.max(drawerCashBefore, 0))}) kurang dari jumlah. Kurangi jumlah atau pilih Di luar laci.`,
-              { drawerCash: Math.max(drawerCashBefore, 0) },
-            );
-        }
-        // Claims the key: a concurrent duplicate fails here and rolls its ledger entry back.
-        await tx.insert(purchasePayments).values({
-          id: newId,
-          tenantId: s.tenantId,
-          orderId,
-          amount: input.amount,
-          source: input.source,
-          note: input.note || null,
-          shiftId,
-          drawerCashBefore,
-          actorId: s.actorId,
-          actorKind: s.kind,
-          idempotencyKey: key,
-          requestHash: hash,
-        });
-        return newId;
-      });
+      id = await this.db.transaction((tx) =>
+        this.payInTx(tx, s, orderId, key, input),
+      );
     } catch (e) {
       if (!isUniqueViolation(e)) throw e;
       const prior = await this.paymentByKey(this.db, s.tenantId, key);
@@ -391,6 +322,88 @@ export class PurchasePaymentsService {
       id = replay(prior);
     }
     return this.payment(s.tenantId, orderId, id);
+  }
+
+  /**
+   * One payment inside the caller's transaction (also "Simpan pembelian" with Lunas, feature 61, which writes, receives
+   * and pays a purchase in one transaction). Answers the payment id; a key already used answers its payment.
+   */
+  async payInTx(
+    tx: Tx,
+    s: PosSession,
+    orderId: string,
+    key: string,
+    input: PaymentInput,
+  ): Promise<string> {
+    const hash = paymentHash(orderId, input);
+    const replay = this.replayer(s, hash);
+    // Lock order: the purchase row, then (drawer) the shift.
+    const order = await this.lockOrder(tx, s.tenantId, orderId);
+    const prior = await this.paymentByKey(tx, s.tenantId, key);
+    if (prior) return replay(prior);
+    // After both replay checks: a retry of a recorded payment answers it, whatever the actor holds now.
+    if (input.source === 'drawer' && !hasPermission(s, 'sales.create'))
+      throw new ForbiddenException({
+        message: 'Membayar dari laci butuh izin kasir. Pilih Di luar laci.',
+        error: 'Forbidden',
+        statusCode: 403,
+        code: 'DRAWER_PERMISSION',
+      });
+    this.assertApproved(order.status, 'dibayar');
+    const remaining = order.debt.remaining ?? 0;
+    if (input.amount > remaining)
+      throw codedError(
+        'PURCHASE_OVERPAY',
+        'amount',
+        remaining === 0
+          ? 'Pembelian ini sudah lunas, tidak bisa dibayar lagi'
+          : `Jumlah ${formatRupiah(input.amount)} melebihi sisa hutang ${formatRupiah(remaining)}`,
+        { remaining },
+      );
+    const newId = randomUUID();
+    let shiftId: string | null = null;
+    let drawerCashBefore: number | null = null;
+    if (input.source === 'drawer') {
+      shiftId = await recordShiftCash(
+        tx,
+        s,
+        {
+          direction: 'out',
+          kind: 'purchase_payment',
+          amount: input.amount,
+          refId: newId,
+          note: `${purchaseNumber(order.number)} · ${order.supplierName}`,
+        },
+        NO_SHIFT,
+      );
+      // Under the shift's lock: what the drawer held just before this payment.
+      drawerCashBefore =
+        (await this.shifts.expectedCashOf(tx, s.tenantId, shiftId)) +
+        input.amount;
+      if (input.amount > drawerCashBefore)
+        throw codedError(
+          'DRAWER_INSUFFICIENT',
+          'amount',
+          `Uang di laci (${formatRupiah(Math.max(drawerCashBefore, 0))}) kurang dari jumlah. Kurangi jumlah atau pilih Di luar laci.`,
+          { drawerCash: Math.max(drawerCashBefore, 0) },
+        );
+    }
+    // Claims the key: a concurrent duplicate fails here and rolls its ledger entry back.
+    await tx.insert(purchasePayments).values({
+      id: newId,
+      tenantId: s.tenantId,
+      orderId,
+      amount: input.amount,
+      source: input.source,
+      note: input.note || null,
+      shiftId,
+      drawerCashBefore,
+      actorId: s.actorId,
+      actorKind: s.kind,
+      idempotencyKey: key,
+      requestHash: hash,
+    });
+    return newId;
   }
 
   /**

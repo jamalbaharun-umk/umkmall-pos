@@ -103,12 +103,25 @@ export const purchaseOrderLines = pos
       unitCost: rupiah('unit_cost').notNull(),
       // UMK-2087: copied onto the stock batch when the purchase is approved.
       expiresAt: date('expires_at', { mode: 'string' }),
+      // Feature 61 (UMK-2164): a line bought per a product unit ("Dus (40 pcs)"), snapshotted like a sale line.
+      // `qty` is then unitCount × unitQty base units and `unitCost` the unit price per base unit rounded UP; the
+      // line's money is unitCount × unitPrice, the invoice's figure, never qty × unitCost.
+      unitName: text('unit_name'),
+      unitQty: integer('unit_qty'),
+      unitCount: integer('unit_count'),
+      unitPrice: rupiah('unit_price'),
     },
     (t) => [
       index('purchase_order_lines_order_idx').on(t.orderId),
       check(
         'purchase_order_lines_ck',
         sql`${t.qty} > 0 and ${t.unitCost} >= 0`,
+      ),
+      check(
+        'purchase_order_lines_unit_ck',
+        sql`(${t.unitName} is null and ${t.unitQty} is null and ${t.unitCount} is null and ${t.unitPrice} is null)
+          or (${t.unitName} is not null and ${t.unitQty} >= 2 and ${t.unitCount} > 0 and ${t.unitPrice} >= 0
+              and ${t.qty} = ${t.unitCount} * ${t.unitQty})`,
       ),
     ],
   )

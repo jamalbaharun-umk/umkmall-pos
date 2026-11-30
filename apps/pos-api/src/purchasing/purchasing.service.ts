@@ -10,6 +10,8 @@ import { storeToday } from '../common/store-day';
 import { fieldError, LocalDate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
 import {
+  productUnits,
+  PURCHASE_PAYMENT_SOURCES,
   products,
   purchaseOrderLines,
   purchaseOrders,
@@ -18,6 +20,7 @@ import {
 } from '../db/schema';
 import { StockService } from '../stock/stock.service';
 import { type AuditActor, recordAudit } from '../audit/record';
+import type { PosSession } from '../tenancy/session';
 import {
   debtFromRow,
   dueInDaysSql,
@@ -32,24 +35,61 @@ import {
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
+const Qty = z
+  .number()
+  .int('Jumlah harus bilangan bulat')
+  .positive('Jumlah harus lebih dari 0')
+  .max(100_000, 'Jumlah maksimal 100.000');
+// Integer rupiah; capped so qty × cost × lines stays a safe integer.
+const Cost = z
+  .number()
+  .int('Harga beli harus bilangan bulat rupiah')
+  .nonnegative('Harga beli tidak boleh negatif')
+  .max(1_000_000_000, 'Harga beli maksimal Rp1.000.000.000');
+
+/**
+ * A line in base units (`qty`, `unitCost`), or bought per a unit of the product (feature 61: `unitId`, `unitCount`,
+ * `unitPrice` per that unit). The server turns the second into base units; the screen never sends both.
+ */
 const Line = z
   .object({
     productId: z.string().uuid(),
-    qty: z
-      .number()
-      .int('Jumlah harus bilangan bulat')
-      .positive('Jumlah harus lebih dari 0')
-      .max(100_000, 'Jumlah maksimal 100.000'),
-    // Integer rupiah per unit; capped so qty × cost × lines stays a safe integer.
-    unitCost: z
-      .number()
-      .int('Harga beli harus bilangan bulat rupiah')
-      .nonnegative('Harga beli tidak boleh negatif')
-      .max(1_000_000_000, 'Harga beli maksimal Rp1.000.000.000'),
+    qty: Qty.optional(),
+    unitCost: Cost.optional(),
+    unitId: z.string().uuid().optional(),
+    unitCount: Qty.optional(),
+    unitPrice: Cost.optional(),
     // UMK-2087: optional best-before date of the batch this line becomes.
     expiresAt: LocalDate.nullable().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((l, ctx) => {
+    const perUnit = l.unitId !== undefined;
+    const need = perUnit
+      ? (['unitCount', 'unitPrice'] as const)
+      : (['qty', 'unitCost'] as const);
+    for (const k of need)
+      if (l[k] === undefined)
+        ctx.addIssue({ code: 'custom', path: [k], message: 'Wajib diisi' });
+    for (const k of perUnit
+      ? (['qty', 'unitCost'] as const)
+      : (['unitCount', 'unitPrice'] as const))
+      if (l[k] !== undefined)
+        ctx.addIssue({
+          code: 'custom',
+          path: [k],
+          message: perUnit
+            ? 'Isi jumlah dan harga per satuan yang dibeli saja'
+            : 'Pilih satuan yang dibeli dulu',
+        });
+  });
+type LineInput = z.infer<typeof Line>;
+
+/** The money of a line as on the invoice: per unit when bought per unit, else qty × unit cost. */
+const lineMoney = (l: LineInput) =>
+  l.unitId !== undefined
+    ? (l.unitCount ?? 0) * (l.unitPrice ?? 0)
+    : (l.qty ?? 0) * (l.unitCost ?? 0);
 
 const MAX_ORDER_TOTAL = 1_000_000_000_000;
 
@@ -68,11 +108,29 @@ const orderFields = {
       'Satu produk cukup satu baris',
     )
     .refine(
-      (l) => l.reduce((n, x) => n + x.qty * x.unitCost, 0) <= MAX_ORDER_TOTAL,
+      (l) => l.reduce((n, x) => n + lineMoney(x), 0) <= MAX_ORDER_TOTAL,
       'Total pembelian maksimal Rp1.000.000.000.000',
     ),
 };
 export const OrderCreate = z.object(orderFields).strict();
+/**
+ * Feature 61 "Simpan pembelian": the purchase written, received and, with `payment`, paid in full ("Lunas") in one
+ * transaction. Without `payment` it stays owed ("Bayar nanti").
+ */
+export const ReceivedCreate = z
+  .object({
+    ...orderFields,
+    payment: z
+      .object({
+        source: z.enum(PURCHASE_PAYMENT_SOURCES, {
+          errorMap: () => ({ message: 'Pilih Laci kasir atau Di luar laci' }),
+        }),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+  })
+  .strict();
 export const OrderUpdate = z.object(orderFields).partial().strict();
 type OrderInput = z.infer<typeof OrderUpdate>;
 
@@ -210,6 +268,10 @@ export class PurchasingService {
         qty: purchaseOrderLines.qty,
         unitCost: purchaseOrderLines.unitCost,
         expiresAt: purchaseOrderLines.expiresAt,
+        unitName: purchaseOrderLines.unitName,
+        unitQty: purchaseOrderLines.unitQty,
+        unitCount: purchaseOrderLines.unitCount,
+        unitPrice: purchaseOrderLines.unitPrice,
       })
       .from(purchaseOrderLines)
       .innerJoin(products, eq(products.id, purchaseOrderLines.productId))
@@ -234,6 +296,10 @@ export class PurchasingService {
       ...debtFromRow({ ...head, paid, returned, refunded, dueInDays }),
       lines: lines.map((l) => ({
         ...l,
+        lineTotal:
+          l.unitCount !== null && l.unitPrice !== null
+            ? l.unitCount * l.unitPrice
+            : l.qty * l.unitCost,
         returnedQty: stock.get(l.id)?.returnedQty ?? 0,
         // What is left in the line's stock batch: the most a return may take (0 before approval).
         returnable: stock.get(l.id)?.returnable ?? 0,
@@ -284,6 +350,42 @@ export class PurchasingService {
       return id;
     });
     return this.get(tenantId, id);
+  }
+
+  /**
+   * Feature 61: written, received and (with `payment`) paid in full in ONE transaction, once per Idempotency-Key, so
+   * a cash purchase never sits as "Belum dibayar". The payment's own key is derived from the purchase's (`<key>:pay`):
+   * a retry finds both and changes nothing. Not an agent route: the agent never pays from a drawer.
+   */
+  async received(
+    s: PosSession,
+    key: string,
+    input: z.infer<typeof ReceivedCreate>,
+  ) {
+    const { payment, ...order } = input;
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify(input))
+      .digest('hex');
+    const id = await this.db.transaction(async (tx) => {
+      const id = await this.insertOrder(tx, s.tenantId, s.actorId, order, {
+        key,
+        requestHash,
+      });
+      await this.receiveOrder(tx, s.tenantId, s.actorId, id);
+      if (payment) {
+        const [row] = await tx
+          .select({ total: purchaseOrders.total })
+          .from(purchaseOrders)
+          .where(eq(purchaseOrders.id, id));
+        if (row.total > 0)
+          await this.payments.payInTx(tx, s, id, `${key}:pay`, {
+            amount: row.total,
+            source: payment.source,
+          });
+      }
+      return id;
+    });
+    return this.get(s.tenantId, id);
   }
 
   /** A new draft under the store's next number; with a key, the purchase already made under it instead. */
@@ -492,7 +594,7 @@ export class PurchasingService {
     tx: Tx,
     tenantId: string,
     orderId: string,
-    lines: z.infer<typeof Line>[],
+    lines: LineInput[],
   ) {
     await assertStockProducts(
       tx,
@@ -506,15 +608,59 @@ export class PurchasingService {
         l.expiresAt,
         `lines.${i}.expiresAt`,
       );
-    await tx.insert(purchaseOrderLines).values(
-      lines.map((l) => ({
-        ...l,
-        expiresAt: l.expiresAt ?? null,
+    const unitIds = lines.flatMap((l) => (l.unitId ? [l.unitId] : []));
+    const units = new Map(
+      (unitIds.length
+        ? await tx
+            .select({
+              id: productUnits.id,
+              productId: productUnits.productId,
+              name: productUnits.name,
+              unitQty: productUnits.unitQty,
+            })
+            .from(productUnits)
+            .where(
+              and(
+                eq(productUnits.tenantId, tenantId),
+                inArray(productUnits.id, unitIds),
+              ),
+            )
+        : []
+      ).map((u) => [u.id, u]),
+    );
+    const rows = lines.map((l, i) => {
+      const base = {
         tenantId,
         orderId,
-      })),
-    );
-    const total = lines.reduce((sum, l) => sum + l.qty * l.unitCost, 0);
+        productId: l.productId,
+        expiresAt: l.expiresAt ?? null,
+      };
+      if (!l.unitId)
+        return { ...base, qty: l.qty ?? 0, unitCost: l.unitCost ?? 0 };
+      const u = units.get(l.unitId);
+      if (!u || u.productId !== l.productId)
+        throw fieldError(`lines.${i}.unitId`, 'Satuan tidak ditemukan');
+      const unitCount = l.unitCount ?? 0;
+      const unitPrice = l.unitPrice ?? 0;
+      const qty = unitCount * u.unitQty;
+      if (qty > 100_000)
+        throw fieldError(
+          `lines.${i}.unitCount`,
+          'Jumlah maksimal 100.000 dalam satuan dasar',
+        );
+      return {
+        ...base,
+        qty,
+        // The cost per base unit, rounded up (shown as "dibulatkan"); the line keeps the invoice's money.
+        unitCost: Math.ceil(unitPrice / u.unitQty),
+        unitName: u.name,
+        unitQty: u.unitQty,
+        unitCount,
+        unitPrice,
+      };
+    });
+    await tx.insert(purchaseOrderLines).values(rows);
+    const total = lines.reduce((sum, l) => sum + lineMoney(l), 0);
     await tx
       .update(purchaseOrders)
       .set({ total })
