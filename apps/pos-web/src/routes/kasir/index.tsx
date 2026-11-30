@@ -1709,7 +1709,7 @@ function PayDialog({
               ) : (
                 <Alert variant="warning" size="small">
                   <span className="font-semibold">QRIS belum diatur.</span> Unggah kode QRIS toko di{' '}
-                  <Link to="/pengaturan" className="underline">
+                  <Link to="/pengaturan" search={{ tab: 'pembayaran' }} className="underline">
                     Pengaturan, tab Pembayaran
                   </Link>
                   .
