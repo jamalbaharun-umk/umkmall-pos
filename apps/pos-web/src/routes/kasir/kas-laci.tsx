@@ -38,6 +38,7 @@ import { ActionRow } from '@/components/action-row'
 import { VoidRefundDialog } from '../pembelian/-money-dialogs'
 import { correctionLine, rowAction, targetOfRow, type CorrectionTarget } from './-cash-correction'
 import { CashCorrectionDialog } from './-cash-correction-dialog'
+import { MoneyOutConfirm } from '@/components/money-out-confirm'
 
 // Drawer cash in/out by hand (design feature 20): "Tambah uang" and "Ambil uang" for the open shift, and the shift's
 // manual entries. Entry point: the "Kas laci" button on the Kasir screen. pos-api refuses a cash-out above the drawer.
@@ -106,10 +107,10 @@ function CashDrawerPage() {
               <p className="text-sm text-default-secondary">Shift dibuka {formatDate(shift.openedAt)}</p>
             </div>
             <ActionRow align="start">
-              <Button type="outline" onClick={() => setOpen('out')}>
+              <Button type="outline" width="auto" onClick={() => setOpen('out')}>
                 − Ambil uang
               </Button>
-              <Button onClick={() => setOpen('in')}>+ Tambah uang</Button>
+              <Button width="auto" onClick={() => setOpen('in')}>+ Tambah uang</Button>
             </ActionRow>
             <p className="text-xs text-default-secondary">
               Belanja untuk toko, misalnya beli galon? Catat di Pengeluaran dengan sumber Laci; laci otomatis berkurang di
@@ -230,6 +231,8 @@ function CashEntryDialog({
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  // Design 50: money going out is shown large once more before it is sent.
+  const [confirming, setConfirming] = useState(false)
   const inFlight = useRef(false) // set synchronously: a double tap sends one request
   // One key per attempt: a retry of the same form is one entry; changing anything makes a new key.
   const [key, setKey] = useState(() => crypto.randomUUID())
@@ -250,6 +253,7 @@ function CashEntryDialog({
     if (letters) local.amount = letters
     setErrors(local)
     if (Object.keys(local).length) return
+    if (out && !confirming) return setConfirming(true)
     inFlight.current = true
     setBusy(true)
     try {
@@ -263,6 +267,7 @@ function CashEntryDialog({
         return
       }
       setErrors(res.errors ?? {})
+      setConfirming(false) // back to the form, where a field error shows
       // A refusal may mean the drawer changed meanwhile: reload its figure so the limit shown is current.
       if (res.status === 409 || res.status === 422) void router.invalidate()
       showError(withCode(res), {
@@ -285,66 +290,81 @@ function CashEntryDialog({
       closeDisabled={busy}
       keyboardAware
     >
-      <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-2 pb-6">
-        <TextField
-          label={out ? 'Jumlah yang diambil' : 'Jumlah yang ditambahkan'}
-          aria-label={out ? 'Jumlah yang diambil dari laci, dalam rupiah' : 'Jumlah yang ditambahkan ke laci, dalam rupiah'}
-          prefix="Rp"
-          inputMode="text"
-          size="large"
-          autoFocus
-          required
-          placeholder="0"
-          value={amountText}
-          error={errors.amount}
-          onChange={(e) => setAmountText(formatAmountInput(e.target.value, amountText))}
-        />
-        <MoneyShortcuts value={amountText} onChange={setAmountText} />
-        {out && <p className="-mt-2 text-xs text-default-secondary">Paling banyak {rupiah(maxTakeOut(drawerCash))} (uang di laci).</p>}
-        {overDrawer ? (
-          <Alert variant="danger" size="small" role="alert">
-            {cashFormErrors({ direction, amount, reason: '', note: '' }, reasons, drawerCash).amount} Isi paling banyak{' '}
-            {rupiah(maxTakeOut(drawerCash))}; jumlah sama dengan uang di laci boleh.
-          </Alert>
-        ) : (
-          preview && (
-            <Alert variant="info" size="small">
-              {preview}
+      {confirming ? (
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-2 pb-6">
+          <MoneyOutConfirm
+            amount={amount}
+            confirmLabel={`Ya, ambil ${rupiah(amount)}`}
+            busy={busy}
+            onConfirm={() => void submit()}
+            onBack={() => setConfirming(false)}
+          >
+            Diambil dari laci untuk {options.find((o) => o.reason === reason)?.label ?? 'keperluan ini'}. Laci akan tersisa{' '}
+            {rupiah(Math.max(drawerCash - amount, 0))}.
+          </MoneyOutConfirm>
+        </div>
+      ) : (
+        <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-2 pb-6">
+          <TextField
+            label={out ? 'Jumlah yang diambil' : 'Jumlah yang ditambahkan'}
+            aria-label={out ? 'Jumlah yang diambil dari laci, dalam rupiah' : 'Jumlah yang ditambahkan ke laci, dalam rupiah'}
+            prefix="Rp"
+            inputMode="text"
+            size="large"
+            autoFocus
+            required
+            placeholder="0"
+            value={amountText}
+            error={errors.amount}
+            onChange={(e) => setAmountText(formatAmountInput(e.target.value, amountText))}
+          />
+          <MoneyShortcuts value={amountText} onChange={setAmountText} />
+          {out && <p className="-mt-2 text-xs text-default-secondary">Paling banyak {rupiah(maxTakeOut(drawerCash))} (uang di laci).</p>}
+          {overDrawer ? (
+            <Alert variant="danger" size="small" role="alert">
+              {cashFormErrors({ direction, amount, reason: '', note: '' }, reasons, drawerCash).amount} Isi paling banyak{' '}
+              {rupiah(maxTakeOut(drawerCash))}; jumlah sama dengan uang di laci boleh.
             </Alert>
-          )
-        )}
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm text-default-secondary">Untuk apa?</legend>
-          <div className="flex flex-wrap gap-2">
-            {options.map((r) => (
-              <Chip key={r.reason} state={reason === r.reason ? 'active' : 'default'} onClick={() => setReason(r.reason)}>
-                {r.label}
-              </Chip>
-            ))}
-          </div>
-          {errors.reason && (
-            <p role="alert" className="text-sm text-default-error">
-              {errors.reason}
-            </p>
+          ) : (
+            preview && (
+              <Alert variant="info" size="small">
+                {preview}
+              </Alert>
+            )
           )}
-        </fieldset>
-        <TextField
-          label={noteRequired ? 'Catatan (wajib bila Lainnya)' : 'Catatan (boleh kosong)'}
-          placeholder={out ? 'mis. tukar uang receh' : 'mis. uang receh dari bank'}
-          maxLength={200}
-          value={note}
-          error={errors.note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-        <ActionRow>
-          <Button htmlType="button" type="outline" color="light" width="auto" disabled={busy} onClick={onClose}>
-            Batal
-          </Button>
-          <Button htmlType="submit" width="auto" isLoading={busy} disabled={busy}>
-            {out ? 'Catat uang keluar' : 'Catat uang masuk'}
-          </Button>
-        </ActionRow>
-      </form>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm text-default-secondary">Untuk apa?</legend>
+            <div className="flex flex-wrap gap-2">
+              {options.map((r) => (
+                <Chip key={r.reason} state={reason === r.reason ? 'active' : 'default'} onClick={() => setReason(r.reason)}>
+                  {r.label}
+                </Chip>
+              ))}
+            </div>
+            {errors.reason && (
+              <p role="alert" className="text-sm text-default-error">
+                {errors.reason}
+              </p>
+            )}
+          </fieldset>
+          <TextField
+            label={noteRequired ? 'Catatan (wajib bila Lainnya)' : 'Catatan (boleh kosong)'}
+            placeholder={out ? 'mis. tukar uang receh' : 'mis. uang receh dari bank'}
+            maxLength={200}
+            value={note}
+            error={errors.note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <ActionRow>
+            <Button htmlType="button" type="outline" color="light" width="auto" disabled={busy} onClick={onClose}>
+              Batal
+            </Button>
+            <Button htmlType="submit" width="auto" isLoading={busy} disabled={busy}>
+              {out ? 'Lanjut' : 'Catat uang masuk'}
+            </Button>
+          </ActionRow>
+        </form>
+      )}
     </Dialog>
   )
 }

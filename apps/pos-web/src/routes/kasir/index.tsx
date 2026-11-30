@@ -34,6 +34,7 @@ import {
   type Product,
 } from './-api'
 import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
+import { MoneyPreview } from '@/components/money-shortcuts'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
 import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText } from './-kasbon'
@@ -226,6 +227,7 @@ function OpenShift() {
             placeholder="0"
             autoFocus
           />
+          <MoneyPreview value={cash} />
           <Button htmlType="submit" width="full" size="large" isLoading={busy}>
             Buka shift
           </Button>
@@ -1673,12 +1675,13 @@ function PayDialog({
               <TextField
                 label={isCredit ? 'Bayar di muka (boleh kosong)' : 'Uang diterima'}
                 prefix="Rp"
-                inputMode="numeric"
+                inputMode="text"
                 value={paidText}
-                onChange={(e) => setPaidText(e.target.value)}
+                onChange={(e) => setPaidText(formatMoneyInput(e.target.value, paidText))}
                 placeholder="0"
                 autoFocus={!isCredit}
               />
+              <MoneyPreview value={paidText} />
               {isCredit && (
                 <DueDays
                   days={dueDays}

@@ -25,6 +25,8 @@ import {
 import { endsAtText, helperMethods, helperPaid, helperTitle, pinFailure, pinInputError, RETURN_TOAST } from './-helper'
 import { QtyField, UnitPicker } from './-line-fields'
 import { cashRounding, quickAmounts } from './-money'
+import { MoneyPreview } from '@/components/money-shortcuts'
+import { formatMoneyInput } from '@/lib/money-input'
 import { confirmButtonLabel, isStaticQris, QRIS_LOAD_ERROR, QRIS_NO_BANK_CHECK, qrisScanHint, qrisSrc } from './-pay-step'
 import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, stockState } from './-stock'
 import { pinDigits } from './-void-helpers'
@@ -461,15 +463,16 @@ function HelperPayDialog({
             <TextField
               label="Uang diterima"
               prefix="Rp"
-              inputMode="numeric"
+              inputMode="text"
               value={paidText}
               onChange={(e) => {
-                setPaidText(e.target.value)
+                setPaidText(formatMoneyInput(e.target.value, paidText))
                 setError(undefined)
               }}
               placeholder="0"
               autoFocus
             />
+            <MoneyPreview value={paidText} />
             <div className="grid grid-cols-3 gap-2" aria-label="Nominal cepat">
               {quickAmounts(payable).map((n) => (
                 <Button width="auto" key={n} type="outline" color="light" disabled={busy} onClick={() => setPaidText(String(n))}>

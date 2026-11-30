@@ -1,5 +1,7 @@
 // Pure helpers of the summaries (no React, no I/O), unit-tested in -summary.test.ts.
 
+import { readMoney } from '../../lib/money-input'
+
 const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -38,11 +40,11 @@ export const setupProgress = (done: number, total: number): string => `${done} d
 
 /** The daily target as typed (digits, dots, "Rp"): whole rupiah, or null when empty or not a positive whole number. */
 export function parseTarget(text: string): number | null | 'invalid' {
-  const digits = text.replace(/[\s.]/g, '').replace(/^rp/i, '')
-  if (digits === '') return null
-  if (!/^\d+$/.test(digits)) return 'invalid'
-  const n = Number(digits)
-  return n >= 1 && n <= 1_000_000_000 ? n : 'invalid'
+  // Design 50: read like every money field ("2jt", "2.000.000"); "1.5" is refused, never read as 15.
+  if (text.trim().replace(/^rp\.?/i, '').trim() === '') return null
+  const r = readMoney(text)
+  if (!r.ok) return 'invalid'
+  return r.value >= 1 && r.value <= 1_000_000_000 ? r.value : 'invalid'
 }
 
 /** Whether a summary's rows carry rupiah (`reports.view`); without it they come with counts only. */
