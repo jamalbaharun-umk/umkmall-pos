@@ -23,11 +23,17 @@ and the first sign-in shows one window and one toast.
 - **"Berhasil masuk" shows once** (it showed twice: the landing effect ran twice for one flag). A ref guards it.
 - The success toast reads "Panduan selesai" (design 55).
 
+- **Below 480 px the guide is a low sheet** (`CoachMark` in `packages/ui`, the owner's local addition of 2026-11-28;
+  the owner allowed editing that folder only on 2026-11-30). It spans the screen's bottom edge, or its top edge when
+  the bottom would cover the target (`sheetEdge`); a target taller than the space on either side keeps it at the
+  bottom. The count shares the title's row. "Lanjut" ("Selesai") is the primary alone on its row; "Kembali" and
+  "Lewati panduan" are text buttons under it. From 480 px it stays a bubble: Kembali beside Lanjut, "Lewati panduan"
+  a text button under them. Every button is one line, 44 px, 12 px radius.
+  Height on 360x640: 201 px, 31% of the screen (the bubble was 262 px, 41%). The design's 25% (160 px) does not fit
+  two 44 px button rows plus a title and one sentence; reported to the reviewer and designer.
+
 ## Not in this part
 
-- The low sheet below 480 px and "Lewati" as a text link under "Lanjut". Both live in `CoachMark` in `packages/ui`
-  (the owner's local addition of 2026-11-28); the "packages/ui stays untouched" rule needs the owner's word first.
-  Asked on 2026-11-30. Until then the bubble is 262 px tall on 360x640 and never covers its target (measured).
 - The owner PIN at first need (feature 40 redesign, pending persona review); no change to the PIN prompt here.
 
 ## Definition of Done
@@ -37,9 +43,13 @@ and the first sign-in shows one window and one toast.
 - [cmd] `npm run lint && npm run typecheck`, pos-web vitest, `npm run build -w pos-web`.
 - [qa] 360x640 Playwright: one "Berhasil masuk" (was 2), dashboard guide starts, "Panduan selesai" toast, no second
   tour on the next screen, no till tour over the open-shift card (also in a new session), the till tour starts after
-  the shift opens, every shown step has an outline, the bubble does not overlap the search field.
+  the shift opens, every shown step has an outline, the bubble does not overlap the search field; the sheet docks at
+  the bottom and moves to the top for the pay button, Lewati under Lanjut; 1280 px keeps the bubble.
+- [test] `CoachMark.test.tsx`: `sheetEdge`, the sheet's button order below 480 px, the bubble's order above.
 
 ## Files
 
 - `apps/pos-web/src/components/guide.tsx`, `components/guide-rules.ts`, `components/guide-rules.test.ts`
 - `apps/pos-web/src/components/feedback-host.tsx`, `lib/describe-error.ts`, `routes/index.tsx`
+- `packages/ui/src/primitives/CoachMark/` (`CoachMark.tsx`, its test, `index.ts`). `POS-COPY.md` still lists only
+  `placeBubble`; it is outside the folder the owner allowed, so it waits for the owner's word.

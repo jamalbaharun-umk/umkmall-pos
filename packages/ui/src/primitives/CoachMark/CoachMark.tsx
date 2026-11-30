@@ -15,8 +15,10 @@ import { Button } from '../Button';
  * Not a modal: the page behind stays usable, so the bubble is a labelled group, not a dialog, and it does not
  * trap focus. Text is at least 16 px; `largeText` makes it 20 px (the "Teks besar" switch).
  *
- * Buttons follow the POS button rule: on a phone a full-width column, primary on top; from `sm` one right-aligned
- * row, secondary first and primary last; one line, 44 px, 12 px radius.
+ * UMK-2154 (design 55): below `SHEET_BELOW` (480 px) the bubble is a low sheet across the screen's bottom edge, or
+ * its top edge when the bottom would cover the target. Lanjut (Selesai) is the primary, alone on its row in the
+ * sheet and beside Kembali in the bubble; "Lewati panduan" is a text button under it (Kembali beside it in the
+ * sheet). Every button is one line, 44 px, 12 px radius.
  */
 export type CoachMarkProps = {
   /** The element to outline; null or absent places the bubble at the bottom without an outline. */
@@ -42,6 +44,18 @@ type Box = { top: number; left: number; width: number; height: number };
 
 const GAP = 12;
 const BUBBLE_MAX = 360;
+/** UMK-2154 (design 55, owner approval 2026-11-30): below this width the bubble is a low sheet on a screen edge. */
+export const SHEET_BELOW = 480;
+
+/**
+ * Which edge the low sheet docks on: the bottom unless that would cover the target, then the top; a target taller
+ * than the space either side leaves the sheet at the bottom. Pure, for tests.
+ */
+export function sheetEdge(box: Box | null, viewport: { height: number }, sheetHeight: number): 'top' | 'bottom' {
+  if (!box) return 'bottom';
+  if (box.top + box.height <= viewport.height - sheetHeight) return 'bottom';
+  return box.top >= sheetHeight ? 'top' : 'bottom';
+}
 
 /** Where the bubble goes: below the target when it fits, else above; never off screen. Pure, for tests. */
 export function placeBubble(
@@ -135,8 +149,16 @@ export function CoachMark({
     bubble.current?.focus({ preventScroll: true });
   }, [step]);
 
+  const sheet = viewport.width < SHEET_BELOW;
   const place = placeBubble(box, viewport, height);
-  const button = 'h-11 rounded-[12px] whitespace-nowrap w-full sm:w-auto';
+  const edge = sheetEdge(box, viewport, height);
+  const back = Boolean(onBack) && step > 1;
+  const button = 'h-11 rounded-[12px] whitespace-nowrap';
+  const counter = (
+    <p className={cn('shrink-0 text-default-secondary', largeText ? 'text-ds-h6-desktop' : 'text-ds-paragraph-desktop')}>
+      {step} dari {total}
+    </p>
+  );
 
   return (
     <>
@@ -155,31 +177,58 @@ export function CoachMark({
         aria-labelledby={titleId}
         tabIndex={-1}
         data-coach-mark=""
+        data-coach-sheet={sheet ? edge : undefined}
         className={cn(
-          'fixed z-ds-overlay flex flex-col gap-3 rounded-ds-lg border border-default-brand bg-default-primary p-4 shadow-lg outline-none',
+          'fixed z-ds-overlay flex flex-col border-default-brand bg-default-primary shadow-lg outline-none',
+          sheet
+            ? cn(
+                'inset-x-0 max-h-[50svh] gap-2 overflow-y-auto px-4 py-3',
+                edge === 'bottom'
+                  ? 'bottom-0 rounded-t-ds-lg border-t pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+                  : 'top-0 rounded-b-ds-lg border-b pt-[max(0.75rem,env(safe-area-inset-top))]',
+              )
+            : 'gap-3 rounded-ds-lg border p-4',
           largeText ? 'text-ds-h5-desktop' : 'text-ds-paragraph-desktop',
           className,
         )}
-        style={{ top: place.top, left: place.left, width: place.width }}
+        style={sheet ? undefined : { top: place.top, left: place.left, width: place.width }}
       >
-        <p className={cn('text-default-secondary', largeText ? 'text-ds-h6-desktop' : 'text-ds-paragraph-desktop')}>
-          {step} dari {total}
-        </p>
-        <p id={titleId} className="font-semibold text-default-primary">
-          {title}
-        </p>
+        {sheet ? (
+          // The low sheet keeps the count on the title's line, to stay low.
+          <div className="flex items-baseline justify-between gap-3">
+            <p id={titleId} className="font-semibold text-default-primary">
+              {title}
+            </p>
+            {counter}
+          </div>
+        ) : (
+          <>
+            {counter}
+            <p id={titleId} className="font-semibold text-default-primary">
+              {title}
+            </p>
+          </>
+        )}
         <p className="text-default-primary">{text}</p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-          <Button type="text" color="primary" width="auto" className={cn(button, 'order-3 sm:order-1 sm:mr-auto')} onClick={onSkip}>
-            {skipLabel}
-          </Button>
-          {onBack && step > 1 && (
-            <Button type="outline" color="primary" width="auto" className={cn(button, 'order-2')} onClick={onBack}>
+        {/* Design 55: the primary on its own row (Kembali beside it in the bubble), "Lewati" a text link under it. */}
+        <div className="flex flex-row items-center justify-end gap-2">
+          {!sheet && back && (
+            <Button type="outline" color="primary" width="auto" className={button} onClick={onBack}>
               {backLabel}
             </Button>
           )}
-          <Button type="primary" color="primary" width="auto" className={cn(button, 'order-1 sm:order-3')} onClick={onNext}>
+          <Button type="primary" color="primary" width="auto" className={cn(button, sheet && 'w-full')} onClick={onNext}>
             {last ? doneLabel : nextLabel}
+          </Button>
+        </div>
+        <div className={cn('-my-1 flex flex-row items-center gap-2', sheet && back ? 'justify-between' : 'justify-end')}>
+          {sheet && back && (
+            <Button type="text" color="primary" width="auto" className={button} onClick={onBack}>
+              {backLabel}
+            </Button>
+          )}
+          <Button type="text" color="primary" width="auto" className={button} onClick={onSkip}>
+            {skipLabel}
           </Button>
         </div>
       </div>
