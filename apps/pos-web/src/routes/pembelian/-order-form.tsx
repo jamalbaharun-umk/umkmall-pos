@@ -45,7 +45,17 @@ import { refused, useAttemptKey } from './-money-dialogs'
 import { defaultPay, type Drawer, lineBody, needsShift, orderTotal, perBase, type ProductUnits } from './-received'
 import { PaymentStep, SupplierDialog } from './-received-parts'
 import { formatMoneyInput, moneyTextError } from '../../lib/money-input'
-import { type OrderLine as Line, toInt, toMoney, validateOrder } from './-validate'
+import {
+  type MethodPick,
+  OTHER_METHOD,
+  PURCHASE_METHODS,
+  type OrderLine as Line,
+  methodPick,
+  methodValue,
+  toInt,
+  toMoney,
+  validateOrder,
+} from './-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
 import { RECIPE_STOCK_WARNING, trackRecipeSold } from '@/lib/product-search'
@@ -74,7 +84,8 @@ export function OrderForm({
   const [suppliers, setSuppliers] = useState(loadedSuppliers)
   const [addingSupplier, setAddingSupplier] = useState(false)
   const [supplierId, setSupplierId] = useState(order?.supplierId ?? loadedSuppliers[0]?.id ?? '')
-  const [paymentMethod, setPaymentMethod] = useState(order ? (order.paymentMethod ?? '') : 'Tunai')
+  const [method, setMethod] = useState<MethodPick>(() => (order ? methodPick(order.paymentMethod) : { choice: 'Tunai', other: '' }))
+  const paymentMethod = methodValue(method)
   const [note, setNote] = useState(order?.note ?? '')
   const [dueDate, setDueDate] = useState(order?.dueDate ?? '')
   const [lines, setLines] = useState<Line[]>(
@@ -181,7 +192,7 @@ export function OrderForm({
 
   /** Step 1 of a new purchase: checked here, then on to the payment step. */
   function next() {
-    const local = validateOrder({ supplierId, lines })
+    const local = validateOrder({ supplierId, lines, method })
     setErrors(local)
     if (Object.keys(local).length) return setError(local.lines ?? 'Periksa kembali isian yang ditandai.')
     setError(undefined)
@@ -199,7 +210,7 @@ export function OrderForm({
           key,
           body: {
             supplierId,
-            paymentMethod: paymentMethod.trim() || null,
+            paymentMethod,
             note: note.trim() || null,
             dueDate: pay.lunas ? null : dueDate || null,
             lines: lines.map(lineBody),
@@ -225,7 +236,7 @@ export function OrderForm({
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (lock.current) return
-    const local = validateOrder({ supplierId, lines })
+    const local = validateOrder({ supplierId, lines, method })
     setErrors(local)
     if (Object.keys(local).length) return setError(local.lines ?? 'Periksa kembali isian yang ditandai.')
     lock.current = true
@@ -237,7 +248,7 @@ export function OrderForm({
           data: {
             id: order?.id,
             supplierId,
-            paymentMethod: paymentMethod.trim() || null,
+            paymentMethod,
             note: note.trim() || null,
             dueDate: dueDate || null,
             lines: lines.map(lineBody),
@@ -314,14 +325,32 @@ export function OrderForm({
                 <Icon name="plus" size="sm" /> Tambah pemasok baru
               </Button>
             </div>
-            <TextField
-              label="Metode pembayaran"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-              maxLength={60}
-              error={errors.paymentMethod}
-              placeholder="Tunai, Transfer, Tempo…"
-            />
+            <div className="flex flex-col gap-2">
+              <Select
+                label="Cara bayar ke pemasok"
+                options={[...PURCHASE_METHODS, OTHER_METHOD].map((m) => ({ value: m, label: m }))}
+                value={method.choice}
+                placeholder="Pilih cara bayar"
+                error={method.choice === OTHER_METHOD ? undefined : errors.paymentMethod}
+                onValueChange={(v) => {
+                  setMethod((m) => ({ ...m, choice: v }))
+                  setErrors((e) => clearKeys(e, ['paymentMethod']))
+                }}
+              />
+              {method.choice === OTHER_METHOD && (
+                <TextField
+                  label="Tulis cara bayarnya"
+                  value={method.other}
+                  onChange={(e) => {
+                    setMethod((m) => ({ ...m, other: e.target.value }))
+                    setErrors((er) => clearKeys(er, ['paymentMethod']))
+                  }}
+                  maxLength={60}
+                  error={errors.paymentMethod}
+                  placeholder="Contoh: Giro"
+                />
+              )}
+            </div>
             {order && (
               <TextField
                 label="Jatuh tempo (boleh kosong)"
@@ -345,18 +374,10 @@ export function OrderForm({
           </div>
         </Card>
         <Card variant="outlined" padding="none" className={step === 'pay' ? 'hidden' : undefined}>
-          <div className="flex items-center justify-between p-4">
+          <div className="p-4">
             <Text as="h2" variant="h6" weight="bold">
               Barang
             </Text>
-            <Button
-              width="auto"
-              size="small"
-              type="outline"
-              onClick={() => setLines((ls) => [...ls, { productId: '', qty: '1', unitCost: '', expiresAt: '' }])}
-            >
-              <Icon name="plus" size="sm" /> Tambah barang
-            </Button>
           </div>
           {/* In-place product picker: the scroller must not clip its list (a portalled list closes on a real click). */}
           <Table density="comfortable" containerClassName="overflow-visible" className="max-lg:block">
@@ -479,10 +500,23 @@ export function OrderForm({
               ))}
             </TableBody>
           </Table>
-          <p className="flex justify-end gap-6 p-4 text-lg font-bold">
-            <span>Total</span>
-            <span>{rupiah(total)}</span>
-          </p>
+          {/* Design 61: the next line is added below the last one, where the eye already is. */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <Button
+              htmlType="button"
+              width="auto"
+              size="small"
+              type="outline"
+              className="min-h-11"
+              onClick={() => setLines((ls) => [...ls, { productId: '', qty: '1', unitCost: '', expiresAt: '' }])}
+            >
+              <Icon name="plus" size="sm" /> Tambah barang
+            </Button>
+            <p className="ml-auto flex gap-6 text-lg font-bold">
+              <span>Total</span>
+              <span>{rupiah(total)}</span>
+            </p>
+          </div>
         </Card>
         <ErrorText>{error}</ErrorText>
         {order ? (

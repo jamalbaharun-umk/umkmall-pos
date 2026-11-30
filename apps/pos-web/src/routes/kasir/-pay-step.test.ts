@@ -23,6 +23,8 @@ describe('static QRIS copy', () => {
     expect(confirmButtonLabel('wallet')).toBe('Sudah diterima')
     expect(confirmButtonLabel('debit')).toBe('Bayar')
     expect(confirmButtonLabel('cash')).toBe('Bayar')
+    expect(confirmButtonLabel('cash', null, false)).toBe('Bayar uang pas')
+    expect(confirmButtonLabel('debit', null, false)).toBe('Bayar')
   })
 })
 

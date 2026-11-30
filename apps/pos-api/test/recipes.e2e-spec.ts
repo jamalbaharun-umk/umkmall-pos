@@ -776,7 +776,8 @@ describe('recipes R1 (UMK-2125)', () => {
         .set('Authorization', c.auth)
         .expect(422);
 
-      // The products summary counts the ingredient on the shelf, but not in "modal belum diisi".
+      // The products summary counts the ingredient on the shelf, but not in "modal belum diisi"; the service is sold,
+      // so it is. The tile and the product list's chip count the same set.
       const sum = await http()
         .get('/summaries/products')
         .set('Authorization', c.auth)
@@ -784,8 +785,21 @@ describe('recipes R1 (UMK-2125)', () => {
       expect(sum.body).toMatchObject({
         total: 2,
         stock: { ok: 0, low: 0, out: 2 },
-        noCost: 1,
+        noCost: 2,
       });
+      const listed = await http()
+        .get('/catalog/products')
+        .set('Authorization', c.auth)
+        .expect(200);
+      expect(listed.body.costMissingCount).toBe(2);
+      const missing = await http()
+        .get('/catalog/products')
+        .query({ cost: 'missing' })
+        .set('Authorization', c.auth)
+        .expect(200);
+      expect(
+        (missing.body.data as { id: string }[]).map((p) => p.id).sort(),
+      ).toEqual([barang, jasa].sort());
     });
   });
 });

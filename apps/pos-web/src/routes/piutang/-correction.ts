@@ -17,13 +17,13 @@ export const correctionReasonLabel = (code: string | null) =>
 
 export const CORRECTION_NOTE_MAX = 200
 
-/** A history row's state: `active` stands, `reversed` was cancelled by a correction, `reversal` is the minus line. */
+/** A history row's state: `active` stands ("Tercatat"), `reversed` was cancelled by a correction, `reversal` is the minus line. */
 export type RowStatus = 'active' | 'reversed' | 'reversal'
 
 export function rowStatus(status: RowStatus): { label: string; color: 'success' | 'light' | 'warning' } {
   switch (status) {
     case 'active':
-      return { label: 'Aktif', color: 'success' }
+      return { label: 'Tercatat', color: 'success' }
     case 'reversed':
       return { label: 'Dibatalkan', color: 'light' }
     case 'reversal':

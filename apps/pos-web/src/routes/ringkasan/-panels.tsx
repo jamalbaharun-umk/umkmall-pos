@@ -243,7 +243,7 @@ export function ProductsSummary() {
             />
             {d.noCost !== null && d.noCost > 0 && (
               <StatTile
-                label="Tanpa harga beli"
+                label="Modal belum diisi"
                 value={d.noCost.toLocaleString('id-ID')}
                 hint="Laba tidak bisa dihitung"
               />

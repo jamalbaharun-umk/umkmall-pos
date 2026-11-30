@@ -1230,6 +1230,9 @@ function NoteDialog({
 
 // Lakasir's payment numpad: 7-8-9 on top, 000 for round notes, backspace.
 const NUMPAD = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '000', '0', 'hapus'] as const
+const PAID_NOT_RUPIAH = 'Harus bilangan bulat rupiah, misalnya 50.000'
+const PAID_SHORT = 'Uang dibayar kurang dari jumlah yang harus dibayar'
+const AMOUNT_ERRORS: ReadonlySet<string> = new Set([PAID_NOT_RUPIAH, PAID_SHORT])
 
 const BLOCKED_TEXT = { recorded: RECORDED_TEXT, request_out: REQUEST_OUT_TEXT, own_sale_open: OWN_SALE_OPEN_TEXT }
 
@@ -1313,6 +1316,15 @@ function PayDialog({
   const step = payStepOf(method?.kind)
   const isExact = step === 'confirm' || step === 'online'
   const [error, setError] = useState<string>()
+  // A refusal about the amount sits under its field; any other one is below the keypad, which the sheet's fixed
+  // Tutup/Bayar row covers on a 360x640 phone, so it is scrolled into view (design 51 walk, 30 Nov).
+  const amountError = error !== undefined && AMOUNT_ERRORS.has(error) ? error : undefined
+  const errorRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (error && !amountError) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [error, amountError])
+  // Typing, a chip or the keypad answers the amount refusal, so it goes as the amount changes.
+  useEffect(() => setError((e) => (e !== undefined && AMOUNT_ERRORS.has(e) ? undefined : e)), [paidText])
   const [busy, setBusy] = useState(false)
   // UMK-1992: the wallet method shows the store's static QRIS image (or says it is not set).
   const [qrisBroken, setQrisBroken] = useState(false)
@@ -1363,9 +1375,9 @@ function PayDialog({
       if (dueDaysText !== null && dueDaysError(dueDaysText)) return setError(dueDaysError(dueDaysText))
     } else if (isExact) {
       amount = due
-    } else if (!paidText.trim()) return setError('Wajib diisi: masukkan uang diterima')
-    else if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 50.000')
-    else if (amount < payable) return setError('Uang dibayar kurang dari jumlah yang harus dibayar')
+    } else if (!paidText.trim()) amount = payable // "Bayar uang pas": the button said so (design 51)
+    else if (Number.isNaN(amount)) return setError(PAID_NOT_RUPIAH)
+    else if (amount < payable) return setError(PAID_SHORT)
     // The key is read from the register's memory NOW, never from this render: the error dialog's "Coba lagi" runs an
     // older closure of this function, and must still send the key of the sale that was last written.
     const online = step === 'online'
@@ -1562,7 +1574,8 @@ function PayDialog({
               <dl>
                 <MemberRow member={member} onChange={onMemberChange} />
               </dl>
-              {!member && <p className="text-default-error">Pilih pelanggan untuk kasbon.</p>}
+              {/* An instruction until Simpan is pressed without one; the refusal itself is the error below. */}
+              {!member && <p className="text-default-secondary">Pilih pelanggan untuk kasbon.</p>}
               {member && <DebtNotice credit={credit} onRetry={() => creditOf(member.id)} />}
             </div>
           )}
@@ -1683,6 +1696,7 @@ function PayDialog({
                 onChange={(e) => setPaidText(formatMoneyInput(e.target.value, paidText))}
                 placeholder="0"
                 autoFocus={!isCredit}
+                error={amountError}
               />
               <MoneyPreview value={paidText} />
               {isCredit && (
@@ -1809,7 +1823,9 @@ function PayDialog({
               )}
             </Alert>
           )}
-          <ErrorText>{error}</ErrorText>
+          <div ref={errorRef} className="scroll-mb-24">
+            <ErrorText>{amountError ? undefined : error}</ErrorText>
+          </div>
           {isCredit && error === DOWN_PAYMENT_TEXT.pay_cash && methods.some((m) => m.kind === 'cash') && (
             <Button
               type="outline"
@@ -1835,7 +1851,7 @@ function PayDialog({
               Tutup
             </Button>
             <Button width="auto" htmlType="submit" size="large" isLoading={busy} disabled={requestOut(pend.state)}>
-              {isCredit ? 'Simpan kasbon' : confirmButtonLabel(method?.kind, method?.gatewayMethod)}
+              {isCredit ? 'Simpan kasbon' : confirmButtonLabel(method?.kind, method?.gatewayMethod, !!paidText.trim())}
             </Button>
           </ActionRow>
         </div>

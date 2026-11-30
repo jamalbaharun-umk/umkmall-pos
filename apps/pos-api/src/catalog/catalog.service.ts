@@ -224,7 +224,10 @@ export class CatalogService {
     // Counts for the "Menipis (n)" / "Habis (n)" filters follow the search and category, not the stock filter.
     const countsWhere = and(...filters);
     if (q.stock) filters.push(this.stockStateIs(tenantId, q.stock));
-    if (q.cost === 'missing') filters.push(eq(products.costPrice, 0));
+    // "Modal belum diisi" is about what is sold: an ingredient's cost comes from its purchases (UMK-2125), and the
+    // products summary tile counts the same set.
+    if (q.cost === 'missing')
+      filters.push(eq(products.costPrice, 0), ne(products.type, 'ingredient'));
     const where = and(...filters);
     const [rows, [{ total }], [stockCounts]] = await Promise.all([
       this.db
@@ -244,7 +247,7 @@ export class CatalogService {
         .select({
           low: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'low')})::int`,
           out: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'out')})::int`,
-          costMissing: sql<number>`count(*) filter (where ${products.costPrice} = 0)::int`,
+          costMissing: sql<number>`count(*) filter (where ${products.costPrice} = 0 and ${products.type} <> 'ingredient')::int`,
         })
         .from(products)
         .where(countsWhere),

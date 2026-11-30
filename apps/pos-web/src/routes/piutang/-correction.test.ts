@@ -37,7 +37,7 @@ describe('koreksi kasbon helpers (UMK-1971)', () => {
   })
 
   it('labels the three history rows as the design does', () => {
-    expect(rowStatus('active')).toEqual({ label: 'Aktif', color: 'success' })
+    expect(rowStatus('active')).toEqual({ label: 'Tercatat', color: 'success' })
     expect(rowStatus('reversed').label).toBe('Dibatalkan')
     expect(rowStatus('reversal').label).toBe('Pembalik')
     expect(signedRupiah(-1000, rp)).toBe('−Rp1.000')
