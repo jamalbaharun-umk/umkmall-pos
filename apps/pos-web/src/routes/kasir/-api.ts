@@ -482,3 +482,54 @@ export const findProductByBarcode = createServerFn()
     const page = await load<{ data: (Product & { barcodes: string[] })[] }>(barcodePath(data))
     return exactMatch(page.data.filter((p) => p.isActive), data)
   })
+
+/** UMK-2155 "Tahan keranjang": a cart put aside on the server (POST /holds). Not a sale: no stock, no number of a receipt. */
+export type HeldCart = { id: string; number: number; itemCount: number; createdAt: string; stale: boolean; heldBy: string }
+export type TakenHold = {
+  id: string
+  number: number
+  cart: { lines: { productId: string; qty: number; unit?: string | null }[]; note: string; discounts: Record<string, { kind: string; value: number }> }
+  member: MemberOption | null
+}
+type HoldResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
+
+const holdCall = async <T>(path: string, init?: { method: string; body?: unknown }): Promise<HoldResult<T>> => {
+  const res = await api(path, {
+    method: init?.method ?? 'GET',
+    ...(init?.body === undefined ? {} : { body: JSON.stringify(init.body) }),
+  }).catch((e: unknown) => {
+    if (isRedirect(e)) throw e
+    return null
+  })
+  if (!res) return { ok: false, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
+    return {
+      ok: false,
+      status: res.status,
+      error: typeof body?.message === 'string' && res.status === 409 ? body.message : (await refusalOf(res)).error,
+    }
+  }
+  return { ok: true, data: res.status === 204 ? (undefined as T) : ((await res.json()) as T) }
+}
+
+export const listHolds = createServerFn().handler(() => holdCall<{ data: HeldCart[] }>('/holds'))
+
+export const holdCart = createServerFn({ method: 'POST' })
+  .validator(
+    (d: {
+      lines: { productId: string; qty: number; unit?: string | null }[]
+      note: string
+      discounts: Record<string, { kind: string; value: number }>
+      memberId: string | null
+    }) => d,
+  )
+  .handler(({ data }) => holdCall<{ id: string; number: number }>('/holds', { method: 'POST', body: data }))
+
+export const takeHold = createServerFn({ method: 'POST' })
+  .validator((id: string) => id)
+  .handler(({ data }) => holdCall<TakenHold>(`/holds/${encodeURIComponent(data)}/take`, { method: 'POST' }))
+
+export const deleteHold = createServerFn({ method: 'POST' })
+  .validator((id: string) => id)
+  .handler(({ data }) => holdCall<undefined>(`/holds/${encodeURIComponent(data)}`, { method: 'DELETE' }))

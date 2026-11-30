@@ -14,6 +14,7 @@ export * from './shift-cash';
 export * from './store-cash';
 export * from './expenses';
 export * from './voids';
+export * from './holds';
 export * from './payment-sync';
 export * from './store';
 export * from './agent';

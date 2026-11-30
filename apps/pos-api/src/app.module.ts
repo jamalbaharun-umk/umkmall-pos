@@ -17,6 +17,7 @@ import { SalesModule } from './sales/sales.module';
 import { ReportsModule } from './reports/reports.controller';
 import { ReportExportModule } from './reports/export/export.controller';
 import { ShiftsModule } from './shifts/shifts.module';
+import { HoldsModule } from './holds/holds.controller';
 import { MembersModule } from './members/members.controller';
 import { VouchersModule } from './vouchers/vouchers.controller';
 import { PaymentMethodsModule } from './payment-methods/payment-methods.controller';
@@ -53,6 +54,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     ReportsModule,
     ReportExportModule,
     MembersModule,
+    HoldsModule,
     VouchersModule,
     PaymentMethodsModule,
     ReceivablesModule,

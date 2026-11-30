@@ -213,6 +213,8 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       code: `M${Math.random().toString(36).slice(2, 8)}`,
       phone: '081234567890',
     }).expect(201);
+    // UMK-2155: a held cart is a tenant table too.
+    await post('/holds', { lines: [{ productId, qty: 1 }] }).expect(201);
     const credit = await post(
       '/sales',
       {
