@@ -10,6 +10,7 @@ import { parseOnlineMethods, type Bank, type OnlineMethodsResult } from './-pay-
 import type { CashTotals } from './-shift-helpers'
 import type { QuickProductBody } from './-quick-product'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
+import { tillCodeOf } from './-refusal-code'
 import { asTillProduct } from './-stock'
 
 // Server functions for the U3 cashier. pos-api computes every price and total; these only relay.
@@ -48,6 +49,11 @@ export type Product = {
   /** UMK-2162: the recipe deducts its ingredients on sale; `stock` is then the portions they make (`asTillProduct`). */
   deductsIngredients?: boolean
   makeable?: number | null
+  // UMK-2163: a variant; the till shows its group as one tile with a size and colour picker.
+  variantGroupId?: string | null
+  variantGroupName?: string | null
+  variantSize?: string | null
+  variantColor?: string | null
 }
 export type SaleRow = {
   id: string
@@ -186,8 +192,7 @@ async function refusalOf(res: Response): Promise<Refusal> {
             : 'Data belum benar. Periksa isian Anda.',
       errors: body?.errors && typeof body.errors === 'object' ? (body.errors as Record<string, string>) : undefined,
       total: typeof body?.total === 'number' ? body.total : undefined,
-      // Lower-case payment codes (UMK-1991) and upper-case validation codes (DISCOUNT_APPROVAL_REQUIRED, INGREDIENT_SHORT).
-      code: typeof body?.code === 'string' && /^[A-Za-z][A-Za-z_]{1,39}$/.test(body.code) ? body.code : undefined,
+      code: tillCodeOf(body?.code),
       saleId: typeof body?.saleId === 'string' ? body.saleId : undefined,
       waiting: res.status === 409 ? parseWaitingSales(body) : undefined,
       retryAfter: res.status === 429 && typeof body?.retryAfter === 'number' ? body.retryAfter : undefined,

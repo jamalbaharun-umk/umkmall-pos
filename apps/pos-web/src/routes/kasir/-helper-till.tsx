@@ -161,7 +161,7 @@ export function HelperTill({
                 <li key={p.id}>
                   <button
                     type="button"
-                    disabled={state === 'out' && p.deductsIngredients === true}
+                    aria-disabled={(state === 'out' && p.deductsIngredients === true) || undefined}
                     onClick={() => add(p)}
                     aria-label={`Tambah ${p.name}`}
                     className={`flex h-full min-h-28 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${state === 'out' ? ' opacity-55' : ''}`}

@@ -110,6 +110,8 @@ import { usePending, type PendingHandle } from './-pending-store'
 import { useLost } from './-use-lost'
 import { cashRounding, numpadEdit, parseRupiah, quickAmounts } from './-money'
 import { DiscountDialog, type DiscountTarget } from './-discount-dialog'
+import { VariantPicker } from './-variant-picker'
+import { matchesWords, tilesOf, type Tile } from './-variant-tiles'
 import { QuickProductDialog } from './-quick-product-dialog'
 import {
   breakdown,
@@ -444,9 +446,12 @@ function Register({
     return products.filter(
       (p) =>
         (category === ALL || p.category.id === category) &&
-        (!s || p.name.toLowerCase().includes(s) || p.sku.toLowerCase().includes(s)),
+        (!s || matchesWords(p, s)),
     )
   }, [q, category, products])
+  // UMK-2163: a product's sizes and colours share one tile; tapping it opens the picker.
+  const tiles = useMemo(() => tilesOf(shown), [shown])
+  const [variantTile, setVariantTile] = useState<{ groupId: string; name: string }>()
 
   // UMK-1985: pos-api prices the cart (unit price, wholesale tier). The quote follows the cart after a short pause;
   // until it answers, lines show the unit's list price. A quote of an older cart is never used.
@@ -644,7 +649,9 @@ function Register({
           </Card>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-guide="kasir-products">
-            {shown.map((p) => {
+            {tiles.map((t) => {
+              if (t.kind === 'group') return <VariantTile key={t.key} tile={t} count={t.variants.reduce((n, v) => n + qtyOf(v.id), 0)} onOpen={() => setVariantTile({ groupId: t.groupId, name: t.name })} />
+              const p = t.product
               const state = stockState(p.stock, p.lowStockThreshold)
               const label = stockLabel(p)
               // Design 66: a recipe product its ingredients cannot make is greyed and cannot be added.
@@ -653,7 +660,7 @@ function Register({
                 <li key={p.id}>
                   <button
                     type="button"
-                    disabled={blocked}
+                    aria-disabled={blocked || undefined}
                     onClick={() => add(p)}
                     aria-label={`Tambah ${p.name}`}
                     className={`flex h-full min-h-32 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${state === 'out' ? ' opacity-55' : ''}`}
@@ -983,6 +990,16 @@ function Register({
         </div>
       )}
 
+      <VariantPicker
+        groupId={variantTile?.groupId}
+        name={variantTile?.name ?? ''}
+        products={products}
+        onClose={() => setVariantTile(undefined)}
+        onPick={(product) => {
+          setVariantTile(undefined)
+          add(product)
+        }}
+      />
       <UnitPicker
         product={picking}
         onClose={() => setPicking(undefined)}
@@ -1776,5 +1793,41 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
       </div>
       {sharing && sale && <WhatsappReceiptDialog saleId={sale.id} onClose={() => setSharing(false)} />}
     </Dialog>
+  )
+}
+
+/** UMK-2163: one tile for every size and colour of a product; "Habis" only when every variant is out. */
+function VariantTile({ tile, count, onOpen }: { tile: Extract<Tile, { kind: 'group' }>; count: number; onOpen: () => void }) {
+  const out = tile.stock === 0
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Pilih varian ${tile.name}`}
+        className={`flex h-full min-h-32 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${out ? ' opacity-55' : ''}`}
+      >
+        <span className="text-sm text-default-brand">
+          {tile.minPrice === tile.maxPrice ? rupiah(tile.minPrice) : `Mulai ${rupiah(tile.minPrice)}`}
+        </span>
+        <span className="line-clamp-2 font-semibold text-default-primary">{tile.name}</span>
+        <span className="text-xs text-default-secondary">{tile.category.name}</span>
+        <span className="text-xs text-default-secondary">
+          {out ? (
+            <Badge color="danger" size="small">
+              Habis
+            </Badge>
+          ) : (
+            `${tile.variants.length} varian${tile.stock !== null ? ` · Stok ${tile.stock}` : ''}`
+          )}
+        </span>
+        <span className="mt-auto flex items-center justify-between pt-2">
+          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-default-brand text-default-invert">
+            <Icon name="plus" size="sm" />
+          </span>
+          {count > 0 && <Badge size="small">{count}</Badge>}
+        </span>
+      </button>
+    </li>
   )
 }
