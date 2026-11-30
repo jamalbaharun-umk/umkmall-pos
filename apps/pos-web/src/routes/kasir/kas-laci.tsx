@@ -134,6 +134,7 @@ function CashDrawerPage() {
                           {line(e).label} {line(e).tag && <Badge color="light">{line(e).tag}</Badge>}
                         </p>
                         <p className="text-xs text-default-secondary">{formatDate(e.createdAt)}</p>
+                        {line(e).detail && <p className="text-sm text-default-secondary">{line(e).detail}</p>}
                         {e.note && <p className="text-sm text-default-secondary">{e.note}</p>}
                       </div>
                       <div className="flex flex-col items-end gap-2">
@@ -167,6 +168,7 @@ function CashDrawerPage() {
                           <TableCell>{formatDate(e.createdAt)}</TableCell>
                           <TableCell>
                             {line(e).label} {line(e).tag && <Badge color="light">{line(e).tag}</Badge>}
+                            {line(e).detail && <span className="block text-xs text-default-secondary">{line(e).detail}</span>}
                           </TableCell>
                           <TableCell>
                             <Badge color={e.direction === 'in' ? 'success' : 'warning'}>

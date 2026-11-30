@@ -43,6 +43,7 @@ import {
   previousLine,
   topRows,
   trendIsEmpty,
+  weekdayComparison,
   trendLabel,
   type Period,
 } from './wording'
@@ -128,6 +129,7 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
           [
             o.current.salesCount === 0 ? 'Belum ada penjualan' : undefined,
             previousLine(period, o.previousFull.sales, o.previous.sales),
+            weekdayComparison(o.to, o.weekAgoChange),
           ]
             .filter(Boolean)
             .join(' · ')

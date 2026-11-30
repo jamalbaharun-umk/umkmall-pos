@@ -22,6 +22,9 @@ export type Overview = {
   previous: Figures
   /** The whole period before (yesterday all day), not cut at the same moment. */
   previousFull: Figures
+  /** Today only: the same weekday a week ago up to the same moment (null for other periods). */
+  weekAgo: Figures | null
+  weekAgoChange: number | null
   /** Percent for money (null: nothing before to compare with), the plain difference for the transaction count. */
   delta: {
     sales: number | null

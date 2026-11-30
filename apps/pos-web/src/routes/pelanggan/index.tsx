@@ -77,12 +77,14 @@ function MembersPage() {
       ]}
       fields={[
         { name: 'name', label: 'Nama', max: 120 },
-        { name: 'code', label: 'Kode (boleh kosong)', optional: true, placeholder: 'Dibuat otomatis, misalnya PLG001', max: 40, noSpaces: true },
-        { name: 'phone', label: 'Telepon', type: 'phone', optional: true, placeholder: '0812-3456-7890' },
+        // The number is the WhatsApp number reminders go to, so it comes second (a5-03).
+        { name: 'phone', label: 'Nomor WhatsApp', type: 'phone', optional: true, placeholder: '0812-3456-7890' },
         { name: 'address', label: 'Alamat', optional: true, max: 500 },
         // Design 60 (UMK-2167): past the limit a kasbon needs the owner's PIN; blank means no limit.
         { name: 'creditLimit', label: 'Batas utang', type: 'number', optional: true, blankIsNull: true, placeholder: 'Kosongkan bila tanpa batas' },
         { name: 'defaultDueDays', label: 'Jatuh tempo bawaan', type: 'number', initial: '14', options: DUE_OPTIONS },
+        // Made by the store when left empty (PLG001...); it sits last because nobody has to invent one.
+        { name: 'code', label: 'Kode pelanggan', optional: true, placeholder: 'Dibuat otomatis, misalnya PLG001', max: 40, noSpaces: true },
       ]}
       deleteRefused={(res, m) =>
         res.code === 'member_has_debt'

@@ -8,6 +8,7 @@ import {
   mixParts,
   noComparison,
   previousLine,
+  weekdayComparison,
   peakText,
   periodInfo,
   topRows,
@@ -30,6 +31,14 @@ describe('dashboard widget wording', () => {
   it('says yesterday in full beside the same-time figure, never a part-day Rp0 as "Kemarin"', () => {
     expect(previousLine('today', 2016920, 0)).toBe('Kemarin seluruhnya: Rp2.016.920 · kemarin sampai jam ini: Rp0')
     expect(previousLine('today', 500, 500)).toBe('Kemarin: Rp500')
+  })
+
+  it('compares today with the same weekday last week, in one line', () => {
+    // 2026-12-01 is a Tuesday.
+    expect(weekdayComparison('2026-12-01', 5)).toBe('Naik 5% dibanding Selasa lalu')
+    expect(weekdayComparison('2026-12-01', -12)).toBe('Turun 12% dibanding Selasa lalu')
+    expect(weekdayComparison('2026-12-01', 0)).toBe('Sama dengan Selasa lalu')
+    expect(weekdayComparison('2026-12-01', null)).toBeNull()
   })
 
   it('words the change against the period before; nothing before is a hint, not a number', () => {

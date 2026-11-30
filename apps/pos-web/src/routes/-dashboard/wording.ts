@@ -122,3 +122,17 @@ export const expensesFooter = (total: number) => `Total ${formatRupiah(total)}.`
 /** True when a trend has nothing to draw: every bucket is zero in sales. */
 export const trendIsEmpty = (trend: { sales: number; salesCount: number }[]) =>
   trend.every((b) => b.sales === 0 && b.salesCount === 0)
+
+const WEEKDAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+/**
+ * "Naik 5% dibanding Selasa lalu": today against the same weekday a week ago, as an extra line beside the
+ * comparison with yesterday (L8-06). `today` is the store date `YYYY-MM-DD`; null when there is nothing to compare.
+ */
+export function weekdayComparison(today: string, change: number | null): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today)
+  if (!m || change === null) return null
+  const day = WEEKDAYS[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()]
+  if (change === 0) return `Sama dengan ${day} lalu`
+  return `${change > 0 ? 'Naik' : 'Turun'} ${Math.abs(change)}% dibanding ${day} lalu`
+}

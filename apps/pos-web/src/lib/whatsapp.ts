@@ -145,3 +145,32 @@ export function remindedAgainNote(name: string, daysAgo: number | null): string 
 
 /** The customer list narrowed to one customer (it searches by name): where "Buka pelanggan" goes, not the whole list. */
 export const customerSearch = (memberName: string) => ({ q: memberName.trim().slice(0, 60) || undefined })
+
+export type StatementSource = {
+  name: string
+  rest: number
+  receivables: {
+    saleNumber: number
+    createdOn: string
+    dueDate: string | null
+    total: number
+    rest: number
+    payments: { paidOn: string; amount: number }[]
+  }[]
+}
+
+/**
+ * The customer's kasbon statement (a5-12): each open kasbon with its payments and what is left, then the total. The
+ * figures are the report's own; nothing is recomputed except the line texts. `year` drops from a date in this year.
+ */
+export function statementMessage(s: StatementSource, storeName: string, year: number): string {
+  const store = storeName.trim()
+  const out = [store ? `Halo ${s.name}, kami dari ${store}. Rincian kasbon Anda:` : `Halo ${s.name}. Rincian kasbon Anda:`]
+  for (const k of s.receivables) {
+    out.push(`Kasbon #${k.saleNumber} (${dayMonth(k.createdOn, year)}) ${idr(k.total)}`)
+    for (const p of k.payments) out.push(`  Dibayar ${dayMonth(p.paidOn, year)} ${idr(p.amount)}`)
+    out.push(`  Sisa ${idr(k.rest)}${k.dueDate ? `, jatuh tempo ${dayMonth(k.dueDate, year)}` : ''}`)
+  }
+  out.push(`Total sisa ${idr(s.rest)}. Terima kasih.`)
+  return out.join('\n')
+}

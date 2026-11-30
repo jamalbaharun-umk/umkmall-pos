@@ -258,7 +258,7 @@ export class ReportsService {
     const step = sql`(${`1 ${unit}`})::interval`;
     const local = sql`(now() at time zone ${tz})`;
     const start = sql`date_trunc(${unit}, ${local})`;
-    const [current, previous, previousFull] = await Promise.all([
+    const [current, previous, previousFull, weekAgo] = await Promise.all([
       this.salesMetrics(
         tenantId,
         sql`(${start} at time zone ${tz})`,
@@ -275,6 +275,14 @@ export class ReportsService {
         sql`((${start} - ${step}) at time zone ${tz})`,
         sql`(${start} at time zone ${tz})`,
       ),
+      // Today only: the same weekday a week ago up to the same moment ("dibanding Selasa lalu").
+      period === 'today'
+        ? this.salesMetrics(
+            tenantId,
+            sql`((${start} - interval '7 days') at time zone ${tz})`,
+            sql`((${local} - interval '7 days') at time zone ${tz})`,
+          )
+        : Promise.resolve(null),
     ]);
     const [range] = await this.rows(
       sql`select to_char(${start}, 'YYYY-MM-DD') as "from", to_char(${local}, 'YYYY-MM-DD') as "to"`,
@@ -287,6 +295,7 @@ export class ReportsService {
       current,
       previous,
       previousFull,
+      weekAgo,
     };
   }
 

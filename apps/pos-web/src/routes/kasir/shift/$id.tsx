@@ -167,6 +167,7 @@ function EntryLabel({ e }: { e: LedgerEntry }) {
   return (
     <span className="font-medium text-default-primary">
       {line.label} {line.tag && <Badge color="light">{line.tag}</Badge>}
+      {line.detail && <span className="block text-xs font-normal text-default-secondary">{line.detail}</span>}
     </span>
   )
 }
