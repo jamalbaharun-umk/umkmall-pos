@@ -81,6 +81,9 @@ describe('quick customer at the till (UMK-2153)', () => {
       .expect(409);
     expect(dup.body.code).toBe('PHONE_DUPLICATE');
     expect(dup.body.existing.name).toBe('Bu Sari');
+    // The cashier confirms the person by name, phone and code (no points exist for members yet).
+    expect(dup.body.existing.phone).toBe('0812-5550-1234');
+    expect(dup.body.existing.code).toMatch(/^PLG\d{3,}$/);
     expect(dup.body.errors.phone).toContain('Bu Sari');
   });
 
