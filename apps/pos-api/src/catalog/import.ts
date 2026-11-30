@@ -17,7 +17,9 @@ export type ImportField =
   | 'category'
   | 'unit'
   | 'barcode'
-  | 'stock';
+  | 'stock'
+  | 'size'
+  | 'color';
 
 /** Header names per field, compared lower case with spaces, dots, dashes and underscores removed. */
 const HEADERS: Record<ImportField, string[]> = {
@@ -55,6 +57,9 @@ const HEADERS: Record<ImportField, string[]> = {
     'jumlah',
     'jumlahstok',
   ],
+  // UMK-2163: rows that share a name and carry a size and/or colour become one product with variants.
+  size: ['ukuran', 'size', 'varianukuran', 'variansize'],
+  color: ['warna', 'color', 'colour', 'varianwarna', 'variancolor'],
 };
 
 const key = (h: string) => h.toLowerCase().replace(/[\s._\-()]/g, '');
@@ -137,6 +142,9 @@ export type ImportRow = {
   barcode: string | null;
   /** Opening stock; null = the product does not track stock ("Tanpa stok"). */
   stock: number | null;
+  /** UMK-2163: a variant row has a size and/or colour; rows with the same name are one product. */
+  size: string | null;
+  color: string | null;
   errors: string[];
 };
 
@@ -240,6 +248,10 @@ export function readRows(text: string): ImportRow[] {
         if (stock > 1_000_000) errors.push('Stok terlalu besar');
       }
     }
+    const size = cell(r, 'size') || null;
+    if (size && size.length > 30) errors.push('Ukuran maksimal 30 karakter');
+    const color = cell(r, 'color') || null;
+    if (color && color.length > 30) errors.push('Warna maksimal 30 karakter');
     return {
       row: i + 2,
       name,
@@ -250,6 +262,8 @@ export function readRows(text: string): ImportRow[] {
       unit,
       barcode,
       stock,
+      size,
+      color,
       errors,
     };
   });
@@ -268,6 +282,127 @@ export function readRows(text: string): ImportRow[] {
   };
   firstOf((r) => r.sku, 'SKU');
   firstOf((r) => r.barcode, 'Barcode');
-  firstOf((r) => r.name || null, 'Nama');
+  // A variant row repeats its product's name; its size and colour must differ instead.
+  firstOf((r) => (r.size || r.color ? null : r.name || null), 'Nama');
+  firstOf(
+    (r) =>
+      r.name && (r.size || r.color)
+        ? `${r.name}|${r.size ?? ''}|${r.color ?? ''}`
+        : null,
+    'Varian',
+  );
+  checkGroups(rows);
   return rows;
+}
+
+const MAX_GROUP_OPTIONS = 20;
+const MAX_GROUP_VARIANTS = 100;
+
+/** The rows of one product with variants, keyed by its lower-case name, in file order. */
+export function variantGroups(rows: ImportRow[]): Map<string, ImportRow[]> {
+  const groups = new Map<string, ImportRow[]>();
+  for (const r of rows) {
+    if (!r.name || !(r.size || r.color)) continue;
+    const k = r.name.toLowerCase();
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  return groups;
+}
+
+/** The distinct values in file order, compared lower case (the first spelling wins). */
+const distinct = (xs: Array<string | null>) =>
+  xs.reduce<string[]>(
+    (out, x) =>
+      x && !out.some((o) => o.toLowerCase() === x.toLowerCase())
+        ? [...out, x]
+        : out,
+    [],
+  );
+
+/** The sizes and colours a group's rows name, and the combinations they must cover. */
+export function groupOptions(group: ImportRow[]) {
+  return {
+    sizes: distinct(group.map((r) => r.size)),
+    colors: distinct(group.map((r) => r.color)),
+  };
+}
+
+/**
+ * The checks of a product with variants as a whole (UMK-2163): the rows share category, unit and cost, name every
+ * size × colour exactly once (the product screen's rule), and leave SKU and barcode to the store, which numbers each
+ * variant itself. A plain row with the name of a variant product is a duplicate.
+ */
+function checkGroups(rows: ImportRow[]) {
+  const groups = variantGroups(rows);
+  for (const r of rows)
+    if (r.name && !(r.size || r.color) && groups.has(r.name.toLowerCase()))
+      r.errors.push(
+        `Nama ganda dengan varian di baris ${groups.get(r.name.toLowerCase())![0].row}`,
+      );
+  for (const group of groups.values()) {
+    const [first] = group;
+    for (const r of group) {
+      if (r.name.length > 80)
+        r.errors.push('Nama produk bervarian maksimal 80 karakter');
+      if (r.sku || r.barcode)
+        r.errors.push(
+          'SKU dan barcode varian dibuat otomatis: kosongkan kolom ini',
+        );
+      if (r === first) continue;
+      const same = (a: string | null, b: string | null) =>
+        (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
+      if (!same(r.category, first.category) || !same(r.unit, first.unit))
+        r.errors.push(
+          `Kategori dan satuan harus sama dengan baris ${first.row}`,
+        );
+      if (r.costPrice !== first.costPrice)
+        r.errors.push(`Harga modal harus sama dengan baris ${first.row}`);
+    }
+    const { sizes, colors } = groupOptions(group);
+    if (sizes.length > MAX_GROUP_OPTIONS || colors.length > MAX_GROUP_OPTIONS)
+      first.errors.push(
+        `Maksimal ${MAX_GROUP_OPTIONS} ukuran dan ${MAX_GROUP_OPTIONS} warna`,
+      );
+    for (const r of group) {
+      if (sizes.length && !r.size)
+        r.errors.push('Isi ukuran, seperti baris lain produk ini');
+      if (colors.length && !r.color)
+        r.errors.push('Isi warna, seperti baris lain produk ini');
+    }
+    const grid = (colors.length ? colors : [null]).flatMap((c) =>
+      (sizes.length ? sizes : [null]).map((sz) => ({ size: sz, color: c })),
+    );
+    if (grid.length > MAX_GROUP_VARIANTS) {
+      first.errors.push(`Maksimal ${MAX_GROUP_VARIANTS} kombinasi varian`);
+      continue;
+    }
+    const has = (sz: string | null, c: string | null) =>
+      group.some(
+        (r) =>
+          (r.size ?? '').toLowerCase() === (sz ?? '').toLowerCase() &&
+          (r.color ?? '').toLowerCase() === (c ?? '').toLowerCase(),
+      );
+    const missing = grid.filter((g) => !has(g.size, g.color));
+    if (missing.length) {
+      const names = missing
+        .slice(0, 3)
+        .map((g) => [g.color, g.size].filter(Boolean).join(' '));
+      first.errors.push(
+        `Varian belum lengkap: tambah baris ${names.join(', ')}${missing.length > 3 ? ` dan ${missing.length - 3} lainnya` : ''}`,
+      );
+    }
+  }
+}
+
+/** A product with variants is saved whole or not at all: one marked row marks its other rows. */
+export function spreadGroupErrors(rows: ImportRow[]) {
+  for (const group of variantGroups(rows).values()) {
+    const bad = group.find((r) => r.errors.length);
+    if (!bad) continue;
+    for (const r of group)
+      if (!r.errors.length)
+        r.errors.push(
+          `Tidak disimpan: varian di baris ${bad.row} perlu diperbaiki`,
+        );
+  }
 }

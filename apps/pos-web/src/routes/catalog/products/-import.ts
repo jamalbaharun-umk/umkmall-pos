@@ -5,11 +5,20 @@ export const IMPORT_MAX_BYTES = 400_000
 
 /** The sample the screen offers for download: the columns pos-api reads, `;` as an Indonesian Excel saves it. */
 export const SAMPLE_CSV = [
-  'Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok',
-  'Beras 5 kg;68.000;60.000;BRS-5;Sembako;karung;;10',
-  'Gula 1 kg;16.500;14.000;;Sembako;pcs;;',
-  'Es teh;4.000;;;Minuman;gelas;;',
+  'Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok;Ukuran;Warna',
+  'Beras 5 kg;68.000;60.000;BRS-5;Sembako;karung;;10;;',
+  'Gula 1 kg;16.500;14.000;;Sembako;pcs;;;;',
+  'Es teh;4.000;;;Minuman;gelas;;;;',
+  // UMK-2163: rows with one name and a size or colour are one product with variants, every combination once.
+  'Kaos Polos;65.000;40.000;;Pakaian;pcs;;5;S;Hitam',
+  'Kaos Polos;65.000;40.000;;Pakaian;pcs;;3;M;Hitam',
 ].join('\r\n')
+
+/** "Kaos Polos · Hitam S" for a variant row of the preview, else the name. */
+export const rowName = (r: { name: string; size?: string | null; color?: string | null }) => {
+  const variant = [r.color, r.size].filter(Boolean).join(' ')
+  return variant ? `${r.name} · ${variant}` : r.name
+}
 
 /** Why a picked file is not read (undefined when it is): a CSV, not empty, not too large. */
 export function importFileError(file: { name: string; size: number; type: string }): string | undefined {
@@ -63,6 +72,8 @@ const FIELD_NAMES: Record<string, string> = {
   unit: 'Satuan',
   barcode: 'Barcode',
   stock: 'Stok awal',
+  size: 'Ukuran',
+  color: 'Warna',
 }
 
 /** UMK-2177: one plain sentence each for the columns that were read and the ones that were ignored. */

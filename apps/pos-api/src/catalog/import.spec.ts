@@ -4,6 +4,7 @@ import {
   parseMoney,
   readColumns,
   readRows,
+  spreadGroupErrors,
 } from './import';
 
 describe('product import parsing (UMK-2129)', () => {
@@ -114,12 +115,70 @@ describe('product import parsing (UMK-2129)', () => {
   it('UMK-2177: reads Quantity, Qty, Stok and Jumlah as stock and lists ignored columns', () => {
     for (const h of ['Quantity', 'Qty', 'Stok', 'Jumlah', 'Stock'])
       expect(readRows(`Nama;Harga jual;${h}\nKopi;1000;7`)[0].stock).toBe(7);
-    const c = readColumns('Nama;Harga;Quantity;Warna\nKopi;1000;7;merah');
+    const c = readColumns('Nama;Harga;Quantity;Merek\nKopi;1000;7;Kapal Api');
     expect(c.read).toEqual([
       { header: 'Nama', field: 'name' },
       { header: 'Harga', field: 'sellingPrice' },
       { header: 'Quantity', field: 'stock' },
     ]);
-    expect(c.ignored).toEqual(['Warna']);
+    expect(c.ignored).toEqual(['Merek']);
+  });
+});
+
+describe('product import variants (UMK-2163)', () => {
+  const head = 'Nama;Harga jual;Harga modal;Kategori;Ukuran;Warna;SKU;Stok';
+  const errorsOf = (lines: string[]) =>
+    readRows([head, ...lines].join('\n')).map((r) => r.errors);
+
+  it('reads Ukuran and Warna and keeps a full size × colour grid clean', () => {
+    const rows = readRows(
+      [
+        head,
+        'Kaos Polos;65.000;40.000;Pakaian;S;Hitam;;5',
+        'Kaos Polos;65.000;40.000;Pakaian;M;Hitam;;5',
+        'Kaos Polos;70.000;40.000;Pakaian;S;Putih;;',
+        'kaos polos;70.000;40.000;pakaian;M;Putih;;2',
+      ].join('\n'),
+    );
+    expect(rows.map((r) => r.errors)).toEqual([[], [], [], []]);
+    expect(rows[0]).toMatchObject({ size: 'S', color: 'Hitam' });
+  });
+
+  it('names the missing combinations on the first row', () => {
+    expect(
+      errorsOf(['Kaos;65.000;;;S;Hitam;;', 'Kaos;65.000;;;M;Putih;;'])[0],
+    ).toEqual(['Varian belum lengkap: tambah baris Hitam M, Putih S']);
+  });
+
+  it('refuses a repeated variant, a plain row with the same name, SKUs, and rows that differ in cost or category', () => {
+    const errors = errorsOf([
+      'Kaos;65.000;40.000;Pakaian;S;;;',
+      'Kaos;66.000;40.000;Pakaian;s;;;',
+      'Kaos;65.000;;;;;;',
+      'Kaos;65.000;30.000;Lain;M;;KAOS-M;',
+    ]);
+    expect(errors[1]).toContain('Varian ganda dengan baris 2');
+    expect(errors[2]).toContain('Nama ganda dengan varian di baris 2');
+    expect(errors[3]).toEqual([
+      'SKU dan barcode varian dibuat otomatis: kosongkan kolom ini',
+      'Kategori dan satuan harus sama dengan baris 2',
+      'Harga modal harus sama dengan baris 2',
+    ]);
+  });
+
+  it('asks for the colour on a row of a product whose other rows have one', () => {
+    expect(
+      errorsOf(['Kaos;65.000;;;S;Hitam;;', 'Kaos;65.000;;;M;;;'])[1],
+    ).toContain('Isi warna, seperti baris lain produk ini');
+  });
+
+  it('marks every row of a product with variants when one row is marked', () => {
+    const rows = readRows(
+      [head, 'Kaos;65.000;;;S;;;', 'Kaos;abc;;;M;;;'].join('\n'),
+    );
+    spreadGroupErrors(rows);
+    expect(rows[0].errors).toEqual([
+      'Tidak disimpan: varian di baris 3 perlu diperbaiki',
+    ]);
   });
 });
