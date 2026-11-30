@@ -129,6 +129,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     businessType: profile.businessType ?? '',
     otherBusinessType: profile.otherBusinessType ?? '',
     address: profile.address ?? '',
+    phone: profile.phone ?? '',
   })
   const [logo, setLogo] = useState<File | null>(null)
   const [errors, setErrors] = useState<Errors>({})
@@ -153,6 +154,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
           name: form.name.trim(),
           businessType: form.businessType,
           address: form.address.trim(),
+          phone: form.phone.trim(),
           ...(form.businessType === 'other' ? { otherBusinessType: form.otherBusinessType.trim() } : {}),
         },
       })
@@ -215,6 +217,16 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         ) : (
           <span />
         )}
+        <div className="md:col-span-2">
+          <TextField
+            label="Nomor telepon toko (boleh kosong)"
+            inputMode="tel"
+            value={form.phone}
+            onChange={(e) => set('phone', e.target.value)}
+            placeholder="0812-3456-7890"
+            error={errors.phone}
+          />
+        </div>
         <div className="md:col-span-2">
           <TextField
             label="Alamat toko"

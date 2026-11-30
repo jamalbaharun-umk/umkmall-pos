@@ -37,7 +37,11 @@ export function FeedbackHost() {
               <p className="text-xs font-semibold uppercase text-default-secondary">Yang bisa dilakukan</p>
               <p>{state.todo}</p>
             </div>
-            <p className="text-xs text-default-secondary">Kode: {state.code}</p>
+            {/* The code is for support, not for the person at the till: folded away. */}
+            <details className="text-xs text-default-secondary">
+              <summary className="flex min-h-11 cursor-pointer items-center">Rincian</summary>
+              <p>Kode: {state.code}</p>
+            </details>
           </div>
         </div>
         <ActionRow>

@@ -19,12 +19,13 @@ export type Profile = {
   businessType: string | null
   otherBusinessType: string | null
   address: string | null
+  phone?: string | null
   hasLogo: boolean
   /** UMK-1992: the store has uploaded its static QRIS. */
   qrisConfigured: boolean
   updatedAt: string | null
 }
-export type ProfileInput = { name: string; businessType: string; otherBusinessType?: string; address: string }
+export type ProfileInput = { name: string; businessType: string; otherBusinessType?: string; address: string; phone?: string }
 type Result = { error?: string; errors?: Record<string, string>; status?: number }
 
 async function read<T>(path: string): Promise<T | null> {

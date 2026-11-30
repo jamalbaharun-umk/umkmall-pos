@@ -106,18 +106,28 @@ export function staffErrors(f: { name: string; pin: string; pin2: string }, edit
   })
 }
 
+/** An empty phone is fine; a filled one is 8-15 digits with spaces or dashes, like pos-api's `Phone`. */
+export function storePhoneError(text: string): string | undefined {
+  const t = text.trim()
+  if (!t) return undefined
+  const digits = t.replace(/\D/g, '').length
+  return /^\+?[0-9][0-9 -]{6,18}[0-9]$/.test(t) && digits >= 8 && digits <= 15 ? undefined : 'Nomor telepon tidak valid'
+}
+
 /** Same rules as pos-api's store profile schema. */
 export function storeProfileErrors(f: {
   name: string
   businessType: string
   otherBusinessType: string
   address: string
+  phone?: string
 }): Errors {
   return compact({
     name: required(f.name, 'Nama toko wajib diisi') ?? (f.name.trim().length > 120 ? 'Maksimal 120 karakter' : undefined),
     businessType: f.businessType ? undefined : 'Pilih jenis usaha',
     otherBusinessType:
       f.businessType === 'other' ? required(f.otherBusinessType, 'Jenis usaha lainnya wajib diisi') : undefined,
+    phone: storePhoneError(f.phone ?? ''),
     address:
       required(f.address, 'Alamat toko wajib diisi') ?? (f.address.trim().length > 500 ? 'Maksimal 500 karakter' : undefined),
   })

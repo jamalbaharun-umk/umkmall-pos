@@ -352,9 +352,7 @@ export function OnlineWait({
         label={title}
       >
         <div
-          className={`flex max-h-[100dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-h-[88dvh] sm:gap-4 sm:p-6 ${
-            ''
-          }`}
+          className="flex max-h-[100dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-h-[88dvh] sm:gap-4 sm:p-6"
         >
           {/* Only the state changes are announced; the clock text ("Terakhir dicek") is outside any live region. */}
           <p className="sr-only" role="status" aria-live="polite">

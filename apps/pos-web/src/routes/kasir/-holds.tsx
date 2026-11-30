@@ -1,5 +1,5 @@
 import { Button, Dialog } from '@umkmall/ui'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { ErrorText } from '@/components/pos-page'
 import { showError } from '@/lib/feedback'
@@ -27,6 +27,13 @@ export function HoldRow({
   const [busy, setBusy] = useState<string>()
   const [count, setCount] = useState<number>()
   const [confirming, setConfirming] = useState<string>()
+  // A second tap must come soon after the first; otherwise the question is forgotten.
+  useEffect(() => {
+    if (!confirming) return
+    const t = setTimeout(() => setConfirming(undefined), 4000)
+    return () => clearTimeout(t)
+  }, [confirming])
+  const holding = useRef(false)
 
   const refresh = async () => {
     const res = await listHolds().catch(() => null)
@@ -53,7 +60,16 @@ export function HoldRow({
           <button
             type="button"
             disabled={disabled}
-            onClick={() => void onHold().then(refresh)}
+            onClick={() => {
+              // One request at a time: a double tap must not hold the cart twice.
+              if (holding.current) return
+              holding.current = true
+              void onHold()
+                .then(refresh)
+                .finally(() => {
+                  holding.current = false
+                })
+            }}
             className="min-h-11 text-default-brand hover:underline disabled:opacity-50"
           >
             Tahan keranjang
