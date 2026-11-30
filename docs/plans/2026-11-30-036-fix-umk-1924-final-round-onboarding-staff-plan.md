@@ -46,7 +46,7 @@ voucher, report and agent paths no longer end in a dead end or a misleading answ
 ## Files
 
 - pos-api: `agent/tools.ts`, `agent/loopback.ts`, `audit/scrub.ts`, `staff/devices.controller.ts`,
-  `store/store.controller.ts`, `db/schema/store.ts`, migration `0072_receipt_footer`, tests named above,
+  `store/store.controller.ts`, `db/schema/store.ts`, migration `0073_receipt_footer`, tests named above,
   `test/support/staff.ts` (a second test device gets its own name).
 - pos-web: `routes/catalog/products/`, `routes/kasir/masuk.tsx`, `routes/kasir/index.tsx` (opening copy),
   `routes/kasir/struk.$id.tsx` and `-store-header-lines.ts`, `routes/staf/`, `routes/voucher/`, `routes/pelanggan/-form.ts`
