@@ -12,6 +12,10 @@ export type ExpenseRow = {
   kind: 'expense' | 'supplier_payment'
   category: string
   categoryLabel: string
+  /** a7-04: the owner's own name of a Lainnya expense. */
+  customCategory: string | null
+  /** a7-05: a receipt photo is attached. */
+  hasPhoto: boolean
   amount: number
   note: string | null
   date: string
@@ -94,14 +98,20 @@ export const loadExpenses = createServerFn()
 /** Categories, today's date in the store's timezone and the open shift's expected cash (null without a shift). */
 export const loadExpenseForm = createServerFn().handler(async () => {
   const [categories, today, shift] = await Promise.all([
-    load<{ data: Category[] }>('/expenses/categories'),
+    load<{ data: Category[]; custom?: string[] }>('/expenses/categories'),
     load<{ to: string }>('/expenses?period=today&perPage=1'),
     // /shifts/current needs sales.create: an actor without it simply gets no warning before saving.
     api('/shifts/current')
       .then(async (r) => (r.ok ? ((await r.json()) as { shift: { expectedCash: number } | null }).shift : null))
       .catch(() => null),
   ])
-  return { categories: categories.data, today: today.to, expectedCash: shift ? shift.expectedCash : null, hasShift: !!shift }
+  return {
+    categories: categories.data,
+    customNames: categories.custom ?? [],
+    today: today.to,
+    expectedCash: shift ? shift.expectedCash : null,
+    hasShift: !!shift,
+  }
 })
 
 export const loadExpense = createServerFn()
@@ -109,22 +119,55 @@ export const loadExpense = createServerFn()
   .handler(async ({ data }) => {
     const [expense, categories, today] = await Promise.all([
       load<ExpenseDetail>(`/expenses/${enc(data)}`),
-      load<{ data: Category[] }>('/expenses/categories'),
+      load<{ data: Category[]; custom?: string[] }>('/expenses/categories'),
       load<{ to: string }>('/expenses?period=today&perPage=1'),
     ])
-    return { expense, categories: categories.data, today: today.to }
+    return { expense, categories: categories.data, customNames: categories.custom ?? [], today: today.to }
   })
 
-export type NewExpense = { amount: number; category: string; source: ExpenseSource; note?: string; date?: string }
+export type NewExpense = {
+  amount: number
+  category: string
+  source: ExpenseSource
+  customCategory?: string
+  note?: string
+  date?: string
+}
 // `key` is made once per form submit, so a double tap or a retry records one expense.
 export const createExpense = createServerFn({ method: 'POST' })
   .validator((d: { key: string; body: NewExpense }) => d)
   .handler(({ data }) => send<ExpenseDetail>('/expenses', 'POST', data.body, { 'idempotency-key': data.key }))
 
 export const updateExpense = createServerFn({ method: 'POST' })
-  .validator((d: { id: string; body: { category?: string; note?: string | null; amount?: number; date?: string } }) => d)
+  .validator(
+    (d: {
+      id: string
+      body: { category?: string; customCategory?: string | null; note?: string | null; amount?: number; date?: string }
+    }) => d,
+  )
   .handler(({ data }) => send<ExpenseDetail>(`/expenses/${enc(data.id)}`, 'PATCH', data.body))
 
 export const voidExpense = createServerFn({ method: 'POST' })
   .validator((d: { id: string; reason?: string }) => d)
   .handler(({ data }) => send<ExpenseDetail>(`/expenses/${enc(data.id)}/void`, 'POST', data.reason ? { reason: data.reason } : {}))
+
+/** a7-05: attaches the receipt photo (the screen shrinks it first). */
+export const uploadExpensePhoto = createServerFn({ method: 'POST' })
+  .validator((d: FormData) => d)
+  .handler(async ({ data }): Promise<Result> => {
+    const id = data.get('id')
+    const file = data.get('file')
+    if (typeof id !== 'string' || !(file instanceof File)) return { ok: false, status: 422, error: 'Foto nota tidak valid.' }
+    const body = new FormData()
+    body.set('file', file)
+    const res = await api(`/expenses/${enc(id)}/photo`, { method: 'POST', body }).catch((e: unknown) => {
+      if (isRedirect(e)) throw e
+      return null
+    })
+    if (!res) return { ok: false, status: 0, error: OFFLINE }
+    return res.ok ? { ok: true, data: undefined } : { ok: false, ...(await refusalOf(res)) }
+  })
+
+export const deleteExpensePhoto = createServerFn({ method: 'POST' })
+  .validator((id: string) => id)
+  .handler(({ data }) => send<undefined>(`/expenses/${enc(data)}/photo`, 'DELETE', undefined))

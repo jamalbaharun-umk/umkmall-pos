@@ -103,6 +103,8 @@ describe('labels', () => {
         { sewa: 'Sewa', gaji: 'Gaji' },
       ),
     ).toEqual(['Kategori: Sewa menjadi Gaji', 'Jumlah: Rp10.000 menjadi Rp12.000', 'Catatan: (kosong) menjadi token'])
+    // a7-04: the owner's own category name is its own line.
+    expect(describeChanges({ customCategory: { from: 'Iuran RT', to: null } })).toEqual(['Nama kategori: Iuran RT menjadi (kosong)'])
   })
   it('says how net profit moved', () => {
     expect(profitChangeText(50_000, 'month')).toBe('Naik Rp50.000 dari bulan lalu pada waktu yang sama')

@@ -23,6 +23,12 @@ export const SOURCES: { value: ExpenseSource; label: string }[] = [
   { value: 'outside', label: 'Di luar laci' },
 ]
 
+/** a7-13: the form asks one plain question, "was it taken from the till?", answered yes or no. */
+export const SOURCE_CHOICES: { value: ExpenseSource; label: string }[] = [
+  { value: 'drawer', label: 'Ya, dari laci' },
+  { value: 'outside', label: 'Tidak' },
+]
+
 /** The list's wording for where the money came from. */
 export const sourceLabel = (s: ExpenseSource) => (s === 'drawer' ? 'Dari laci' : 'Di luar laci')
 
@@ -72,10 +78,16 @@ export const barPercent = (value: number, max: number) =>
   max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0
 
 export type EditChanges = Partial<
-  Record<'category' | 'amount' | 'note' | 'date', { from: string | number | null; to: string | number | null }>
+  Record<'category' | 'customCategory' | 'amount' | 'note' | 'date', { from: string | number | null; to: string | number | null }>
 >
 
-const FIELD_NAMES = { category: 'Kategori', amount: 'Jumlah', note: 'Catatan', date: 'Tanggal' } as const
+const FIELD_NAMES = {
+  category: 'Kategori',
+  customCategory: 'Nama kategori',
+  amount: 'Jumlah',
+  note: 'Catatan',
+  date: 'Tanggal',
+} as const
 const EMPTY = '(kosong)'
 
 /** One line per changed field of an edit: "Jumlah: Rp10.000 menjadi Rp12.000". Category keys become labels. */
