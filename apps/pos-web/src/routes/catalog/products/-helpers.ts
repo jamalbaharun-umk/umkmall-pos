@@ -117,3 +117,23 @@ export function clearRowErrors(errors: FieldErrors, list: string, row?: number):
 export function profitText(sellingPrice: number, costPrice: number | undefined, money: (n: number) => string): string {
   return !costPrice ? 'Belum diketahui' : money(sellingPrice - costPrice)
 }
+
+/** a6-12: a selling price under the cost is allowed (obral) but said: "Rugi Rp800 per PCS". Null when there is no loss. */
+export function belowCostText(costPrice: number, sellingPrice: number, unit: string): string | null {
+  if (!(sellingPrice > 0) || !(costPrice > sellingPrice)) return null
+  return `Harga jual di bawah modal: rugi ${rupiah(costPrice - sellingPrice)} per ${unit.trim() || 'satuan'}. Tetap bisa disimpan, misalnya untuk harga obral.`
+}
+
+/** a6-20, a7-16: the cost of one base unit from a pack bought whole ("Harga dus / isi"), rounded to whole rupiah. */
+export function costPerUnit(packPrice: number, packQty: number): number | null {
+  if (!(packPrice > 0) || !Number.isInteger(packQty) || packQty <= 0) return null
+  return Math.round(packPrice / packQty)
+}
+
+/** a6-20: one line per product type, so "Jenis" explains itself. */
+export const TYPE_HELP: Record<string, string> = {
+  product: 'Dijual di kasir dan dihitung stoknya.',
+  ingredient: 'Dipakai di resep, dihitung stoknya, tidak tampil di kasir.',
+  service: 'Jasa, misalnya potong rambut. Tanpa stok.',
+  non_stock: 'Dijual di kasir tanpa menghitung stok.',
+}

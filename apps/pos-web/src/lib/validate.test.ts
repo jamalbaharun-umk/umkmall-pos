@@ -37,9 +37,8 @@ describe('client validation mirrors the API', () => {
     expect(productErrors({ ...product, sellingPrice: '0', costPrice: '0' }, false)).toEqual({
       sellingPrice: 'Harga jual harus lebih dari 0',
     })
-    expect(productErrors({ ...product, costPrice: '6000' }, false)).toEqual({
-      costPrice: 'Harga modal tidak boleh melebihi harga jual',
-    })
+    // a6-12: a cost above the price is allowed (a warning on the form)
+    expect(productErrors({ ...product, costPrice: '6000' }, false)).toEqual({})
     expect(productErrors({ ...product, sku: 'A B' }, false).sku).toBe('SKU tidak boleh berisi spasi')
     // typos get a message, never a silently different number
     expect(productErrors({ ...product, stock: '-2', costPrice: '1,5', sellingPrice: '5.5' }, false)).toEqual({

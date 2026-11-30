@@ -13,6 +13,7 @@ import { DailyTargetForm } from '../ringkasan/-target-form'
 import { SetupBoard } from '../ringkasan/-panels'
 import { appSettingsPayload } from './-app-settings'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
+import { shrinkImage } from '@/lib/shrink-image'
 import { IMAGE_ERROR, splitImages, storeProfileErrors, taxToBps, type Errors } from '@/lib/validate'
 import {
   BUSINESS_TYPES,
@@ -242,14 +243,15 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
         <div className="flex flex-col gap-3 md:col-span-2">
           <Upload
             label="Logo toko"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/*"
             filled={Boolean(logo)}
-            onFilesChange={(picked) => {
-              const { accepted, refused } = splitImages(picked.slice(0, 1))
+            onFilesChange={async (picked) => {
+              // a6-10: a big photo is shrunk on the phone first.
+              const { accepted, refused } = splitImages(await Promise.all(picked.slice(0, 1).map(shrinkImage)))
               setLogo(accepted[0] ?? null)
               setErrors(({ file: _gone, ...rest }) => (refused.length ? { ...rest, file: IMAGE_ERROR } : rest))
             }}
-            helperText="JPG, PNG atau WebP, paling besar 2 MB. Diunggah saat disimpan."
+            helperText="Foto besar diperkecil otomatis. Diunggah saat disimpan."
             browseLabel="Pilih"
             error={errors.file}
           >
