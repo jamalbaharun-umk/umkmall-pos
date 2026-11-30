@@ -133,6 +133,22 @@ silent, follow the monorepo's principles.
   the route ids in `BARE_ROUTES`. Screens use `components/page.tsx` (`Page`, `Panel`, `Empty`, `PageLoading`,
   `PageError`) for Lakasir's page layout.
 
+## antislop (owner decision 2026-11-30)
+
+The [antislop](https://github.com/miqdadbadjuber/anti-slop) skills (MIT, v4.0.1, vendored in `.claude/skills/antislop*`;
+see `.claude/skills/antislop/VERSION`) apply to every session in this repo.
+
+- **Mode is `during`, set here by the owner for every session.** Never stop to ask the skill's "DURING or AFTER?"
+  question; announce `antislop active: during (session override).` once, as the core skill says.
+- **Load the core `antislop` skill** before UI, copy or code-comment work, plus the matching one: `antislop-ui`,
+  `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`.
+- **This file wins where they differ.** The design direction (the skill's `DESIGN.md`) is `@umkmall/ui`, the admin theme
+  in `styles/app.css` and Lakasir's screens; antislop filters within them and never adds a new aesthetic, font or
+  palette. Copy rules apply to the Indonesian copy. `packages/ui` stays untouched.
+- **Updating** is a deliberate change: copy the release's `skills/` folders over these, review the diff, commit. The
+  pixel-clone skill and the plugin's contrast MCP server are left out; `antislop-human/contrast-check.py` runs with
+  `python3` for a contrast check.
+
 ## UMKMall agent (MCP, UMK-1978..1982)
 
 Plan [2026-11-26-001](docs/plans/2026-11-26-001-feat-umk-1978-agent-mcp-plan.md), contract
