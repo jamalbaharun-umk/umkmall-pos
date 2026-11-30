@@ -10,6 +10,7 @@ import { Empty, Page, PageError, PageLoading, Panel, dateTime, rupiah } from '@/
 import { deleteProduct, getProductDetail } from '../../-api'
 import { TYPE_LABEL } from '../-form'
 import { profitText } from '../-helpers'
+import { EXPIRY_SOON_DAYS, expiryText, formatDay } from '@/lib/expiry'
 import { comboLabel } from '../-variants'
 import type { Product } from '../../-api'
 
@@ -187,6 +188,7 @@ function ViewProduct() {
                     <TableHead>Asal</TableHead>
                     <TableHead className="text-right">Sisa / awal</TableHead>
                     <TableHead className="text-right">Modal per item</TableHead>
+                    <TableHead>Kedaluwarsa</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -198,6 +200,20 @@ function ViewProduct() {
                         {b.qtyRemaining} / {b.qtyInitial}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{rupiah(b.unitCost)}</TableCell>
+                      <TableCell>
+                        {b.expiresAt === null ? (
+                          <span className="text-default-secondary">Tidak dicatat</span>
+                        ) : (
+                          <span className="flex items-center gap-2">
+                            {formatDay(b.expiresAt)}
+                            {b.daysLeft !== null && b.daysLeft <= EXPIRY_SOON_DAYS && (
+                              <Badge color={b.daysLeft < 0 ? 'danger' : 'warning'} size="small">
+                                {expiryText(b.daysLeft)}
+                              </Badge>
+                            )}
+                          </span>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react'
 import { dismissError, errorDialogState, subscribeErrorDialog } from '@/lib/feedback'
 import { ActionRow } from '@/components/action-row'
 
+const BUSINESS_STATUS = /^(400|409|422)$/
+
 /**
  * The error notification dialog (guideline section 2), mounted once in the root. Title names the failed action,
  * then what happened, what to do, a small help code and the buttons: main action first in the DOM, so a phone shows
@@ -37,11 +39,14 @@ export function FeedbackHost() {
               <p className="text-xs font-semibold uppercase text-default-secondary">Yang bisa dilakukan</p>
               <p>{state.todo}</p>
             </div>
-            {/* The code is for support, not for the person at the till: folded away. */}
-            <details className="text-xs text-default-secondary">
-              <summary className="flex min-h-11 cursor-pointer items-center">Rincian</summary>
-              <p>Kode: {state.code}</p>
-            </details>
+            {/* The code is for support, not for the person at the till: folded away. a6-11: a plain "the input is
+                wrong" refusal (400, 409, 422 with no code of its own) says nothing support needs, so it has none. */}
+            {!BUSINESS_STATUS.test(state.code) && (
+              <details className="text-xs text-default-secondary">
+                <summary className="flex min-h-11 cursor-pointer items-center">Rincian</summary>
+                <p>Kode: {state.code}</p>
+              </details>
+            )}
           </div>
         </div>
         <ActionRow>

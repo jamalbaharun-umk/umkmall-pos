@@ -1,6 +1,9 @@
 // Expiry dates (UMK-2087): a store calendar day `YYYY-MM-DD`, shown without any timezone shift. pos-api decides what is
 // expired or soon (`daysLeft`, `expired`); these only write it in Indonesian.
 
+/** A batch this close to its date is flagged on the product's batch tab (the dashboard card uses the same 30 days). */
+export const EXPIRY_SOON_DAYS = 30
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
 /** "5 Des 2026" from "2026-12-05"; anything else comes back as it is. */

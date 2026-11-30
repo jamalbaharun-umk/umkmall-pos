@@ -5,7 +5,7 @@ export const REASON: Record<string, string> = {
   sale: 'Penjualan',
   sale_void: 'Penjualan dibatalkan',
   purchase: 'Pembelian',
-  opname: 'Stok opname',
+  opname: 'Hitung stok',
   purchase_return: 'Retur ke pemasok',
   purchase_return_reversal: 'Retur ke pemasok dibatalkan',
   // UMK-2132: the finished product of a production run, and the ingredients it used.

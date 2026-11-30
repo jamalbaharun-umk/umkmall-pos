@@ -75,6 +75,9 @@ export function OptionChips({
   )
 }
 
+/** F6-04 / L6-03: "Stok 8" (a bare number read as anything), "Habis" at 0. */
+export const variantStockText = (stock: number) => (stock === 0 ? 'Habis' : `Stok ${stock.toLocaleString('id-ID')}`)
+
 /** One combination: label on the left, price and stock on the right; stock 0 reads "Habis" in grey. */
 export function VariantRowButton({
   label,
@@ -106,9 +109,10 @@ export function VariantRowButton({
           </Badge>
         )}
       </span>
-      <span className="shrink-0 tabular-nums">
+      <span className="flex shrink-0 items-center gap-1 tabular-nums">
         {price}
-        {stock !== null && <> · {out ? 'Habis' : stock}</>}
+        {stock !== null && <> · {variantStockText(stock)}</>}
+        <Icon name="chevron-right" size="sm" className="text-default-secondary" aria-hidden />
       </span>
     </button>
   )
