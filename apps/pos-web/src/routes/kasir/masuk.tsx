@@ -41,9 +41,13 @@ function Screen({ title, children }: { title?: string; children: ReactNode }) {
         )}
         {title && <h1 className="text-2xl font-bold text-default-primary">{title}</h1>}
         {children}
-        <a href="/" className="text-sm text-default-secondary hover:text-default-brand">
-          Masuk sebagai pemilik toko
-        </a>
+        {/* A POST to /keluar first: a cashier who is still signed in on this device is signed out, so the owner's
+            sign-in page opens instead of the cashier's dashboard (a 403 page). */}
+        <form method="post" action="/keluar">
+          <button type="submit" className="min-h-11 text-sm text-default-secondary hover:text-default-brand">
+            Masuk sebagai pemilik toko
+          </button>
+        </form>
       </Card>
     </main>
   )

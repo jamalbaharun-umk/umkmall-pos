@@ -1,5 +1,5 @@
 {
-  "id": "4f7581fb-2d47-485c-8505-f84260e0df59",
+  "id": "7e2f6585-a0d2-4a5e-b111-a6d7321e4582",
   "prevId": "84b4563a-55a7-451a-b626-8abf381ab69e",
   "version": "7",
   "dialect": "postgresql",
@@ -613,97 +613,6 @@
       },
       "isRLSEnabled": true
     },
-    "pos.product_variant_groups": {
-      "name": "product_variant_groups",
-      "schema": "pos",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sizes": {
-          "name": "sizes",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "colors": {
-          "name": "colors",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "product_variant_groups_tenant_idx": {
-          "name": "product_variant_groups_tenant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "product_variant_groups_tenant_id_tenants_id_fk": {
-          "name": "product_variant_groups_tenant_id_tenants_id_fk",
-          "tableFrom": "product_variant_groups",
-          "tableTo": "tenants",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "pos.products": {
       "name": "products",
       "schema": "pos",
@@ -793,24 +702,6 @@
           "notNull": true,
           "default": 5
         },
-        "variant_group_id": {
-          "name": "variant_group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "variant_size": {
-          "name": "variant_size",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "variant_color": {
-          "name": "variant_color",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -875,34 +766,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "products_variant_uq": {
-          "name": "products_variant_uq",
-          "columns": [
-            {
-              "expression": "variant_group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(coalesce(\"variant_size\", ''))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(coalesce(\"variant_color\", ''))",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"pos\".\"products\".\"deleted_at\" is null and \"pos\".\"products\".\"variant_group_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -933,20 +796,6 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
-        },
-        "products_variant_group_id_product_variant_groups_id_fk": {
-          "name": "products_variant_group_id_product_variant_groups_id_fk",
-          "tableFrom": "products",
-          "tableTo": "product_variant_groups",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "variant_group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -968,10 +817,6 @@
         "products_low_stock_ck": {
           "name": "products_low_stock_ck",
           "value": "\"pos\".\"products\".\"low_stock_threshold\" >= 0"
-        },
-        "products_variant_ck": {
-          "name": "products_variant_ck",
-          "value": "\"pos\".\"products\".\"variant_group_id\" is null and \"pos\".\"products\".\"variant_size\" is null and \"pos\".\"products\".\"variant_color\" is null or \"pos\".\"products\".\"variant_group_id\" is not null and (\"pos\".\"products\".\"variant_size\" is not null or \"pos\".\"products\".\"variant_color\" is not null)"
         }
       },
       "isRLSEnabled": true
@@ -8567,6 +8412,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "deduct_on_sale": {
+          "name": "deduct_on_sale",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

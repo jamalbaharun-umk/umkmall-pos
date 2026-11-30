@@ -51,7 +51,7 @@ chips, "Masukkan ke keranjang").
 
 ## Files
 
-- `apps/pos-api/src/db/schema/catalog.ts`, `drizzle/0066_product_variants.sql`
+- `apps/pos-api/src/db/schema/catalog.ts`, `drizzle/0067_product_variants.sql`
 - `apps/pos-api/src/catalog/variants.{schemas,service,controller}.ts`, `catalog.service.ts`, `catalog.module.ts`
 - `apps/pos-api/test/variants.e2e-spec.ts`, `test/purge.e2e-spec.ts`, `src/guards.spec.ts`
 - `apps/pos-web/src/routes/catalog/products/-variants.ts`, `varian/`, `$id/index.tsx`, `index.tsx`, `catalog/-api.ts`

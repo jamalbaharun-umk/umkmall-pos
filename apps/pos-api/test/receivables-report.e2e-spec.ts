@@ -22,6 +22,10 @@ type Customer = {
 
 // UMK-1964 "Laporan kasbon" (design feature 28): remaining from the payment book, overdue by the store's date,
 // voided kasbon left out, collector-held cash apart, the sales report split into Lunas and Kasbon, CSV export.
+// A phone number is unique per store (UMK-2153), so each fixture customer gets its own.
+let phoneSeq = 0;
+const uniquePhone = () => `0812555${String(++phoneSeq).padStart(5, '0')}`;
+
 describe('kasbon report (UMK-1964)', () => {
   let app: INestApplication;
   const admin = postgres(ADMIN_DATABASE_URL, { max: 1 });
@@ -71,7 +75,7 @@ describe('kasbon report (UMK-1964)', () => {
         await post(s.auth, '/members', {
           name,
           code: `M${randomUUID().slice(0, 6)}`,
-          phone: '081234567890',
+          phone: uniquePhone(),
         }).expect(201)
       ).body.id as string;
     /** A kasbon sale of `total` (a multiple of Rp500) with an optional down payment; returns the receivable id. */
@@ -475,7 +479,7 @@ describe('kasbon report (UMK-1964)', () => {
     );
     expect(lines[2]).toMatch(/^'\+62 Warung,1500,0,1500,\d{4}-\d{2}-\d{2},0$/);
     expect(lines).toHaveLength(4);
-    expect(res.text).not.toContain('081234567890');
+    expect(res.text).not.toContain('0812555');
 
     const due = await get(s.auth, '/reports/receivables/csv?filter=due').expect(
       200,

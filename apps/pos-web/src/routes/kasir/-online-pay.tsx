@@ -89,7 +89,7 @@ export function QrCode({
       aria-label={label}
       viewBox={`${-pad} ${-pad} ${box} ${box}`}
       shapeRendering="crispEdges"
-      className={`mx-auto aspect-square w-4/5 min-w-60 max-w-80 shrink-0 rounded-lg bg-white text-black ${className}`}
+      className={`mx-auto aspect-square w-[min(80%,max(15rem,calc(100dvh-26rem)))] max-w-80 shrink-0 [@media(max-height:480px)_and_(orientation:landscape)]:w-60 rounded-lg bg-white text-black ${className}`}
     >
       <path d={drawn.d} fill="currentColor" />
     </svg>
@@ -352,7 +352,7 @@ export function OnlineWait({
         label={title}
       >
         <div
-          className="flex max-h-[100dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-h-[88dvh] sm:gap-4 sm:p-6"
+          className="flex max-h-[100dvh] flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:max-h-[88dvh] sm:gap-4 sm:p-6"
         >
           {/* Only the state changes are announced; the clock text ("Terakhir dicek") is outside any live region. */}
           <p className="sr-only" role="status" aria-live="polite">
@@ -362,9 +362,11 @@ export function OnlineWait({
             <Text as="h2" variant="h4" weight="bold">
               {title}
             </Text>
-            <Badge color={outcome.kind === 'paid' ? 'success' : outcome.kind === 'closed' ? 'danger' : 'warning'} size="small">
-              {numberBadge(outcome.kind, payment)}
-            </Badge>
+            {!(waiting && mode === 'wait') && (
+              <Badge color={outcome.kind === 'paid' ? 'success' : outcome.kind === 'closed' ? 'danger' : 'warning'} size="small">
+                {numberBadge(outcome.kind, payment)}
+              </Badge>
+            )}
           </div>
 
           {outcome.kind === 'paid' && (
@@ -439,24 +441,24 @@ export function OnlineWait({
                   {OPEN_PAST_CODE_TIME.body}
                 </Alert>
               )}
-              <div className="text-center">
+              <div className="grid grid-cols-1 items-start gap-3 [grid-template-areas:'a'_'c'_'q'_'h'] [@media(max-height:480px)_and_(orientation:landscape)]:grid-cols-[15rem_minmax(0,1fr)] [@media(max-height:480px)_and_(orientation:landscape)]:gap-x-4 [@media(max-height:480px)_and_(orientation:landscape)]:[grid-template-areas:'q_a'_'q_c'_'q_h']">
+              <div className="text-center [grid-area:a]">
                 <p className="text-sm text-default-secondary">
-                  {method}
+                  {method} · {numberBadge(outcome.kind, payment)}
                 </p>
                 <Text variant="h3" weight="bold">
                   {rupiah(payment.amount)}
                 </Text>
-                <p className="text-xs text-default-secondary">Tanpa pembulatan: pembulatan hanya untuk tunai</p>
               </div>
-
               {left && (
-                <Alert variant={left.over ? 'danger' : 'warning'} size="small" role="timer">
-                  <span className="block text-center">
-                    {left.over ? 'Menurut jam layar ini, batas waktu kode sudah lewat' : <>Sisa waktu <b>{left.text}</b></>}
-                  </span>
-                </Alert>
+                <p
+                  role="timer"
+                  className={`text-center text-sm [grid-area:c] ${left.over ? 'font-medium text-default-error' : 'text-default-secondary'}`}
+                >
+                  {left.over ? 'Menurut jam layar ini, batas waktu kode sudah lewat' : <>Sisa waktu <b>{left.text}</b></>}
+                </p>
               )}
-
+              <div className="[grid-area:q]">
               {isQris(payment.checkout) ? (
                 <QrCode value={payment.checkout.qrString} />
               ) : isLink(payment.checkout) ? (
@@ -541,8 +543,8 @@ export function OnlineWait({
                   Kode bayar belum tersedia. Tekan Cek status pembayaran; bila tetap kosong, batalkan lalu coba lagi.
                 </Alert>
               )}
-
-              <p className="text-center text-xs text-default-secondary">
+              </div>
+              <p className="text-center text-xs text-default-secondary [grid-area:h]">
                 {payment.checkout && 'vaNumber' in payment.checkout
                   ? 'Pelanggan memasukkan nomor ini di aplikasi bank; nominalnya sudah terisi. '
                   : isQris(payment.checkout)
@@ -551,8 +553,9 @@ export function OnlineWait({
                       ? 'Pelanggan membayar di halaman gateway dengan cara yang dipilihnya di sana. '
                       : ''}
                 Status dicek otomatis tiap {POLL_MS / 1000} detik
-                {ago ? `. Terakhir dicek ${ago}` : ''}. Jangan tutup layar ini.
+                {ago ? `. Terakhir dicek ${ago}` : ''}. Jangan tutup layar ini. Tanpa pembulatan: pembulatan hanya untuk tunai.
               </p>
+              </div>
 
               {payment.switchingToCash && (
                 <Alert variant="info" size="small" role="status">
@@ -665,7 +668,7 @@ export function OnlineWait({
           )}
 
           {/* UMK-2146: on a 360x640 phone the actions stay in reach under the scrolling QR. */}
-          <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-col gap-2 bg-default-primary px-4 pb-4 pt-2 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 sm:pt-3">
+          <div className="sticky bottom-0 -mx-4 -mb-4 flex flex-col gap-2 bg-default-primary px-4 pb-3 pt-2 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 sm:pt-3 [@media(max-height:480px)_and_(orientation:landscape)]:static [@media(max-height:480px)_and_(orientation:landscape)]:mx-0 [@media(max-height:480px)_and_(orientation:landscape)]:mb-0 [@media(max-height:480px)_and_(orientation:landscape)]:px-0">
             {waiting && mode === 'wait' && (
               <>
                 {showRenew(payment, left) && (

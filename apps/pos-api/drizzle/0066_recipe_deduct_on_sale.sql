@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."recipes" ADD COLUMN "deduct_on_sale" boolean DEFAULT false NOT NULL;

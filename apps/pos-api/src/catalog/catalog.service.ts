@@ -19,6 +19,7 @@ import {
 } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { StockService } from '../stock/stock.service';
+import { RecipeStock } from '../recipes/recipe-stock.service';
 import { fieldError } from '../common/validation';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
@@ -116,6 +117,7 @@ export class CatalogService {
     @InjectDb() private readonly db: Db,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     private readonly stock: StockService,
+    private readonly recipeStock: RecipeStock,
   ) {}
 
   // ---------- categories ----------
@@ -245,7 +247,7 @@ export class CatalogService {
         .from(products)
         .where(countsWhere),
     ]);
-    const [codes, pricing, onHand] = await Promise.all([
+    const [codes, pricing, onHand, makeable] = await Promise.all([
       this.barcodesOf(rows.map((r) => r.id)),
       loadPricing(
         this.db,
@@ -256,12 +258,20 @@ export class CatalogService {
         tenantId,
         rows.filter((r) => isStocked(r.type)).map((r) => r.id),
       ),
+      this.recipeStock.makeable(
+        tenantId,
+        rows.map((r) => r.id),
+      ),
     ]);
     return {
       data: rows.map((r) => ({
         ...this.present(r, codes.get(r.id) ?? [], pricing.get(r.id)),
         // Only stocked types (product, ingredient) track stock; service and non_stock rows answer null.
         stock: isStocked(r.type) ? (onHand[r.id] ?? 0) : null,
+        // UMK-2162: a recipe that deducts on sale sells from its ingredients: `makeable` portions ("Bisa dibuat 12",
+        // 0 = "Bahan kurang"), or null while no ingredient has stock yet ("Stok bahan belum diisi").
+        deductsIngredients: makeable.has(r.id),
+        makeable: makeable.get(r.id) ?? null,
       })),
       page: q.page,
       perPage: q.perPage,
