@@ -255,3 +255,37 @@ export function looksLikeTypedBarcode(raw: string, gridMatches: number): boolean
   const t = raw.trim()
   return gridMatches === 0 && t.length >= 4 && t.length <= MAX_CODE_LENGTH && !/\s/.test(t)
 }
+
+/** A USB or Bluetooth scanner types a whole code in a few milliseconds per key; a person types far slower. */
+export const SCANNER_KEY_GAP_MS = 50
+
+/**
+ * L2-02: a keyboard scanner's code read from key presses anywhere on the till, not only in the search field. Feed every
+ * key with its time; `key` answers the code when Enter ends a burst of at least 4 characters typed no more than
+ * `gapMs` apart, and null otherwise. A slow key starts a new burst, so a person typing never makes a code.
+ */
+export function createKeyBurst(gapMs = SCANNER_KEY_GAP_MS) {
+  let buffer = ''
+  let lastAt = -Infinity
+  return {
+    key(key: string, now: number): string | null {
+      const fast = now - lastAt <= gapMs
+      if (key === 'Enter') {
+        const code = fast ? normalizeCode(buffer) : ''
+        buffer = ''
+        lastAt = -Infinity
+        return code.length >= 4 ? code : null
+      }
+      // A scanner holds Shift for capital letters; it neither ends nor breaks the burst.
+      if (key === 'Shift') return null
+      if (key.length !== 1) {
+        buffer = ''
+        lastAt = -Infinity
+        return null
+      }
+      buffer = fast ? buffer + key : key
+      lastAt = now
+      return null
+    },
+  }
+}
