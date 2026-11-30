@@ -89,7 +89,7 @@ export function QrCode({
       aria-label={label}
       viewBox={`${-pad} ${-pad} ${box} ${box}`}
       shapeRendering="crispEdges"
-      className={`mx-auto aspect-square w-full max-w-64 shrink-0 rounded-lg bg-white text-black ${className}`}
+      className={`mx-auto aspect-square w-4/5 min-w-60 max-w-80 shrink-0 rounded-lg bg-white text-black ${className}`}
     >
       <path d={drawn.d} fill="currentColor" />
     </svg>
@@ -341,8 +341,6 @@ export function OnlineWait({
           ? OPEN_PAST_CODE_TIME.title
           : 'Menunggu pembayaran'
   const method = payment.paymentMethodName || gatewayLabel(payment.method)
-  // A dynamic QRIS on the waiting screen: in a short landscape phone the QR moves beside the text (UMK-2146).
-  const qrWait = waiting && mode === 'wait' && isQris(payment.checkout)
 
   return (
     <>
@@ -355,9 +353,7 @@ export function OnlineWait({
       >
         <div
           className={`flex max-h-[100dvh] flex-col gap-3 overflow-y-auto p-4 sm:max-h-[88dvh] sm:gap-4 sm:p-6 ${
-            qrWait
-              ? '[@media(max-height:480px)_and_(orientation:landscape)]:grid [@media(max-height:480px)_and_(orientation:landscape)]:grid-cols-[15rem_minmax(0,1fr)] [@media(max-height:480px)_and_(orientation:landscape)]:items-start [@media(max-height:480px)_and_(orientation:landscape)]:gap-x-4 [@media(max-height:480px)_and_(orientation:landscape)]:[&>*]:col-start-2'
-              : ''
+            ''
           }`}
         >
           {/* Only the state changes are announced; the clock text ("Terakhir dicek") is outside any live region. */}
@@ -455,11 +451,16 @@ export function OnlineWait({
                 <p className="text-xs text-default-secondary">Tanpa pembulatan: pembulatan hanya untuk tunai</p>
               </div>
 
+              {left && (
+                <Alert variant={left.over ? 'danger' : 'warning'} size="small" role="timer">
+                  <span className="block text-center">
+                    {left.over ? 'Menurut jam layar ini, batas waktu kode sudah lewat' : <>Sisa waktu <b>{left.text}</b></>}
+                  </span>
+                </Alert>
+              )}
+
               {isQris(payment.checkout) ? (
-                <QrCode
-                  value={payment.checkout.qrString}
-                  className="[@media(max-height:480px)_and_(orientation:landscape)]:col-start-1 [@media(max-height:480px)_and_(orientation:landscape)]:row-span-8 [@media(max-height:480px)_and_(orientation:landscape)]:row-start-1"
-                />
+                <QrCode value={payment.checkout.qrString} />
               ) : isLink(payment.checkout) ? (
                 <div className="space-y-2 rounded-lg border border-default-primary p-4" aria-label="Halaman bayar gateway">
                   <p className="text-sm text-default-secondary">Bayar lewat halaman gateway: pelanggan scan kode ini atau buka tautannya</p>
@@ -543,13 +544,6 @@ export function OnlineWait({
                 </Alert>
               )}
 
-              {left && (
-                <Alert variant={left.over ? 'danger' : 'warning'} size="small" role="timer">
-                  <span className="block text-center">
-                    {left.over ? 'Menurut jam layar ini, batas waktu kode sudah lewat' : <>Sisa waktu <b>{left.text}</b></>}
-                  </span>
-                </Alert>
-              )}
               <p className="text-center text-xs text-default-secondary">
                 {payment.checkout && 'vaNumber' in payment.checkout
                   ? 'Pelanggan memasukkan nomor ini di aplikasi bank; nominalnya sudah terisi. '
@@ -697,8 +691,11 @@ export function OnlineWait({
                     Penjualan kasir lain: hanya kasirnya yang bisa menggantinya ke tunai. Anda tetap bisa mengecek atau membatalkannya.
                   </p>
                 )}
-                {/* The two secondary actions share one row so the whole screen fits a 360x640 phone (UMK-2146). */}
-                <ActionRow className="flex-row! [&>*]:flex-1 [&>*]:px-2!">
+                {/* Stacked on a phone, "Ganti ke tunai" on top (the reversed column puts the last child first). */}
+                <ActionRow>
+                  <Button width="auto" type="text" color="danger" disabled={busy !== null} onClick={askCancel}>
+                    {expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran'}
+                  </Button>
                   {!notMine && (
                     <Button
                       width="auto"
@@ -710,9 +707,6 @@ export function OnlineWait({
                       Ganti ke tunai
                     </Button>
                   )}
-                  <Button width="auto" type="text" color="danger" disabled={busy !== null} onClick={askCancel}>
-                    {expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran'}
-                  </Button>
                 </ActionRow>
               </>
             )}
