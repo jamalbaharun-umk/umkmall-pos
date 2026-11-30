@@ -162,7 +162,7 @@ function RecipePage() {
       )}
 
       <section aria-label="Biaya" className="grid gap-3 sm:grid-cols-3">
-        <StatTile label="Biaya per porsi" value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} sekali masak`} />
+        <StatTile label={`Modal 1 ${r.yieldUnit}`} value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} sekali masak`} />
         <StatTile label="Harga jual" value={rupiah(r.product.sellingPrice)} hint={`Harga modal produk ${rupiah(r.product.costPrice)}`} />
         <StatTile label="Persen untung" value={margin === null ? '–' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Bagian harga jual yang jadi untung'} />
       </section>

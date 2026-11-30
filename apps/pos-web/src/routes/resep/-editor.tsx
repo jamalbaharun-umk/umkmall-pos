@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Button, Icon, SegmentedControl, Select, TextField } from '@umkmall/ui'
+import { Button, Icon, SegmentedControl, Select, Switch, TextField } from '@umkmall/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
@@ -16,6 +16,7 @@ import {
   type Recipe,
   type RecipeDraft,
   type RecipeSummary,
+  usesAdvanced,
   validateDraft,
 } from './-recipe'
 
@@ -47,6 +48,7 @@ export function RecipeEditor({
   const [errors, setErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string>()
   const [busy, setBusy] = useState(false)
+  const [advanced, setAdvanced] = useState(() => usesAdvanced(recipe ? draftOf(recipe) : emptyDraft()))
   const lock = useRef(false)
   // Names of what the saved lines already use, so a picker shows them before any search.
   const known: PickerProduct[] = (recipe?.lines ?? []).flatMap((l) =>
@@ -138,7 +140,7 @@ export function RecipeEditor({
                 value={l.kind}
                 onChange={(kind) => setLine(l.key, { kind, refId: '', unit: undefined }, i)}
               />
-              <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_1fr_1fr]">
+              <div className={`grid gap-3 ${advanced ? 'md:grid-cols-[minmax(0,2fr)_1fr_1fr]' : 'md:grid-cols-[minmax(0,2fr)_1fr]'}`}>
                 {l.kind === 'ingredient' ? (
                   <ProductSearchSelect
                     label={`Bahan ${i + 1}`}
@@ -171,13 +173,15 @@ export function RecipeEditor({
                   error={errors[`lines.${i}.quantity`]}
                   onChange={(e) => setLine(l.key, { quantity: e.target.value }, i)}
                 />
-                <TextField
-                  label="Terbuang (%)"
-                  inputMode="numeric"
-                  value={l.wastePercent}
-                  error={errors[`lines.${i}.wastePercent`]}
-                  onChange={(e) => setLine(l.key, { wastePercent: e.target.value }, i)}
-                />
+                {advanced && (
+                  <TextField
+                    label="Terbuang (%)"
+                    inputMode="numeric"
+                    value={l.wastePercent}
+                    error={errors[`lines.${i}.wastePercent`]}
+                    onChange={(e) => setLine(l.key, { wastePercent: e.target.value }, i)}
+                  />
+                )}
               </div>
               <ActionRow align="end">
                 <Button
@@ -213,11 +217,25 @@ export function RecipeEditor({
       </Panel>
 
       <Panel className="p-4 md:p-6">
-        <h2 className="mb-3 font-semibold text-default-primary">Hasil dan upah</h2>
-        <div className="grid gap-3 md:grid-cols-3">
-          <TextField label="Hasil sekali masak (porsi)" required inputMode="numeric" value={d.yieldQty} error={errors.yieldQty} onChange={(e) => set({ yieldQty: e.target.value }, 'yieldQty')} />
-          <TextField label="Satuan hasil" value={d.yieldUnit} maxLength={20} error={errors.yieldUnit} onChange={(e) => set({ yieldUnit: e.target.value }, 'yieldUnit')} />
-          <TextField label="Upah sekali masak (Rp)" inputMode="numeric" value={d.laborCost} error={errors.laborCost} onChange={(e) => set({ laborCost: e.target.value }, 'laborCost')} />
+        <h2 className="mb-3 font-semibold text-default-primary">Hasil sekali masak</h2>
+        <div className="grid gap-3 md:grid-cols-2">
+          <TextField label="Jadi berapa sekali masak" required inputMode="numeric" value={d.yieldQty} error={errors.yieldQty} onChange={(e) => set({ yieldQty: e.target.value }, 'yieldQty')} />
+          <TextField label="Disebut apa (porsi, gelas, bungkus)" value={d.yieldUnit} maxLength={20} error={errors.yieldUnit} onChange={(e) => set({ yieldUnit: e.target.value }, 'yieldUnit')} />
+        </div>
+        {/* a7-14: waste and labour are for owners who want them; the rest never sees the words. */}
+        <div className="mt-3 flex flex-col gap-3">
+          <Switch
+            label="Pengaturan lanjutan: bahan terbuang dan upah"
+            checked={advanced}
+            disabled={advanced && usesAdvanced(d)}
+            onCheckedChange={setAdvanced}
+          />
+          {advanced && usesAdvanced(d) && (
+            <p className="text-sm text-default-secondary">Kosongkan bahan terbuang dan upah bila ingin menyembunyikannya lagi.</p>
+          )}
+          {advanced && (
+            <TextField label="Upah sekali masak (Rp)" inputMode="numeric" value={d.laborCost} error={errors.laborCost} onChange={(e) => set({ laborCost: e.target.value }, 'laborCost')} />
+          )}
         </div>
         <div className="mt-3">
           <TextField label="Catatan" multiline rows={2} maxLength={500} value={d.note} error={errors.note} onChange={(e) => set({ note: e.target.value }, 'note')} />
