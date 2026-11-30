@@ -56,3 +56,6 @@ banner behind it said to check the connection.
 - [test] `device-pairing.e2e-spec.ts` (the three waits, header equals body; the per-address wait proven red by
   using the overall one), `address-limits.spec.ts`, `pairing.test.ts`.
 - [qa] 360x640: the sixth code request from one address shows "Coba lagi dalam 8 menit" in the dialog and the banner.
+- Persona review (2026-11-30): the wait showed twice at once (banner and dialog) with "Kode: PAIRING_RATE_LIMITED".
+  A 429 now opens no dialog (`codeRequestNeedsDialog`): the banner alone says it, with its "Coba lagi" button. Other
+  failures keep the dialog. QA 360x640: one "Coba lagi dalam 10 menit", no dialog, no code.

@@ -3,7 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { codeRequestBanner, describeCodeRequestError } from '@/lib/pair-errors'
+import { codeRequestBanner, codeRequestNeedsDialog, describeCodeRequestError } from '@/lib/pair-errors'
 import { PAIR_INSTRUCTION, WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
 import { currentPairing, pairingStatus, startPairing, type PairingResult, type PairingStatus } from '../staf/-pairing-api'
 import { ActionRow } from '@/components/action-row'
@@ -43,6 +43,7 @@ export function PairingScreen() {
     setAsking(false)
     if (!res.ok) {
       setPhase({ kind: 'failed', banner: codeRequestBanner(res) })
+      if (!codeRequestNeedsDialog(res)) return
       return showError(
         res,
         { action: 'meminta kode pasang', retry: () => void ask(true), fallback: 'Kode pasang belum bisa dibuat.' },

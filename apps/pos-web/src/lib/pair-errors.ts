@@ -50,6 +50,12 @@ export function codeRequestBanner(failure: unknown): string {
   return 'Kode pasang belum bisa dibuat. Periksa sambungan, lalu coba lagi.'
 }
 
+/**
+ * Whether a failed code request also opens the error dialog. A 429 does not: the banner already says the wait, and the
+ * same sentence twice (banner and dialog) read as two problems (persona review 2026-11-30).
+ */
+export const codeRequestNeedsDialog = (failure: unknown) => asFailure(failure).status !== 429
+
 /** The cashier phone asking for a code: too many requests from this network answer 429 with `retryAfter`. */
 export function describeCodeRequestError(failure: unknown, fallback: string): ErrorDescription {
   const f = asFailure(failure)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codeRequestBanner, describeCodeRequestError, describePairError } from './pair-errors'
+import { codeRequestBanner, codeRequestNeedsDialog, describeCodeRequestError, describePairError } from './pair-errors'
 import {
   PAIR_INSTRUCTION,
   buildForwardedFor,
@@ -103,6 +103,12 @@ describe('describeCodeRequestError (the cashier phone asks for a code)', () => {
       'Terlalu banyak permintaan kode dari jaringan ini. Coba lagi dalam beberapa menit.',
     )
     expect(codeRequestBanner({ status: 0 })).toContain('Periksa sambungan')
+  })
+
+  it('a 429 is said once, by the banner: no dialog on top of it', () => {
+    expect(codeRequestNeedsDialog({ status: 429, retryAfter: 600 })).toBe(false)
+    expect(codeRequestNeedsDialog({ status: 0 })).toBe(true)
+    expect(codeRequestNeedsDialog({ status: 500 })).toBe(true)
   })
 })
 
