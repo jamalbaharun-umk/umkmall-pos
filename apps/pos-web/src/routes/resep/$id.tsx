@@ -58,7 +58,9 @@ function RecipePage() {
   const [applying, setApplying] = useState(false)
   const [pricing, setPricing] = useState(false)
   const blocker = applyBlocker(r)
-  const margin = marginPercent(r.product.sellingPrice, r.costPerPortion)
+  // An incomplete cost (a missing price or a deleted ingredient) has no true margin: show a dash, never 100%.
+  const incomplete = r.missingCostIngredientIds.length > 0 || r.deletedIngredientIds.length > 0
+  const margin = incomplete ? null : marginPercent(r.product.sellingPrice, r.costPerPortion)
   const shares = costShares(r.lines)
 
   async function runApplyCost() {
@@ -129,7 +131,7 @@ function RecipePage() {
               </Link>
             </Button>
           )}
-          <Button width="auto" isLoading={applying} onClick={applyCost}>
+          <Button width="auto" isLoading={applying} disabled={blocker !== null} onClick={applyCost}>
             Pakai harga modal
           </Button>
         </>
@@ -159,10 +161,10 @@ function RecipePage() {
       <section aria-label="Biaya" className="grid gap-3 sm:grid-cols-3">
         <StatTile label="Biaya per porsi" value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} per batch`} />
         <StatTile label="Harga jual" value={rupiah(r.product.sellingPrice)} hint={`Harga modal produk ${rupiah(r.product.costPrice)}`} />
-        <StatTile label="Margin" value={margin === null ? '–' : percentText(margin)} hint={margin === null ? 'Harga jual belum diisi' : 'Dari harga jual dan biaya per porsi'} />
+        <StatTile label="Margin" value={margin === null ? '–' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Dari harga jual dan biaya per porsi'} />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel>
           <h2 className="p-4 pb-2 font-semibold text-default-primary">Bahan dan sub-resep</h2>
           <LinesTable r={r} onSetCost={setCostFor} />
@@ -233,7 +235,7 @@ function LineFlags({ l }: { l: RecipeLine }) {
 }
 
 /** A manual price can be set for an ingredient that has none; one set earlier can be changed (a purchase wins over it). */
-const canSetCost = (l: RecipeLine) => l.kind === 'ingredient' && !l.deleted && !!l.ingredientId && (l.unitCost === null || l.unitCost.source === 'manual')
+const canSetCost = (l: RecipeLine) => l.kind === 'ingredient' && !l.deleted && !!l.ingredientId && (l.unitCost === null || l.unitCost.source !== 'purchase')
 
 function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) => void }) {
   const nameOf = (l: RecipeLine) =>

@@ -110,7 +110,7 @@ function HistoryPage() {
               error={rangeError}
             />
           </div>
-          <Button width="auto" htmlType="submit" size="small">
+          <Button width="auto" htmlType="submit" size="small" className="min-h-11">
             Terapkan
           </Button>
           {filtered && (

@@ -225,9 +225,9 @@ export function OrderForm({
             <TableHeader className="max-sm:hidden">
               <TableRow>
                 <TableHead>{req('Produk')}</TableHead>
-                <TableHead className="w-28">{req('Jumlah')}</TableHead>
-                <TableHead className="w-40">{req('Harga beli')}</TableHead>
-                <TableHead className="w-44">Kedaluwarsa (boleh kosong)</TableHead>
+                <TableHead className="w-24">{req('Jumlah')}</TableHead>
+                <TableHead className="w-36">{req('Harga beli')}</TableHead>
+                <TableHead className="w-40">Kedaluwarsa (boleh kosong)</TableHead>
                 <TableHead className="text-right">Subtotal</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
@@ -235,7 +235,7 @@ export function OrderForm({
             <TableBody className="max-sm:block">
               {lines.map((l, i) => (
                 <TableRow key={i} className="max-sm:grid max-sm:grid-cols-[1fr_1fr_auto] max-sm:items-end max-sm:gap-x-3">
-                  <TableCell className="sm:min-w-56 max-sm:col-span-full max-sm:block">
+                  <TableCell className="sm:min-w-44 max-sm:col-span-full max-sm:block">
                     <span className="mb-1 block text-xs text-default-secondary sm:hidden">Produk</span>
                     <ProductPicker
                       label={`Produk baris ${i + 1}`}
@@ -291,6 +291,7 @@ export function OrderForm({
                       iconOnly
                       aria-label={`Hapus baris ${i + 1}`}
                       size="small"
+                      className="min-h-11"
                       type="text"
                       color="danger"
                       disabled={lines.length === 1}

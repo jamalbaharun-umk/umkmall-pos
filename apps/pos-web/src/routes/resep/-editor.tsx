@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { Button, SegmentedControl, Select, TextField } from '@umkmall/ui'
 import { Trash2 } from 'lucide-react'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { act, ErrorText, type FieldErrors } from '@/components/pos-page'
@@ -57,6 +57,19 @@ export function RecipeEditor({
     .filter((r) => r.id !== recipe?.id)
     .map((r) => ({ value: r.id, label: r.product.name, hint: `${r.yieldQty} ${r.yieldUnit}` }))
   const taken = new Set(choices.recipes.map((r) => r.product.id))
+
+  // A new row is added at the bottom: bring it into view (and its first field) so the owner sees where it went.
+  const listRef = useRef<HTMLUListElement>(null)
+  const scrollToNew = useRef(false)
+  const addLine = (kind: 'ingredient' | 'sub_recipe') => {
+    scrollToNew.current = true
+    setD((x) => ({ ...x, lines: [...x.lines, newLine(kind)] }))
+  }
+  useEffect(() => {
+    if (!scrollToNew.current) return
+    scrollToNew.current = false
+    listRef.current?.lastElementChild?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [d.lines.length])
 
   const set = (patch: Partial<RecipeDraft>, ...keys: string[]) => {
     setD((x) => ({ ...x, ...patch }))
@@ -116,7 +129,7 @@ export function RecipeEditor({
 
       <Panel className="p-4 md:p-6">
         <h2 className="mb-3 font-semibold text-default-primary">Bahan dan sub-resep</h2>
-        <ul className="flex flex-col gap-4">
+        <ul ref={listRef} className="flex flex-col gap-4">
           {d.lines.map((l, i) => (
             <li key={l.key} className="flex flex-col gap-3 rounded-lg border border-default-secondary p-3 md:p-4">
               <SegmentedControl
@@ -124,7 +137,7 @@ export function RecipeEditor({
                 size="small"
                 options={KIND}
                 value={l.kind}
-                onChange={(kind) => setLine(l.key, { kind, refId: '' }, i)}
+                onChange={(kind) => setLine(l.key, { kind, refId: '', unit: undefined }, i)}
               />
               <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_1fr_1fr]">
                 {l.kind === 'ingredient' ? (
@@ -134,8 +147,10 @@ export function RecipeEditor({
                     value={l.refId}
                     initial={choices.ingredients}
                     known={known}
+                    taken={new Set(d.lines.filter((x) => x.key !== l.key && x.kind === 'ingredient' && x.refId).map((x) => x.refId))}
+                    takenHint="Sudah ada di resep"
                     error={errors[`lines.${i}.ingredientId`]}
-                    onPick={(p) => setLine(l.key, { refId: p.id }, i)}
+                    onPick={(p) => setLine(l.key, { refId: p.id, unit: p.unit }, i)}
                   />
                 ) : (
                   <Select
@@ -151,7 +166,7 @@ export function RecipeEditor({
                   />
                 )}
                 <TextField
-                  label={l.kind === 'ingredient' ? 'Takaran (satuan pakai)' : 'Takaran (porsi)'}
+                  label={l.kind === 'ingredient' ? `Takaran${l.unit ? ` (${l.unit})` : ' (satuan pakai)'}` : 'Takaran (porsi)'}
                   inputMode="numeric"
                   value={l.quantity}
                   error={errors[`lines.${i}.quantity`]}
@@ -187,10 +202,10 @@ export function RecipeEditor({
         {errors.lines && <p className="mt-2 text-sm text-default-error">{errors.lines}</p>}
         <div className="mt-4">
           <ActionRow align="start">
-            <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => setD((x) => ({ ...x, lines: [...x.lines, newLine('ingredient')] }))}>
+            <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => addLine('ingredient')}>
               Tambah bahan
             </Button>
-            <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => setD((x) => ({ ...x, lines: [...x.lines, newLine('sub_recipe')] }))}>
+            <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => addLine('sub_recipe')}>
               Tambah sub-resep
             </Button>
           </ActionRow>

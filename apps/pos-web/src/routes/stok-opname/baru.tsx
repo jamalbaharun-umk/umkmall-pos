@@ -146,7 +146,7 @@ function NewOpnamePage() {
             <Text as="h2" variant="h6" weight="bold">
               Hasil hitung
             </Text>
-            <Button width="auto" size="small" type="outline" onClick={() => setLines((ls) => [...ls, blank()])}>
+            <Button width="auto" size="small" type="outline" className="min-h-11" onClick={() => setLines((ls) => [...ls, blank()])}>
               <Icon name="plus" size="sm" /> Tambah produk
             </Button>
           </div>

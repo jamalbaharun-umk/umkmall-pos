@@ -250,6 +250,38 @@ describe('recipes R1 (UMK-2125)', () => {
     expect(p.body).toMatchObject({ costPrice: 1_500, sellingPrice: 5_000 });
   });
 
+  it("uses an ingredient product's own cost price until a manual cost or a purchase exists (UMK-2141)", async () => {
+    const tepung = await product(a, 'Tepung sendiri', {
+      type: 'ingredient',
+      unit: 'GRAM',
+      sellingPrice: 20,
+      costPrice: 12,
+    });
+    const kue = await product(a, 'Kue tepung', { sellingPrice: 9_000 });
+    const r = await createRecipe(a, {
+      productId: kue,
+      yieldQty: 1,
+      lines: [{ ingredientId: tepung, quantity: 200 }],
+    }).expect(201);
+    expect(r.body.missingCostIngredientIds).toEqual([]);
+    expect(r.body.costPerPortion).toBe(2_400);
+    expect(r.body.lines[0].unitCost).toEqual({
+      amount: 12,
+      per: 1,
+      source: 'product',
+    });
+
+    await manualCost(a, tepung, 15).expect(200);
+    let g = await getRecipe(a, r.body.id).expect(200);
+    expect(g.body.costPerPortion).toBe(3_000);
+    expect(g.body.lines[0].unitCost.source).toBe('manual');
+
+    await buy(a, tepung, 10);
+    g = await getRecipe(a, r.body.id).expect(200);
+    expect(g.body.costPerPortion).toBe(2_000);
+    expect(g.body.lines[0].unitCost.source).toBe('purchase');
+  });
+
   it('apply-cost refuses a missing ingredient cost, a cost above the selling price and an ingredient product', async () => {
     const garam = await ingredient(a, 'Garam');
     const sup = await product(a, 'Sup', { sellingPrice: 1_000 });

@@ -15,7 +15,7 @@ export type RecipeSummary = {
   deletedIngredient: boolean
 }
 
-export type UnitCost = { amount: number; per: number; source: 'purchase' | 'manual' }
+export type UnitCost = { amount: number; per: number; source: 'purchase' | 'manual' | 'product' }
 
 export type RecipeLine = {
   id: string
@@ -91,6 +91,8 @@ export type LineDraft = {
   refId: string
   quantity: string
   wastePercent: string
+  /** The picked ingredient's unit of use (gram, butir), shown on the quantity field. */
+  unit?: string
 }
 export type RecipeDraft = {
   productId: string
@@ -142,6 +144,7 @@ export function draftOf(r: Recipe): RecipeDraft {
       refId: (l.kind === 'ingredient' ? l.ingredientId : l.subRecipeId) ?? '',
       quantity: String(l.quantity),
       wastePercent: String(l.wastePercent),
+      unit: l.kind === 'ingredient' ? (l.unit ?? undefined) : undefined,
     })),
   }
 }
@@ -212,7 +215,7 @@ export function unitCostText(l: Pick<RecipeLine, 'unitCost' | 'unit' | 'kind'>):
   if (!c) return 'Belum ada harga'
   const unit = l.unit ?? ''
   const per = c.per === 1 ? unit : `${c.per.toLocaleString('id-ID')} ${unit}`
-  return `${rupiah(c.amount)} per ${per.trim()}${c.source === 'manual' ? ' (harga manual)' : ''}`.replace(' per  ', ' ')
+  return `${rupiah(c.amount)} per ${per.trim()}${c.source === 'manual' ? ' (harga manual)' : c.source === 'product' ? ' (harga modal bahan)' : ''}`.replace(' per  ', ' ')
 }
 
 export type RecipeFlag = 'deleted' | 'missing'
@@ -250,9 +253,9 @@ export type PickerOption = { value: string; label: string; hint: string; disable
  * Options of the product picker. A product that already has a recipe stays visible but disabled, because pos-api
  * answers 409 for a second recipe per product. `taken` holds the product ids of the existing recipes.
  */
-export function pickerOptions(rows: { id: string; name: string; sku: string }[], taken: ReadonlySet<string>): PickerOption[] {
+export function pickerOptions(rows: { id: string; name: string; sku: string }[], taken: ReadonlySet<string>, takenHint = 'Sudah punya resep'): PickerOption[] {
   return rows.map((p) =>
-    taken.has(p.id) ? { value: p.id, label: p.name, hint: 'Sudah punya resep', disabled: true } : { value: p.id, label: p.name, hint: p.sku },
+    taken.has(p.id) ? { value: p.id, label: p.name, hint: takenHint, disabled: true } : { value: p.id, label: p.name, hint: p.sku },
   )
 }
 

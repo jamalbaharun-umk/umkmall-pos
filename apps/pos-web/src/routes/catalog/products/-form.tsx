@@ -550,7 +550,7 @@ function UnitsEditor({
         color="light"
         size="small"
         width="auto"
-        className="self-start"
+        className="min-h-11 self-start"
         disabled={rows.length >= MAX_UNITS}
         onClick={() => onChange([...rows, blankUnit()])}
       >
@@ -623,7 +623,7 @@ function TiersEditor({
         color="light"
         size="small"
         width="auto"
-        className="self-start"
+        className="min-h-11 self-start"
         disabled={rows.length >= MAX_TIERS}
         onClick={() => onChange([...rows, blankTier()])}
       >

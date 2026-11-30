@@ -156,6 +156,7 @@ describe('flags and texts', () => {
     expect(unitCostText(line({ unit: 'ml', unitCost: { amount: 17000, per: 1000, source: 'manual' } }))).toBe(
       'Rp17.000 per 1.000 ml (harga manual)',
     )
+    expect(unitCostText(line({ unitCost: { amount: 12, per: 1, source: 'product' } }))).toBe('Rp12 per g (harga modal bahan)')
     expect(unitCostText(line({ unitCost: null }))).toBe('Belum ada harga')
     expect(unitCostText(line({ kind: 'sub_recipe' }))).toBe('Dari resep')
   })
@@ -180,6 +181,7 @@ describe('pickerOptions', () => {
     { id: 'b', name: 'Mie Goreng', sku: 'MG' },
   ]
   it('disables a product that already has a recipe and keeps the rest', () => {
+    expect(pickerOptions(rows, new Set(['b']), 'Sudah ada di resep')[1]).toMatchObject({ hint: 'Sudah ada di resep', disabled: true })
     expect(pickerOptions(rows, new Set(['b']))).toEqual([
       { value: 'a', label: 'Nasi Goreng', hint: 'NG' },
       { value: 'b', label: 'Mie Goreng', hint: 'Sudah punya resep', disabled: true },

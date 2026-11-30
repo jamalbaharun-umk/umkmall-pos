@@ -545,6 +545,7 @@ function Register({
               width="auto"
               type="outline"
               size="small"
+              className="min-h-11"
               onClick={() => {
                 primeBeep()
                 setScanOpen(true)
@@ -555,7 +556,7 @@ function Register({
             </Button>
           )}
           {canQuick && (
-            <Button width="auto" type="outline" size="small" onClick={() => setQuickOpen(true)}>
+            <Button width="auto" type="outline" size="small" className="min-h-11" onClick={() => setQuickOpen(true)}>
               <Icon name="plus" size="sm" /> Produk cepat
             </Button>
           )}

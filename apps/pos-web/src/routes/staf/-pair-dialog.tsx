@@ -93,10 +93,10 @@ export function PairDialog({ open, onClose }: { open: boolean; onClose: () => vo
         />
         <Alert variant="info">Hubungkan hanya bila Anda sendiri yang memintanya di perangkat itu.</Alert>
         <ActionRow>
-          <Button htmlType="button" type="outline" color="light" size="medium" width="auto" disabled={busy} onClick={close}>
+          <Button htmlType="button" type="outline" color="light" size="medium" width="auto" className="min-h-11" disabled={busy} onClick={close}>
             Batal
           </Button>
-          <Button htmlType="submit" type="primary" color="primary" size="medium" width="auto" isLoading={busy}>
+          <Button htmlType="submit" type="primary" color="primary" size="medium" width="auto" className="min-h-11" isLoading={busy}>
             Hubungkan perangkat
           </Button>
         </ActionRow>

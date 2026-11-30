@@ -38,7 +38,7 @@ function RunPage() {
         <StatTile label="Biaya bahan" value={rupiah(r.ingredientCost)} hint={`Dibagi ${r.actualYield.toLocaleString('id-ID')} ${unit}`} />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel>
           <h2 className="p-4 pb-2 font-semibold text-default-primary">Bahan yang keluar</h2>
           <Lines r={r} />
@@ -98,9 +98,9 @@ function Lines({ r }: { r: Run }) {
       </div>
       <ul className="divide-y divide-default-secondary md:hidden">
         {r.lines.map((l) => (
-          <li key={l.ingredientId} className="flex flex-col gap-1 px-4 py-3">
+          <li key={l.ingredientId} className="flex min-w-0 flex-col gap-1 px-4 py-3">
             <span className="flex items-baseline justify-between gap-3">
-              <span className="font-medium text-default-primary">{l.name}</span>
+              <span className="min-w-0 break-words font-medium text-default-primary">{l.name}</span>
               <span className="font-semibold whitespace-nowrap">{rupiah(l.cost)}</span>
             </span>
             <span className="text-sm text-default-secondary">Dipakai {quantityText(l.quantity, l.unit)}</span>
