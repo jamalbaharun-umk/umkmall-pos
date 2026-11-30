@@ -54,7 +54,7 @@ function ReportPage() {
     <ReportLayout title={def.title}>
       {result.ok ? (
         <>
-          <RangeForm key={`${result.data.from}_${result.data.to}`} jenis={jenis} from={result.data.from} to={result.data.to} />
+          <RangeForm key={`${result.data.from}_${result.data.to}`} jenis={jenis} from={result.data.from} to={result.data.to} timezone={result.data.timezone} />
           <TopTotals def={def} report={result.data} />
           <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />
           <Printable def={def} report={result.data} />
@@ -110,7 +110,7 @@ async function downloadCsv(jenis: string, from: string, to: string) {
   notifySuccess('Laporan CSV diunduh')
 }
 
-function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: string; from: string; to: string; serverErrors?: FieldErrors }) {
+function RangeForm({ jenis, from: from0, to: to0, timezone, serverErrors }: { jenis: string; from: string; to: string; timezone?: string; serverErrors?: FieldErrors }) {
   const navigate = useNavigate()
   const [from, setFrom] = useState(from0)
   const [to, setTo] = useState(to0)
@@ -136,7 +136,7 @@ function RangeForm({ jenis, from: from0, to: to0, serverErrors }: { jenis: strin
       {/* Design 59: the usual ranges one tap away; "Pilih tanggal" is the two date fields below. */}
       <div role="group" aria-label="Rentang cepat" className="mb-3 flex flex-wrap gap-2">
         {QUICK_RANGES.map((q) => {
-          const r = quickRange(q.key)
+          const r = quickRange(q.key, Date.now(), timezone)
           return (
             <Chip
               key={q.key}
