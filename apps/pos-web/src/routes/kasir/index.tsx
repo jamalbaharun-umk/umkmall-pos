@@ -723,7 +723,7 @@ function Register({
       <aside
         aria-label="Rincian pesanan"
         data-guide="kasir-cart"
-        className={`flex min-w-0 flex-col gap-3 border-default-primary bg-default-primary p-4 md:sticky md:top-0 md:h-svh md:border-l ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}
+        className={`flex min-w-0 flex-col gap-3 border-default-primary bg-default-primary p-4 md:sticky md:top-0 md:h-svh md:overflow-y-auto md:border-l md:[&>*]:shrink-0 ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <Text as="h1" variant="h5" weight="bold">
@@ -777,7 +777,7 @@ function Register({
             </Button>
           )}
         </div>
-        <div className="min-h-24 flex-1 overflow-y-auto">
+        <div className="min-h-24 flex-1 overflow-y-auto md:min-h-44">
           {cart.length === 0 ? (
             <div className="flex h-full items-center justify-center gap-2 rounded-2xl border border-default-primary py-8 text-default-secondary">
               <Icon name="x" size="md" /> Belum ada item
@@ -975,6 +975,7 @@ function Register({
         <Button
           size="large"
           width="full"
+          className="md:sticky md:bottom-0"
           disabled={
             !canProceedToPayment({
               cartSize: cart.length,

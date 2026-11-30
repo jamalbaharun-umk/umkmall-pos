@@ -54,7 +54,10 @@ export function HoldRow({
 
   return (
     <div className="flex items-start justify-between gap-3">
-      <dt className="text-default-secondary">Ditahan</dt>
+      <dt className="text-default-secondary">
+        Ditahan
+        {hasCart && <span className="block text-xs">Simpan dulu, layani pelanggan lain.</span>}
+      </dt>
       <dd className="flex flex-wrap items-center justify-end gap-x-4 text-right">
         {hasCart && (
           <button
@@ -74,9 +77,6 @@ export function HoldRow({
           >
             Tahan keranjang
           </button>
-        )}
-        {hasCart && (
-          <span className="w-full text-sm text-default-primary">Simpan dulu, layani pelanggan lain.</span>
         )}
         <button type="button" onClick={() => setOpen(true)} className="min-h-11 text-default-brand hover:underline">
           Keranjang ditahan{count ? ` (${count})` : ''}
