@@ -146,8 +146,8 @@ see `.claude/skills/antislop/VERSION`) apply to every session in this repo.
   in `styles/app.css` and Lakasir's screens; antislop filters within them and never adds a new aesthetic, font or
   palette. Copy rules apply to the Indonesian copy. `packages/ui` stays untouched.
 - **Updating** is a deliberate change: copy the release's `skills/` folders over these, review the diff, commit. The
-  pixel-clone skill and the plugin's contrast MCP server are left out; `antislop-human/contrast-check.py` runs with
-  `python3` for a contrast check.
+  pixel-clone skill, the contrast script and MCP server, and every Bash entry in `allowed-tools` are left out: the
+  skills are text only.
 
 ## UMKMall agent (MCP, UMK-1978..1982)
 
