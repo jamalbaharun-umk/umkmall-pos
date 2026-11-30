@@ -960,7 +960,7 @@ describe('line discounts (UMK-1990)', () => {
     const csv = await get(s.auth, `/reports/sales/csv?${q}`).expect(200);
     const csvLines = csv.text.split('\r\n');
     expect(csvLines[0]).toBe(
-      'No. struk,Waktu,Kasir,SKU,Produk,Qty,Harga,Jumlah,Diskon,Modal,Laba kotor',
+      'No. struk,Waktu,Kasir,SKU,Produk,Qty,Harga,Jumlah,Diskon,Modal,Untung dari jualan',
     );
     expect(
       csvLines.some((l) =>

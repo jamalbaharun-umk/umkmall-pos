@@ -426,7 +426,7 @@ describe('reports and dashboard (U5)', () => {
     ).expect(200);
     const lines = csv.text.split('\r\n');
     expect(lines[0]).toBe(
-      'No. struk,Waktu,Kasir,SKU,Produk,Qty,Harga,Jumlah,Diskon,Modal,Laba kotor',
+      'No. struk,Waktu,Kasir,SKU,Produk,Qty,Harga,Jumlah,Diskon,Modal,Untung dari jualan',
     );
     expect(lines[1].split(',')[2]).toBe(staffName);
     expect(lines).toContain('Pendapatan,,,,,,,5000,,,');
@@ -492,14 +492,14 @@ describe('reports and dashboard (U5)', () => {
     const csv = await get(store, `/reports/products/csv?${q}`).expect(200);
     expect(csv.headers['content-disposition']).toContain('laporan-produk.csv');
     const lines = csv.text.split('\r\n');
-    expect(lines[0]).toBe('SKU,Produk,Qty,Penjualan,Modal,Laba kotor');
+    expect(lines[0]).toBe('SKU,Produk,Qty,Penjualan,Modal,Untung dari jualan');
     expect(lines[1]).toMatch(
       /^[^,]+,"'=HYPERLINK\(""x""\)",2,10000,6000,4000$/,
     );
-    // The total row leaves gross profit empty: per-line profit is before discount and tax, the 'Laba kotor' line is not.
+    // The total row leaves gross profit empty: per-line profit is before discount and tax, the 'Untung dari jualan' line is not.
     expect(lines).toContain('Total,,2,10000,6000,');
     expect(lines).toContain('Pendapatan,,,10000,,');
-    expect(lines).toContain('Laba kotor,,,4000,,');
+    expect(lines).toContain('Untung dari jualan,,,4000,,');
     for (const kind of ['sales', 'shifts']) {
       const r = await get(store, `/reports/${kind}/csv?${q}`).expect(200);
       expect(r.text.split('\r\n').length).toBeGreaterThan(2);

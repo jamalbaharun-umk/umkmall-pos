@@ -79,10 +79,10 @@ export class ReportsController {
         'Qty',
         'Harga',
         'Jumlah',
-        // UMK-1990: the line discount; 'Laba kotor' of a line is after it.
+        // UMK-1990: the line discount; 'Untung dari jualan' of a line is after it.
         'Diskon',
         'Modal',
-        'Laba kotor',
+        'Untung dari jualan',
       ],
       [
         ...r.rows.map((x) => [
@@ -152,7 +152,7 @@ export class ReportsController {
           null,
         ],
         [
-          'Laba kotor',
+          'Untung dari jualan',
           null,
           null,
           null,
@@ -258,7 +258,7 @@ export class ReportsController {
     const r = await this.reports.products(s.tenantId, parse(DateRange, q));
     const t = r.totals;
     return toCsv(
-      ['SKU', 'Produk', 'Qty', 'Penjualan', 'Modal', 'Laba kotor'],
+      ['SKU', 'Produk', 'Qty', 'Penjualan', 'Modal', 'Untung dari jualan'],
       [
         ...r.rows.map((x) => [
           x.sku,
@@ -273,7 +273,7 @@ export class ReportsController {
         ['Voucher', null, null, t.voucher, null, null],
         ['Pajak', null, null, t.tax, null, null],
         ['Pendapatan', null, null, t.revenue, null, null],
-        ['Laba kotor', null, null, t.grossProfit, null, null],
+        ['Untung dari jualan', null, null, t.grossProfit, null, null],
         ['Pembulatan', null, null, t.rounding, null, null],
       ],
     );
@@ -298,7 +298,7 @@ export class ReportsController {
         'Transaksi',
         'Pendapatan',
         'Modal',
-        'Laba kotor',
+        'Untung dari jualan',
         'Pembulatan',
         'Kas awal',
         'Pembayaran piutang',
