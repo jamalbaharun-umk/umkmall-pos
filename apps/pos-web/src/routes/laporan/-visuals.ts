@@ -59,7 +59,7 @@ export function visualQuery(q: Record<string, string | undefined>): string {
 /** What the skeleton of a loading report says each chart will be. */
 export const VISUAL_TITLES: Record<VisualKind, string[]> = {
   sales: ['Tren penjualan', 'Cara bayar', 'Produk terlaris'],
-  products: ['Penjualan per produk', 'Laba kotor per produk'],
+  products: ['Penjualan per produk', 'Untung per produk'],
   shifts: ['Pendapatan per shift'],
   purchasing: ['Pembelian per pemasok'],
   'profit-loss': ['Dari hasil jualan ke untung bersih', 'Pengeluaran per kategori'],
