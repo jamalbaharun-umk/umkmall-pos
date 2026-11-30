@@ -20,7 +20,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
-import { canQueueSale, queuedSale, saleOutbox } from './-sale-outbox'
+import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox } from './-sale-outbox'
 import { SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
@@ -1408,7 +1408,9 @@ function PayDialog({
   function keepWithoutSignal() {
     if (!unsent) return
     const label = isCredit && member ? `${method?.name ?? 'Kasbon'} · ${member.name}` : (method?.name ?? 'Tunai')
-    if (!saleOutbox.add(deviceStore(), queuedSale(unsent, actorId, label, due))) {
+    const local = nextLocalNumber(deviceStore())
+    const lines = cart.map((l) => ({ name: l.product.name, qty: l.qty }))
+    if (!saleOutbox.add(deviceStore(), queuedSale(unsent, actorId, label, due, { localNumber: local, lines }))) {
       return setError('HP ini tidak bisa menyimpan penjualan. Tunggu sinyal kembali, lalu coba lagi.')
     }
     pend.dispatch({ type: 'recorded_acked' })

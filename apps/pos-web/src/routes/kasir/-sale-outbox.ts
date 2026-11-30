@@ -14,12 +14,18 @@ export type QueuedSale = OutboxRecord & {
   label: string
   /** What the customer owes, as the till showed it. The server's figure replaces it when sent. */
   amount: number
+  /** The temporary receipt number ("T-3"): this device's own count, shown until pos-api gives the real one. */
+  localNumber: number
+  /** The lines for the temporary receipt: name and quantity as rung up (prices come from pos-api when sent). */
+  lines: { name: string; qty: number }[]
 }
 
 const isQueuedSale = (x: unknown): x is QueuedSale =>
   !!x &&
   typeof (x as QueuedSale).label === 'string' &&
   typeof (x as QueuedSale).amount === 'number' &&
+  typeof (x as QueuedSale).localNumber === 'number' &&
+  Array.isArray((x as QueuedSale).lines) &&
   Array.isArray((x as QueuedSale).body?.lines) &&
   (x as QueuedSale).body.lines.length > 0
 
@@ -29,8 +35,37 @@ export const saleOutbox = createOutbox<QueuedSale>('pos.sale-outbox.v1', isQueue
 export const canQueueSale = (kind: string | undefined) => kind === 'cash' || kind === 'debit' || kind === 'credit'
 
 /** The sale the till had in hand, ready to keep: the PIN and the key stay out of the body. */
-export function queuedSale(input: SaleInput, actorId: string, label: string, amount: number, now = new Date()): QueuedSale {
+export function queuedSale(
+  input: SaleInput,
+  actorId: string,
+  label: string,
+  amount: number,
+  extra: { localNumber: number; lines: QueuedSale['lines'] },
+  now = new Date(),
+): QueuedSale {
   const { key, ownerPin: _pin, ...body } = input
   void _pin
-  return { key, actorId, body, label, amount, savedAt: now.toISOString() }
+  return { key, actorId, body, label, amount, ...extra, savedAt: now.toISOString() }
+}
+
+const SEQ_KEY = 'pos.sale-outbox.seq.v1'
+
+/** The next temporary receipt number of this device: 1, 2, 3, ... Never reused, so two queued sales never share one. */
+export function nextLocalNumber(store: Pick<Storage, 'getItem' | 'setItem'> | null): number {
+  try {
+    const next = (Number(store?.getItem(SEQ_KEY)) || 0) + 1
+    store?.setItem(SEQ_KEY, String(next))
+    return next
+  } catch {
+    return Date.now() % 100_000
+  }
+}
+
+export const tempReceiptLabel = (n: number) => `T-${n}`
+
+/** The toast after a queued sale was sent: names the temporary number and the real receipt it became. */
+export function sentText(sent: { localNumber: number; number: number | null }[]): string {
+  const named = sent.filter((s) => s.number !== null)
+  if (named.length === 1) return `Struk ${tempReceiptLabel(named[0].localNumber)} sudah terkirim, sekarang Struk #${named[0].number}`
+  return `${sent.length} penjualan yang tertunda sudah terkirim`
 }

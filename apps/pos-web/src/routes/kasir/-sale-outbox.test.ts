@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canQueueSale, queuedSale, saleOutbox } from './-sale-outbox'
+import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox, sentText, tempReceiptLabel } from './-sale-outbox'
 import type { Store } from '../../lib/outbox'
 
 const memory = (): Store => {
@@ -7,7 +7,7 @@ const memory = (): Store => {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }
 }
 const sale = (key: string, actorId = 'a1') =>
-  queuedSale({ key, lines: [{ productId: 'p', qty: 1 }], paid: 10_000, ownerPin: '135790' }, actorId, 'Tunai', 10_000)
+  queuedSale({ key, lines: [{ productId: 'p', qty: 1 }], paid: 10_000, ownerPin: '135790' }, actorId, 'Tunai', 10_000, { localNumber: 1, lines: [{ name: 'Es Teh', qty: 1 }] })
 
 describe('sale outbox (UMK-2133 spike)', () => {
   it('queues only cash, debit and kasbon', () => {
@@ -44,5 +44,14 @@ describe('sale outbox (UMK-2133 spike)', () => {
     const r = await saleOutbox.flush(store, 'a1', async () => ({ ok: false, status: 0, error: '' }))
     expect(r.sent).toBe(0)
     expect(r.left).toHaveLength(2)
+  })
+
+  it('gives each queued sale its own temporary number and names the real receipt once sent', () => {
+    const store = memory()
+    expect([nextLocalNumber(store), nextLocalNumber(store), nextLocalNumber(store)]).toEqual([1, 2, 3])
+    expect(tempReceiptLabel(3)).toBe('T-3')
+    expect(sentText([{ localNumber: 3, number: 124 }])).toBe('Struk T-3 sudah terkirim, sekarang Struk #124')
+    expect(sentText([{ localNumber: 1, number: 5 }, { localNumber: 2, number: 6 }])).toBe('2 penjualan yang tertunda sudah terkirim')
+    expect(nextLocalNumber(null)).toBeGreaterThan(0)
   })
 })

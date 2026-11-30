@@ -11,6 +11,7 @@ import { devSignInUser } from '@/lib/sign-in'
 import { OwnerSignIn } from './-owner-sign-in'
 import { useCan } from '@/components/shell'
 import { DashboardWidgets } from './-dashboard'
+import { QueuedSalesBadge } from './kasir/-sale-outbox-panel'
 
 const getHome = createServerFn().handler(async () => {
   const devSignIn = Boolean(devSignInUser())
@@ -72,6 +73,7 @@ function Dashboard({ products, unpriced }: { products: number; unpriced: number 
   const canReport = useCan('reports.view')
   return (
     <Page title="Dashboard">
+      <QueuedSalesBadge />
       {unpriced > 0 && (
         <Alert variant="warning" size="small">
           {unpriced} produk belum punya harga dan belum tampil di kasir.{' '}
