@@ -474,7 +474,11 @@ export class SalesService {
     await this.checkBank(s, input);
     // UMK-2167: the owner's PIN is checked (and a wrong one counted) before the sale's transaction, like every PIN.
     const ownerApproved = input.ownerPin
-      ? !!(await this.pins.verifyStoreOwner(s.tenantId, input.ownerPin))
+      ? !!(await this.pins.verifyStoreOwner(
+          s.tenantId,
+          input.ownerPin,
+          s.kind === 'owner' ? 'owner' : 'till',
+        ))
       : false;
     let created: Awaited<ReturnType<SalesService['insert']>>;
     try {
