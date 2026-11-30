@@ -22,6 +22,8 @@ import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
   findProductByBarcode,
+  holdCart,
+  takeHold,
   loadCashier,
   openShift,
   quoteCart,
@@ -30,6 +32,8 @@ import {
   type Product,
 } from './-api'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
+import { HoldRow } from './-holds'
+import { openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
 import { overStock, stockOverMessage, stockState } from './-stock'
 import {
@@ -365,6 +369,30 @@ function Register({
     setMember(null)
     setVoucher(null)
     setDiscounts({})
+  }
+  // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
+  const holdThisCart = async () => {
+    const res = await holdCart({
+      data: { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null },
+    }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
+    if (!res.ok) return showError(res, { action: 'menahan keranjang', fallback: 'Keranjang belum bisa ditahan. Isinya tetap ada.' })
+    clearOrder()
+    notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
+  }
+  const openHold = async (id: string) => {
+    const res = await takeHold({ data: id }).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
+    if (!res.ok) {
+      showError(res, { action: 'membuka tahanan', fallback: 'Tahanan belum bisa dibuka.' })
+      return false
+    }
+    const taken = res.data
+    const back = restoreCart(taken.cart, products)
+    setCart(back.lines)
+    setNote(back.note)
+    setDiscounts(back.discounts)
+    setMember(taken.member)
+    notifySuccess(openedNotice(taken.number, back.lines.length, taken.cart.lines.length))
+    return true
   }
   // The answers about the sales that had to be checked (after a reload, or put aside): a completed one is rung up (its
   // order leaves the cart only when the cart is still its order, and its receipt is offered), an ended one only says so.
@@ -848,6 +876,7 @@ function Register({
             </dd>
           </div>
           <VoucherRow voucher={voucher} amount={subtotal - lineDiscount} onChange={setVoucher} />
+          <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={holdThisCart} onOpen={openHold} />
         </dl>
 
         <dl className="space-y-2 rounded-2xl border border-default-primary p-3 text-sm" data-guide="kasir-total">
