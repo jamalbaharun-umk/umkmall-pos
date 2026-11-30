@@ -659,7 +659,7 @@ function Register({
       <aside
         aria-label="Rincian pesanan"
         data-guide="kasir-cart"
-        className="flex min-w-0 flex-col gap-3 border-default-primary bg-default-primary p-4 md:sticky md:top-0 md:h-svh md:border-l"
+        className={`flex min-w-0 flex-col gap-3 border-default-primary bg-default-primary p-4 md:sticky md:top-0 md:h-svh md:border-l ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <Text as="h1" variant="h5" weight="bold">
@@ -924,9 +924,10 @@ function Register({
       {/* UMK-2150: on a phone the cart sits below the product grid, so the total and the pay button stay in reach. */}
       {cart.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-default-primary bg-default-primary p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-          <ActionRow>
+          <div className="flex gap-2">
             <Button
               width="auto"
+              className="min-h-11 shrink-0 whitespace-nowrap"
               type="outline"
               color="light"
               size="large"
@@ -938,6 +939,7 @@ function Register({
             </Button>
             <Button
               width="auto"
+              className="min-h-11 flex-1 whitespace-nowrap"
               size="large"
               disabled={
                 !canProceedToPayment({ cartSize: cart.length, overCount: over.length, quoteState }) || !!discountProblem
@@ -946,7 +948,7 @@ function Register({
             >
               Bayar {rupiah(total + cashTotalRounding)}
             </Button>
-          </ActionRow>
+          </div>
         </div>
       )}
 
