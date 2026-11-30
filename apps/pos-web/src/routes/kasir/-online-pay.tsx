@@ -37,7 +37,7 @@ import {
   numberBadge,
   closedLabel,
   holdLabel,
-  receiptLabel,
+  awaitingContents,
   lateReceiptText,
   outcomeOf,
   renewLabel,
@@ -108,11 +108,14 @@ export function OnlineWait({
   initial,
   own,
   onFinish,
+  onCompleted,
 }: {
   initial: SalePayment
   /** The sale was made from the order in the register's cart (false: picked from the list of waiting sales). */
   own: boolean
   onFinish: (r: OnlineFinish) => void
+  /** F3-03: the sale is completed (paid and written): the register clears its cart now, not at "Transaksi baru". */
+  onCompleted?: (saleId: string) => void
 }) {
   const navigate = useNavigate()
   const lost = useLost()
@@ -134,7 +137,6 @@ export function OnlineWait({
   const [fails, setFails] = useState(0)
   const lock = useRef(false) // a double tap arrives before `busy` re-renders
   const seq = useRef(0) // an answer to an older request never overwrites a newer one
-  const announced = useRef(false)
   const confirm = useConfirm()
 
   const outcome = outcomeOf(payment)
@@ -204,15 +206,7 @@ export function OnlineWait({
     }
   }, [cashDone, id, figuresTry])
 
-  // The customer paid: say so once, when the sale is complete (not when only the payment is paid).
-  useEffect(() => {
-    if (outcome.kind === 'paid' && outcome.completed && !announced.current) {
-      announced.current = true
-      notifySuccess(
-        `Pembayaran ${payment.paymentMethodName || gatewayLabel(payment.method)} ${rupiah(payment.amount)} diterima. ${receiptLabel(payment.receiptNumber)}`,
-      )
-    }
-  }, [outcome.kind, outcome.kind === 'paid' && outcome.completed, payment.amount])
+  // L2-07/L3-02: no toast when the customer paid: the result card says it, and its live region announces it once.
 
   const left = countdown(payment.expiresAt, now)
   const ago = agoText(payment.lastCheckedAt, now)
@@ -314,9 +308,8 @@ export function OnlineWait({
       if (failure.code === 'cash_switch_unanswered') setMode('wait')
       return showError(failure, { action: 'mengganti ke tunai', retry: failure.status === 0 || failure.code === 'cash_payment_pending' ? () => void saveCash() : undefined })
     }
-    announced.current = true
+    // L3-02: the result card says it; no toast on top.
     apply(r.data)
-    notifySuccess('Penjualan dibayar tunai')
   }
 
   // UMK-1987: the paid sale's receipt offered on WhatsApp.
@@ -327,16 +320,21 @@ export function OnlineWait({
         ? { kind, saleId: id }
         : { kind, saleId: id, again: own && outcome.kind === 'closed' && outcome.why !== 'cancelled' },
     )
-    if (print) void navigate({ to: '/kasir/struk/$id', params: { id } })
+    if (print) void navigate({ to: '/kasir/struk/$id', params: { id }, search: { print: 1 } })
   }
 
   const done = outcome.kind !== 'waiting' && !(outcome.kind === 'paid' && !outcome.completed)
+  const completedOnce = useRef(false)
+  useEffect(() => {
+    if (completedOnce.current || outcome.kind !== 'paid' || !outcome.completed) return
+    completedOnce.current = true
+    onCompleted?.(id)
+  }, [outcome.kind, outcome.kind === 'paid' && outcome.completed])
   const expiredOpen = waiting && payment.checkoutExpired
   const title =
     outcome.kind === 'paid'
-      ? outcome.cash
-        ? 'Dibayar tunai'
-        : 'Pembayaran diterima'
+      ? // L3-02: the same words as the till's result card, for every method.
+        'Pembayaran dicatat'
       : outcome.kind === 'closed'
         ? closedText(outcome.why, own).title
         : expiredOpen
@@ -358,7 +356,7 @@ export function OnlineWait({
         >
           {/* Only the state changes are announced; the clock text ("Terakhir dicek") is outside any live region. */}
           <p className="sr-only" role="status" aria-live="polite">
-            {outcome.kind === 'paid' ? (outcome.completed ? 'Pembayaran diterima' : 'Pembayaran masuk, menyelesaikan penjualan') : outcome.kind === 'closed' ? closedText(outcome.why, own).title : ''}
+            {outcome.kind === 'paid' ? (outcome.completed ? 'Pembayaran dicatat' : 'Pembayaran masuk, menyelesaikan penjualan') : outcome.kind === 'closed' ? closedText(outcome.why, own).title : ''}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Text as="h2" variant="h4" weight="bold">
@@ -385,14 +383,12 @@ export function OnlineWait({
                 </p>
               ) : outcome.cash ? (
                 figures.s === 'ready' ? (
-                  <div className="text-default-secondary" role="status">
-                    <p>
-                      Uang diterima: <strong>{rupiah(figures.paid)}</strong>
-                    </p>
-                    <p>
-                      Kembalian: <strong>{rupiah(figures.change)}</strong>
-                    </p>
-                  </div>
+                  <dl className="mt-2 w-full max-w-xs space-y-1 text-left text-sm" role="status" aria-label="Rincian penjualan">
+                    <PaidRow label="Metode" value="Tunai" />
+                    <PaidRow label="Uang diterima" value={rupiah(figures.paid)} />
+                    {figures.change > 0 && <PaidRow label="Kembalian" value={rupiah(figures.change)} />}
+                    {payment.receiptNumber !== null && <PaidRow label="Struk" value={`#${payment.receiptNumber}`} />}
+                  </dl>
                 ) : figures.s === 'loading' ? (
                   <p className="flex items-center gap-2 text-sm text-default-secondary" role="status">
                     <Spinner size="sm" /> Mengambil kembalian dari penjualan…
@@ -412,20 +408,11 @@ export function OnlineWait({
                   </Alert>
                 )
               ) : (
-                <>
-                  <p className="font-semibold">Lunas lewat {method}</p>
-                  <p className="text-sm text-default-secondary">{receiptLabel(payment.receiptNumber)}</p>
-                  <dl className="mt-2 w-full max-w-xs space-y-1 text-left text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt>Metode</dt>
-                      <dd className="font-semibold">{method}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt>Biaya layanan pembayaran</dt>
-                      <dd className="text-right">dicatat terpisah, tidak mengurangi total</dd>
-                    </div>
-                  </dl>
-                </>
+                <dl className="mt-2 w-full max-w-xs space-y-1 text-left text-sm" aria-label="Rincian penjualan">
+                  <PaidRow label="Metode" value={method} />
+                  {payment.receiptNumber !== null && <PaidRow label="Struk" value={`#${payment.receiptNumber}`} />}
+                  <p className="pt-1 text-xs text-default-secondary">Biaya layanan pembayaran dicatat terpisah, tidak mengurangi total.</p>
+                </dl>
               )}
             </div>
           )}
@@ -581,7 +568,7 @@ export function OnlineWait({
                     Ganti ke tunai?
                   </Text>
                   <p className="text-sm text-default-secondary">
-                    Kode bayar ditutup dan stok tetap ditahan. Total tunai dibulatkan ke atas ke Rp100:{' '}
+                    Kode QR atau nomor bayar ditutup, pelanggan tidak bisa membayar lewat situ lagi. Barang tetap di keranjang. Total tunai dibulatkan ke atas ke Rp100:{' '}
                     <b>{rupiah(cashDue(payment.amount))}</b>.
                   </p>
                   {cashSwitchWarning(payment) && (
@@ -593,13 +580,13 @@ export function OnlineWait({
               )}
               {cashPending ? (
                 <Alert variant="warning" size="small" role="alert">
-                  Penjualan ini sudah menjadi tunai, tetapi catatan uangnya belum tersimpan. Tekan Simpan tunai lagi
-                  sampai berhasil.
+                  Penjualan ini sudah menjadi tunai, tetapi uangnya belum tercatat. Tekan Terima uang tunai lagi sampai
+                  berhasil.
                 </Alert>
               ) : (
                 <Alert variant="info" size="small">
-                  Bila pelanggan ternyata sudah membayar lewat gateway, penjualan selesai dengan pembayaran itu dan uang
-                  tunai Anda dikembalikan.
+                  Bila pelanggan ternyata sudah membayar lewat kode atau nomor itu, penjualan selesai dengan pembayaran tersebut.
+                  Jangan terima uang tunainya, atau kembalikan bila sudah diterima.
                 </Alert>
               )}
               <dl className="space-y-1 text-sm">
@@ -719,7 +706,7 @@ export function OnlineWait({
             {waiting && mode === 'cash' && (
               <>
                 <Button width="auto" className="w-full" isLoading={busy === 'cash'} disabled={busy !== null} onClick={() => void saveCash()}>
-                  {cashPending ? 'Simpan tunai lagi' : 'Simpan tunai'}
+                  {cashPending ? 'Terima uang tunai lagi' : 'Terima uang tunai'}
                 </Button>
                 {!cashPending ? (
                   <Button
@@ -749,18 +736,19 @@ export function OnlineWait({
                 )}
               </>
             )}
+            {/* L3-02: the till's result buttons, in its order: secondary first, "Transaksi baru" last (on top on a phone). */}
             {outcome.kind === 'paid' && outcome.completed && (
-              <>
-                <Button width="auto" className="w-full" onClick={() => finish('paid')}>
-                  Penjualan baru
-                </Button>
-                <Button width="auto" className="w-full" type="outline" color="light" onClick={() => setSharing(true)}>
+              <ActionRow stacked>
+                <Button width="auto" type="outline" color="light" onClick={() => setSharing(true)}>
                   Kirim struk WhatsApp
                 </Button>
-                <Button width="auto" className="w-full" type="outline" color="light" onClick={() => finish('paid', true)}>
+                <Button width="auto" type="outline" color="light" onClick={() => finish('paid', true)}>
                   Cetak struk
                 </Button>
-              </>
+                <Button width="auto" onClick={() => finish('paid')}>
+                  Transaksi baru
+                </Button>
+              </ActionRow>
             )}
             {outcome.kind === 'closed' && (
               <Button width="auto" className="w-full" onClick={() => finish('closed')}>
@@ -773,6 +761,15 @@ export function OnlineWait({
       {confirm.dialog}
       {sharing && <WhatsappReceiptDialog saleId={id} onClose={() => setSharing(false)} />}
     </>
+  )
+}
+
+function PaidRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-default-secondary">{label}</dt>
+      <dd className="font-semibold">{value}</dd>
+    </div>
   )
 }
 
@@ -952,8 +949,10 @@ export function AwaitingList({
               isLoading={opening === r.id}
               onClick={() => void pick(r.id)}
             >
-              <span>
+              <span className="min-w-0">
                 <b>{holdLabel(r.holdNumber)}</b>
+                {r.method ? <span className="text-sm font-normal"> · {r.method}</span> : null}
+                {awaitingContents(r) && <span className="block truncate text-sm font-normal">{awaitingContents(r)}</span>}
                 <span className="block text-xs text-default-secondary">
                   {rupiah(r.amountDue)} · {waitingFor(r.createdAt, now)}
                   {tags[r.id] ? ` · ${tags[r.id]}` : ''}

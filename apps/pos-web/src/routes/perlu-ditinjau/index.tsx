@@ -43,7 +43,7 @@ const BADGE: Record<Tone, 'success' | 'warning' | 'danger' | 'light'> = {
 function SaleRef({ r }: { r: Pick<ReviewReceipt, 'saleId' | 'saleNumber' | 'saleStatus'> }) {
   if (!r.saleId) return <span className="text-default-secondary">Tidak terkait penjualan toko ini</span>
   // A receipt number exists only for a sale that was paid; a cancelled one keeps its hold number.
-  const label = r.saleNumber === null ? 'Penjualan' : saleHasPage(r.saleStatus) ? `Struk #${r.saleNumber}` : `Nomor tunggu #${r.saleNumber}`
+  const label = r.saleNumber === null ? 'Penjualan' : saleHasPage(r.saleStatus) ? `Struk #${r.saleNumber}` : `Nomor tunggu M${r.saleNumber}`
   return (
     <span>
       {saleHasPage(r.saleStatus) ? (

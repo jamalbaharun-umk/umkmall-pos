@@ -226,6 +226,8 @@ export const SalesQuery = z.object({
   to: z.string().datetime({ offset: true }).optional(),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(20),
+  // a2-12: a receipt number ("24" or "#24") or part of the customer's name.
+  q: z.string().trim().max(60).optional(),
 });
 
 /**

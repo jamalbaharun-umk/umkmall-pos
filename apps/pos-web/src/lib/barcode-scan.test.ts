@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   createKeyBurst,
+  unknownTypedText,
   BEEP_KEY,
   audioAction,
   setBeep,
@@ -319,5 +320,12 @@ describe('createKeyBurst (L2-02: a keyboard scanner without the search field foc
     b.key('Shift', 0)
     const t = type(b, 'AB-1234', 0, 8)
     expect(b.key('Enter', t + 8)).toBe('AB-1234')
+  })
+})
+
+describe('unknownTypedText (a2-13)', () => {
+  it('tells a cashier who can add the product, and an admin how', () => {
+    expect(unknownTypedText('8991')).toBe('Barcode 8991 belum ada di toko Anda. Minta pemilik atau admin menambahkan produk ini.')
+    expect(unknownTypedText('8991', true)).toMatch(/Produk cepat/)
   })
 })

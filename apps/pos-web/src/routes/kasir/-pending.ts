@@ -252,7 +252,7 @@ export function orderNotice(s: PendingState): OrderNotice {
 
 /** The sale request got no answer (offline, or the browser gave up): it may still be running at the server. */
 export const NO_ANSWER_TEXT =
-  'Tidak bisa terhubung. Coba lagi: penjualan tidak akan tercatat dua kali. Bila tetap gagal, muat ulang halaman ini lalu cek Riwayat sebelum membuat penjualan lagi.'
+  'Tidak bisa terhubung. Coba lagi: penjualan tidak akan tercatat dua kali. Bila tetap gagal, tutup halaman kasir lalu buka lagi, dan cek Riwayat sebelum membuat penjualan lagi.'
 export const OWN_SALE_OPEN_TEXT =
   'Pesanan ini sudah punya penjualan yang masih menunggu pembayaran. Buka dari Menunggu untuk menyelesaikan atau membatalkannya. Untuk pelanggan lain, tekan Hapus semua lalu buat pesanan baru.'
 export const HELD_SAME_TEXT =

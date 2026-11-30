@@ -235,3 +235,7 @@ export type QuoteState = 'idle' | 'loading' | 'error'
  */
 export const canProceedToPayment = (s: { cartSize: number; overCount: number; quoteState: QuoteState }) =>
   s.cartSize > 0 && s.overCount === 0 && s.quoteState === 'idle'
+
+/** a2-12: the store day (WIB) of `now` moved back `back` days, as YYYY-MM-DD ("Hari ini", "Kemarin"). */
+export const storeDay = (back = 0, now = Date.now()) =>
+  new Date(now - back * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })

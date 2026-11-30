@@ -88,6 +88,8 @@ export function ResourcePage<T extends { id: string }>(props: {
   summary?: ReactNode
   /** Server paging (Lakasir's table footer: "Menampilkan X–Y dari Z" and page buttons). */
   paging?: { page: number; perPage: number; total: number; onPage: (page: number) => void }
+  /** After a create succeeded, with what was typed (F3-02: a store-QRIS method asks for the QRIS picture). */
+  onCreated?: (values: Values) => void
   /** A refused delete that has a way forward (design 60: a customer who owes opens their kasbon): the dialog's button. */
   deleteRefused?: (res: Extract<Result, { ok: false }>, row: T) => { label: string; go: () => void } | undefined
 }) {
@@ -179,7 +181,10 @@ export function ResourcePage<T extends { id: string }>(props: {
         }),
       form.id ? `${Singular} tersimpan` : `${Singular} ditambahkan`,
       `menyimpan ${props.singular}`,
-      () => setForm(undefined),
+      () => {
+        if (!form.id) props.onCreated?.(form.values)
+        setForm(undefined)
+      },
     )
   }
 

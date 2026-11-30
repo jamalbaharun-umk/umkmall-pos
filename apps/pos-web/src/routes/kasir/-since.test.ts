@@ -85,7 +85,7 @@ describe('noticeOf: every status says what it is', () => {
     expect(n({ status: 'void' }).title).toMatch(/direfund/)
     const e = n({ status: 'expired', receiptNumber: null, reason: 'expired' })
     expect(e.title).toBe('Kedaluwarsa')
-    expect(e.body).toMatch(/Nomor tunggu #2/)
+    expect(e.body).toMatch(/Nomor tunggu M2/)
     expect(e.body).not.toMatch(/Struk/)
     expect(n({ status: 'cancelled', receiptNumber: null, reason: 'failed' }).body).toMatch(/gagal/)
     expect(n({ status: 'cancelled', receiptNumber: null, reason: 'cashier' }).body).toMatch(/dari kasir/)

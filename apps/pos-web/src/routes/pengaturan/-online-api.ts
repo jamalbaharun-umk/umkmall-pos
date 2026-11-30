@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
 import { GENERIC_ERROR } from '@/lib/refusal'
-import { draftBody, type DraftForm, type MerchantAccount } from '@/lib/online-payments'
+import { draftBody, helpWhatsAppUrl, type DraftForm, type MerchantAccount } from '@/lib/online-payments'
 
 // Server functions of "Pembayaran Online" (UMK-2020). They only relay pos-api's /online-payments routes, which are
 // owner-only (payments.manage) and answer payment-api's account without any secret. pos-api's refusal keeps its
@@ -17,6 +17,8 @@ export type OnlineFailure = {
 export type OnlineResult<T = void> = ({ ok: true } & (T extends void ? object : { data: T })) | OnlineFailure
 
 export type OnlineList = { enabled: boolean; mode: string | null; accounts: MerchantAccount[] }
+/** The page's data: pos-api's list plus the help link from pos-web's own setting (null hides it). */
+export type OnlinePage = OnlineList & { helpUrl: string | null }
 
 async function refusal(res: Response): Promise<OnlineFailure> {
   const body = (await res.json().catch(() => ({}))) as { message?: unknown; code?: unknown; errors?: unknown }
@@ -38,10 +40,10 @@ async function call<T>(path: string, method: string, body?: unknown): Promise<On
 }
 
 /** The page's data. A failure throws: the route's error state offers "Muat ulang". */
-export const loadOnlinePayments = createServerFn().handler(async (): Promise<OnlineList> => {
+export const loadOnlinePayments = createServerFn().handler(async (): Promise<OnlinePage> => {
   const res = await call<OnlineList>('', 'GET')
   if (!res.ok) throw new Error(res.status === 403 ? 'Anda tidak punya izin untuk ini' : res.error)
-  return res.data
+  return { ...res.data, helpUrl: helpWhatsAppUrl(process.env.POS_HELP_WHATSAPP) }
 })
 
 export const saveOnlineDraft = createServerFn({ method: 'POST' })

@@ -1168,9 +1168,9 @@ describe('after "Sudah saya cek" the next order starts clean (UMK-2053)', () => 
 })
 
 describe('the no-answer text of a sale request (UMK-2053)', () => {
-  it('says the sale is not written twice and points to a reload, then Riwayat', () => {
+  it('says the sale is not written twice and says close and open the till again (a3-13), then Riwayat', () => {
     expect(NO_ANSWER_TEXT).toMatch(/tidak akan tercatat dua kali/)
-    expect(NO_ANSWER_TEXT).toMatch(/muat ulang/)
+    expect(NO_ANSWER_TEXT).toMatch(/tutup halaman kasir lalu buka lagi/)
     expect(NO_ANSWER_TEXT).toMatch(/Riwayat/)
   })
 })

@@ -72,6 +72,14 @@ export const approverOptions = (list: Approver[], now = Date.now()) =>
     }
   })
 
+/** a3-12: "Admin Wayan dan Sari belum punya PIN, jadi belum bisa menyetujui." for the owner; null when all have one. */
+export function withoutPinText(list: Approver[]): string | null {
+  const names = list.filter((a) => a.kind !== 'owner' && !a.hasPin).map((a) => a.name)
+  if (names.length === 0) return null
+  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}`
+  return `Admin ${who} belum punya PIN, jadi belum bisa menyetujui.`
+}
+
 export type MethodKind = 'cash' | 'debit' | 'credit' | 'wallet' | 'online'
 
 /**
@@ -84,18 +92,18 @@ export function refundGuidance(kind: MethodKind | null, total: number, rupiah: (
     case 'cash':
       return {
         needsShift: true,
-        text: `Uang ${rupiah(total)} dikembalikan ke pelanggan dari laci, dan keluar dari kas shift Anda yang sedang buka.`,
+        text: `Uang tunai: ambil ${rupiah(total)} dari laci sekarang dan berikan ke pelanggan. Uangnya dicatat keluar dari shift yang sedang Anda buka, bukan shift saat struk dibuat.`,
       }
     case 'debit':
     case 'wallet':
       return {
         needsShift: false,
-        text: `Struk transfer, QRIS atau EDC dikembalikan lewat transfer balik sebesar ${rupiah(total)}. Laci tidak berubah dan tidak perlu shift buka. Lakukan transfer baliknya sendiri.`,
+        text: `Uang non-tunai (debit, QRIS toko, transfer): transfer balik ${rupiah(total)} ke pelanggan sendiri. Laci tidak berubah dan tidak perlu shift buka.`,
       }
     case 'online':
       return {
         needsShift: false,
-        text: `Refund ${rupiah(total)} ke pelanggan lewat layanan pembayaran. Pembayaran non-tunai tidak mengeluarkan uang dari laci; kas shift tidak berubah.`,
+        text: `Uang online (QRIS dinamis, VA): ${rupiah(total)} dikembalikan ke rekening pelanggan lewat bank, biasanya 1 sampai 3 hari kerja. Laci tidak berubah.`,
       }
     case 'credit':
       return {

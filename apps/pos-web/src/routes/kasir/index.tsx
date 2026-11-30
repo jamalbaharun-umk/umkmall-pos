@@ -72,8 +72,9 @@ import {
   offeredMethods,
   payStepOf,
   qrisScanHint,
+  edcHint,
   qrisSrc,
-  saleToast,
+  saleTitle,
   bankError,
   bankToSend,
   banksFor,
@@ -82,8 +83,10 @@ import {
   QRIS_NO_BANK_CHECK,
   type Bank,
 } from './-pay-step'
-import { getSalePayment } from './-online-api'
+import { getSalePayment, loadAwaitingSales } from './-online-api'
 import { SinceNotices } from './-since-notices'
+import { AdminPinReminder } from './-approver-fields'
+import { UnpricedReminder } from './-unpriced-reminder'
 import { AwaitingList, OnlineWait, ResumeGate, useResumeChecks, type OnlineFinish } from './-online-pay'
 import { closedLabel, holdLabel, keepPolling, parsePayment, receiptLabel, saleFailure, type ResumeDecision, type SalePayment } from './-online'
 import {
@@ -133,7 +136,7 @@ import {
 } from './-discount'
 import { ActionRow } from '@/components/action-row'
 import { CloseYesterday } from './-close-yesterday'
-import { QtyField, UnitPicker } from './-line-fields'
+import { QtyStepper, UnitPicker } from './-line-fields'
 import { HelperTill } from './-helper-till'
 import { CloseHandoverDialog, HandoverButton } from './-handover'
 import { OpeningCard } from './-opening-card'
@@ -333,6 +336,17 @@ function Register({
   const pend = usePending()
   const [payments, setPayments] = useState<Record<string, SalePayment>>({})
   const [listing, setListing] = useState(false)
+  // a3-05: how many sales wait for a payment, on the "Menunggu" button; read again when the list closes and when a
+  // waiting screen ends. A failed read shows no number rather than a wrong one.
+  const [awaitingCount, setAwaitingCount] = useState<number | null>(null)
+  const countAwaiting = () =>
+    void loadAwaitingSales().then(
+      (r) => setAwaitingCount(r.ok ? r.data.length : null),
+      () => setAwaitingCount(null),
+    )
+  useEffect(() => {
+    if (!listing) countAwaiting()
+  }, [listing, Object.keys(payments).length])
   const navigate = useNavigate()
   const lostOpen = useLost()
   // A link from the shift close (UMK-2044): open what it names once, then drop the parameter so a reload does not repeat it.
@@ -431,7 +445,13 @@ function Register({
   // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
   const holdTap = useRef<{ sig: string; key: string } | null>(null)
   const holdThisCart = async () => {
-    const body = { lines: savedLines(cart), note, discounts: savedDiscounts, memberId: member?.id ?? null }
+    const body = {
+      lines: savedLines(cart),
+      note,
+      discounts: savedDiscounts,
+      memberId: member?.id ?? null,
+      voucherCode: voucher?.code ?? null,
+    }
     // The same cart tapped again after a lost answer keeps its key (one hold); a changed cart gets a new one.
     holdTap.current = holdTapFor(holdTap.current, body)
     const res = await holdCart({
@@ -443,7 +463,7 @@ function Register({
     }
     holdTap.current = null
     clearOrder()
-    notifySuccess(`Keranjang ditahan: Tahan #${res.data.number}`)
+    notifySuccess(`Keranjang ditahan: Tahan T${res.data.number}`)
     return true
   }
   const openHold = async (id: string) => {
@@ -458,6 +478,9 @@ function Register({
     setNote(back.note)
     setDiscounts(back.discounts)
     setMember(taken.member)
+    // F2-02: the voucher comes back with its code; the voucher row checks it against the reopened cart at once and
+    // removes it with a reason when it no longer applies.
+    setVoucher(taken.cart.voucherCode ? { code: taken.cart.voucherCode, discount: 0 } : null)
     notifySuccess(openedNotice(taken.number, back.lines.length, taken.cart.lines.length))
     return true
   }
@@ -603,7 +626,7 @@ function Register({
     if (!keyDedupe.current.accept(code, Date.now())) return
     try {
       const r = await scanCode(code)
-      if (r.kind === 'unknown') return setSoldOut(unknownTypedText(code))
+      if (r.kind === 'unknown') return setSoldOut(unknownTypedText(code, canQuick))
       if (r.kind === 'warn') return setSoldOut(r.detail)
       setSoldOut(undefined)
       notifySuccess(r.detail)
@@ -807,7 +830,7 @@ function Register({
           </Text>
           <div className="flex flex-wrap gap-1">
             <Button width="auto" type="text" size="compact" className="min-h-11" onClick={() => setListing(true)}>
-              Menunggu
+              {awaitingCount ? `Menunggu (${awaitingCount})` : 'Menunggu'}
             </Button>
             <Button width="auto" asChild type="text" size="compact" className="min-h-11">
               <Link to="/kasir/riwayat">Riwayat</Link>
@@ -825,6 +848,8 @@ function Register({
             {cashier && <LeaveTillButton leave="keluar" hasCart={cart.length > 0} onHold={holdThisCart} />}
           </div>
           <SinceNotices ownIds={pend.state.sales.map((t) => t.id)} />
+          <AdminPinReminder />
+          <UnpricedReminder />
         </div>
         {solo && <CloseYesterday shift={shift} />}
         <OpeningCard shift={shift} />
@@ -906,35 +931,7 @@ function Register({
                       </p>
                     )}
                     <div className="mt-2 flex items-center gap-2">
-                      <Button
-                        iconOnly
-                        aria-label={`Tambah ${name}`}
-                        size="small"
-                        onClick={() => setQty(key, l.qty + 1)}
-                      >
-                        <Icon name="plus" size="sm" />
-                      </Button>
-                      <QtyField name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
-                      <Button
-                        iconOnly
-                        aria-label={`Kurangi ${name}`}
-                        size="small"
-                        type="outline"
-                        color="light"
-                        onClick={() => setQty(key, l.qty - 1)}
-                      >
-                        <Icon name="minus" size="sm" />
-                      </Button>
-                      <Button
-                        iconOnly
-                        aria-label={`Hapus ${name}`}
-                        size="small"
-                        type="ghost"
-                        color="danger"
-                        onClick={() => setQty(key, 0)}
-                      >
-                        <Icon name="trash" size="sm" />
-                      </Button>
+                      <QtyStepper name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
                       {canDiscount && (
                         <Button
                           width="auto"
@@ -1216,6 +1213,10 @@ function Register({
           key={online.payment.saleId}
           initial={online.payment}
           own={online.own}
+          onCompleted={(saleId) => {
+            // F3-03: the paid order leaves the cart behind the result sheet at once (only this cart's own order).
+            if (finishPlan(pend.current(), saleId, { kind: 'paid' }).clearCart) clearOrder()
+          }}
           onFinish={(r: OnlineFinish) => {
             // What the end means for the cart depends on whose sale it was, read before the sale is forgotten (a
             // picked sale, or one the order moved on from, never touches this cart). Only this sale is forgotten.
@@ -1592,7 +1593,7 @@ function PayDialog({
     // Only what THIS answer produced: for a key the order moved on from, `completed` is an older sale's (UMK-2053).
     if (paidBy(before, after)?.clearCart) writeCart({ lines: [], note: '' })
     setLimit(undefined)
-    notifySuccess(isCredit && member ? `Kasbon dicatat untuk ${member.name}` : saleToast(amount, res.data.receivableRest, rupiah))
+    // L2-07: no toast here: the result dialog that opens now says it, and a toast on top only repeats it.
   }
   const notice = orderNotice(pend.state)
 
@@ -1682,6 +1683,16 @@ function PayDialog({
               </>
             )}
           </dl>
+          {method?.kind === 'debit' && (
+            <div className="space-y-2 text-center" aria-label="Bayar dengan EDC">
+              <Text variant="h4" weight="bold">
+                {rupiah(due)}
+              </Text>
+              <Alert variant="warning" size="small">
+                {edcHint(rupiah(due))}
+              </Alert>
+            </div>
+          )}
           {isStaticQris(method?.kind) && (
             <div className="space-y-3 text-center" aria-label="QRIS toko">
               <Text variant="h4" weight="bold">
@@ -1703,7 +1714,7 @@ function PayDialog({
               ) : (
                 <Alert variant="warning" size="small">
                   <span className="font-semibold">QRIS belum diatur.</span> Unggah kode QRIS toko di{' '}
-                  <Link to="/pengaturan" className="underline">
+                  <Link to="/pengaturan" search={{ tab: 'pembayaran' }} className="underline">
                     Pengaturan, tab Pembayaran
                   </Link>
                   .
@@ -1738,12 +1749,11 @@ function PayDialog({
               </p>
             </fieldset>
           )}
+          {/* a3-18: one short line, not a banner that pushes the button down; the setup detail lives in Pembayaran Online. */}
           {step === 'online' && (
-            <Alert variant="info" size="small">
-              QRIS online dan Virtual Account hanya muncul bila Pembayaran Online aktif dan metodenya menyala. Pelanggan
-              bayar dari aplikasi bank atau e-wallet mana pun; status masuk otomatis. Stok dan voucher ditahan sampai
-              dibayar atau dibatalkan.
-            </Alert>
+            <p className="text-xs text-default-secondary">
+              Pelanggan bayar lewat aplikasi bank atau e-wallet. Status masuk sendiri.
+            </p>
           )}
           {onlineBlocked && (
             <p className="text-xs text-default-secondary" role="status">
@@ -1797,13 +1807,17 @@ function PayDialog({
                 </span>
               </p>
               )}
-              {/* UMK-2150: chips wrap (no hidden ones at 360 px), each on one line and 44px tall ("Uang pas" first). A
-                  kasbon has none (design 60): a down payment is typed, never "the whole bill". */}
+              {/* L2-04: one row that slides sideways (no wrapping into a second row), each chip on one line and 44px
+                  tall ("Uang pas" first). A kasbon has none (design 60): a down payment is typed, never "the whole bill". */}
               {!isCredit && (
-              <div className="flex flex-wrap gap-2" aria-label="Nominal cepat">
+              <div
+                className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+                role="group"
+                aria-label="Nominal cepat"
+              >
                 <Button
                   width="auto"
-                  className="min-h-11 shrink-0 whitespace-nowrap"
+                  className="min-h-11 shrink-0 snap-start whitespace-nowrap"
                   type={paid === payable ? 'primary' : 'outline'}
                   color={paid === payable ? 'primary' : 'light'}
                   disabled={busy}
@@ -1816,7 +1830,7 @@ function PayDialog({
                   .map((n) => (
                     <Button
                       width="auto"
-                      className="min-h-11 shrink-0 whitespace-nowrap"
+                      className="min-h-11 shrink-0 snap-start whitespace-nowrap"
                       key={n}
                       type={paid === n ? 'primary' : 'outline'}
                       color={paid === n ? 'primary' : 'light'}
@@ -1919,8 +1933,10 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          {/* Bayar is never off-screen: the row sticks to the bottom of the sheet and the keypad scrolls above it. */}
-          <ActionRow className="sticky bottom-0 z-10 -mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6!">
+          {/* Bayar stays on screen on a tall screen: the row sticks to the bottom of the sheet and the keypad scrolls above
+              it. F1-01/L1-05: on a short phone (below 720 px high) the stuck row covered two keypad rows, so there it
+              follows the keypad instead, one short scroll down. */}
+          <ActionRow className="-mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [@media(min-height:720px)]:sticky [@media(min-height:720px)]:bottom-0 [@media(min-height:720px)]:z-10">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>
@@ -2008,7 +2024,7 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
         </span>
         <p className="text-default-secondary">Berhasil</p>
         <Text variant="h4" weight="bold">
-          Pembayaran dicatat
+          {sale ? saleTitle((sale.amount ?? 0) - (sale.receivableRest ?? 0), sale.receivableRest, rupiah) : 'Pembayaran dicatat'}
         </Text>
         {/* Feature 39: today's progress against the owner's optional daily target. */}
         {sale && (
@@ -2041,7 +2057,7 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
             width="auto"
             type="outline"
             color="light"
-            onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id } })}
+            onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id }, search: { print: 1 } })}
           >
             Cetak struk
           </Button>
