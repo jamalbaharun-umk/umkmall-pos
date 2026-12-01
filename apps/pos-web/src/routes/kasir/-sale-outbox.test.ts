@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox, sentText, tempReceiptLabel } from './-sale-outbox'
+import type { Store } from '../../lib/outbox'
+
+const memory = (): Store => {
+  const m = new Map<string, string>()
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v) }
+}
+const sale = (key: string, actorId = 'a1') =>
+  queuedSale({ key, lines: [{ productId: 'p', qty: 1 }], paid: 10_000, ownerPin: '135790' }, actorId, 'Tunai', 10_000, { localNumber: 1, lines: [{ name: 'Es Teh', qty: 1 }] })
+
+describe('sale outbox (UMK-2133 spike)', () => {
+  it('queues only cash, debit and kasbon', () => {
+    expect(['cash', 'debit', 'credit'].every(canQueueSale)).toBe(true)
+    expect(['online', 'wallet', undefined].some(canQueueSale)).toBe(false)
+  })
+
+  it('never keeps the owner PIN or the key inside the body', () => {
+    const s = sale('k1')
+    expect(JSON.stringify(s.body)).not.toMatch(/135790|ownerPin|k1/)
+    expect(s.key).toBe('k1')
+  })
+
+  it('sends oldest first under the same key, only for its own actor, and keeps a refusal', async () => {
+    const store = memory()
+    saleOutbox.add(store, sale('a'))
+    saleOutbox.add(store, sale('b'))
+    saleOutbox.add(store, sale('other', 'a2'))
+    const seen: string[] = []
+    const r = await saleOutbox.flush(store, 'a1', async (i) => {
+      seen.push(i.key)
+      return i.key === 'a' ? { ok: false, status: 409, error: 'Buka shift dulu' } : { ok: true }
+    })
+    expect(seen).toEqual(['a', 'b'])
+    expect(r.sent).toBe(1)
+    expect(r.left.map((i) => [i.key, i.error])).toEqual([['a', 'Buka shift dulu']])
+    expect(saleOutbox.read(store, 'a2').map((i) => i.key)).toEqual(['other'])
+  })
+
+  it('a lost signal stops the run and keeps everything for later', async () => {
+    const store = memory()
+    saleOutbox.add(store, sale('a'))
+    saleOutbox.add(store, sale('b'))
+    const r = await saleOutbox.flush(store, 'a1', async () => ({ ok: false, status: 0, error: '' }))
+    expect(r.sent).toBe(0)
+    expect(r.left).toHaveLength(2)
+  })
+
+  it('gives each queued sale its own temporary number and names the real receipt once sent', () => {
+    const store = memory()
+    expect([nextLocalNumber(store), nextLocalNumber(store), nextLocalNumber(store)]).toEqual([1, 2, 3])
+    expect(tempReceiptLabel(3)).toBe('T-3')
+    expect(sentText([{ localNumber: 3, number: 124 }])).toBe('Struk T-3 sudah terkirim, sekarang Struk #124')
+    expect(sentText([{ localNumber: 1, number: 5 }, { localNumber: 2, number: 6 }])).toBe('2 penjualan yang tertunda sudah terkirim')
+    expect(nextLocalNumber(null)).toBeGreaterThan(0)
+  })
+})

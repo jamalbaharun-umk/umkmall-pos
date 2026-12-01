@@ -1,3 +1,4 @@
+import { QueuedSalesBadge } from '../kasir/-sale-outbox-panel'
 import { Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Alert, Button } from '@umkmall/ui/primitives'
@@ -36,6 +37,7 @@ export function ReportLayout({ title, children, actions }: { title: string; chil
         </Link>
       </nav>
       </ScrollCue>
+      <QueuedSalesBadge />
       {children}
     </Page>
   )

@@ -18,10 +18,14 @@ import {
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
-import { useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
+import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
+import { deviceStore } from '@/lib/outbox'
+import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox } from './-sale-outbox'
+import { SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
+  type SaleInput,
   type CreditLimitRefusal,
   type LastClosing,
   loadMemberCredit,
@@ -674,6 +678,7 @@ function Register({
   return (
     <main className="grid min-h-svh bg-default-secondary md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
       <section aria-label="Produk" className={`min-w-0 space-y-4 p-4 ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}>
+        <SaleOutboxPanel />
         <div className="flex flex-wrap items-center gap-3">
           <Button width="auto" asChild type="text" size="small" className="mr-auto">
             <Link to="/">
@@ -1413,6 +1418,26 @@ function PayDialog({
   // Typing, a chip or the keypad answers the amount refusal, so it goes as the amount changes.
   useEffect(() => setError((e) => (e !== undefined && AMOUNT_ERRORS.has(e) ? undefined : e)), [paidText])
   const [busy, setBusy] = useState(false)
+  // UMK-2133: the request that got no answer, kept so it can be saved on this device instead.
+  const [unsent, setUnsent] = useState<SaleInput>()
+  const actorId = useActorId()
+  function keepWithoutSignal() {
+    if (!unsent) return
+    const label = isCredit && member ? `${method?.name ?? 'Kasbon'} · ${member.name}` : (method?.name ?? 'Tunai')
+    const local = nextLocalNumber(deviceStore())
+    const lines = cart.map((l) => ({ name: l.product.name, qty: l.qty }))
+    if (!saleOutbox.add(deviceStore(), queuedSale(unsent, actorId, label, due, { localNumber: local, lines }))) {
+      return setError('HP ini tidak bisa menyimpan penjualan. Tunggu sinyal kembali, lalu coba lagi.')
+    }
+    pend.dispatch({ type: 'recorded_acked' })
+    writeCart({ lines: [], note: '' })
+    onClearOrder()
+    setUnsent(undefined)
+    window.dispatchEvent(new Event(SALE_OUTBOX_CHANGED))
+    setError(undefined)
+    notifySuccess('Penjualan disimpan di HP. Dikirim otomatis begitu sinyal kembali.')
+    onClose()
+  }
   // UMK-1992: the wallet method shows the store's static QRIS image (or says it is not set).
   const [qrisBroken, setQrisBroken] = useState(false)
   const lock = useRef(false) // state lags a burst of clicks; the ref does not
@@ -1480,21 +1505,20 @@ function PayDialog({
     lock.current = true
     setBusy(true)
     setError(undefined)
-    const res = await createSale({
-      data: {
-        key: sendKey,
-        lines: requestLines(cart).map((l, i) => ({ ...l, ...discountFields(discounts[entryKey(cart[i])], true) })),
-        paid: amount,
-        note: note || undefined,
-        memberId: member?.id,
-        voucherCode: voucher?.code,
-        paymentMethodId: methodId || undefined,
-        bank: bank ?? undefined,
-        dueDays: isCredit && dueDaysText !== null ? dueDays : undefined,
-        edcApprovalCode: edcCodeToSend(method?.kind, edcCode),
-        ownerPin,
-      },
-    }).catch((e: unknown) => {
+    const fields: Omit<SaleInput, 'key'> = {
+      lines: requestLines(cart).map((l, i) => ({ ...l, ...discountFields(discounts[entryKey(cart[i])], true) })),
+      paid: amount,
+      note: note || undefined,
+      memberId: member?.id,
+      voucherCode: voucher?.code,
+      paymentMethodId: methodId || undefined,
+      bank: bank ?? undefined,
+      dueDays: isCredit && dueDaysText !== null ? dueDays : undefined,
+      edcApprovalCode: edcCodeToSend(method?.kind, edcCode),
+      ownerPin,
+    }
+    setUnsent(undefined)
+    const res = await createSale({ data: { key: sendKey, ...fields } }).catch((e: unknown) => {
       lost(e) // a sign-in redirect is followed; any other failure is "no answer"
       return {
       ok: false as const,
@@ -1520,6 +1544,8 @@ function PayDialog({
     const ev = saleAnswerEvent(pend.current(), { key: sendKey, methodId, online, bank }, answer)
     if (!res.ok) {
       pend.dispatch(ev)
+      // UMK-2133: no answer at all for a cash, debit or kasbon sale: it can wait on this device (same key).
+      if (res.status === 0 && canQueueSale(method?.kind)) setUnsent({ key: sendKey, ...fields })
       // UMK-2167: past the customer's limit the sheet turns into "Melewati batas utang" (its own screen, no dialog);
       // a wrong or locked owner PIN is said on that screen's PIN field.
       if (res.status === 409 && res.creditLimit) {
@@ -1951,6 +1977,17 @@ function PayDialog({
             >
               Pakai Tunai
             </Button>
+          )}
+          {unsent && !busy && (
+            <Alert variant="warning" size="small" role="status">
+              Tidak ada sinyal. Penjualan ini bisa disimpan di HP dan dikirim otomatis nanti. Nomor struk baru ada setelah
+              terkirim.
+              <ActionRow align="start" className="mt-2">
+                <Button type="outline" color="light" size="small" width="auto" onClick={keepWithoutSignal}>
+                  Simpan tanpa sinyal
+                </Button>
+              </ActionRow>
+            </Alert>
           )}
           {busy && step === 'online' && (
             <p className="text-center text-xs text-default-secondary" role="status">
