@@ -72,7 +72,7 @@ function Home() {
 function Dashboard({ products, unpriced }: { products: number; unpriced: number }) {
   const canReport = useCan('reports.view')
   return (
-    <Page title="Dashboard">
+    <Page title="Dasbor">
       <QueuedSalesBadge />
       {unpriced > 0 && (
         <Alert variant="warning" size="small">
