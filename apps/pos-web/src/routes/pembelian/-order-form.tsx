@@ -205,8 +205,8 @@ export function OrderForm({
 
   /** "Simpan pembelian": written, received and, when Lunas, paid in full in one step (feature 61). */
   async function saveAll() {
+    // No offline stop here: "Simpan, barang masuk" is the step the purchase outbox (PR 230) queues without signal.
     if (lock.current || needsShift(pay, drawer)) return
-    if (stopWhenOffline()) return
     lock.current = true
     setSaving(true)
     try {
