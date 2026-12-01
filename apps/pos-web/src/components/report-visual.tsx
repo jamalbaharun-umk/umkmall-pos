@@ -44,7 +44,7 @@ export function ReportVisual({ visual, emptyText = 'Belum ada data pada periode 
   )
   if (!listed) return chart
   return (
-    <div className="rounded-xl border border-border-light bg-default-primary p-3">
+    <div className="min-w-0 rounded-xl border border-border-light bg-default-primary p-3">
       {chart}
       <ChartNames names={names.legend} label={visual.categoryLabel} />
     </div>
@@ -54,7 +54,7 @@ export function ReportVisual({ visual, emptyText = 'Belum ada data pada periode 
 /** The grid of visuals of one report: two columns from a desktop width, one on a phone. */
 export function VisualGrid({ visuals }: { visuals: Visual[] }) {
   return (
-    <section aria-label="Diagram laporan" className="grid gap-4 lg:grid-cols-2">
+    <section aria-label="Diagram laporan" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
       {visuals.map((v) => (
         <ReportVisual key={v.id} visual={v} />
       ))}
@@ -89,7 +89,7 @@ export function ReportVisuals({ kind, query }: { kind: VisualKind; query: Record
   }, [key, attempt, kind])
   if (result.state === 'ready') return <VisualGrid visuals={result.visuals} />
   return (
-    <section aria-label="Diagram laporan" className="grid gap-4 lg:grid-cols-2">
+    <section aria-label="Diagram laporan" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
       {VISUAL_TITLES[kind].map((t) => (
         <ChartFrame
           key={t}
