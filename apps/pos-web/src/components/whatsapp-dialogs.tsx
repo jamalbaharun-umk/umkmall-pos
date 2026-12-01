@@ -83,7 +83,7 @@ function whatsappFailure(error: unknown, fallback: string) {
     case 'nothing_owed':
       return {
         what: 'Pelanggan ini tidak punya sisa kasbon, jadi tidak ada yang perlu diingatkan.',
-        todo: 'Muat ulang daftar piutang.',
+        todo: 'Muat ulang daftar kasbon.',
         code: 'NOTHING_OWED',
         primary: 'reload' as const,
       }

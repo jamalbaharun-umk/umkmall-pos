@@ -202,8 +202,8 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
 export function awaitingCloseText(serverText?: string): ErrorDescription {
   const named = serverText?.replace(/#(\d+)/g, 'Menunggu M$1')
   return {
-    what: named ?? 'Shift belum bisa ditutup karena masih ada penjualan yang menunggu pembayaran.',
-    todo: 'Selesaikan pembayarannya atau batalkan penjualan yang menunggu lewat daftar di halaman Tutup shift (tombol Buka atau Ke kasir), lalu tutup shift lagi.',
+    what: named ?? 'Kasir belum bisa ditutup karena masih ada penjualan yang menunggu pembayaran.',
+    todo: 'Selesaikan pembayarannya atau batalkan penjualan yang menunggu lewat daftar di halaman Tutup kasir (tombol Buka atau Ke kasir), lalu tutup kasir lagi.',
     code: 'SALES_AWAITING_PAYMENT',
     primary: 'none',
   }

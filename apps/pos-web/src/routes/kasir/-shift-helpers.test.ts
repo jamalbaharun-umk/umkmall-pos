@@ -187,10 +187,10 @@ describe('cashRoute (where a cash kasbon instalment lands)', () => {
   it('words each route', () => {
     expect(cashRouteNotice({ kind: 'none' })).toBeUndefined()
     expect(cashRouteNotice({ kind: 'shift' }, '2026-11-24T00:00:00Z', () => '07.00')).toBe(
-      'Tunai masuk kas shift ini (dibuka 07.00).',
+      'Tunai masuk laci kasir ini (dibuka 07.00).',
     )
-    expect(cashRouteNotice({ kind: 'needs-shift' })).toContain('Buka shift dulu')
-    expect(cashRouteNotice({ kind: 'outside-shift' })).toContain('di luar shift')
+    expect(cashRouteNotice({ kind: 'needs-shift' })).toContain('Buka kasir dulu untuk menerima cicilan tunai')
+    expect(cashRouteNotice({ kind: 'outside-shift' })).toContain('di luar kasir')
   })
 })
 
@@ -204,8 +204,8 @@ describe('instalments are never rounded', () => {
 
 describe('paymentPlace', () => {
   it('says outside shift, in shift, or no drawer', () => {
-    expect(paymentPlace({ collectedOutsideShift: true, shiftId: null }).label).toBe('Dikumpulkan di luar shift')
-    expect(paymentPlace({ collectedOutsideShift: false, shiftId: 's1' }).label).toBe('Masuk laci shift')
+    expect(paymentPlace({ collectedOutsideShift: true, shiftId: null }).label).toBe('Ditagih di luar kasir')
+    expect(paymentPlace({ collectedOutsideShift: false, shiftId: 's1' }).label).toBe('Masuk laci kasir')
     expect(paymentPlace({ collectedOutsideShift: false, shiftId: null }).label).toBe('Tidak lewat laci')
   })
 })

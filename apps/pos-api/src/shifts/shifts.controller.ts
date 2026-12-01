@@ -33,7 +33,17 @@ const cash = z
     1_000_000_000,
     'Jumlah uang di laci terlalu besar. Periksa lagi angkanya.',
   );
-const OpenInput = z.object({ openingCash: cash }).strict();
+// F4-08: a drawer's opening cash is a small float; above this it is a typing slip, so it is refused (the owner can
+// still add money to the drawer by hand afterwards).
+export const MAX_OPENING_CASH = 100_000_000;
+const OpenInput = z
+  .object({
+    openingCash: cash.max(
+      MAX_OPENING_CASH,
+      'Uang awal terlalu besar (paling banyak Rp100.000.000). Periksa lagi angkanya.',
+    ),
+  })
+  .strict();
 // UMK-2122: `ownerTakes`, the cash the owner takes from the counted drawer at "Tutup hari" (owner only), and
 // `shiftId`, the shift the screen counted (required with a take): a close of another shift answers 409.
 const CloseInput = z

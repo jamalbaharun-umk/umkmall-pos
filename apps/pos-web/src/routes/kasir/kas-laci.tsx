@@ -89,11 +89,11 @@ function CashDrawerPage() {
       {!shift ? (
         <Card variant="outlined" padding="large">
           <Empty
-            title="Belum ada shift yang terbuka"
-            hint="Buka shift dulu agar uang yang ditambah atau diambil dari laci tercatat."
+            title="Kasir belum dibuka"
+            hint="Buka kasir dulu agar uang yang ditambah atau diambil dari laci tercatat."
             action={
               <Button width="auto" asChild>
-                <Link to="/kasir">Buka shift</Link>
+                <Link to="/kasir">Buka kasir</Link>
               </Button>
             }
           />
@@ -118,7 +118,7 @@ function CashDrawerPage() {
             </p>
           </Card>
           <Card variant="outlined" padding="none" className="overflow-hidden">
-            <h2 className="px-4 pt-4 text-base font-bold text-default-primary">Shift ini</h2>
+            <h2 className="px-4 pt-4 text-base font-bold text-default-primary">Kasir ini</h2>
             {rows.length === 0 ? (
               <Empty
                 title="Belum ada entri kas"

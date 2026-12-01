@@ -47,14 +47,14 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
       <div className="px-4 pt-4">
         <h2 className="text-base font-bold text-default-primary">Uang dipegang penagih</h2>
         <p className="text-sm text-default-secondary">
-          Kasbon yang ditagih di luar shift mengurangi hutang pelanggan saat itu juga, tetapi uangnya tetap dipegang
+          Kasbon yang ditagih di luar kasir mengurangi hutang pelanggan saat itu juga, tetapi uangnya tetap dipegang
           penagih sampai setorannya diterima.
         </p>
       </div>
       {collectors.length === 0 ? (
         <Empty
           title="Belum ada uang yang dipegang penagih"
-          hint="Kasbon tunai yang ditagih di luar shift akan muncul di sini."
+          hint="Kasbon tunai yang ditagih di luar kasir akan muncul di sini."
         />
       ) : (
         <>
@@ -83,7 +83,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
               <TableHeader>
                 <TableRow>
                   <TableHead>Penagih</TableHead>
-                  <TableHead className="text-right">Ditagih di luar shift</TableHead>
+                  <TableHead className="text-right">Ditagih di luar kasir</TableHead>
                   <TableHead className="text-right">Sudah disetor</TableHead>
                   <TableHead className="text-right">Belum disetor</TableHead>
                   <TableHead>
@@ -147,10 +147,11 @@ function DepositDialog({
   const [collectorId, setCollectorId] = useState(
     options.some((c) => c.collectorId === initialId)
       ? (initialId ?? '')
-      : // Only one collector holds cash: nothing to choose.
-        options.length === 1
-        ? options[0].collectorId
-        : '',
+      : // R4-02: the one who holds the most cash, which is the only one when a single collector holds cash.
+        (options.reduce<CollectorCash | undefined>(
+          (top, c) => (!top || c.outstanding > top.outstanding ? c : top),
+          undefined,
+        )?.collectorId ?? ''),
   )
   const [amountText, setAmountText] = useState('')
   const [note, setNote] = useState('')

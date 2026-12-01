@@ -49,7 +49,7 @@ describe('koreksi kasbon helpers (UMK-1971)', () => {
   it('checks the form in pos-api’s words before sending', () => {
     const old = { amount: 2500, methodId: 'tunai' }
     expect(correctionErrors(form(), 3500, old)).toEqual({})
-    expect(correctionErrors(form({ amount: 6001 }), 3500, old).amount).toBe('Pembayaran melebihi sisa piutang (Rp6.000)')
+    expect(correctionErrors(form({ amount: 6001 }), 3500, old).amount).toBe('Pembayaran melebihi sisa kasbon (Rp6.000)')
     expect(correctionErrors(form({ amount: 6000 }), 3500, old)).toEqual({})
     expect(correctionErrors(form({ amount: 0 }), 3500, old).amount).toBe('Harus lebih dari 0')
     expect(correctionErrors(form({ amount: Number.NaN }), 3500, old).amount).toBe('Harus bilangan bulat rupiah')

@@ -134,6 +134,8 @@ export type Receipt = {
   /** UMK-1987: the member record's number, for the WhatsApp receipt; null without a member or a number. Never logged. */
   memberPhone?: string | null
   receivableRest: number | null
+  /** R5-01: the kasbon's due date (YYYY-MM-DD) for the receipt. */
+  receivableDueDate?: string | null
   // UMK-1962: a voided receipt says so
   status: 'completed' | 'void' | 'awaiting_payment' | 'cancelled'
   voidedAt: string | null

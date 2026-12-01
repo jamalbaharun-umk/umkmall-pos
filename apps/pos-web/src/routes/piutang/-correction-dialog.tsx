@@ -266,7 +266,7 @@ export function CorrectionDialog({ receivable: r, payment, methods, shift, canOp
                 <dd className="text-right font-medium">{rupiah(value)}</dd>
               </>
             )}
-            <dt className="font-semibold">Sisa piutang jadi</dt>
+            <dt className="font-semibold">Sisa kasbon jadi</dt>
             <dd className="text-right font-semibold">{rupiah(restAfter)}</dd>
           </dl>
         )}

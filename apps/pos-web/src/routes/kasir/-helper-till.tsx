@@ -148,7 +148,7 @@ export function HelperTill({
         {!hasShift ? (
           <Card>
             <Empty
-              title="Shift belum dibuka"
+              title="Kasir belum dibuka"
               hint="Penjualan pembantu masuk ke shift pemilik. Kembali ke pemilik untuk membuka shift."
             />
           </Card>

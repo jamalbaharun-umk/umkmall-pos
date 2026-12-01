@@ -155,7 +155,7 @@ describe('payment gateway codes (UMK-1991)', () => {
     )
     expect(d.what).toBe('Masih ada penjualan yang menunggu pembayaran: Menunggu M3, Menunggu M1 (25/11)')
     expect(d.todo).toMatch(/batalkan/)
-    expect(d.todo).toMatch(/Tutup shift/)
+    expect(d.todo).toMatch(/Tutup kasir/)
     expect(d.primary).toBe('none')
   })
 

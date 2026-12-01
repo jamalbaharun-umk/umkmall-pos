@@ -55,11 +55,11 @@ function CloseShiftPage() {
     setBlocked(undefined)
     setWaiting([])
     ask(
-      'Tutup shift?',
+      'Tutup kasir?',
       async () => {
         lock.current = true
         setBusy(true)
-        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Shift ditutup', 'menutup shift')
+        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Kasir ditutup', 'menutup shift')
         lock.current = false
         setBusy(false)
         if (!r.ok) {
@@ -72,8 +72,8 @@ function CloseShiftPage() {
         if (r.res.ok) setClosed(r.res.data)
       },
       {
-        body: `Uang dihitung ${rupiah(amount)}, seharusnya ${rupiah(shift?.expectedCash ?? 0)} — ${differenceText(amount, shift?.expectedCash ?? 0)}. Shift yang ditutup tidak bisa dibuka lagi.`,
-        label: 'Tutup shift',
+        body: `Uang dihitung ${rupiah(amount)}, seharusnya ${rupiah(shift?.expectedCash ?? 0)} — ${differenceText(amount, shift?.expectedCash ?? 0)}. Kasir yang ditutup tidak bisa dibuka lagi.`,
+        label: 'Tutup kasir',
       },
     )
   }
@@ -81,24 +81,24 @@ function CloseShiftPage() {
   if (solo && shift && !closed) return <CloseDayPage shift={shift} />
 
   return (
-    <Page crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Tutup shift' }]} title="Tutup shift">
+    <Page crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Tutup kasir' }]} title="Tutup kasir">
       <Card variant="outlined" padding="large" className="max-w-md">
         {closed ? (
           <>
             <Text as="h2" variant="h5" weight="bold">
-              Shift ditutup
+              Kasir ditutup
             </Text>
             <Summary shift={closed} />
             <Button asChild width="full" className="mt-5">
-              <Link to="/kasir">Buka shift baru</Link>
+              <Link to="/kasir">Buka kasir baru</Link>
             </Button>
           </>
         ) : !shift ? (
           <Empty
-            title="Tidak ada shift yang terbuka"
+            title="Kasir belum dibuka"
             action={
               <Button width="auto" asChild>
-                <Link to="/kasir">Buka shift</Link>
+                <Link to="/kasir">Buka kasir</Link>
               </Button>
             }
           />
@@ -148,7 +148,7 @@ function CloseShiftPage() {
                 <DifferenceReason why={why} onChange={setWhy} error={whyError} />
               )}
               <Button htmlType="submit" width="full" color="danger" isLoading={busy}>
-                Tutup shift
+                Tutup kasir
               </Button>
               <Button asChild type="text" width="full">
                 <Link to="/kasir">Kembali ke kasir</Link>
@@ -477,7 +477,7 @@ function LiveDifference({ counted, expected }: { counted: string; expected: numb
       aria-live="polite"
       className={`flex justify-between text-sm font-bold ${d.sign < 0 ? 'text-default-error' : 'text-default-success'}`}
     >
-      <span>Uang kurang/lebih: {d.label}</span>
+      <span>{d.sign === 0 ? 'Pas' : d.label}</span>
       <span>{rupiah(d.amount)}</span>
     </p>
   )

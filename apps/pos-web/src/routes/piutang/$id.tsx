@@ -88,7 +88,7 @@ function ReceivablePage() {
     const value = parseRupiah(raw)
     if (Number.isNaN(value)) return readMoneyError(raw)
     if (value <= 0) return 'Harus lebih dari 0'
-    if (value > r.rest) return `Pembayaran melebihi sisa piutang (${rupiah(r.rest)})`
+    if (value > r.rest) return `Pembayaran melebihi sisa kasbon (${rupiah(r.rest)})`
   }
 
   async function submit(e: FormEvent) {
@@ -107,7 +107,7 @@ function ReceivablePage() {
       if (!res.ok) {
         setAmountError(res.errors?.amount)
         if (!res.errors?.amount) setError(res.errors?.paymentMethodId ?? res.error)
-        showError(res, 'mencatat pembayaran piutang')
+        showError(res, 'mencatat pembayaran kasbon')
         return
       }
       // Fresh numbers first, then close and toast together: no moment showing the old balance.
@@ -116,7 +116,7 @@ function ReceivablePage() {
       notifySuccess(`Pembayaran ${rupiah(parseRupiah(amount))} tercatat`)
     } catch (e) {
       setError('Terjadi kesalahan. Coba lagi sebentar lagi.')
-      showError(e, 'mencatat pembayaran piutang')
+      showError(e, 'mencatat pembayaran kasbon')
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -125,8 +125,8 @@ function ReceivablePage() {
 
   return (
     <Page
-      title={`Piutang ${r.memberName}`}
-      crumbs={[{ label: 'Piutang', to: '/piutang' }, { label: 'Detail' }]}
+      title={`Kasbon ${r.memberName}`}
+      crumbs={[{ label: 'Kasbon pelanggan', to: '/piutang' }, { label: 'Detail' }]}
       actions={
         <>
           <Button asChild type="outline" color="light" width="auto">
@@ -155,11 +155,11 @@ function ReceivablePage() {
           <dd className="text-right">{formatMomentDay(r.createdAt)}</dd>
           <dt className="font-medium">Jatuh tempo</dt>
           <dd className="text-right">{formatDay(r.dueDate)}</dd>
-          <dt className="font-medium">Total piutang</dt>
+          <dt className="font-medium">Total kasbon</dt>
           <dd className="text-right">{rupiah(r.total)}</dd>
           <dt className="font-medium">Dibayar</dt>
           <dd className="text-right">{rupiah(paidFromBook(r.payments))}</dd>
-          <dt className="font-bold">Sisa piutang</dt>
+          <dt className="font-bold">Sisa kasbon</dt>
           <dd className="text-right font-bold">{rupiah(r.rest)}</dd>
           {r.memberLastRemindedAt && (
             <>
@@ -368,7 +368,7 @@ function ReceivablePage() {
       )}
       <Dialog open={open} onOpenChange={setOpen} centered title="Terima pembayaran">
         <form onSubmit={submit} noValidate className="space-y-4 px-6 pb-6">
-          <p className="text-sm text-default-secondary">Sisa piutang {rupiah(r.rest)}</p>
+          <p className="text-sm text-default-secondary">Sisa kasbon {rupiah(r.rest)}</p>
           <TextField
             label="Jumlah (Rp)"
             prefix="Rp"
@@ -401,8 +401,8 @@ function ReceivablePage() {
               {route.kind === 'needs-shift' && (
                 <>
                   {' '}
-                  <Link to="/kasir" className="font-medium underline">
-                    Buka shift
+                  <Link to="/kasir" className="inline-flex min-h-11 items-center font-semibold underline">
+                    Buka kasir sekarang
                   </Link>
                 </>
               )}

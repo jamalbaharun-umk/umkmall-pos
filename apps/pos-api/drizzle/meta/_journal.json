@@ -554,6 +554,13 @@
       "when": 1796085582362,
       "tag": "0078_sale_edc_approval_code",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796089320027,
+      "tag": "0079_kasir_receivables_manage",
+      "breakpoints": true
     }
   ]
 }
