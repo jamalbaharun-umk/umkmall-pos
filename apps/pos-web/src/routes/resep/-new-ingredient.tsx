@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { act, ErrorText, type FieldErrors, req } from '@/components/pos-page'
 import { createIngredient, type PickerProduct, setIngredientCost } from './-api'
-import { newIngredientErrors, packBody, packUnitsFor, validatePack } from './-pack'
+import { newIngredientErrors, packBody, priceSavedOf, packUnitsFor, validatePack } from './-pack'
 import { type PackDraft, PackPriceFields } from './-pack-fields'
 
 // Weighed, measured, or counted per piece (eggs per butir, noodles per bungkus): a counted one is priced per piece.
@@ -13,7 +13,7 @@ const UNITS = ['gram', 'ml', 'butir', 'pcs', 'pak', 'bungkus', 'lembar', 'ikat']
  * R8 a7 (P0906): an ingredient missing from the list is made here, without leaving the recipe. Its price is optional
  * and typed as it is bought; once saved it is picked on the row that opened the dialog.
  */
-export function NewIngredientDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (p: PickerProduct) => void }) {
+export function NewIngredientDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (p: PickerProduct, priceSaved: boolean) => void }) {
   const [name, setName] = useState('')
   const [unit, setUnit] = useState('gram')
   const [pack, setPack] = useState<PackDraft>(() => ({ cost: '', qty: '', unit: packUnitsFor('gram')[0] }))
@@ -52,11 +52,13 @@ export function NewIngredientDialog({ open, onClose, onCreated }: { open: boolea
     if (r.ok && r.res.ok) {
       const p = r.res.data
       // The exact package price, so the recipe costs Rp15.000 per 1 kg and not a rounded price per gram.
-      if (body) await act(() => setIngredientCost({ data: { productId: p.id, ...body } }), 'Harga bahan disimpan', 'menyimpan harga bahan')
+      const priced = body ? await act(() => setIngredientCost({ data: { productId: p.id, ...body } }), 'Harga bahan disimpan', 'menyimpan harga bahan') : null
+      // The ingredient exists either way; a failed price call leaves only the rounded cost per unit on it.
+      const priceSaved = priceSavedOf(priced)
       lock.current = false
       setBusy(false)
       reset()
-      onCreated({ id: p.id, name: p.name, sku: p.sku ?? '', unit: p.unit ?? unit })
+      onCreated({ id: p.id, name: p.name, sku: p.sku ?? '', unit: p.unit ?? unit }, priceSaved)
       return
     }
     lock.current = false
