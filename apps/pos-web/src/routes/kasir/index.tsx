@@ -564,7 +564,19 @@ function Register({
   useEffect(() => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
     pickMembers({ data: '' })
-      .then((rows) => keepMembers(deviceStore(), rows))
+      .then(async (rows) => {
+        keepMembers(deviceStore(), rows)
+        // Each customer's limit and balance too, so the offline limit check works for any of them (the server checks
+        // again when the sale is sent). Three at a time, the first 40, and a failure just stops the warm-up.
+        const first = rows.slice(0, 40)
+        for (let i = 0; i < first.length; i += 3) {
+          await Promise.all(
+            first.slice(i, i + 3).map((m) =>
+              loadMemberCredit({ data: m.id }).then((c) => keepCredit(deviceStore(), m.id, c)),
+            ),
+          )
+        }
+      })
       .catch(() => undefined)
   }, [])
   const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'error' | 'offline'>('idle')
@@ -1543,7 +1555,9 @@ function PayDialog({
         lost(e)
         // co-02: no signal: the last balance this device saw stands in, and the limit is checked against it.
         const kept = keptCredit(deviceStore(), id)
-        setCredit(kept ? { state: 'ready', credit: kept, cached: true } : { state: 'error' })
+        if (!kept) return setCredit({ state: 'error' })
+        const { at, ...credit } = kept
+        setCredit({ state: 'ready', credit, cached: true, asOf: at ?? undefined })
       },
     )
   }
