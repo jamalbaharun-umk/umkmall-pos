@@ -322,11 +322,13 @@ html, body {
 /*
  * POS only, not in the admin copy: text inks that pass WCAG AA (4.5:1) on white, the #f6f6f6 page and the tinted
  * badge backgrounds. The library's secondary #93a2b0 reads 2.6:1 on white, success #0ea06e 3.2:1 on its badge and
- * warning #f59e0b 2.0:1 on its badge; cashiers read these labels in a bright shop.
+ * warning #f59e0b 2.0:1 on its badge, white on the success surface 3.4:1; cashiers read these labels in a bright shop.
  */
 :root {
   --text-default-secondary: 91 111 131;
   --text-hover-secondary: 49 77 105;
   --text-default-success: 8 118 96;
   --text-default-warning: 150 95 5;
+  /* the success toast and banners carry white text: #0ea06e under it is 3.4:1 */
+  --surface-default-success: 8 118 96;
 }

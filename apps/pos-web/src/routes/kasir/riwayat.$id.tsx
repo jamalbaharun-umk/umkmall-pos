@@ -72,7 +72,7 @@ function SalePage() {
             <Text as="h2" variant="h5" weight="bold">
               Struk dibatalkan
             </Text>
-            <Badge color={SALE_STATE_TONE[stateOf] === 'neutral' ? 'danger' : SALE_STATE_TONE[stateOf]} size="small">
+            <Badge color={SALE_STATE_TONE[stateOf] === 'neutral' ? 'danger' : SALE_STATE_TONE[stateOf]}>
               {saleStateLabel(stateOf, owner)}
             </Badge>
           </div>

@@ -63,7 +63,7 @@ export function RefundPanel({ saleVoid, onChanged }: { saleVoid: SaleVoid; onCha
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">Refund pembayaran online</span>
-        <Badge color={state.color} size="small">
+        <Badge color={state.color}>
           {state.label}
         </Badge>
       </div>

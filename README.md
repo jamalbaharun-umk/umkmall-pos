@@ -939,7 +939,9 @@ Shortcuts for the days when one person does everything.
 
 <p><img src="docs/screenshots/clean/12-perlu-pin-pemilik-hp.png" alt="Perlu PIN pemilik in the void dialog on a phone" width="28%" /> <img src="docs/screenshots/clean/12-perlu-pin-pemilik-whatsapp-hp.png" alt="The WhatsApp number step" width="28%" /></p>
 
-<!-- Still to add: "Isi harga" with "Pakai untuk yang kosong" (desktop), a receipt with its footer on 80 mm paper. -->
+<p><img src="docs/screenshots/clean/20-isi-harga-satu-harga-kategori-desktop.png" alt="Isi harga: one price for every Kue basah" width="64%" /> <img src="docs/screenshots/clean/20-isi-harga-satu-harga-kategori-hp.png" alt="Isi harga on a phone" width="28%" /></p>
+
+<!-- Still to add: a receipt with its footer on 80 mm paper. -->
 
 ### 35. A smoother till
 
@@ -965,7 +967,11 @@ Shortcuts for the days when one person does everything.
 <p><img src="docs/screenshots/clean/15-pelanggan-grosir-desktop.png" alt="Customer Warung Bu Siti with Harga grosir terendah" width="64%" /> <img src="docs/screenshots/clean/15-kasir-harga-grosir-hp.png" alt="12 bottles at the wholesale price, hemat Rp9.600" width="28%" /></p>
 <p><img src="docs/screenshots/clean/16-kasir-tombol-bayar-melayang-hp.png" alt="The pay bar stays at the bottom of the till on a phone" width="28%" /></p>
 
-<!-- Still to add: "Simpan tanpa sinyal" and a T-1 receipt (phone), the debit pay step with "Kode persetujuan EDC" (phone), Riwayat search (desktop). -->
+<p><img src="docs/screenshots/clean/19-kasir-kode-edc-hp.png" alt="A Debit BCA sale with Kode persetujuan EDC filled in" width="28%" /> <img src="docs/screenshots/clean/17-kasir-tanpa-sinyal-hp.png" alt="No signal: Simpan tanpa sinyal" width="28%" /> <img src="docs/screenshots/clean/17-struk-sementara-hp.png" alt="Temporary receipt T-1 in Penjualan belum terkirim" width="28%" /></p>
+<p><img src="docs/screenshots/clean/17-antrean-2-penjualan-desktop.png" alt="Dashboard: 2 penjualan belum terkirim dari HP ini" width="48%" /> <img src="docs/screenshots/clean/18-antrean-mengirim-desktop.png" alt="Kirim sekarang while the queue is sending" width="48%" /></p>
+<p><img src="docs/screenshots/clean/18-antrean-terkirim-desktop.png" alt="2 penjualan yang tertunda sudah terkirim" width="48%" /></p>
+
+<!-- Still to add: Riwayat search (desktop). -->
 
 ### 36. Stock that leaves without a sale
 

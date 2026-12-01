@@ -853,7 +853,7 @@ function Register({
                     <span className="text-xs text-default-secondary">{p.category.name}</span>
                     <span className="text-xs text-default-secondary">
                       {label.badge ? (
-                        <Badge color={label.badge} size="small">
+                        <Badge color={label.badge}>
                           {label.text}
                         </Badge>
                       ) : (
@@ -864,7 +864,7 @@ function Register({
                       <span className={`inline-flex size-8 items-center justify-center rounded-lg ${blocked ? 'bg-default-secondary text-default-secondary' : 'bg-default-brand text-default-invert'}`}>
                         <Icon name="plus" size="sm" />
                       </span>
-                      {qtyOf(p.id) > 0 && <Badge size="small">{qtyOf(p.id)}</Badge>}
+                      {qtyOf(p.id) > 0 && <Badge>{qtyOf(p.id)}</Badge>}
                     </span>
                   </button>
                 </li>
@@ -970,12 +970,12 @@ function Register({
                         {d && ds.discount > 0 && ` · ${discountLabel(d)}`}
                       </span>
                       {pl.appliedTier && (
-                        <Badge color="success" size="small">
+                        <Badge color="success">
                           Harga grosir
                         </Badge>
                       )}
                       {d && ds.discount > 0 && (
-                        <Badge color="warning" size="small">
+                        <Badge color="warning">
                           {d.kind === 'price' ? 'Harga manual' : 'Diskon'}
                         </Badge>
                       )}
