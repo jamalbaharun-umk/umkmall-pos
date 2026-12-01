@@ -18,6 +18,8 @@ const INKS: Record<string, number[][]> = {
   '--text-default-secondary': [WHITE, PAGE],
   '--text-default-success': [WHITE, PAGE, SUCCESS_BADGE],
   '--text-default-warning': [WHITE, PAGE, WARNING_BADGE],
+  // a fill under white text (the success toast): the same test with the colours swapped
+  '--surface-default-success': [WHITE],
 }
 
 function ink(name: string): number[] {
