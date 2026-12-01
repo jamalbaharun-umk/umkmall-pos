@@ -200,7 +200,7 @@ function ReceivablesPage() {
                     </div>
                     {r.outsideShiftCollected > 0 && (
                       <div className="text-xs text-default-secondary">
-                        {rupiah(r.outsideShiftCollected)} dikumpulkan di luar shift
+                        {rupiah(r.outsideShiftCollected)} dikumpulkan di luar sesi kasir
                       </div>
                     )}
                   </TableCell>

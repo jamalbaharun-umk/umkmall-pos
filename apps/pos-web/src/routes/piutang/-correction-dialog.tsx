@@ -278,7 +278,7 @@ export function CorrectionDialog({ receivable: r, payment, methods, shift, canOp
         )}
         {mode === 'replace' && effect.newNeedsShift && (
           <Alert variant="warning" size="small">
-            Buka shift dulu untuk menerima pembayaran tunai. Transfer dan QRIS tetap bisa dicatat.
+            Buka kasir dulu untuk menerima pembayaran tunai. Transfer dan QRIS tetap bisa dicatat.
           </Alert>
         )}
 
