@@ -4,7 +4,7 @@
 
 The merchant web app of UMKMall POS, for desktop and phone. TanStack Start (React 19) on Vite and Nitro, styled with
 Tailwind CSS 4 and [`@umkmall/ui`](../../packages/ui/README.md). Interface language: Indonesian.
-How to use each screen: [how to use](../../README.md#-how-to-use-a-day-at-warung-berkah).
+How to use each screen: [how to use](../../README.md#-how-to-use-a-day-at-toko-sari-makmur).
 
 ## Run
 
