@@ -1,4 +1,4 @@
-import { useRouter } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { Alert, Badge, Button } from '@umkmall/ui/primitives'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
@@ -77,17 +77,35 @@ export function QueuedSalesBadge() {
   )
 }
 
-/** The shift does not close while this device still holds sales: they belong to the shift that is open now. */
+/**
+ * The shift does not close while this device still holds sales: they belong to the shift that is open now. A refused
+ * sale is skipped by the send, so "Kirim sekarang" cannot clear it: the guard names it and sends the cashier to the
+ * till, where Hapus and Coba kirim lagi live.
+ */
 export function QueuedSalesGuard({ outbox }: { outbox: ReturnType<typeof useSaleOutbox> }) {
   const { items, busy, flush } = outbox
   if (items.length === 0) return null
+  const refused = items.filter((i) => i.error).length
+  const waiting = items.length - refused
   return (
     <Alert variant="warning" size="small" role="alert">
-      Masih ada {items.length} penjualan belum terkirim di HP ini. Kirim dulu supaya masuk ke shift ini.
+      {waiting > 0 && <p>Masih ada {waiting} penjualan belum terkirim di HP ini. Kirim dulu supaya masuk ke kasir ini.</p>}
+      {refused > 0 && (
+        <p>
+          {refused} penjualan ditolak dan belum tercatat. Buka halaman kasir untuk mencoba kirim lagi atau menghapusnya.
+        </p>
+      )}
       <ActionRow align="start" className="mt-2">
-        <Button type="outline" color="light" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
-          Kirim sekarang
-        </Button>
+        {refused > 0 && (
+          <Link to="/kasir" className="inline-flex min-h-11 items-center font-semibold underline">
+            Buka kasir
+          </Link>
+        )}
+        {waiting > 0 && (
+          <Button type="outline" color="light" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
+            Kirim sekarang
+          </Button>
+        )}
       </ActionRow>
     </Alert>
   )
@@ -120,6 +138,7 @@ function TempReceipt({ item }: { item: QueuedSale }) {
 export function SaleOutboxPanel() {
   const { items, busy, flush, refresh, actorId } = useSaleOutbox()
   const [open, setOpen] = useState<string>()
+  const [confirmDel, setConfirmDel] = useState<string>()
   if (items.length === 0) return null
   return (
     <section aria-label="Penjualan belum terkirim">
@@ -149,6 +168,16 @@ export function SaleOutboxPanel() {
                 </p>
               )}
               <ActionRow align="start">
+                {i.error && confirmDel === i.key && (
+                  <p role="alert" className="w-full text-sm text-default-primary">
+                    Hapus penjualan ini? Penjualan ini tidak akan tercatat di laporan dan stok.
+                  </p>
+                )}
+                {i.error && confirmDel === i.key && (
+                  <Button type="outline" color="light" size="small" width="auto" onClick={() => setConfirmDel(undefined)}>
+                    Batal
+                  </Button>
+                )}
                 {i.error && (
                   <Button
                     type="outline"
@@ -156,11 +185,13 @@ export function SaleOutboxPanel() {
                     size="small"
                     width="auto"
                     onClick={() => {
+                      if (confirmDel !== i.key) return setConfirmDel(i.key)
                       saleOutbox.remove(deviceStore(), actorId, i.key)
+                      setConfirmDel(undefined)
                       refresh()
                     }}
                   >
-                    Hapus
+                    {confirmDel === i.key ? 'Ya, hapus' : 'Hapus'}
                   </Button>
                 )}
                 {i.error && (

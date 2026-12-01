@@ -31,6 +31,10 @@ customer's limit (the owner PIN is never stored), a recipe ingredient short.
 4. Kasbon is queued only for a customer already loaded at the till.
 5. A sale refused on arrival stays in the list with pos-api's words (Hapus / Coba kirim lagi).
 
+6. A queued sale is recorded at send time, in the shift open then (that is why the shift cannot close while the queue
+   holds items). A refused sale is skipped by "Kirim sekarang"; the close screen names it and links to the till, where
+   Hapus (after a confirm) and Coba kirim lagi live.
+
 ## Verified in a browser (network cut)
 Cash sale with the network off: error dialog, then "Simpan tanpa sinyal" keeps it as T-1 "Menunggu sinyal". Back online it is
 sent by itself ("Struk T-1 sudah terkirim, sekarang Struk #1") and the day total counts it. With sends refused, the close
