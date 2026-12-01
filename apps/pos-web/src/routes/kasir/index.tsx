@@ -475,7 +475,7 @@ function Register({
     }
     holdTap.current = null
     clearOrder()
-    notifySuccess(`Keranjang ditahan: Tahan T${res.data.number}`)
+    notifySuccess(`Keranjang ${res.data.number} ditahan`)
     return true
   }
   const openHold = async (id: string) => {

@@ -96,7 +96,7 @@ function StoreCashPage() {
               })}
             </ul>
             <div className="hidden md:block">
-              <Table>
+              <Table density="comfortable">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Waktu</TableHead>

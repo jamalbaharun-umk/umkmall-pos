@@ -51,7 +51,7 @@ function ShiftsPage() {
             ))}
           </CardList>
           <WideTable>
-          <Table>
+          <Table density="comfortable">
             <TableHeader>
               <TableRow>
                 <TableHead>Dibuka</TableHead>

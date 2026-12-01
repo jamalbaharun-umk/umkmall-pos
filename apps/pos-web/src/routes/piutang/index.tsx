@@ -165,7 +165,7 @@ function ReceivablesPage() {
             ))}
           </CardList>
           <WideTable>
-          <Table>
+          <Table density="comfortable">
             <TableHeader>
               <TableRow>
                 <TableHead>Pelanggan</TableHead>

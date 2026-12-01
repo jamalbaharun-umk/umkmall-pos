@@ -3,14 +3,14 @@ import { holdContents, holdLabel, holdTapFor, openedNotice } from './-holds-help
 
 describe('held cart wording', () => {
   it('shows the number and the Jakarta time', () => {
-    expect(holdLabel(3, '2026-11-30T07:05:00Z')).toBe('Tahan T3 · 14.05')
+    expect(holdLabel(3, '2026-11-30T07:05:00Z')).toBe('Keranjang 3 · 14.05')
   })
   it('falls back to the number alone on a bad time', () => {
-    expect(holdLabel(3, 'nope')).toBe('Tahan T3')
+    expect(holdLabel(3, 'nope')).toBe('Keranjang 3')
   })
   it('says how many lines were left out when opened', () => {
-    expect(openedNotice(3, 2, 2)).toBe('Tahan T3 dibuka.')
-    expect(openedNotice(3, 1, 3)).toBe('Tahan T3 dibuka. 2 barang tidak dijual lagi dan tidak ikut dibuka.')
+    expect(openedNotice(3, 2, 2)).toBe('Keranjang 3 dibuka.')
+    expect(openedNotice(3, 1, 3)).toBe('Keranjang 3 dibuka. 2 barang tidak dijual lagi dan tidak ikut dibuka.')
   })
 })
 
