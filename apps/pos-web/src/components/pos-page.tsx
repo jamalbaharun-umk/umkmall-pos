@@ -24,9 +24,10 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
   )
 }
 
-export function ErrorText({ children }: { children?: ReactNode }) {
+/** `tone="warning"` for guidance that says what to do next (R9 a2-04): the screen reader then says "Peringatan", not "Kesalahan". */
+export function ErrorText({ children, tone = 'danger' }: { children?: ReactNode; tone?: 'danger' | 'warning' }) {
   return children ? (
-    <Alert variant="danger" size="small" role="alert">
+    <Alert variant={tone} size="small" role="alert">
       {children}
     </Alert>
   ) : null

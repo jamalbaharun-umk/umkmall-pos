@@ -69,7 +69,7 @@ function ReviewPage() {
     <Page title="Perlu ditinjau" crumbs={[{ label: 'Pengaturan' }, { label: 'Pembayaran Online', to: '/pengaturan/pembayaran-online' }, { label: 'Perlu ditinjau' }]}>
       {!review.enabled && (
         <Alert variant="info" size="small">
-          Pembayaran online belum aktif di POS ini, jadi belum ada uang dari gateway yang perlu ditinjau.
+          Pembayaran online belum aktif di POS ini, jadi belum ada uang dari layanan pembayaran yang perlu ditinjau.
         </Alert>
       )}
 

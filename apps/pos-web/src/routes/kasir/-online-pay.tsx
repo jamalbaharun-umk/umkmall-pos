@@ -452,8 +452,8 @@ export function OnlineWait({
               {isQris(payment.checkout) ? (
                 <QrCode value={payment.checkout.qrString} />
               ) : isLink(payment.checkout) ? (
-                <div className="space-y-2 rounded-lg border border-default-primary p-4" aria-label="Halaman bayar gateway">
-                  <p className="text-sm text-default-secondary">Bayar lewat halaman gateway: pelanggan scan kode ini atau buka tautannya</p>
+                <div className="space-y-2 rounded-lg border border-default-primary p-4" aria-label="Halaman bayar layanan pembayaran">
+                  <p className="text-sm text-default-secondary">Bayar lewat halaman layanan pembayaran: pelanggan scan kode ini atau buka tautannya</p>
                   <QrCode value={payment.checkout.paymentUrl} label="Kode QR tautan halaman bayar" />
                   <p className="break-all text-sm font-semibold">{payment.checkout.paymentUrl}</p>
                   <ActionRow>

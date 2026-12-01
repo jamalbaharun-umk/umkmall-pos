@@ -92,7 +92,7 @@ export function refundGuidance(kind: MethodKind | null, total: number, rupiah: (
     case 'cash':
       return {
         needsShift: true,
-        text: `Uang tunai: ambil ${rupiah(total)} dari laci sekarang dan berikan ke pelanggan. Uangnya dicatat keluar dari sesi kasir yang sedang buka, bukan sesi kasir saat struk dibuat.`,
+        text: `Uang tunai: ambil ${rupiah(total)} dari laci sekarang dan berikan ke pelanggan. Uangnya dicatat keluar dari kasir yang sedang buka, bukan dari kasir saat struk dibuat.`,
       }
     case 'debit':
     case 'wallet':
@@ -213,6 +213,7 @@ export type RefundState = 'pending' | 'succeeded' | 'failed'
 export function refundStateText(
   status: RefundState | null | undefined,
   amountText = 'dana',
+  owner = false,
 ): { label: string; color: 'warning' | 'success' | 'danger'; body: string } | null {
   switch (status) {
     case 'pending':
@@ -225,7 +226,8 @@ export function refundStateText(
       return { label: SALE_STATE_LABEL.refund_done, color: 'success', body: `${amountText} sudah kembali ke pelanggan.` }
     case 'failed':
       return {
-        label: SALE_STATE_LABEL.refund_failed,
+        // F3-01 / R9-a3-02: the owner is the one to call, so the owner is not told to call the owner.
+        label: owner ? 'Refund gagal' : SALE_STATE_LABEL.refund_failed,
         color: 'danger',
         body: 'Refund ditolak. Uang pelanggan belum kembali. Pemilik bisa mencoba lagi, atau menandainya dikembalikan manual bila uang sudah dikembalikan lewat jalur lain.',
       }

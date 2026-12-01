@@ -236,6 +236,7 @@ function OpenShift({ last }: { last: LastClosing | null }) {
     setBusy(false)
     if (!r.ok) return setError(r.errors.openingCash ?? r.error)
     await router.invalidate()
+    refreshTillCopy() // R9-a4-01: an offline reload must open the till, not "Buka kasir hari ini" again
   }
   return (
     <main className="flex min-h-svh items-center justify-center bg-default-secondary p-4">
@@ -819,7 +820,7 @@ function Register({
             </Tabs>
           </ScrollCue>
         )}
-        {soldOut && <ErrorText>{soldOut}</ErrorText>}
+        {soldOut && <ErrorText tone="warning">{soldOut}</ErrorText>}
         {soldOut && soldOutProduce && canQuick && (
           <Link to="/produksi" className="flex min-h-11 items-center text-sm font-semibold text-default-brand underline">
             Buka Produksi
@@ -2121,7 +2122,7 @@ function PayDialog({
             </Alert>
           )}
           <div ref={errorRef} className="scroll-mb-24">
-            <ErrorText>{amountError ? undefined : error}</ErrorText>
+            <ErrorText tone={error === ONLINE_NEEDS_SIGNAL ? 'warning' : 'danger'}>{amountError ? undefined : error}</ErrorText>
           </div>
           {error === ONLINE_NEEDS_SIGNAL && methods.some((m) => m.kind === 'cash') && (
             <Button
@@ -2158,7 +2159,7 @@ function PayDialog({
           )}
           {/* Bayar always stays on screen (R7-a1-01): the row sticks to the bottom of the sheet and the keypad scrolls
               above it. On a short phone (below 720 px high) the keypad keys are shorter so the stuck row hides little. */}
-          <ActionRow className="-mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! sticky bottom-0 z-10">
+          <ActionRow className="-mx-4 w-auto! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! sticky bottom-0 z-10">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>

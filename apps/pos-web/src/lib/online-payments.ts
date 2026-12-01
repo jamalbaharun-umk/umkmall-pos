@@ -286,7 +286,7 @@ const BY_CODE: Record<string, Known> = {
   },
   merchant_not_verified: {
     what: 'Metode baru bisa dinyalakan setelah akun terverifikasi.',
-    todo: 'Selesaikan verifikasi di halaman gateway, lalu tekan Cek status.',
+    todo: 'Selesaikan verifikasi di halaman layanan pembayaran, lalu tekan Cek status.',
     primary: 'none',
   },
   verification_not_open: {
@@ -354,7 +354,7 @@ export function describeOnlineError(failure: unknown, fallback: string): ErrorDe
       }
     case 503:
       return {
-        what: 'Gateway pembayaran tidak menjawab. Isian Anda aman dan tidak hilang.',
+        what: 'Layanan pembayaran tidak menjawab. Isian Anda aman dan tidak hilang.',
         todo: 'Coba lagi beberapa saat lagi. Bila terus gagal, hubungi bantuan UMKMall.',
         code: shownCode ?? 'GATEWAY_UNAVAILABLE',
         primary: 'retry',

@@ -41,10 +41,9 @@ function ReceiptPage() {
   const navigate = useNavigate()
   const button = useRef<HTMLButtonElement>(null)
   // R7-a2-04: the print button works before hydration (PRINT_NOW_SCRIPT gives it its handler as the page arrives);
-  // after a client-side visit the script never ran, so the same handler is set here. `print=1` (a2-11) prints once,
+  // after hydration React replaces that `onclick` with a no-op, so the button also has a React `onClick` (R9 a2-01). `print=1` (a2-11) prints once,
   // whether the script or this effect gets there first.
   useEffect(() => {
-    if (button.current) button.current.onclick = () => window.print()
     if (!print) return
     // Dropped from the address first, so a reload or Back does not print again.
     void navigate({ to: '/kasir/struk/$id', params: { id }, search: {}, replace: true })
@@ -116,7 +115,7 @@ function ReceiptPage() {
               </a>
             </Button>
           )}
-          <Button ref={button} id={PRINT_BUTTON_ID} width="auto" size="large">
+          <Button ref={button} id={PRINT_BUTTON_ID} width="auto" size="large" onClick={() => window.print()}>
             Cetak struk
           </Button>
         </ActionRow>

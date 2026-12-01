@@ -4,6 +4,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { Alert, Button, Card, Chip, Switch, Text, TextField } from '@umkmall/ui'
 import { useRef, useState } from 'react'
 import { act, Empty, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
+import { refreshTillCopy } from '@/lib/offline-shell'
 import { closeShift, loadCurrentShift, type Shift } from './-api'
 import { cashDifference, parseRupiah } from './-money'
 import { MoneyShortcuts } from '@/components/money-shortcuts'
@@ -74,6 +75,7 @@ function CloseShiftPage() {
           return // `act` already opened the error dialog
         }
         if (r.res.ok) setClosed(r.res.data)
+        refreshTillCopy() // R9-a4-01: the offline till shows the closed state too
       },
       {
         body: `Uang dihitung ${rupiah(amount)}, seharusnya ${rupiah(shift?.expectedCash ?? 0)} — ${differenceText(amount, shift?.expectedCash ?? 0)}. Kasir yang ditutup tidak bisa dibuka lagi.`,
@@ -262,6 +264,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
     }
     const difference = res.data.difference ?? 0
     notifySuccess(closeDayToast(difference))
+    refreshTillCopy()
     setResult({
       shiftId: res.data.id,
       openedAt: shift.openedAt,
