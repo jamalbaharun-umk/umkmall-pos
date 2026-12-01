@@ -8,6 +8,7 @@ import { AppModule } from '../src/app.module';
 import {
   ADMIN_EXCLUDED_PERMISSIONS,
   ADMIN_PERMISSIONS,
+  DEFAULT_ROLES,
   PERMISSIONS,
 } from '../src/staff/permissions';
 import { lockSeconds } from '../src/staff/pin-auth.controller';
@@ -63,7 +64,12 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
         'Pemilik',
       ]);
       // UMK-2153: a new store's cashier may also add a customer at the till.
-      expect(list.body[1].permissions).toEqual(['members.add', 'sales.create']);
+      // R7 a5-16: and take a kasbon instalment (migration 0079).
+      expect(list.body[1].permissions).toEqual([
+        'members.add',
+        'receivables.manage',
+        'sales.create',
+      ]);
       // Admin (UMK-2021): everything but staff management and online payments; it holds sales.void.
       expect(ADMIN_EXCLUDED_PERMISSIONS).toEqual([
         'staff.manage',
@@ -241,6 +247,48 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
     });
   });
 
+  describe('receivables.manage backfill (migration 0079, R7 a5-16)', () => {
+    const migration = readFileSync(
+      path.join(
+        __dirname,
+        '..',
+        'drizzle',
+        '0079_kasir_receivables_manage.sql',
+      ),
+      'utf8',
+    );
+
+    it('gives only the Kasir role the permission once, and a new store seeds it from DEFAULT_ROLES', async () => {
+      const s = await createStore();
+      const seed = async (name: string) => {
+        const [role] = await admin<{ id: string }[]>`
+          insert into pos.roles (tenant_id, name) values (${s.tenantId}, ${name}) returning id`;
+        await admin`insert into pos.role_permissions (tenant_id, role_id, permission)
+                    values (${s.tenantId}, ${role.id}, 'sales.create')`;
+      };
+      await seed('KASIR');
+      await seed('Gudang');
+      const app = postgres(APP_DATABASE_URL, { max: 1 });
+      try {
+        await app.unsafe(migration);
+        await app.unsafe(migration); // a second run adds nothing
+      } finally {
+        await app.end();
+      }
+      const rows = await admin<{ name: string; n: number }[]>`
+        select r.name, count(p.*)::int as n from pos.roles r
+        left join pos.role_permissions p on p.role_id = r.id and p.permission = 'receivables.manage'
+        where r.tenant_id = ${s.tenantId} group by r.name order by lower(r.name)`;
+      expect(rows).toEqual([
+        { name: 'Gudang', n: 0 },
+        { name: 'KASIR', n: 1 },
+      ]);
+      expect(
+        DEFAULT_ROLES.find((r) => r.name === 'Kasir')?.permissions,
+      ).toContain('receivables.manage');
+    });
+  });
+
   describe('staff CRUD', () => {
     it('creates, reads, updates and soft-deletes staff without exposing the PIN', async () => {
       const a = await createStore();
@@ -285,6 +333,56 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
       const [gone] = await admin<{ deleted_at: Date | null }[]>`
         select deleted_at from pos.staff where id = ${id}`;
       expect(gone.deleted_at).not.toBeNull();
+    });
+
+    it('refuses a PIN another live staff member already has, on create and on change (F9-07)', async () => {
+      const a = await createStore();
+      const first = await http()
+        .post('/staff')
+        .set('Authorization', a.auth)
+        .send({ name: 'Budi', pin: '4321' })
+        .expect(201);
+      const dup = await http()
+        .post('/staff')
+        .set('Authorization', a.auth)
+        .send({ name: 'Sari', pin: '4321' })
+        .expect(422);
+      expect(dup.body.errors.pin).toMatch(/sudah dipakai staf lain/);
+      expect(JSON.stringify(dup.body)).not.toContain('Budi');
+
+      const sari = await http()
+        .post('/staff')
+        .set('Authorization', a.auth)
+        .send({ name: 'Sari', pin: '8765' })
+        .expect(201);
+      await http()
+        .patch(`/staff/${sari.body.id}`)
+        .set('Authorization', a.auth)
+        .send({ pin: '4321' })
+        .expect(422);
+      // Keeping one's own PIN is not a clash, and a deleted member's PIN is free again.
+      await http()
+        .patch(`/staff/${first.body.id}`)
+        .set('Authorization', a.auth)
+        .send({ pin: '4321' })
+        .expect(200);
+      await http()
+        .delete(`/staff/${first.body.id}`)
+        .set('Authorization', a.auth)
+        .expect(204);
+      await http()
+        .patch(`/staff/${sari.body.id}`)
+        .set('Authorization', a.auth)
+        .send({ pin: '4321' })
+        .expect(200);
+
+      // Another store is its own world.
+      const b = await createStore();
+      await http()
+        .post('/staff')
+        .set('Authorization', b.auth)
+        .send({ name: 'Budi', pin: '4321' })
+        .expect(201);
     });
 
     it('answers 422 on a bad body and 404 on a non-UUID id', async () => {

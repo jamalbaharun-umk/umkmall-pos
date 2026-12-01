@@ -58,7 +58,7 @@ silent, follow the monorepo's principles.
 - **Money and state changes are idempotent:** sale creation takes an `Idempotency-Key`; a retry returns the
   first result.
 - **Default roles** (`DEFAULT_ROLES`): Pemilik (everything), Admin (everything but
-  `ADMIN_EXCLUDED_PERMISSIONS`: `staff.manage`, `payments.manage`), Kasir (`sales.create`, and `members.add` from UMK-2153:
+  `ADMIN_EXCLUDED_PERMISSIONS`: `staff.manage`, `payments.manage`), Kasir (`sales.create`, `receivables.manage` from R7 a5-16 (migration `0079`: takes a kasbon instalment at the till), and `members.add` from UMK-2153:
   adds a customer at the till through `POST /members/quick`, never lists, changes or deletes one; existing stores got it from migration `0063`). Only Pemilik holds `payments.manage`.
   Changing the Admin constant changes new stores only: existing ones got the role from migration `0030`.
 - **A cashier device is paired by code** (UMK-2022, `src/staff/device-pairing.ts`): the signed-out device asks for

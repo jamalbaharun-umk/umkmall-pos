@@ -115,6 +115,11 @@ function DevicesPage() {
       }
     >
       <PairDialog open={pairOpen} onClose={() => setPairOpen(false)} />
+      {/* P0895: what pairing is, before the list. */}
+      <p className="mb-4 text-sm text-default-secondary">
+        Memasangkan berarti menghubungkan HP kasir ke toko ini. Di HP kasir tampil kode 6 angka; masukkan kode itu di sini.
+        Setelah itu kasir masuk di HP tersebut dengan PIN-nya.
+      </p>
       {solo && (
         // F1-04: a cashier signs in on the phone with a PIN, so a store without staff has nobody to pick there.
         <Alert variant="info">

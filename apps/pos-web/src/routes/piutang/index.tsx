@@ -63,7 +63,7 @@ function ReceivablesPage() {
       {/* Lakasir's StatsReceivable: what members still owe, over the search (any page, any tab). */}
       <Card variant="outlined" padding="medium" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-8 sm:p-6">
         <div>
-          <p className="text-sm text-default-secondary">Sisa piutang belum lunas</p>
+          <p className="text-sm text-default-secondary">Sisa kasbon belum lunas</p>
           <p className="text-xl font-bold text-default-primary sm:text-2xl">{rupiah(list.summary.openRest)}</p>
         </div>
         <div>
@@ -116,7 +116,7 @@ function ReceivablesPage() {
             }}
           >
             <TextField
-              aria-label="Cari piutang"
+              aria-label="Cari kasbon"
               placeholder="Cari pelanggan atau no. penjualan"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -125,12 +125,12 @@ function ReceivablesPage() {
           </form>
         </div>
         {rows.length === 0 ? (
-          <Empty title={q || status ? 'Tidak ada piutang yang cocok' : 'Belum ada piutang'}>
+          <Empty title={q || status ? 'Tidak ada kasbon yang cocok' : 'Belum ada kasbon'}>
             {q || status ? 'Ubah pencarian atau filter status.' : 'Penjualan dengan metode kasbon akan muncul di sini.'}
           </Empty>
         ) : (
           <>
-          <CardList label="Piutang">
+          <CardList label="Kasbon">
             {rows.map((r) => (
               <MobileCard
                 key={r.id}
@@ -246,7 +246,7 @@ function ReceivablesPage() {
             perPage={list.perPage}
             total={list.total}
             shown={rows.length}
-            noun="piutang"
+            noun="kasbon"
             onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
           />
         )}

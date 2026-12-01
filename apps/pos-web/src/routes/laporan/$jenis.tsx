@@ -167,17 +167,22 @@ function RangeForm({
       setExporting(false)
     })
   }
+  const activeQuick = QUICK_RANGES.find((q) => {
+    const r = quickRange(q.key, Date.now(), timezone)
+    return r.from === from0 && r.to === to0
+  })?.key
   return (
     <Card variant="outlined" padding="medium" className="mb-4 print:hidden">
       {/* Design 59: the usual ranges one tap away; "Pilih tanggal" is the two date fields below. */}
       <div role="group" aria-label="Rentang cepat" className="mb-3 flex flex-wrap gap-2">
+        {/* R4-04: on the 1st, "Hari ini" and "Bulan ini" are the same days; only the first chip that fits shows active. */}
         {QUICK_RANGES.map((q) => {
           const r = quickRange(q.key, Date.now(), timezone)
           return (
             <Chip
               key={q.key}
               className="min-h-11"
-              state={r.from === from0 && r.to === to0 ? 'active' : 'default'}
+              state={activeQuick === q.key ? 'active' : 'default'}
               onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { ...r, ...(cashier ? { cashier } : {}) } })}
             >
               {q.label}

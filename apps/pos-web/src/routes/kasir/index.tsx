@@ -17,6 +17,7 @@ import {
 } from '@umkmall/ui'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
+import { saveProduct, type ProductInput } from '../catalog/-api'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
@@ -341,6 +342,9 @@ function Register({
   const [soldOut, setSoldOut] = useState<string>()
   // a7-02: the empty product is cooked in Produksi; the owner gets a way there.
   const [soldOutProduce, setSoldOutProduce] = useState(false)
+  // Legacy data: a plain tracked product at 0 offers "Isi stok" and "Jual tanpa stok" for whoever manages the catalog.
+  const [soldOutPlain, setSoldOutPlain] = useState<Product>()
+  const [untracking, setUntracking] = useState(false)
   const [paid, setPaid] = useState<PaidSale>()
   // UMK-1991: a PG sale waits for its payment on its own screen; a reload brings the screen back. Which sales are
   // remembered, which one is the cart's own and which Idempotency-Key the next sale sends is all in `-pending.ts`:
@@ -603,17 +607,37 @@ function Register({
   const over = overStock(stockLines(cart))
   useEffect(() => {
     if (!soldOut) return
-    const t = setTimeout(() => (setSoldOut(undefined), setSoldOutProduce(false)), 4000)
+    const t = setTimeout(
+      () => (setSoldOut(undefined), setSoldOutProduce(false), setSoldOutPlain(undefined)),
+      soldOutPlain ? 12000 : 4000,
+    )
     return () => clearTimeout(t)
-  }, [soldOut])
+  }, [soldOut, soldOutPlain])
+  const sellWithoutStock = async (product: Product) => {
+    setUntracking(true)
+    const r = await saveProduct({ data: { id: product.id, input: { type: 'non_stock' } as unknown as ProductInput } })
+    setUntracking(false)
+    if (r.error) return showError(r, { action: 'mengubah produk', fallback: 'Produk belum bisa diubah.' })
+    notifySuccess(`${product.name} sekarang dijual tanpa stok`)
+    setSoldOut(undefined)
+    setSoldOutPlain(undefined)
+    await router.invalidate()
+    setCart((c) => addEntry(c, { ...product, type: 'non_stock', stock: null }, null, 1))
+  }
   const add = (product: Product) => {
     if (stockState(product.stock, product.lowStockThreshold) === 'out') {
       setSoldOut(soldOutMessage(product))
       setSoldOutProduce(product.madeInProduction === true && !product.deductsIngredients)
+      setSoldOutPlain(
+        product.type === 'product' && !product.deductsIngredients && !product.madeInProduction && !product.variantGroupId
+          ? product
+          : undefined,
+      )
       return
     }
     setSoldOut(undefined)
     setSoldOutProduce(false)
+    setSoldOutPlain(undefined)
     // A product with other units asks which one first; the base unit is the default choice.
     if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
@@ -748,6 +772,16 @@ function Register({
           <Link to="/produksi" className="flex min-h-11 items-center text-sm font-semibold text-default-brand underline">
             Buka Produksi
           </Link>
+        )}
+        {soldOut && soldOutPlain && canQuick && (
+          <ActionRow align="start">
+            <Button asChild type="outline" color="light" size="small" width="auto">
+              <Link to="/stok-opname">Isi stok</Link>
+            </Button>
+            <Button size="small" width="auto" isLoading={untracking} onClick={() => void sellWithoutStock(soldOutPlain)}>
+              Jual tanpa stok
+            </Button>
+          </ActionRow>
         )}
         {products.length === 0 ? (
           <Card>
@@ -1899,7 +1933,7 @@ function PayDialog({
                   ))}
               </div>
               )}
-              <div className="grid grid-cols-3 gap-2 pb-2" aria-label="Papan angka">
+              <div className="grid grid-cols-3 gap-2 pb-2 [@media(max-height:719px)]:gap-1" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"
@@ -1907,6 +1941,7 @@ function PayDialog({
                     type="ghost"
                     color="light"
                     disabled={busy}
+                    className="[@media(max-height:719px)]:h-10! [@media(max-height:719px)]:min-h-0!"
                     aria-label={k === 'hapus' ? 'Hapus angka' : undefined}
                     onClick={() => setPaidText((t) => numpadEdit(t, k))}
                   >
@@ -2001,10 +2036,9 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          {/* Bayar stays on screen on a tall screen: the row sticks to the bottom of the sheet and the keypad scrolls above
-              it. F1-01/L1-05: on a short phone (below 720 px high) the stuck row covered two keypad rows, so there it
-              follows the keypad instead, one short scroll down. */}
-          <ActionRow className="-mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! [@media(min-height:720px)]:sticky [@media(min-height:720px)]:bottom-0 [@media(min-height:720px)]:z-10">
+          {/* Bayar always stays on screen (R7-a1-01): the row sticks to the bottom of the sheet and the keypad scrolls
+              above it. On a short phone (below 720 px high) the keypad keys are shorter so the stuck row hides little. */}
+          <ActionRow className="-mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! sticky bottom-0 z-10">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>

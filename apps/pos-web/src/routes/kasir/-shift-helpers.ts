@@ -161,7 +161,7 @@ export const drawerRowText = (r: { amount: number; sign: '+' | '-' | '' }, fmt: 
 
 /** What to do about a close refused for pending payments: they are opened from the register's waiting list. */
 export const CLOSE_BLOCKED_HINT =
-  'Buka tiap penjualan di bawah untuk melanjutkan atau membatalkannya, lalu tutup shift lagi. Penjualan tunai atau EDC yang menunggu selesai lewat tombol bayar yang sama di kasir.'
+  'Buka tiap penjualan di bawah untuk melanjutkan atau membatalkannya, lalu tutup kasir lagi. Penjualan tunai atau EDC yang menunggu selesai lewat tombol bayar yang sama di kasir.'
 
 /** The `code` of the 409 that refuses a close while sales of the shift await payment (UMK-2044). */
 export const SALES_AWAITING_CODE = 'sales_awaiting_payment'
@@ -246,12 +246,12 @@ export function cashRouteNotice(
       return undefined
     case 'shift':
       return shiftOpenedAt && fmtTime
-        ? `Tunai masuk kas shift ini (dibuka ${fmtTime(shiftOpenedAt)}).`
-        : 'Tunai masuk kas shift ini.'
+        ? `Tunai masuk laci kasir ini (dibuka ${fmtTime(shiftOpenedAt)}).`
+        : 'Tunai masuk laci kasir ini.'
     case 'needs-shift':
-      return 'Buka shift dulu untuk menerima kasbon tunai. Transfer dan QRIS tetap bisa dicatat.'
+      return 'Buka kasir dulu untuk menerima cicilan tunai. Transfer dan QRIS tetap bisa dicatat.'
     case 'outside-shift':
-      return 'Anda tidak memegang shift. Tunai dicatat sebagai dikumpulkan di luar shift dan masuk kas toko.'
+      return 'Anda tidak memegang kasir. Tunai dicatat sebagai ditagih di luar kasir dan masuk kas toko.'
   }
 }
 
@@ -262,8 +262,8 @@ export type PaymentPlace = { label: string; tone: 'success' | 'warning' | 'neutr
 
 /** Where a recorded instalment's money went, from the receivable's payment row. */
 export function paymentPlace(p: { collectedOutsideShift: boolean; shiftId: string | null }): PaymentPlace {
-  if (p.collectedOutsideShift) return { label: 'Dikumpulkan di luar shift', tone: 'warning' }
-  if (p.shiftId) return { label: 'Masuk laci shift', tone: 'success' }
+  if (p.collectedOutsideShift) return { label: 'Ditagih di luar kasir', tone: 'warning' }
+  if (p.shiftId) return { label: 'Masuk laci kasir', tone: 'success' }
   return { label: 'Tidak lewat laci', tone: 'neutral' }
 }
 

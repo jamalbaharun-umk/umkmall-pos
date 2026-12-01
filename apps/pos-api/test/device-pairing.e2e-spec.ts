@@ -703,4 +703,33 @@ describe('device pairing code (UMK-2022)', () => {
              (select count(*)::int from pos.device_pairing_attempts where tenant_id = ${s.tenantId}) as attempts`;
     expect({ pairings, attempts }).toEqual({ pairings: 1, attempts: 1 });
   });
+
+  it('refuses a device name another live device already has, without using up the code (a9-06)', async () => {
+    const s = await createStore();
+    const first = await start();
+    await pair(s.auth, first.code, 'HP Kasir 1').expect(201);
+
+    const second = await start();
+    const dup = await pair(s.auth, second.code, ' hp kasir 1 ').expect(422);
+    expect(dup.body.errors.name).toMatch(/sudah dipakai perangkat lain/);
+    // The refusal came before the claim: the same code still pairs under another name.
+    await pair(s.auth, second.code, 'HP Kasir 2').expect(201);
+
+    // Another store may use the same name.
+    const other = await createStore();
+    const third = await start();
+    await pair(other.auth, third.code, 'HP Kasir 1').expect(201);
+  });
+
+  it('frees the name of a revoked device (a9-06)', async () => {
+    const s = await createStore();
+    const first = await start();
+    const paired = await pair(s.auth, first.code, 'HP Kasir 1').expect(201);
+    await http()
+      .post(`/staff/devices/${paired.body.device.id}/revoke`)
+      .set('Authorization', s.auth)
+      .expect(204);
+    const again = await start();
+    await pair(s.auth, again.code, 'HP Kasir 1').expect(201);
+  });
 });

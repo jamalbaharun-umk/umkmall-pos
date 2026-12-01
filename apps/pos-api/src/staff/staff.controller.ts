@@ -20,7 +20,7 @@ import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 import { isUniqueViolation, parseBody, parseId } from './http';
 import { RequirePermission } from './require-permission';
-import { hashPin } from './secrets';
+import { hashPin, verifyPin } from './secrets';
 import { StaffAccess, type Tx } from './staff-access';
 
 const Name = z
@@ -77,6 +77,29 @@ export class StaffController {
     }
   }
 
+  /**
+   * F9-07: two people on one PIN cannot be told apart in the log or in a void approval. PINs are salted hashes, so the
+   * check tries the new PIN against each other live staff member's hash. The answer never names who has it.
+   */
+  private async refuseSharedPin(
+    tenantId: string,
+    pin: string,
+    exceptId?: string,
+  ) {
+    const others = await this.db
+      .select({ id: staff.id, pinHash: staff.pinHash })
+      .from(staff)
+      .where(and(eq(staff.tenantId, tenantId), isNull(staff.deletedAt)));
+    for (const o of others) {
+      if (o.id === exceptId) continue;
+      if (await verifyPin(pin, o.pinHash))
+        throw fieldError(
+          'pin',
+          'PIN ini sudah dipakai staf lain. Pilih PIN yang berbeda.',
+        );
+    }
+  }
+
   @Get()
   async list(@CurrentSession() s: PosSession) {
     const rows = await this.db
@@ -90,6 +113,7 @@ export class StaffController {
   @Post()
   async create(@CurrentSession() s: PosSession, @Body() body: unknown) {
     const input = parseBody(CreateStaff, body);
+    await this.refuseSharedPin(s.tenantId, input.pin);
     const pinHash = await hashPin(input.pin);
     const id = await this.uniqueName(() =>
       this.db.transaction(async (tx) => {
@@ -130,6 +154,7 @@ export class StaffController {
   ) {
     const id = parseId(rawId);
     const input = parseBody(UpdateStaff, body);
+    if (input.pin) await this.refuseSharedPin(s.tenantId, input.pin, id);
     const pinHash = input.pin ? await hashPin(input.pin) : undefined;
     await this.uniqueName(() =>
       this.db.transaction(async (tx) => {
