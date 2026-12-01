@@ -79,8 +79,9 @@ function ReceivablesPage() {
           </div>
         )}
       </Card>
+      {/* R10-a5-04: on a phone the reminder sits under the list, so the first customer card is in the first screen. */}
       {late.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className="hidden flex-col gap-2 sm:flex">
           <p className="text-sm text-default-secondary">{late.length} pelanggan terlambat dan punya nomor WhatsApp.</p>
           <ActionRow align="start">
             <Button width="auto" type="outline" color="light" onClick={() => setReminder({ ids: late, index: 0 })}>
@@ -251,6 +252,16 @@ function ReceivablesPage() {
           />
         )}
       </Card>
+      {late.length > 0 && (
+        <div className="flex flex-col gap-2 sm:hidden">
+          <p className="text-sm text-default-secondary">{late.length} pelanggan terlambat dan punya nomor WhatsApp.</p>
+          <ActionRow align="start">
+            <Button width="auto" type="outline" color="light" onClick={() => setReminder({ ids: late, index: 0 })}>
+              Ingatkan yang terlambat
+            </Button>
+          </ActionRow>
+        </div>
+      )}
       {reminder && (
         <WhatsappReminderDialog
           // A new key per customer: each one loads its own message.

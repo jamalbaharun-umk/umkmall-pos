@@ -189,7 +189,7 @@ describe('cashRoute (where a cash kasbon instalment lands)', () => {
     expect(cashRouteNotice({ kind: 'shift' }, '2026-11-24T00:00:00Z', () => '07.00')).toBe(
       'Tunai masuk laci kasir ini (dibuka 07.00).',
     )
-    expect(cashRouteNotice({ kind: 'needs-shift' })).toContain('Buka kasir dulu untuk menerima cicilan tunai')
+    expect(cashRouteNotice({ kind: 'needs-shift' })).toContain('kasir harus dibuka dulu')
     expect(cashRouteNotice({ kind: 'outside-shift' })).toContain('di luar kasir')
   })
 })
