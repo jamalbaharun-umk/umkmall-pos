@@ -142,7 +142,7 @@ of 40, the owner recorded the real result, and the cost per bun came from what a
    **Bahan kurang** when an ingredient runs out, and a sale that needs more than the stock opens **Stok bahan tidak
    cukup**, for example "Telur tinggal 3 pcs, penjualan ini butuh 4 pcs". Cancelling the sale puts the ingredients back.
 
-<p><img src="docs/screenshots/resep-potong/resep-desktop.png" alt="Recipe page with Potong bahan saat terjual" width="64%" /> <img src="docs/screenshots/resep-potong/kasir-hp.png" alt="Bisa dibuat on till tiles on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/04-resep-potong-bahan-desktop.png" alt="Recipe page with Potong bahan saat terjual switched on" width="64%" /> <img src="docs/screenshots/clean/04-kasir-bisa-dibuat-hp.png" alt="Bisa dibuat 25 on a till tile on a phone" width="28%" /></p>
 
 A product page has **Resep** and **Produksi** shortcuts.
 
@@ -292,6 +292,9 @@ built.
 - Per-store data isolation, PIN lockout, no double sale on retry, append-only money records.
 - Store erasure when the UMKMall account is erased.
 - Desktop and phone layouts; every action ends in a success message or a clear error dialog.
+
+<p><img src="docs/screenshots/clean/14-kartu-produk-hp.png" alt="Products as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-piutang-hp.png" alt="Kasbon as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-pelanggan-hp.png" alt="Customers as phone cards" width="24%" /></p>
+<img src="docs/screenshots/clean/14-kartu-riwayat-shift-desktop.png" alt="Shift history as a desktop table" width="80%" />
 
 ## 🚀 Installation
 
@@ -790,7 +793,7 @@ Shortcuts for the days when one person does everything.
    rows). A preview shows errors, and existing products are never overwritten. Rows with the same name and an
    **Ukuran** or **Warna** become one product with variants; every size and colour pair needs its own row.
 
-<img src="docs/screenshots/impor-varian/pratinjau-desktop.png" alt="CSV preview with variant rows" width="80%" />
+<img src="docs/screenshots/clean/13-impor-csv-ukuran-warna-desktop.png" alt="CSV preview with Ukuran and Warna columns" width="80%" />
 
 <p><img src="docs/screenshots/71-template.png" alt="Business templates" width="48%" /> <img src="docs/screenshots/81-impor-csv.png" alt="CSV import" width="48%" /></p>
 
@@ -836,7 +839,8 @@ Shortcuts for the days when one person does everything.
 - Set a daily sales target in **Pengaturan**.
 - **Log aktivitas** records sensitive actions; **Panduan** replays the guides and enlarges text.
 
-<p><img src="docs/screenshots/60-dasbor-resep.png" alt="Dashboard" width="48%" /> <img src="docs/screenshots/73-penjualan-pengeluaran.png" alt="Sales and expenses" width="48%" /></p>
+<p><img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-desktop.png" alt="Dashboard with profit after store costs" width="64%" /> <img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-hp.png" alt="Dashboard on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/73-penjualan-pengeluaran.png" alt="Sales and expenses" width="48%" /></p>
 <p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/78-panduan.png" alt="Guides" width="48%" /></p>
 
 ### 29. Sizes and colours
@@ -853,7 +857,7 @@ Shortcuts for the days when one person does everything.
 5. Later, a variant's product page has **Lihat semua varian**: change one variant's price or stock there, or use
    **Tambah ukuran atau warna**. A plain product's page offers **Tambah varian** to start selling it in sizes.
 
-<p><img src="docs/screenshots/varian/form-desktop.png" alt="Variant form: sizes and colours as chips" width="64%" /> <img src="docs/screenshots/varian/kasir-hp.png" alt="Variant picker at the till on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/02-produk-varian-grup-desktop.png" alt="Variant group: 8 size and colour combinations with price and stock" width="64%" /> <img src="docs/screenshots/clean/03-kasir-pilih-varian-hp.png" alt="Variant picker at the till on a phone" width="28%" /></p>
 
 ### 30. A busy counter
 
@@ -867,8 +871,8 @@ Shortcuts for the days when one person does everything.
   **Terbaca** under the field shows what was understood, and an amount that could mean two things, such as "20,000",
   is refused instead of guessed.
 
-<p><img src="docs/screenshots/kasir-sibuk/tahan-desktop.png" alt="Held carts at the till" width="64%" /> <img src="docs/screenshots/kasir-sibuk/ganti-kasir-hp.png" alt="Ganti kasir asks to hold the cart first" width="28%" /></p>
-<p><img src="docs/screenshots/kasir-sibuk/terbaca-desktop.png" alt="A money field reading 20rb" width="64%" /> <img src="docs/screenshots/kasir-sibuk/terbaca-hp.png" alt="Terbaca under a money field on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/08-kasir-keranjang-ditahan-desktop.png" alt="Held carts T14 and T15 at the till" width="64%" /> <img src="docs/screenshots/clean/09-ganti-kasir-hp.png" alt="Ganti kasir asks to hold the cart first" width="28%" /></p>
+<p><img src="docs/screenshots/clean/11-uang-terbaca-rb-desktop.png" alt="A money field reading 20rb" width="64%" /> <img src="docs/screenshots/clean/11-uang-terbaca-rb-hp.png" alt="Terbaca under a money field on a phone" width="28%" /></p>
 
 ### 31. Credit limits and cash mistakes
 
@@ -884,8 +888,8 @@ Shortcuts for the days when one person does everything.
   Rp100.000. **Koreksi entri** always needs a second person to approve with their own PIN: another admin or the owner,
   never the person asking. The owner may approve their own correction.
 
-<p><img src="docs/screenshots/kasbon-batas/pelanggan-desktop.png" alt="Customer form with Batas utang" width="64%" /> <img src="docs/screenshots/kasbon-batas/kasir-hp.png" alt="Pak Joko melewati batas utang at the till" width="28%" /></p>
-<p><img src="docs/screenshots/koreksi-kas/kas-laci-desktop.png" alt="Batalkan entri on Kas laci" width="64%" /> <img src="docs/screenshots/koreksi-kas/dialog-hp.png" alt="Batalkan entri dialog on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/05-pelanggan-batas-utang-desktop.png" alt="Customer form with Batas utang Rp200.000" width="64%" /> <img src="docs/screenshots/clean/05-kasbon-batas-utang-pin-pemilik-hp.png" alt="Kasbon past the limit asks for the owner PIN" width="28%" /></p>
+<p><img src="docs/screenshots/clean/07-kas-laci-batalkan-desktop.png" alt="Batalkan entri on Kas laci" width="64%" /> <img src="docs/screenshots/clean/07-kas-laci-batalkan-hp.png" alt="Batalkan entri dialog on a phone" width="28%" /></p>
 
 ### 32. Buying per dus, paid at once
 
@@ -901,7 +905,7 @@ Shortcuts for the days when one person does everything.
    open shift the step offers **Buka shift** or **Bayar di luar laci**.
 4. **Simpan pembelian** stocks the goods and records the payment in one step. A draft can still be kept for later.
 
-<p><img src="docs/screenshots/pembelian-dus/baris-desktop.png" alt="Purchase line bought per dus" width="64%" /> <img src="docs/screenshots/pembelian-dus/bayar-hp.png" alt="Payment step on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/06-pembelian-per-dus-desktop.png" alt="Purchase bought per dus" width="64%" /> <img src="docs/screenshots/clean/06-pembelian-bayar-hp.png" alt="Bayar pemasok on a phone" width="28%" /></p>
 
 ### 33. Owner PIN and the assistant
 
@@ -914,7 +918,8 @@ Shortcuts for the days when one person does everything.
   today and the latest one. **Matikan asisten** stops it at once, **Nyalakan asisten** lets it back, and **Lihat
   aksinya** opens **Log aktivitas** filtered to the assistant.
 
-<p><img src="docs/screenshots/asisten/pengaturan-desktop.png" alt="Asisten UMKMall settings" width="64%" /> <img src="docs/screenshots/pin-whatsapp/kode-hp.png" alt="WhatsApp code for the owner PIN on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/10-asisten-menyala-desktop.png" alt="Asisten UMKMall settings" width="64%" /> <img src="docs/screenshots/clean/12-perlu-pin-pemilik-whatsapp-hp.png" alt="WhatsApp code for the owner PIN on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/10-asisten-konfirmasi-hp.png" alt="Matikan asisten? asks first" width="28%" /></p>
 
 ### 34. A first day without fuss
 
@@ -933,8 +938,9 @@ Shortcuts for the days when one person does everything.
   **Masuk sebagai pemilik**. When a cashier signs in while still signed in on another phone, the toast names that
   phone.
 
-<!-- Screenshots to add from a clean demo store: "Perlu PIN pemilik" in the void dialog (phone), "Isi harga" with
-     "Pakai untuk yang kosong" (desktop), a receipt with its footer on 80 mm paper. -->
+<p><img src="docs/screenshots/clean/12-perlu-pin-pemilik-hp.png" alt="Perlu PIN pemilik in the void dialog on a phone" width="28%" /> <img src="docs/screenshots/clean/12-perlu-pin-pemilik-whatsapp-hp.png" alt="The WhatsApp number step" width="28%" /></p>
+
+<!-- Still to add: "Isi harga" with "Pakai untuk yang kosong" (desktop), a receipt with its footer on 80 mm paper. -->
 
 ### 35. A smoother till
 
@@ -957,8 +963,10 @@ Shortcuts for the days when one person does everything.
   dashboard, and the shift cannot close until they are sent (**Kirim sekarang**). QRIS and bank payments always need a
   connection.
 
-<!-- Screenshots to add: "Simpan tanpa sinyal" and a T-1 receipt (phone), the debit pay step with "Kode persetujuan EDC" (phone), a "Harga grosir" receipt (phone),
-     Riwayat search (desktop). -->
+<p><img src="docs/screenshots/clean/15-pelanggan-grosir-desktop.png" alt="Customer Warung Bu Siti with Harga grosir terendah" width="64%" /> <img src="docs/screenshots/clean/15-kasir-harga-grosir-hp.png" alt="12 bottles at the wholesale price, hemat Rp9.600" width="28%" /></p>
+<p><img src="docs/screenshots/clean/16-kasir-tombol-bayar-melayang-hp.png" alt="The pay bar stays at the bottom of the till on a phone" width="28%" /></p>
+
+<!-- Still to add: "Simpan tanpa sinyal" and a T-1 receipt (phone), the debit pay step with "Kode persetujuan EDC" (phone), Riwayat search (desktop). -->
 
 ### 36. Stock that leaves without a sale
 
