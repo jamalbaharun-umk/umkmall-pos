@@ -14,3 +14,13 @@ describe('looksOffline (r8-02)', () => {
     expect(looksOffline(undefined, true)).toBe(false)
   })
 })
+
+import { offlineExtra } from './offline-error'
+
+describe('offlineExtra (R9-a4-06)', () => {
+  it('names what to do for closing the till and the drawer, nothing elsewhere', () => {
+    expect(offlineExtra('/kasir/tutup')).toMatch(/Tutup kasir nanti/)
+    expect(offlineExtra('/kasir/kas-laci')).toMatch(/laci/)
+    expect(offlineExtra('/laporan')).toBeNull()
+  })
+})

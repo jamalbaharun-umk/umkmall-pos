@@ -5,14 +5,14 @@ import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Delete } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { otherDeviceNote } from './-other-device'
+import { keepOtherDevice, otherDeviceNote } from './-other-device'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
 import { clearOfflineCaches } from '@/lib/scoped-store'
 import { PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
 import { filterStaff, PICKER_SEARCH_AFTER, recentCashierIds, recentFirst, rememberCashier } from './-picker'
-import { deviceStore } from '@/lib/outbox'
+import { deviceStore, tabStore } from '@/lib/outbox'
 
 // Cashier sign-in on a bound device (U4, POS-only): pick your name, enter your PIN. Full-screen, no shell.
 export const Route = createFileRoute('/kasir/masuk')({
@@ -166,6 +166,7 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
     setPin('')
     if (res.ok) {
       rememberCashier(deviceStore(), staff.id)
+      keepOtherDevice(tabStore(), res.otherDevice)
       notifySuccess(`Selamat bertugas, ${staff.name}.${otherDeviceNote(res.otherDevice)}`)
       await router.invalidate() // the shell's "who is signed in" is cached at the root
       const permissions = await myPermissions().catch(() => null)

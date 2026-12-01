@@ -1,3 +1,4 @@
+import { PaymentOutboxFlusher } from '@/routes/piutang/-payment-outbox-panel'
 import { clearOfflineCaches } from '@/lib/scoped-store'
 import { AppShell } from '@umkmall/ui/layouts'
 import { Alert, Button, Header, Icon, Menu, Sidebar, SidebarMenuItem } from '@umkmall/ui/primitives'
@@ -252,6 +253,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
             </Alert>
           </div>
         )}
+        <PaymentOutboxFlusher />
         {children}
       </div>
     </AppShell>
