@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { otherDeviceNote } from './-other-device'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
+import { clearOfflineCaches } from '@/lib/scoped-store'
 import { PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
@@ -47,7 +48,7 @@ function Screen({ title, children, ownerLink = true }: { title?: string; childre
         {/* A POST to /keluar first: a cashier who is still signed in on this device is signed out, so the owner's
             sign-in page opens instead of the cashier's dashboard (a 403 page). */}
         {ownerLink && (
-          <form method="post" action="/keluar">
+          <form method="post" action="/keluar" onSubmit={() => clearOfflineCaches()}>
             <input type="hidden" name="ke" value="masuk" />
             <button type="submit" className="min-h-11 text-sm text-default-secondary hover:text-default-brand">
               Masuk sebagai pemilik toko
@@ -92,7 +93,7 @@ function CashierSignIn() {
             Setelah itu kasir masuk di sini dengan PIN.
           </p>
         </div>
-        <form method="post" action="/keluar" className="w-full">
+        <form method="post" action="/keluar" className="w-full" onSubmit={() => clearOfflineCaches()}>
           <input type="hidden" name="ke" value="masuk" />
           <Button htmlType="submit" type="primary" color="primary" size="large" className="w-full">
             Masuk sebagai pemilik

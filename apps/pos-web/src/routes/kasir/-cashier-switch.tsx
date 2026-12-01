@@ -1,6 +1,7 @@
 import { Button, Dialog } from '@umkmall/ui'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { clearOfflineCaches } from '@/lib/scoped-store'
 
 // UMK-2172 (design 64): a cashier hands the till to the next cashier ("Ganti kasir") or signs out ("Keluar"). A hard
 // POST to /keluar, so the httpOnly session cookie is cleared server-side; the shift stays open. An unpaid cart is never
@@ -67,7 +68,9 @@ export function LeaveTillButton({
           if (hasCart && !busy && !asking) {
             e.preventDefault()
             setAsking(true)
+            return
           }
+          clearOfflineCaches()
         }}
       >
         {leave !== 'keluar' && <input type="hidden" name="ke" value="kasir" />}
