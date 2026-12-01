@@ -32,6 +32,8 @@ export function usePaymentOutbox() {
           data: { id: i.receivableId, key: i.key, amount: i.amount, paymentMethodId: i.paymentMethodId },
         })
         if (res.ok) return { ok: true }
+        // A server that fails (5xx) has not refused the payment: keep it waiting and try again later.
+        if ((res.status ?? 0) >= 500) return { ok: false, status: 0, error: '' }
         return { ok: false, status: res.status ?? 422, error: res.errors?.amount ?? res.errors?.paymentMethodId ?? res.error }
       })
       setItems(r.left)
@@ -97,6 +99,19 @@ export function QueuedPayments({ receivableId }: { receivableId: string }) {
               {rupiah(i.amount)}
               {i.error ? `: ditolak, ${i.error}` : ': dikirim otomatis saat sinyal kembali'}
             </span>
+            {i.error && (
+              <Button
+                type="text"
+                size="small"
+                width="auto"
+                onClick={() => {
+                  paymentOutbox.clearError(deviceStore(), actorId, i.key)
+                  window.dispatchEvent(new Event(PAYMENT_OUTBOX_CHANGED))
+                }}
+              >
+                Coba lagi
+              </Button>
+            )}
             <Button
               type="text"
               size="small"
