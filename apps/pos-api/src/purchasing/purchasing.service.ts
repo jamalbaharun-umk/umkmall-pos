@@ -206,6 +206,8 @@ async function startTracking(tx: Tx, tenantId: string, ids: string[]) {
         eq(products.tenantId, tenantId),
         inArray(products.id, ids),
         eq(products.type, 'non_stock'),
+        // A product deleted after the draft was saved is not brought back to life as stocked (PR 216 review).
+        isNull(products.deletedAt),
       ),
     );
 }
