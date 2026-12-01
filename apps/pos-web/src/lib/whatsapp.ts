@@ -2,6 +2,7 @@
 // into the 62... form WhatsApp wants, the two messages, and the wa.me link. The POS never sends anything (no WhatsApp
 // API): it opens a message that is ready, and the person presses send in WhatsApp. Nothing here logs or stores a
 // number, a name or a message.
+import { receiptFooterText, receiptHeaderLines, type ReceiptStore } from './receipt-header'
 
 export type Phone = { ok: true; digits: string; display: string } | { ok: false }
 
@@ -89,6 +90,8 @@ export type ReceiptSource = {
   /** What the customer owes now: the server's `total + rounding`. Never recomputed here. */
   amountDue: number
   receivableRest: number | null
+  /** Who sold, as the receipt names them ("Rina", the owner's name, "Pemilik"). */
+  cashier?: string
 }
 
 /**
@@ -96,12 +99,10 @@ export type ReceiptSource = {
  * rounding or kasbon balance is a line of its own only when there is one, so a plain sale reads exactly like the
  * design. The date is the day the sale counted (`paidAt`, else its creation).
  */
-export function receiptMessage(r: ReceiptSource, storeName: string, at: string, timeZone?: string): string {
-  const store = storeName.trim()
-  const out = [
-    store ? `Terima kasih sudah belanja di ${store}.` : 'Terima kasih sudah belanja.',
-    `Struk #${r.number} · ${shortDate(at, timeZone)}`,
-  ]
+export function receiptMessage(r: ReceiptSource, store: ReceiptStore | null, at: string, timeZone?: string): string {
+  // The printed receipt's header (owner request 1 Dec 2026): STORE NAME, address, phone, date and time, number and cashier.
+  const out = receiptHeaderLines(store, r, at, timeZone)
+  out.push('')
   for (const l of r.lines) {
     // The unit is named only for a larger pack (a dus, not the base "pcs"), like the design's plain lines.
     out.push(`${l.name} ${l.qty}${l.unit && (l.unitQty ?? 1) > 1 ? ` ${l.unit}` : ''} × ${idr(l.unitPrice)}`)
@@ -121,7 +122,7 @@ export function receiptMessage(r: ReceiptSource, storeName: string, at: string, 
     out.push(`Harus dibayar ${idr(r.amountDue)} (${method})`)
   }
   if (r.receivableRest) out.push(`Sisa kasbon ${idr(r.receivableRest)}`)
-  out.push('Sampai jumpa lagi!')
+  out.push('', receiptFooterText(store))
   return out.join('\n')
 }
 

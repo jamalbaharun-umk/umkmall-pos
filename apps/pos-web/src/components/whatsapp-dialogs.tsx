@@ -120,7 +120,6 @@ function blocked(onFix: () => void) {
  * Buka WhatsApp. The receipt is read from pos-api (`GET /sales/:id/receipt`), so every figure is the server's.
  */
 export function WhatsappReceiptDialog({ saleId, onClose }: { saleId: string; onClose: () => void }) {
-  const store = useStoreName()
   const [state, setState] = useState<
     | { kind: 'loading' }
     | { kind: 'ready'; message: string; number: number; memberPhone: string | null }
@@ -139,7 +138,7 @@ export function WhatsappReceiptDialog({ saleId, onClose }: { saleId: string; onC
           kind: 'ready',
           number: r.number,
           memberPhone: r.memberPhone ?? null,
-          message: receiptMessage(r, store, r.paidAt ?? r.createdAt),
+          message: receiptMessage(r, r.store, r.paidAt ?? r.createdAt),
         })
       },
       (e: unknown) => {
@@ -151,9 +150,7 @@ export function WhatsappReceiptDialog({ saleId, onClose }: { saleId: string; onC
     return () => {
       live = false
     }
-    // The receipt is read once per opening; the store name only fills the greeting.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saleId])
+  }, [saleId]) // the receipt, its store header included, is read once per opening
 
   const typed = phone.trim() !== ''
   const parsed = normalizePhone(phone)

@@ -136,7 +136,8 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
     const receipt = await get(helper, `/sales/${sale.body.id}/receipt`).expect(
       200,
     );
-    expect(receipt.body.cashier).toBe('Pembantu');
+    // the receipt names the helper by the name given at the handover (owner request 1 Dec 2026)
+    expect(receipt.body.cashier).toBe('Dina');
     // the owner's history names the helper's sale
     const list = await get(s.auth, '/sales').expect(200);
     expect(list.body.data[0]).toMatchObject({ cashier: 'Pembantu' });
@@ -154,6 +155,51 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
     expect(
       JSON.stringify(await audits(s.tenantId, 'helper_start')),
     ).not.toMatch(/Dina/);
+  });
+
+  it('a receipt names who sold: the owner by the profile name, else "Pemilik"; a helper without a name is "Pembantu"', async () => {
+    const s = await shop();
+    const profile = { name: 'Toko Sari Baru', businessType: 'retail' };
+    await post(s.auth, '/shifts/open', { openingCash: 0 }).expect(201);
+    const receiptOf = async (auth: string, saleId: string) =>
+      (await get(auth, `/sales/${saleId}/receipt`).expect(200)).body
+        .cashier as string;
+
+    const plain = await s.sell(s.auth).expect(201);
+    expect(await receiptOf(s.auth, plain.body.id)).toBe('Pemilik');
+
+    const named = await http()
+      .put('/store/profile')
+      .set('Authorization', s.auth)
+      .send({ ...profile, ownerName: ' Bu Sari ' })
+      .expect(200);
+    expect(named.body.ownerName).toBe('Bu Sari');
+    // the name is read when the receipt is shown, so an older sale shows it too
+    expect(await receiptOf(s.auth, plain.body.id)).toBe('Bu Sari');
+    // left out keeps it; empty clears it; too long is refused
+    await http()
+      .put('/store/profile')
+      .set('Authorization', s.auth)
+      .send(profile)
+      .expect(200);
+    expect(await receiptOf(s.auth, plain.body.id)).toBe('Bu Sari');
+    await http()
+      .put('/store/profile')
+      .set('Authorization', s.auth)
+      .send({ ...profile, ownerName: 'x'.repeat(61) })
+      .expect(422);
+    const cleared = await http()
+      .put('/store/profile')
+      .set('Authorization', s.auth)
+      .send({ ...profile, ownerName: '' })
+      .expect(200);
+    expect(cleared.body.ownerName).toBeNull();
+    expect(await receiptOf(s.auth, plain.body.id)).toBe('Pemilik');
+
+    const started = await s.start().expect(201);
+    const helper = bearer(started.body.sessionToken);
+    const sold = await s.sell(helper).expect(201);
+    expect(await receiptOf(helper, sold.body.id)).toBe('Pembantu');
   });
 
   it('start needs the owner, the owner PIN, and one handover at a time', async () => {

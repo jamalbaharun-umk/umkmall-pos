@@ -78,4 +78,14 @@ describe('guides (UMK-2134, design 46)', () => {
       expect(s.text.slice(0, -1)).not.toMatch(/\. [A-Z]/)
     }
   })
+
+  it('names what the till offers today: held carts, every way to pay, and selling without signal', () => {
+    const till = GUIDE_STEPS['/kasir'].map((s) => s.text).join(' ')
+    // The words the till's own buttons and methods use, so a renamed button fails here first.
+    for (const word of ['Tahan keranjang', 'Tunai', 'Debit', 'QRIS', 'Kasbon', 'sinyal']) expect(till).toContain(word)
+    expect(source).toContain('Tahan keranjang')
+    expect(source).toContain('Simpan tanpa sinyal')
+    // Owner term sweep: the guides say "kasir", never "shift".
+    expect(GUIDES.flatMap((g) => g.steps).filter((s) => /shift/i.test(s.text + s.title))).toEqual([])
+  })
 })

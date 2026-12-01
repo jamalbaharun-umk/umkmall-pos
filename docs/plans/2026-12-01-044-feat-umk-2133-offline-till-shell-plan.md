@@ -63,7 +63,14 @@ gate, the second sale, the kasbon limit, the messages, QRIS and the panel. That 
   server". A new cart cannot be paid until that gate allows offline.
 - Paying offline opens "Gagal menyimpan penjualan" over the pay sheet before "Simpan tanpa sinyal" can be pressed.
 
+## Follow-ups (review of PR 201)
+
+- A page from a new deploy prunes the old build's cached files (the first script names the build).
+- A refresh still in flight when the person signs out or in is not stored after it (an epoch per sign-in/out).
+- The offline copy keeps the page's own response headers.
+
 ## Not done
 
-- Old hashed assets stay in the cache after a deploy until the cache name is bumped (`pos-kasir-shell-v1`).
+- A session that expired (not signed out) stays viewable offline until the device is online again: the copy is
+  deleted on the first online `/kasir` load that redirects, not by the clock. Nothing can be sent with it.
 - Only `/kasir` opens offline. Other pages still show the browser's page.

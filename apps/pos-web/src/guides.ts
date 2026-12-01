@@ -39,7 +39,7 @@ const STEPS: Record<string, GuideStep[]> = {
     {
       target: 'page-title',
       title: 'Dashboard',
-      text: 'Di sini Anda melihat penjualan, transaksi, dan untung hari ini.',
+      text: 'Di sini Anda melihat penjualan dan untung hari ini, serta stok yang menipis atau segera kedaluwarsa.',
     },
     {
       target: 'dashboard-period',
@@ -62,28 +62,28 @@ const STEPS: Record<string, GuideStep[]> = {
     {
       target: 'kasir-products',
       title: 'Pilih barang',
-      text: 'Ketuk barang untuk memasukkannya ke keranjang.',
+      text: 'Ketuk barang untuk memasukkannya ke keranjang; harga grosir terpasang sendiri saat jumlahnya cukup.',
     },
     {
       target: 'kasir-cart',
       title: 'Keranjang',
-      text: 'Ubah jumlah atau hapus barang di rincian pesanan ini.',
+      text: 'Ubah jumlah barang di sini, atau ketuk Tahan keranjang untuk melayani pembeli berikutnya dulu.',
     },
     {
       target: 'kasir-pay',
       title: 'Terima pembayaran',
-      text: 'Total dihitung oleh sistem; ketuk tombol ini, pilih Tunai atau QRIS, lalu struk keluar.',
+      text: 'Pilih Tunai, Debit, QRIS, atau Kasbon; saat sinyal hilang, Tunai, Debit, dan Kasbon tetap bisa disimpan.',
     },
   ],
   '/kasir/riwayat': screen(
     'Riwayat penjualan',
     'Semua struk yang sudah dibayar ada di sini, terbaru di atas.',
-    'Ketuk satu struk untuk melihat rinciannya, mencetak ulang, atau membatalkannya.',
+    'Ketuk satu struk untuk mencetak ulang, mengirimnya lewat WhatsApp, atau membatalkannya.',
   ),
   '/kasir/shift': screen(
     'Riwayat kasir',
     'Setiap sesi kasir mencatat uang awal, penjualan, dan hitungan laci saat ditutup.',
-    'Ketuk satu sesi kasir untuk melihat selisih laci dan uang masuk atau keluar.',
+    'Ketuk satu sesi kasir untuk melihat uang kurang atau lebih, dan uang yang masuk atau keluar laci.',
   ),
   '/kasir/kas-laci': screen(
     'Kas laci',
@@ -92,7 +92,7 @@ const STEPS: Record<string, GuideStep[]> = {
   ),
   '/kas-toko': screen(
     'Kas toko',
-    'Kas toko adalah uang toko di luar laci kasir, misalnya setoran sesi kasir.',
+    'Kas toko adalah uang toko di luar laci, misalnya uang yang disetor saat kasir ditutup.',
     'Saldo dan riwayat uang masuk dan keluar kas toko tampil di sini.',
   ),
   '/kas-toko/setoran': screen(
@@ -107,23 +107,23 @@ const STEPS: Record<string, GuideStep[]> = {
   ),
   '/pelanggan': screen(
     'Pelanggan',
-    'Simpan pelanggan tetap untuk kasbon dan riwayat belanja.',
-    'Tambah pelanggan baru, atau cari dengan nama atau nomor.',
+    'Simpan pelanggan tetap untuk kasbon, riwayat belanja, dan harga grosir.',
+    'Tambah pelanggan dengan nomor HP, lalu pilih harga biasa atau harga grosir untuknya.',
   ),
   '/metode-pembayaran': screen(
     'Metode pembayaran',
-    'Atur cara bayar yang diterima toko, misalnya Tunai dan QRIS toko.',
+    'Atur cara bayar yang diterima toko, misalnya Tunai, Debit lewat mesin EDC, dan QRIS toko.',
     'Metode di daftar ini muncul sebagai pilihan saat membayar di kasir.',
   ),
   '/piutang': screen(
-    'Kasbon',
+    'Kasbon pelanggan',
     'Kasbon pelanggan dan cicilannya dicatat di sini.',
-    'Ketuk satu kasbon untuk menerima pembayaran atau mengirim pengingat.',
+    'Ketuk satu kasbon untuk menerima pembayaran atau mengirim pengingat lewat WhatsApp.',
   ),
   '/pengeluaran': screen(
     'Pengeluaran',
-    'Catat biaya toko seperti listrik, gaji, atau sewa.',
-    'Pilih kategori supaya laporan untung rugi menghitungnya dengan benar.',
+    'Catat biaya toko seperti listrik, gaji, sewa, atau belanja pasar.',
+    'Pilih kategori supaya untung rugi benar; tanpa sinyal, pengeluaran disimpan dan dikirim nanti.',
   ),
   '/pembelian': screen(
     'Pembelian',
@@ -138,17 +138,17 @@ const STEPS: Record<string, GuideStep[]> = {
   '/catalog/products': screen(
     'Produk',
     'Semua barang yang Anda jual ada di sini, lengkap dengan harga dan stok.',
-    'Tambah produk, impor dari CSV, atau ketuk produk untuk mengubah harga dan satuan.',
+    'Ketuk produk untuk mengubah harga, harga grosir, dan varian, atau Kurangi stok untuk barang rusak.',
   ),
   '/catalog/categories': screen(
     'Kategori',
     'Kategori mengelompokkan produk supaya mudah dicari di kasir.',
-    'Tambah, ubah nama, atau hapus kategori yang tidak dipakai lagi.',
+    'Tambah atau ubah nama kategori, dan hapus kategori yang sudah tidak berisi produk.',
   ),
   '/staf': screen(
     'Staf',
     'Tambahkan kasir atau admin yang membantu Anda di toko.',
-    'Setiap staf punya PIN sendiri dan peran yang menentukan izinnya.',
+    'Setiap staf punya PIN sendiri yang tidak boleh sama, dan peran yang menentukan izinnya.',
   ),
   '/staf/peran': screen(
     'Peran',
@@ -178,7 +178,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/laporan': screen(
     'Laporan',
     'Lihat penjualan, untung, dan stok untuk periode yang Anda pilih.',
-    'Pilih laporan dan periode, lalu ekspor ke PDF bila perlu.',
+    'Pilih laporan dan periode, lalu unduh sebagai PDF atau CSV bila perlu.',
   ),
   '/laporan/kasbon': screen(
     'Laporan kasbon',
@@ -221,7 +221,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/pengaturan': screen(
     'Pengaturan',
     'Atur profil toko, struk, pajak, dan QRIS toko.',
-    'Nama dan alamat toko di sini tercetak di setiap struk.',
+    'Nama, alamat, telepon, nama pemilik, dan tulisan bawah di Profil toko tercetak di struk.',
   ),
   '/pengaturan/pembayaran-online': screen(
     'Pembayaran online',
@@ -251,7 +251,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/pengaturan/keamanan': screen(
     'Keamanan',
     'Atur PIN untuk menyetujui pembatalan struk dan diskon besar.',
-    'Ubah PIN di sini; PIN pemilik butuh masuk ulang lewat WhatsApp.',
+    'Mengubah PIN butuh PIN lama; PIN pemilik yang baru atau terlupa butuh kode WhatsApp.',
   ),
 }
 

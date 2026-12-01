@@ -102,23 +102,51 @@ const sale: ReceiptSource = {
 }
 
 describe('a store without a name', () => {
-  it('is never called "Toko Anda" in a message (UMK-2147)', () => {
-    const m = receiptMessage(sale, '  ', '2026-11-26T03:00:00Z')
-    expect(m.split('\n')[0]).toBe('Terima kasih sudah belanja.')
+  it('is never called "Toko Anda" in a message (UMK-2147): the header starts at the date', () => {
+    const m = receiptMessage(sale, { name: '  ' }, '2026-11-26T03:00:00Z')
+    expect(m.split('\n')[0]).toBe('26/11/2026 10.00')
     expect(m).not.toContain('Toko Anda')
+    expect(receiptMessage(sale, null, '2026-11-26T03:00:00Z').split('\n')[0]).toBe('26/11/2026 10.00')
   })
 })
 
 describe('receiptMessage', () => {
-  it('reads like the design for a plain sale', () => {
-    expect(receiptMessage(sale, 'Warung Bu Sari', '2026-11-26T03:00:00Z')).toBe(
+  it("opens with the printed receipt's header and closes with the store's own line (owner request 1 Dec 2026)", () => {
+    const store = {
+      name: 'Toko Sari Baru',
+      address: 'Jl Pasar Baru no 1 kelurahan jatiwarna. Warna warni',
+      phone: '0812-5550-1234',
+      receiptFooter: 'Barang yang sudah dibeli tidak dapat ditukar',
+    }
+    expect(receiptMessage({ ...sale, cashier: 'Rina' }, store, '2026-11-26T03:00:00Z')).toBe(
       [
-        'Terima kasih sudah belanja di Warung Bu Sari.',
-        'Struk #144 · 26 Nov 2026',
+        'TOKO SARI BARU',
+        'Jl Pasar Baru no 1 kelurahan jatiwarna. Warna warni',
+        'Telp. 0812-5550-1234',
+        '26/11/2026 10.00',
+        'No. 144 · Kasir: Rina',
+        '',
         'Indomie Goreng 5 × Rp3.500',
         'Teh Botol 4 × Rp4.500',
         'Total Rp35.500 (tunai)',
-        'Sampai jumpa lagi!',
+        '',
+        'Barang yang sudah dibeli tidak dapat ditukar',
+      ].join('\n'),
+    )
+  })
+
+  it('leaves out what the profile does not have and ends with the default line', () => {
+    expect(receiptMessage(sale, { name: 'Warung Bu Sari' }, '2026-11-26T03:00:00Z')).toBe(
+      [
+        'WARUNG BU SARI',
+        '26/11/2026 10.00',
+        'No. 144',
+        '',
+        'Indomie Goreng 5 × Rp3.500',
+        'Teh Botol 4 × Rp4.500',
+        'Total Rp35.500 (tunai)',
+        '',
+        'Terima kasih, sampai jumpa lagi',
       ].join('\n'),
     )
   })
@@ -142,7 +170,7 @@ describe('receiptMessage', () => {
         receivableRest: 10000,
         paymentMethod: 'Kasbon',
       },
-      'Toko',
+      { name: 'Toko' },
       '2026-11-26T03:00:00Z',
     )
     expect(m).toContain('Gula 2 kg × Rp14.000\n  Diskon Rp1.000')
@@ -153,7 +181,7 @@ describe('receiptMessage', () => {
     expect(m).toContain('Total Rp25.800\nPembulatan −Rp300\nHarus dibayar Rp25.500 (kasbon)')
     expect(m).not.toContain('Rp25.800 (kasbon)')
     expect(m).toContain('Sisa kasbon Rp10.000')
-    expect(receiptMessage(sale, 'T', '2026-11-26T03:00:00Z')).not.toMatch(/Diskon|Voucher|Pajak|Pembulatan|kasbon/)
+    expect(receiptMessage(sale, { name: 'T' }, '2026-11-26T03:00:00Z')).not.toMatch(/Diskon|Voucher|Pajak|Pembulatan|kasbon/)
   })
 })
 
