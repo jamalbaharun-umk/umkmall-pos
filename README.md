@@ -109,7 +109,7 @@ Many food sellers know their selling price by heart and their real cost only by 
 | **Samakan modal produk** | One button saves the recipe cost as the product's cost, so profit reports use it. Selling prices never change by themselves |
 | **Biaya resep naik** | A dashboard card when your purchases push a recipe's cost up |
 | **Produksi** | Record a batch: ingredients leave stock oldest first, finished goods enter with their actual cost, and a short plan tells you what is missing (**Pakai n batch**) |
-| **Cara stok: Jual langsung dari bahan** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
+| **Jual langsung dari bahan** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
 
 ### Three shops, three stories
 
@@ -571,8 +571,9 @@ movements.
 
 > Customers pay in different ways. Cash, debit, the QRIS sticker, or *"write it down first, Bu"*.
 
-Open **Metode pembayaran** and press **Tambah metode pembayaran**. Choose the type: cash, debit, **Kasbon (kredit)**,
-**Dompet digital** (your static QRIS) or **Online (QRIS / VA / link)**.
+Open **Metode pembayaran** and press **Tambah metode pembayaran**. Choose the type: cash, debit, **Kasbon (kredit)** or
+**QRIS toko (statis)**. Online methods are not added here: they appear by themselves when you switch them on in
+[Pembayaran Online](#23-turn-on-online-payments).
 
 <img src="docs/screenshots/23-metode-pembayaran.png" alt="Payment methods" width="48%" /> <img src="docs/screenshots/20-metode-online.png" alt="Online method" width="48%" />
 
@@ -799,10 +800,10 @@ Owner only. **Currently available with the local test gateway only.**
 1. Open **Pembayaran Online**.
 2. Fill the business type and name, responsible email and phone, accept the terms, and press **Ajukan** (or **Simpan
    draf**).
-3. Press **Lanjutkan verifikasi** and finish on the gateway's own page. Identity documents and bank accounts are
+3. Press **Lanjutkan pengisian data** and finish on the gateway's own page. Identity documents and bank accounts are
    entered there, never in the POS.
-4. When the status is verified, switch on the methods you want; the status becomes **Aktif**.
-5. Add a matching [payment method](#8-payment-methods).
+4. When the status is **Lolos verifikasi**, switch on the methods you want; the status becomes **Aktif** and each
+   method appears in [Metode pembayaran](#8-payment-methods) by itself.
 
 Locally, approve the account with `.local-qa/fakepg.sh akun-setujui` (or `POST /dev/fake-gateway/account/approve`) and
 press **Cek status**.
