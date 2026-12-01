@@ -2,6 +2,7 @@ import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
 import { refusalOf } from '@/lib/refusal'
+import { zeroStock } from './-zero-stock'
 import type { Recipe, RecipePayload, RecipeSummary, SuggestedPrice } from './-recipe'
 
 // Server functions of the recipe screens (UMK-2125). pos-api computes every cost; these only relay.
@@ -9,7 +10,7 @@ import type { Recipe, RecipePayload, RecipeSummary, SuggestedPrice } from './-re
 
 export type Result<T = unknown> =
   | { ok: true; data: T }
-  | { ok: false; error: string; errors?: Record<string, string>; status?: number }
+  | { ok: false; error: string; errors?: Record<string, string>; status?: number; code?: string }
 
 export type PickerProduct = { id: string; name: string; sku: string; unit: string }
 export type PickerKind = 'ingredient' | 'sale'
@@ -187,12 +188,4 @@ export const createIngredient = createServerFn({ method: 'POST' })
  */
 export const zeroProductStock = createServerFn({ method: 'POST' })
   .validator((productId: string) => String(productId))
-  .handler(async ({ data }): Promise<Result<undefined>> => {
-    const made = await send<{ id: string }>('/stock-opnames', 'POST', {
-      note: 'Stok produk dinolkan untuk "Kurangi stok bahan setiap terjual"',
-      lines: [{ productId: data, countedQty: 0, reason: 'Dijual dari bahan resep' }],
-    })
-    if (!made.ok) return made
-    const approved = await send<unknown>(`/stock-opnames/${enc(made.data.id)}/approve`, 'POST')
-    return approved.ok ? { ok: true, data: undefined } : approved
-  })
+  .handler(({ data }): Promise<Result<undefined>> => zeroStock(send, data))
