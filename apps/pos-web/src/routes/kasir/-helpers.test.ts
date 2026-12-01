@@ -215,6 +215,10 @@ describe('canProceedToPayment', () => {
     expect(canProceedToPayment({ ...ok, quoteState: 'loading' })).toBe(false)
     expect(canProceedToPayment({ ...ok, quoteState: 'error' })).toBe(false)
   })
+  it('lets a cart with no signal at all go on at list price (off-till-01)', () => {
+    expect(canProceedToPayment({ ...ok, quoteState: 'offline' })).toBe(true)
+    expect(canProceedToPayment({ ...ok, quoteState: 'offline', cartSize: 0 })).toBe(false)
+  })
 })
 
 describe('baseEquivalent', () => {

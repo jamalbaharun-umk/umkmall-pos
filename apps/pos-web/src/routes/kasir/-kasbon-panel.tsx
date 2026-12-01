@@ -9,7 +9,7 @@ import { pinDigits } from './-void-helpers'
 // Design 60 screens 1 and 3 (UMK-2166/2167): the kasbon summary that sits above the fields, and "Melewati batas
 // utang", where the owner's PIN lets the kasbon through.
 
-export type CreditState = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'ready'; credit: MemberCredit }
+export type CreditState = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'ready'; credit: MemberCredit; cached?: boolean }
 
 /** "Kasbon baru" and "Total utang jadi", first in the sheet so the Simpan button never covers them. */
 export function KasbonSummary({ due, downPayment, credit }: { due: number; downPayment: number; credit: CreditState }) {
@@ -66,6 +66,7 @@ export function LimitScreen({
   refusal,
   busy,
   pinError,
+  offline = false,
   onApprove,
   onShrink,
   onBack,
@@ -74,6 +75,8 @@ export function LimitScreen({
   refusal: CreditLimitRefusal
   busy: boolean
   pinError?: string
+  /** No signal: the PIN cannot be checked now, so the sale is kept and the PIN is asked when it is sent. */
+  offline?: boolean
   onApprove: (pin: string) => void
   onShrink: () => void
   onBack: () => void
@@ -86,6 +89,7 @@ export function LimitScreen({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (offline) return onApprove('')
         if (pin.length !== 6) return setLocalError('PIN pemilik 6 angka.')
         setLocalError(undefined)
         onApprove(pin)
@@ -111,7 +115,15 @@ export function LimitScreen({
           ? `Paling banyak boleh ${rupiah(refusal.maxAllowed)} lagi.`
           : 'Pelanggan ini sudah mencapai batasnya.'}
       </p>
-      <p className="text-sm text-default-secondary">Minta pemilik mengetik PIN di perangkat ini. PIN tidak ditampilkan.</p>
+      {offline ? (
+        <p className="text-sm text-default-secondary">
+          Tidak ada sinyal, PIN pemilik belum bisa diperiksa. Simpan kasbon ini di HP; pemilik mengetik PIN saat penjualan
+          terkirim.
+        </p>
+      ) : (
+        <p className="text-sm text-default-secondary">Minta pemilik mengetik PIN di perangkat ini. PIN tidak ditampilkan.</p>
+      )}
+      {!offline && (
       <TextField
         label="PIN pemilik"
         type="password"
@@ -126,6 +138,7 @@ export function LimitScreen({
           setLocalError(undefined)
         }}
       />
+      )}
       <ActionRow>
         {refusal.maxAllowed > 0 ? (
           <Button width="auto" type="outline" color="light" disabled={busy} onClick={onShrink}>
@@ -137,7 +150,7 @@ export function LimitScreen({
           </Button>
         )}
         <Button width="auto" htmlType="submit" isLoading={busy}>
-          Setujui dengan PIN
+          {offline ? 'Simpan, PIN saat terkirim' : 'Setujui dengan PIN'}
         </Button>
       </ActionRow>
     </form>

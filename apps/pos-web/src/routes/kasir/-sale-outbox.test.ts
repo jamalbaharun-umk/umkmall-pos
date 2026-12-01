@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox, sentText, tempReceiptLabel } from './-sale-outbox'
+import {
+  asCashSale,
+  canQueueSale,
+  kasbonRest,
+  nextLocalNumber,
+  queuedSale,
+  refusedForLimit,
+  saleOutbox,
+  sentText,
+  tempReceiptLabel,
+  withSmallerKasbon,
+} from './-sale-outbox'
 import type { Store } from '../../lib/outbox'
 
 const memory = (): Store => {
@@ -53,5 +64,49 @@ describe('sale outbox (UMK-2133 spike)', () => {
     expect(sentText([{ localNumber: 3, number: 124 }])).toBe('Struk T-3 sudah terkirim, sekarang Struk #124')
     expect(sentText([{ localNumber: 1, number: 5 }, { localNumber: 2, number: 6 }])).toBe('2 penjualan yang tertunda sudah terkirim')
     expect(nextLocalNumber(null)).toBeGreaterThan(0)
+  })
+})
+
+describe('a kasbon refused for the limit (co-03)', () => {
+  const kasbon = () => ({
+    ...queuedSale(
+      { key: 'k1', lines: [{ productId: 'p', qty: 1 }], paid: 20_000, memberId: 'm1', dueDays: 14, paymentMethodId: 'credit' },
+      'a1',
+      'Kasbon · Bu Ani',
+      100_050,
+      { localNumber: 4, lines: [{ name: 'Beras', qty: 1 }] },
+    ),
+    error: 'Melewati batas utang',
+    refusal: { code: 'credit_limit_exceeded', limit: 200_000, owed: 150_000, amount: 80_050, maxAllowed: 50_000 },
+  })
+
+  it('knows a limit refusal from another one', () => {
+    expect(refusedForLimit(kasbon())).toBe(true)
+    expect(refusedForLimit({ ...kasbon(), refusal: { code: 'shift_closed' } })).toBe(false)
+    expect(kasbonRest(kasbon())).toBe(80_050)
+  })
+
+  it('"Ubah jadi tunai" pays the whole amount rounded up, without due days, under a new key', () => {
+    const c = asCashSale(kasbon(), 'cash1', 'k2')
+    expect(c.key).toBe('k2')
+    expect(c.label).toBe('Tunai')
+    expect(c.body.paymentMethodId).toBe('cash1')
+    expect(c.body.paid).toBe(100_100)
+    expect(c.body.dueDays).toBeUndefined()
+    expect(c.error).toBeUndefined()
+    expect(c.refusal).toBeUndefined()
+  })
+
+  it('"Kurangi kasbon" raises the down payment so the rest is what may still be owed', () => {
+    const c = withSmallerKasbon(kasbon(), 'k3')
+    expect(c.key).toBe('k3')
+    expect(kasbonRest(c)).toBe(50_000)
+    expect(c.body.memberId).toBe('m1')
+    expect(c.error).toBeUndefined()
+  })
+
+  it('never asks for a negative down payment', () => {
+    const k = { ...kasbon(), refusal: { code: 'x', maxAllowed: 500_000 } }
+    expect(withSmallerKasbon(k, 'k4').body.paid).toBe(0)
   })
 })

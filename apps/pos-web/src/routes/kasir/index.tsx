@@ -20,8 +20,8 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
-import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox } from './-sale-outbox'
-import { SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
+import { canQueueSale, nextLocalNumber, ONLINE_NEEDS_SIGNAL, queuedSale, saleOutbox } from './-sale-outbox'
+import { QueuedSalesChip, SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
   createSale,
@@ -46,7 +46,8 @@ import { MoneyPreview, MoneyShortcuts } from '@/components/money-shortcuts'
 import { MAX_OPENING_CASH, needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
-import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText } from './-kasbon'
+import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText, newKasbon } from './-kasbon'
+import { keepCredit, keptCredit, localLimitRefusal, queuedKasbonOf } from './-credit-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
@@ -551,7 +552,7 @@ function Register({
   // UMK-1985: pos-api prices the cart (unit price, wholesale tier). The quote follows the cart after a short pause;
   // until it answers, lines show the unit's list price. A quote of an older cart is never used.
   const [quote, setQuote] = useState<{ sig: string; quote: Quote }>()
-  const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'error' | 'offline'>('idle')
   const [quoteTry, setQuoteTry] = useState(0) // bumped by "Coba lagi" to ask the server again
   // The quote prices the lines at the server's unit and tier price; the discount of each line is computed on that
   // (the same rule as pos-api) and sent with it, so the server checks it too. One that no longer fits is not sent.
@@ -574,15 +575,23 @@ function Register({
         .then((r) => {
           if (stale) return
           if (r.ok) setQuote({ sig, quote: r.data })
-          setQuoteState(r.ok ? 'idle' : 'error')
+          // status 0: no answer at all (no signal), not a refusal: the cart goes on at list price (off-till-01).
+          setQuoteState(r.ok ? 'idle' : r.status === 0 ? 'offline' : 'error')
         })
-        .catch(() => !stale && setQuoteState('error'))
+        // A rejected call is a lost connection (a sign-in redirect is thrown through by the server function itself).
+        .catch(() => !stale && setQuoteState('offline'))
     }, 250)
     return () => {
       stale = true
       clearTimeout(t)
     }
   }, [sig, quoteTry])
+  // Off-till-01: back online, the cart is priced by the server again without a tap on "Coba lagi".
+  useEffect(() => {
+    const again = () => setQuoteTry((n) => n + 1)
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [])
   const current = quote?.sig === sig ? quote.quote : null
   const priced = priceEntries(cart, current)
   const hints = wholesaleHints(cart, current)
@@ -682,7 +691,8 @@ function Register({
   return (
     <main className="grid min-h-svh bg-default-secondary md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
       <section aria-label="Produk" className={`min-w-0 space-y-4 p-4 ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}>
-        <SaleOutboxPanel />
+        <QueuedSalesChip />
+        <SaleOutboxPanel cashMethodId={methods.find((m) => m.kind === 'cash')?.id} />
         <div className="flex flex-wrap items-center gap-3">
           <Button width="auto" asChild type="text" size="small" className="mr-auto">
             <Link to="/">
@@ -1045,6 +1055,12 @@ function Register({
             <p className="text-xs text-default-secondary">Non-tunai {rupiah(total)}, tanpa pembulatan.</p>
           )}
         </dl>
+        {quoteState === 'offline' && (
+          <Alert variant="info" size="small" role="status">
+            Tidak ada sinyal. Total ini dari harga di HP; pos-api menghitung ulang saat penjualan terkirim. Penjualan tunai,
+            debit, dan kasbon tetap bisa disimpan di HP.
+          </Alert>
+        )}
         {quoteState === 'error' && (
           <Alert
             variant="warning"
@@ -1467,10 +1483,15 @@ function PayDialog({
   const creditOf = (id: string) => {
     setCredit({ state: 'loading' })
     loadMemberCredit({ data: id }).then(
-      (c) => setCredit({ state: 'ready', credit: c }),
+      (c) => {
+        keepCredit(deviceStore(), id, c)
+        setCredit({ state: 'ready', credit: c })
+      },
       (e: unknown) => {
         lost(e)
-        setCredit({ state: 'error' })
+        // co-02: no signal: the last balance this device saw stands in, and the limit is checked against it.
+        const kept = keptCredit(deviceStore(), id)
+        setCredit(kept ? { state: 'ready', credit: kept, cached: true } : { state: 'error' })
       },
     )
   }
@@ -1485,14 +1506,25 @@ function PayDialog({
   const defaultDueDays = credit.state === 'ready' ? credit.credit.defaultDueDays : 14
   const dueDays = dueDaysText === null ? defaultDueDays : Number(dueDaysText)
 
-  async function pay(amount: number, ownerPin?: string) {
+  async function pay(amount: number, ownerPin?: string, limitAskedLater = false) {
     if (lock.current) return
+    if (limitAskedLater) setLimit(undefined) // the offer to keep it on this device shows on the sheet itself
     if (isCredit) {
       if (!member) return setError('Pilih pelanggan untuk kasbon.')
       if (!paidText.trim()) amount = 0 // no down payment
       const problem = downPaymentProblem(due, amount)
       if (problem) return setError(DOWN_PAYMENT_TEXT[problem])
       if (dueDaysText !== null && dueDaysError(dueDaysText)) return setError(dueDaysError(dueDaysText))
+      // co-02: a balance from this device's memory: the limit is checked here, with the kasbon already queued. A
+      // sale the owner approves later is queued without a PIN and asked for it when it is sent.
+      if (credit.state === 'ready' && credit.cached && !ownerPin && !limitAskedLater) {
+        const queued = queuedKasbonOf(saleOutbox.read(deviceStore(), actorId), member.id)
+        const over = localLimitRefusal(credit.credit, queued, newKasbon(due, amount))
+        if (over) {
+          setLimitPinError(undefined)
+          return setLimit(over)
+        }
+      }
     } else if (isExact) {
       amount = due
     } else if (!paidText.trim()) amount = payable // "Bayar uang pas": the button said so (design 51)
@@ -1551,7 +1583,13 @@ function PayDialog({
     if (!res.ok) {
       pend.dispatch(ev)
       // UMK-2133: no answer at all for a cash, debit or kasbon sale: it can wait on this device (same key).
-      if (res.status === 0 && canQueueSale(method?.kind)) setUnsent({ key: sendKey, ...fields })
+      if (res.status === 0 && canQueueSale(method?.kind)) {
+        // co-04: the offer below says it all; no error dialog and no "data belum tersimpan" above it.
+        setUnsent({ key: sendKey, ...fields })
+        return setError(undefined)
+      }
+      // co-05: a QR, VA or payment link needs the signal to show the customer a code: say so and offer cash.
+      if (res.status === 0 && online) return setError(ONLINE_NEEDS_SIGNAL)
       // UMK-2167: past the customer's limit the sheet turns into "Melewati batas utang" (its own screen, no dialog);
       // a wrong or locked owner PIN is said on that screen's PIN field.
       if (res.status === 409 && res.creditLimit) {
@@ -1661,7 +1699,8 @@ function PayDialog({
             refusal={limit}
             busy={busy}
             pinError={limitPinError}
-            onApprove={(pin) => void pay(paidText.trim() ? paid : 0, pin)}
+            offline={credit.state === 'ready' && !!credit.cached}
+            onApprove={(pin) => void pay(paidText.trim() ? paid : 0, pin || undefined, !pin)}
             onShrink={() => {
               setPaidText(String(downPaymentForMax(due, limit.maxAllowed)))
               setLimit(undefined)
@@ -1971,6 +2010,20 @@ function PayDialog({
           <div ref={errorRef} className="scroll-mb-24">
             <ErrorText>{amountError ? undefined : error}</ErrorText>
           </div>
+          {error === ONLINE_NEEDS_SIGNAL && methods.some((m) => m.kind === 'cash') && (
+            <Button
+              type="outline"
+              color="light"
+              width="auto"
+              onClick={() => {
+                setMethodId(methods.find((m) => m.kind === 'cash')!.id)
+                setBankCode('')
+                setError(undefined)
+              }}
+            >
+              Terima tunai
+            </Button>
+          )}
           {isCredit && error === DOWN_PAYMENT_TEXT.pay_cash && methods.some((m) => m.kind === 'cash') && (
             <Button
               type="outline"
