@@ -110,7 +110,11 @@ describe('WhatsApp receipt and kasbon reminder (UMK-1987, UMK-1973)', () => {
       const detail = await get(s.auth, `/sales/${withMember.body.id}`).expect(
         200,
       );
-      expect(JSON.stringify(detail.body)).not.toContain('3456');
+      // The full number in either spelling, never a 4-digit piece: a random uuid in the body can contain one.
+      const json = JSON.stringify(detail.body);
+      expect(json).not.toContain('0812 3456 7890');
+      expect(json).not.toContain('081234567890');
+      expect(detail.body).not.toHaveProperty('memberPhone');
     });
 
     it('cross-tenant: store B cannot read store A receipt', async () => {
