@@ -108,3 +108,16 @@ export function truncate(s: string, maxPx: number, fontPx = 12): string {
   const keep = Math.max(1, Math.floor(maxPx / (fontPx * 0.6)) - 1);
   return `${s.slice(0, keep)}…`;
 }
+
+/**
+ * Splits a label into at most two lines that fit `maxPx`, breaking at a space when there is one; only the second line
+ * is cut with an ellipsis. Used where a name must stay readable (the best-selling bars) instead of one cut line.
+ */
+export function wrapTwoLines(s: string, maxPx: number, fontPx = 12): string[] {
+  if (textWidth(s, fontPx) <= maxPx) return [s];
+  const perLine = Math.max(1, Math.floor(maxPx / (fontPx * 0.6)));
+  let cut = s.lastIndexOf(' ', perLine);
+  if (cut < Math.floor(perLine / 3)) cut = perLine;
+  const first = s.slice(0, cut).trimEnd();
+  return [first, truncate(s.slice(cut).trimStart(), maxPx, fontPx)];
+}

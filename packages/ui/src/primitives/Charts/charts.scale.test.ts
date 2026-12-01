@@ -8,6 +8,7 @@ import {
   percentOf,
   resolveFormats,
   truncate,
+  wrapTwoLines,
 } from './format';
 import {
   areaPath,
@@ -191,3 +192,20 @@ describe('heat and ramp steps', () => {
     expect(areaPath([[0, 10], [10, 5]], 20)).toBe('M0,20 L0,10 L10,5 L10,20 Z');
   });
 });
+
+describe('wrapTwoLines (a8-13)', () => {
+  it('keeps a name that fits on one line', () => {
+    expect(wrapTwoLines('Es Teh', 140)).toEqual(['Es Teh'])
+  })
+  it('breaks a long name at a space instead of cutting it', () => {
+    const lines = wrapTwoLines('Air Mineral Botol Besar', 100)
+    expect(lines).toHaveLength(2)
+    expect(lines.join(' ')).toBe('Air Mineral Botol Besar')
+  })
+  it('cuts only the second line when even two lines are too short', () => {
+    const lines = wrapTwoLines('Kopi susu gula aren dingin ukuran besar tambah es batu', 100)
+    expect(lines).toHaveLength(2)
+    expect(lines[1].endsWith('…')).toBe(true)
+    expect(lines[0].endsWith('…')).toBe(false)
+  })
+})

@@ -9,7 +9,7 @@ import {
   type LegendItem,
   type TipState,
 } from './ChartFrame';
-import { resolveFormats, textWidth, truncate } from './format';
+import { resolveFormats, textWidth, truncate, wrapTwoLines } from './format';
 import { defaultHeight, DESKTOP_MIN, useChartWidth } from './hooks';
 import { bands, labelStride, linear, niceDomain, r1 } from './scale';
 import { slotAt, slotColor, type ChartSlot } from './theme';
@@ -122,7 +122,7 @@ export function BarChart(props: BarChartProps): React.ReactElement {
     const sub = k > 1 ? 16 : 12;
     const gap = k > 1 ? 2 : 0;
     const pitch = Math.max(onSelect ? 44 : 32, k * (sub + gap) + 14);
-    const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r.category)), 40), Math.floor(cw * 0.34), 140) + 8;
+    const labelW = Math.min(Math.max(...rows.map((r) => textWidth(r.category)), 40), Math.floor(cw * 0.42), 160) + 8;
     const all = rows.flatMap((r) => r.values);
     const stackTotals = rows.map((r) => r.values.reduce((a, v) => a + Math.max(0, v), 0));
     const maxV = stacked ? Math.max(...stackTotals, 0) : Math.max(...all, 0);
@@ -152,7 +152,11 @@ export function BarChart(props: BarChartProps): React.ReactElement {
               <rect className="ds-chart-hit" x={0} y={top} width={cw} height={pitch} />
               <rect className="ds-chart-ring" x={1} y={top + 1} width={cw - 2} height={pitch - 2} rx={6} />
               <text className="ds-chart-t" x={0} y={cy} dominantBaseline="central">
-                {truncate(r.category, labelW - 8)}
+                {wrapTwoLines(r.category, labelW - 8).map((line, li, all) => (
+                  <tspan key={li} x={0} y={cy + (li - (all.length - 1) / 2) * 13}>
+                    {line}
+                  </tspan>
+                ))}
                 <title>{r.category}</title>
               </text>
               {r.values.map((v, i) => {
