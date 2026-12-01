@@ -163,3 +163,19 @@ export const setDeductOnSale = createServerFn({ method: 'POST' })
     }
     return { ok: false, ...(await refusalOf(res)) }
   })
+
+/**
+ * R8 a7: a new ingredient made from the recipe form. An ingredient is never sold, so its hidden selling price is its
+ * cost (at least Rp1), as the product form does; pos-api puts it in "Umum".
+ */
+export const createIngredient = createServerFn({ method: 'POST' })
+  .validator((d: { name: string; unit: string; costPrice?: number }) => d)
+  .handler(({ data }) =>
+    send<PickerProduct>('/catalog/products', 'POST', {
+      name: data.name,
+      unit: data.unit,
+      type: 'ingredient',
+      sellingPrice: Math.max(data.costPrice ?? 0, 1),
+      ...(data.costPrice ? { costPrice: data.costPrice } : {}),
+    }),
+  )

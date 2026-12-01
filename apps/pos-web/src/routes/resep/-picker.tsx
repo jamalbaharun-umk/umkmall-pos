@@ -1,5 +1,5 @@
 import { Select } from '@umkmall/ui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { latestOnly, PICKER_DEBOUNCE_MS } from '@/lib/product-search'
 import { pickerOptions } from './-recipe'
 import { type PickerKind, type PickerProduct, searchPickerProducts } from './-api'
@@ -18,6 +18,7 @@ export function ProductSearchSelect({
   taken,
   takenHint,
   error,
+  footer,
   onPick,
 }: {
   label: string
@@ -30,6 +31,8 @@ export function ProductSearchSelect({
   /** What a disabled row says (default: it already has a recipe). */
   takenHint?: string
   error?: string
+  /** Shown under the picker (R8 a7: "Tambah bahan baru"). */
+  footer?: ReactNode
   onPick: (p: PickerProduct) => void
 }) {
   const [results, setResults] = useState(initial)
@@ -39,6 +42,10 @@ export function ProductSearchSelect({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const order = useRef(latestOnly())
   useEffect(() => () => clearTimeout(timer.current), [])
+  // A row made after the first render (a new ingredient) is known by name at once.
+  useEffect(() => {
+    setSeen((s) => (known.every((p) => s.has(p.id)) ? s : new Map([...s, ...known.map((p) => [p.id, p] as const)])))
+  }, [known])
 
   function onSearch(q: string) {
     clearTimeout(timer.current)
@@ -73,7 +80,7 @@ export function ProductSearchSelect({
     return pickerOptions(rows, taken ?? new Set(), takenHint)
   }, [results, seen, value, taken, takenHint])
 
-  return (
+  const select = (
     <Select
       aria-label={label}
       size="small"
@@ -92,5 +99,12 @@ export function ProductSearchSelect({
         if (p) onPick(p)
       }}
     />
+  )
+  if (!footer) return select
+  return (
+    <div className="flex flex-col gap-1">
+      {select}
+      {footer}
+    </div>
   )
 }

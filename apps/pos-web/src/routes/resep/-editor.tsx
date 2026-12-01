@@ -6,6 +6,7 @@ import { Panel } from '@/components/page'
 import { act, ErrorText, type FieldErrors } from '@/components/pos-page'
 import { clearKeys } from '@/lib/form-checks'
 import { createRecipe, type PickerProduct, updateRecipe } from './-api'
+import { NewIngredientDialog } from './-new-ingredient'
 import { ProductSearchSelect } from './-picker'
 import {
   buildPayload,
@@ -50,10 +51,16 @@ export function RecipeEditor({
   const [busy, setBusy] = useState(false)
   const [advanced, setAdvanced] = useState(() => usesAdvanced(recipe ? draftOf(recipe) : emptyDraft()))
   const lock = useRef(false)
+  // R8 a7: the row that asked for a new ingredient, and the ingredients made here (the pickers know them at once).
+  const [adding, setAdding] = useState<{ key: string; i: number } | null>(null)
+  const [created, setCreated] = useState<PickerProduct[]>([])
   // Names of what the saved lines already use, so a picker shows them before any search.
-  const known: PickerProduct[] = (recipe?.lines ?? []).flatMap((l) =>
-    l.kind === 'ingredient' && l.ingredientId ? [{ id: l.ingredientId, name: l.name ?? 'Bahan dihapus', sku: '', unit: l.unit ?? '' }] : [],
-  )
+  const known: PickerProduct[] = [
+    ...(recipe?.lines ?? []).flatMap((l) =>
+      l.kind === 'ingredient' && l.ingredientId ? [{ id: l.ingredientId, name: l.name ?? 'Bahan dihapus', sku: '', unit: l.unit ?? '' }] : [],
+    ),
+    ...created,
+  ]
   const subOptions = choices.recipes
     .filter((r) => r.id !== recipe?.id)
     .map((r) => ({ value: r.id, label: r.product.name, hint: `${r.yieldQty} ${r.yieldUnit}` }))
@@ -111,6 +118,7 @@ export function RecipeEditor({
   }
 
   return (
+    <>
     <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       {creating && (
         <Panel className="p-4 md:p-6">
@@ -154,6 +162,11 @@ export function RecipeEditor({
                     takenHint="Sudah ada di resep"
                     error={errors[`lines.${i}.ingredientId`]}
                     onPick={(p) => setLine(l.key, { refId: p.id, unit: p.unit }, i)}
+                    footer={
+                      <Button width="auto" size="small" type="text" color="primary" className="self-start" disabled={busy} onClick={() => setAdding({ key: l.key, i })}>
+                        <Icon name="plus" className="size-4" aria-hidden /> Tambah bahan baru
+                      </Button>
+                    }
                   />
                 ) : (
                   <Select
@@ -261,5 +274,16 @@ export function RecipeEditor({
         </Button>
       </ActionRow>
     </form>
+    {/* Outside the recipe form, so its own submit never submits the recipe. */}
+    <NewIngredientDialog
+      open={adding !== null}
+      onClose={() => setAdding(null)}
+      onCreated={(p) => {
+        setCreated((c) => [...c, p])
+        if (adding) setLine(adding.key, { refId: p.id, unit: p.unit }, adding.i)
+        setAdding(null)
+      }}
+    />
+    </>
   )
 }

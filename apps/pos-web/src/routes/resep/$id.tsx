@@ -21,11 +21,12 @@ import { Panel } from '@/components/page'
 import { applyRecipeCost, deleteRecipe, loadProductionRefusal, loadRecipe, loadRecipeChoices, removeIngredientCost, setIngredientCost, setSellingPrice } from './-api'
 import { DeductPanel } from './-deduct'
 import { RecipeEditor } from './-editor'
+import { packBody, packUnitOf, packUnitsFor, validatePack } from './-pack'
+import { type PackDraft, PackPriceFields } from './-pack-fields'
 import { SuggestedPricePanel } from './-suggest'
 import {
   applyBlocker,
   applyCostConfirm,
-  buildManualCost,
   costShares,
   FLAG_TEXT,
   flagsOf,
@@ -37,7 +38,6 @@ import {
   unitCostText,
   stockText,
   packText,
-  validateManualCost,
 } from './-recipe'
 
 // UMK-2125, design 43: the cost of one portion, where it comes from, and the actions on it.
@@ -328,13 +328,18 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
 
 function ManualCostForm({ line, onCancel, onDone }: { line: RecipeLine; onCancel: () => void; onDone: () => Promise<void> }) {
   const manual = line.unitCost?.source === 'manual' ? line.unitCost : null
-  const [cost, setCost] = useState(manual ? String(manual.amount) : '')
-  const [perQty, setPerQty] = useState(manual ? String(manual.per) : '1')
+  const unit = line.unit ?? 'satuan'
+  const units = packUnitsFor(unit)
+  // R8 a7: the size starts empty (never a silent 1), in kg for a gram ingredient; a saved price reads in its best unit.
+  const [pack, setPack] = useState<PackDraft>(() => {
+    if (!manual) return { cost: '', qty: '', unit: units[0] }
+    const u = packUnitOf(manual.per, units)
+    return { cost: manual.amount.toLocaleString('id-ID'), qty: String(manual.per / u.factor), unit: u }
+  })
   const [errors, setErrors] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
   const productId = line.ingredientId!
-  const unit = line.unit ?? 'satuan'
 
   async function run(task: () => Promise<{ ok: true } | { ok: false; error: string; errors?: FieldErrors; status?: number }>, success: string, action: string) {
     if (lock.current) return
@@ -349,19 +354,29 @@ function ManualCostForm({ line, onCancel, onDone }: { line: RecipeLine; onCancel
 
   function save(e: FormEvent) {
     e.preventDefault()
-    const local = validateManualCost(cost, perQty)
+    const local = validatePack(pack.cost, pack.qty, pack.unit, unit)
     setErrors(local)
     if (Object.keys(local).length) return
-    void run(() => setIngredientCost({ data: { productId, ...buildManualCost(cost, perQty) } }), 'Harga bahan disimpan', 'menyimpan harga bahan')
+    void run(() => setIngredientCost({ data: { productId, ...packBody(pack.cost, pack.qty, pack.unit) } }), 'Harga bahan disimpan', 'menyimpan harga bahan')
   }
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4 px-6 pb-6">
       <p className="text-sm text-default-secondary">
-        {line.name}: isi harga kemasan dan isinya dalam {unit}. Pembelian terakhir selalu menggantikan harga manual.
+        {line.name}: isi harga satu kemasan seperti saat membeli, misalnya Rp15.000 untuk 1 kg. Pembelian terakhir selalu
+        menggantikan harga manual.
       </p>
-      <TextField label="Harga kemasan (Rp)" required inputMode="numeric" value={cost} error={errors.cost} onChange={(e) => setCost(e.target.value)} autoFocus />
-      <TextField label={`Isi kemasan (${unit})`} required inputMode="numeric" value={perQty} error={errors.perQty} onChange={(e) => setPerQty(e.target.value)} />
+      <PackPriceFields
+        draft={pack}
+        units={units}
+        baseUnit={unit}
+        errors={errors}
+        autoFocus
+        onChange={(d) => {
+          setPack(d)
+          setErrors({})
+        }}
+      />
       <ErrorText>{errors.form}</ErrorText>
       <ActionRow>
         <Button width="auto" type="outline" color="light" disabled={busy} onClick={onCancel}>

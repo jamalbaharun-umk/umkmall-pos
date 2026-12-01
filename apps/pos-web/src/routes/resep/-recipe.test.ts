@@ -11,7 +11,6 @@ import {
   priceCompare,
   priceConfirm,
   pickerOptions,
-  buildManualCost,
   buildPayload,
   costShares,
   draftOf,
@@ -26,7 +25,6 @@ import {
   stockText,
   packText,
   validateDraft,
-  validateManualCost,
   usesAdvanced,
 } from './-recipe'
 
@@ -171,14 +169,6 @@ describe('flags and texts', () => {
     expect(applyBlocker(recipe())).toBeNull()
     expect(applyBlocker(recipe({ deletedIngredientIds: ['x'], missingCostIngredientIds: ['y'] }))).toMatch(/dihapus/)
     expect(applyBlocker(recipe({ missingCostIngredientIds: ['y'] }))).toMatch(/belum punya harga/)
-  })
-})
-
-describe('manual ingredient cost', () => {
-  it('builds whole numbers and checks the pack size', () => {
-    expect(buildManualCost('17.000', '1000')).toEqual({ cost: 17000, perQty: 1000 })
-    expect(validateManualCost('17000', '0')).toEqual({ perQty: 'Isi kemasan harus lebih dari 0' })
-    expect(validateManualCost('', '1')).toEqual({ cost: 'Harga wajib diisi' })
   })
 })
 

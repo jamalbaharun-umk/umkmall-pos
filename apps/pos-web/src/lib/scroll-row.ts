@@ -4,8 +4,11 @@
  * it works on `@umkmall/ui`'s SegmentedControl and TabsList without editing the package.
  */
 export const SCROLL_ROW = 'max-w-full overflow-x-auto [&>*]:shrink-0 [&>*]:grow-0 [&>*]:basis-auto [&>*]:whitespace-nowrap'
-/** The tab list's variant: its triggers stretch (`flex-1`) by default, so they need the reset above plus gaps. */
-export const SCROLL_TABS = `${SCROLL_ROW} gap-1 [&>*]:px-4`
+/**
+ * The tab list's variant: its triggers stretch (`flex-1`) by default, so they need the reset above plus gaps. R8
+ * r8-o-08: the `xsmall` trigger was 42 px tall, so every trigger is held to the 44 px tap target.
+ */
+export const SCROLL_TABS = `${SCROLL_ROW} gap-1 [&>*]:px-4 [&>*]:min-h-11`
 
 /**
  * Scrolls a SCROLL_ROW sideways so its current item (`aria-current` set) is visible. Only the row moves: `block:

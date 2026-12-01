@@ -255,17 +255,6 @@ export function applyBlocker(r: Pick<Recipe, 'deletedIngredientIds' | 'missingCo
   return null
 }
 
-/** Body of PUT /ingredient-costs/:id. `perQty` is the pack size in base units (Rp17.000 for 1.000 ml). */
-export function buildManualCost(cost: string, perQty: string): { cost: number; perQty: number } {
-  return { cost: whole(cost), perQty: whole(perQty) }
-}
-export function validateManualCost(cost: string, perQty: string): FieldErrors {
-  return compact({
-    cost: check.wholeNumber(plain(cost), { max: 1_000_000_000_000, label: 'Harga' }),
-    perQty: check.wholeNumber(plain(perQty), { min: 1, max: 10_000_000, label: 'Isi kemasan' }),
-  })
-}
-
 export type PickerOption = { value: string; label: string; hint: string; disabled?: boolean }
 
 /**
