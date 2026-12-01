@@ -79,7 +79,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
             ))}
           </ul>
           <div className="hidden md:block">
-            <Table>
+            <Table density="comfortable">
               <TableHeader>
                 <TableRow>
                   <TableHead>Penagih</TableHead>

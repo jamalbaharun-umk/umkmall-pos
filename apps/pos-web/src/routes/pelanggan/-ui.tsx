@@ -240,7 +240,7 @@ export function ResourcePage<T extends { id: string }>(props: {
             })}
           </CardList>
           <WideTable>
-          <Table>
+          <Table density="comfortable">
             <TableHeader>
               <TableRow>
                 {props.columns.map((c) => (

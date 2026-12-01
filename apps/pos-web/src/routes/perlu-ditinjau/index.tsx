@@ -109,7 +109,7 @@ function ReviewPage() {
           <Button
             key={f.value}
             width="auto"
-            size="small"
+            size="medium"
             type={f.value === filter ? 'primary' : 'outline'}
             color={f.value === filter ? 'primary' : 'light'}
             aria-pressed={f.value === filter}
@@ -151,7 +151,7 @@ function ReviewPage() {
               })}
             </ul>
             <div className="hidden md:block">
-              <Table>
+              <Table density="comfortable">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Waktu masuk</TableHead>

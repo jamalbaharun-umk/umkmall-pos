@@ -196,7 +196,7 @@ function ReceivablePage() {
             ))}
           </ul>
           <div className="hidden md:block">
-          <Table>
+          <Table density="comfortable">
             <TableHeader>
               <TableRow>
                 <TableHead>Produk</TableHead>
@@ -267,7 +267,7 @@ function ReceivablePage() {
                 })}
               </ul>
               <div className="hidden md:block">
-                <Table>
+                <Table density="comfortable">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tanggal</TableHead>
