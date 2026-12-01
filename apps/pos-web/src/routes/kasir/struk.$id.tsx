@@ -50,26 +50,15 @@ function ReceiptPage() {
     void navigate({ to: '/kasir/struk/$id', params: { id }, search: {}, replace: true })
     printOnce(id)
   }, [print])
-  const shareHref = receiptShareLink(receiptMessage(r, r.store?.name ?? '', r.paidAt ?? r.createdAt), r.memberPhone)
+  const shareHref = receiptShareLink(receiptMessage(r, r.store, r.paidAt ?? r.createdAt), r.memberPhone)
   return (
     // print:min-h-0: a full-screen min-height pushed a second, blank page out of the printer (a2-11).
     <main className="min-h-svh bg-default-secondary px-4 py-6 print:min-h-0 print:bg-white print:p-0">
       <div className="flex flex-col items-center gap-4 print:block">
         <style>{`@media print { @page { size: ${paper.mm}mm auto; margin: 0; } }`}</style>
         <article className={`w-full ${paper.className} rounded-xl bg-white p-4 font-mono text-sm text-black shadow-sm print:max-w-none print:rounded-none print:p-0 print:shadow-none`}>
-          <StoreHeader store={r.store} />
+          <StoreHeader store={r.store} sale={{ number: r.number, cashier: r.cashier, at: r.paidAt ?? r.createdAt }} />
           <ReceiptMark receipt={r} />
-          <p className="text-center font-semibold">STRUK PENJUALAN</p>
-          <p className="mt-2 flex justify-between">
-            <span>No. {r.number}</span>
-            <span>
-              {new Date(r.paidAt ?? r.createdAt).toLocaleString('id-ID', {
-                dateStyle: 'short',
-                timeStyle: 'short',
-              })}
-            </span>
-          </p>
-          <p>Kasir: {r.cashier}</p>
           {r.memberName && <p>Pelanggan: {r.memberName}</p>}
           <hr className="my-2 border-dashed border-black/40" />
           <ul className="space-y-1">
