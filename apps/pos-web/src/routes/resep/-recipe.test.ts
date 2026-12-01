@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DEDUCT_MODES,
+  deductModeName,
+  zeroStockConfirm,
   deductHint,
   applyBlocker,
   alertDetail,
@@ -9,6 +12,8 @@ import {
   checkTargetMargin,
   permilleText,
   priceCompare,
+  offersPriceRaise,
+  productCostHint,
   priceConfirm,
   pickerOptions,
   buildPayload,
@@ -165,7 +170,7 @@ describe('flags and texts', () => {
     expect(unitCostText(line({ unitCost: null }))).toBe('Belum ada harga')
     expect(unitCostText(line({ kind: 'sub_recipe' }))).toBe('Dari resep')
   })
-  it('names what blocks "Pakai harga modal"', () => {
+  it('names what blocks "Samakan modal produk"', () => {
     expect(applyBlocker(recipe())).toBeNull()
     expect(applyBlocker(recipe({ deletedIngredientIds: ['x'], missingCostIngredientIds: ['y'] }))).toMatch(/dihapus/)
     expect(applyBlocker(recipe({ missingCostIngredientIds: ['y'] }))).toMatch(/belum punya harga/)
@@ -241,7 +246,11 @@ describe('suggested price panel', () => {
   })
   it('compares the suggestion with the current price', () => {
     expect(priceCompare({ price: 19700, currentPrice: 18000 })).toBe('Rp1.700 di atas harga jual sekarang.')
-    expect(priceCompare({ price: 15000, currentPrice: 18000 })).toBe('Rp3.000 di bawah harga jual sekarang.')
+    expect(priceCompare({ price: 15000, currentPrice: 18000 })).toBe('Harga jual sekarang sudah memberi untung lebih besar. Tidak perlu diubah.')
+    // R9 a7-02: the button only ever raises the price.
+    expect(offersPriceRaise({ price: 19700, currentPrice: 18000 })).toBe(true)
+    expect(offersPriceRaise({ price: 15000, currentPrice: 18000 })).toBe(false)
+    expect(offersPriceRaise({ price: 18000, currentPrice: 18000 })).toBe(false)
     expect(priceCompare({ price: 18000, currentPrice: 18000 })).toBe('Sama dengan harga jual sekarang.')
   })
   it('confirms with the new and the old price', () => {
@@ -281,5 +290,28 @@ describe('advanced settings (a7-14)', () => {
     expect(usesAdvanced({ ...d, lines: [{ ...d.lines[0], kind: 'sub_recipe' }] })).toBe(true)
     expect(usesAdvanced({ ...d, note: 'Pakai gula aren' })).toBe(true)
     expect(usesAdvanced({ ...d, note: '  ' })).toBe(false)
+  })
+})
+
+describe('productCostHint (R9 a7-02)', () => {
+  it('names one modal and only says the catalogue differs, without a second number', () => {
+    const r = (costPrice: number) => ({ costPerPortion: 300, product: { costPrice } }) as Parameters<typeof productCostHint>[0]
+    expect(productCostHint(r(300))).toBe('Modal produk sudah sama dengan resep')
+    expect(productCostHint(r(1000))).toBe('Modal produk di katalog belum sama dengan resep')
+    expect(productCostHint(r(1000))).not.toMatch(/Rp/)
+  })
+})
+
+describe('the two stock modes at the switch (R9 a7-03, a7-04)', () => {
+  it('names the current mode in the words the switch explains', () => {
+    expect(DEDUCT_MODES.map((m) => m.name)).toEqual(['Produksi dulu', 'Jual langsung dari bahan'])
+    expect(deductModeName(false)).toBe('Produksi dulu')
+    expect(deductModeName(true)).toBe('Jual langsung dari bahan')
+  })
+  it('says what zeroing the product stock does before it is done', () => {
+    const t = zeroStockConfirm('Kopi susu', 1200)
+    expect(t).toContain('Stok Kopi susu sekarang 1.200')
+    expect(t).toContain('Susut stok')
+    expect(t).not.toMatch(/—/)
   })
 })

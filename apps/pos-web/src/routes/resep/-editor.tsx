@@ -1,11 +1,16 @@
 import { useRouter } from '@tanstack/react-router'
-import { Button, Icon, SegmentedControl, Select, Switch, TextField } from '@umkmall/ui'
+import { Alert, Button, Icon, SegmentedControl, Select, Switch, TextField } from '@umkmall/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
-import { act, ErrorText, type FieldErrors } from '@/components/pos-page'
+import { ErrorText, type FieldErrors } from '@/components/pos-page'
+import { useActorId } from '@/components/shell'
+import { notifySuccess, showError } from '@/lib/feedback'
 import { clearKeys } from '@/lib/form-checks'
+import { deviceStore } from '@/lib/outbox'
+import { scopedStore } from '@/lib/scoped-store'
 import { createRecipe, type PickerProduct, updateRecipe } from './-api'
+import { dropDraft, KEPT_TEXT, keepDraft, keptDraft, RESTORED_TEXT } from './-kept-draft'
 import { NewIngredientDialog } from './-new-ingredient'
 import { ProductSearchSelect } from './-picker'
 import {
@@ -51,6 +56,27 @@ export function RecipeEditor({
   const [busy, setBusy] = useState(false)
   const [advanced, setAdvanced] = useState(() => usesAdvanced(recipe ? draftOf(recipe) : emptyDraft()))
   const lock = useRef(false)
+  // R9 a7-05: a save without signal keeps the form on this phone and sends it when the signal is back.
+  const actorId = useActorId()
+  const draftKey = recipe?.id ?? 'new'
+  const store = () => scopedStore(deviceStore(), actorId)
+  const [kept, setKept] = useState<'kept' | 'restored'>()
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    const k = keptDraft(store(), draftKey)
+    if (!k) return
+    setD(k.draft)
+    setAdvanced((a) => a || usesAdvanced(k.draft))
+    setKept('restored')
+    // Read once when the form opens; later keeps come from this form itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (kept !== 'kept') return
+    const resend = () => formRef.current?.requestSubmit()
+    window.addEventListener('online', resend)
+    return () => window.removeEventListener('online', resend)
+  }, [kept])
   // R8 a7: the row that asked for a new ingredient, and the ingredients made here (the pickers know them at once).
   const [adding, setAdding] = useState<{ key: string; i: number } | null>(null)
   const [created, setCreated] = useState<PickerProduct[]>([])
@@ -100,28 +126,33 @@ export function RecipeEditor({
     lock.current = true
     setBusy(true)
     const body = buildPayload(d)
-    const r = await act(
-      () =>
-        recipe
-          ? updateRecipe({ data: { id: recipe.id, body } })
-          : createRecipe({ data: { ...body, productId: d.productId } }),
-      'Resep disimpan',
-      'menyimpan resep',
-    )
+    const res = await (recipe
+      ? updateRecipe({ data: { id: recipe.id, body } })
+      : createRecipe({ data: { ...body, productId: d.productId } })
+    ).catch(() => ({ ok: false as const, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }))
     lock.current = false
     setBusy(false)
-    if (!r.ok) {
-      setErrors(r.errors)
-      return setFormError(Object.keys(r.errors).length ? 'Periksa kembali isian yang ditandai.' : undefined)
+    if (!res.ok && res.status === 0 && keepDraft(store(), draftKey, d)) {
+      setKept('kept')
+      return
     }
-    const saved = (r.res as { data?: Recipe }).data
+    if (!res.ok) {
+      showError(res, 'menyimpan resep')
+      const fields = ('errors' in res ? res.errors : undefined) ?? {}
+      setErrors(fields)
+      return setFormError(Object.keys(fields).length ? 'Periksa kembali isian yang ditandai.' : undefined)
+    }
+    notifySuccess('Resep disimpan')
+    dropDraft(store(), draftKey)
+    setKept(undefined)
+    const saved = (res as { data?: Recipe }).data
     await router.invalidate()
     await onSaved(saved?.id ?? recipe!.id)
   }
 
   return (
     <>
-    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+    <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
       {creating && (
         <Panel className="p-4 md:p-6">
           <h2 className="mb-3 font-semibold text-default-primary">Produk yang dijual</h2>
@@ -273,9 +304,24 @@ export function RecipeEditor({
         )}
       </Panel>
 
+      {kept && (
+        <Alert variant="info" size="small" role="status">
+          {kept === 'kept' ? KEPT_TEXT : RESTORED_TEXT}
+        </Alert>
+      )}
       <ErrorText>{formError}</ErrorText>
       <ActionRow>
-        <Button width="auto" type="outline" color="light" disabled={busy} onClick={onCancel}>
+        <Button
+          width="auto"
+          type="outline"
+          color="light"
+          disabled={busy}
+          onClick={() => {
+            // Batal gives the unsent form up: it is not sent later.
+            dropDraft(store(), draftKey)
+            onCancel()
+          }}
+        >
           Batal
         </Button>
         <Button width="auto" htmlType="submit" isLoading={busy}>

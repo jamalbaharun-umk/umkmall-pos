@@ -6,6 +6,27 @@ export type BuyUnit = { id: string; name: string; unitQty: number }
 export type ProductUnits = { unit: string; units: BuyUnit[] }
 
 /**
+ * R9 a7-01: goods counted in gram are also bought per kg or ons, and goods counted in ml per liter, without a unit of
+ * their own. pos-api takes these as `measure` (purchasing/measures.ts, same names and sizes); here they are buy units
+ * whose id starts with `measure:`, so a saved line bought per kg finds its unit again by name like a "Dus" does.
+ */
+const MEASURES = [
+  { name: 'kg', unitQty: 1000, base: /^(g|gr|gram|grams)$/i },
+  { name: 'ons', unitQty: 100, base: /^(g|gr|gram|grams)$/i },
+  { name: 'liter', unitQty: 1000, base: /^(ml|mili|mililiter|milliliter)$/i },
+] as const
+const MEASURE_ID = 'measure:'
+
+/** The product's units plus the measures its base unit allows (kg and ons for gram, liter for ml), measures first. */
+export function withMeasures(u: ProductUnits): ProductUnits {
+  const measures = MEASURES.filter((m) => m.base.test(u.unit.trim())).map((m) => ({ id: MEASURE_ID + m.name, name: m.name, unitQty: m.unitQty }))
+  return { ...u, units: [...measures, ...u.units.filter((x) => !x.id.startsWith(MEASURE_ID))] }
+}
+
+/** The unit a new line starts in: kg or liter for weighed and measured goods (as they are bought), else none. */
+export const defaultBuyUnit = (u: ProductUnits | undefined): BuyUnit | undefined => u?.units.find((x) => x.id.startsWith(MEASURE_ID))
+
+/**
  * What one line comes to in base units (feature 61): the count in the chosen unit times its size, and the cost per
  * base unit, rounded UP as pos-api stores it. `rounded` says the label "dibulatkan" is due. Null until the line reads.
  */
@@ -23,6 +44,8 @@ export function perBase(line: OrderLine, unit: BuyUnit | undefined) {
 /** The line as pos-api takes it: per unit when a unit is chosen, else in base units. */
 export function lineBody(l: OrderLine) {
   const common = { productId: l.productId, expiresAt: l.expiresAt || null }
+  if (l.unitId?.startsWith(MEASURE_ID))
+    return { ...common, measure: l.unitId.slice(MEASURE_ID.length), unitCount: toInt(l.qty), unitPrice: toMoney(l.unitCost) }
   return l.unitId
     ? { ...common, unitId: l.unitId, unitCount: toInt(l.qty), unitPrice: toMoney(l.unitCost) }
     : { ...common, qty: toInt(l.qty), unitCost: toMoney(l.unitCost) }

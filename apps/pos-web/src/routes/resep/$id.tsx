@@ -32,6 +32,7 @@ import {
   flagsOf,
   marginPercent,
   percentText,
+  productCostHint,
   priceConfirm,
   type Recipe,
   type RecipeLine,
@@ -135,7 +136,7 @@ function RecipePage() {
             </Button>
           )}
           <Button width="auto" isLoading={applying} disabled={blocker !== null} onClick={applyCost}>
-            Pakai harga modal
+            Samakan modal produk
           </Button>
         </>
       }
@@ -163,7 +164,7 @@ function RecipePage() {
 
       <section aria-label="Biaya" className="grid gap-3 sm:grid-cols-3">
         <StatTile label={`Modal 1 ${r.yieldUnit}`} value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} sekali masak`} />
-        <StatTile label="Harga jual" value={rupiah(r.product.sellingPrice)} hint={`Harga modal produk ${rupiah(r.product.costPrice)}`} />
+        <StatTile label="Harga jual" value={rupiah(r.product.sellingPrice)} hint={productCostHint(r)} />
         <StatTile label="Persen untung" value={margin === null ? 'Belum ada' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Bagian harga jual yang jadi untung'} />
       </section>
 

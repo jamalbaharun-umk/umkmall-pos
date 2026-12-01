@@ -3,10 +3,12 @@ import { Alert, Button } from '@umkmall/ui'
 import { Switch } from '@umkmall/ui/primitives'
 import { useRef, useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
+import { useConfirm } from '@/components/pos-page'
+import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { type MissingStock, setDeductOnSale } from './-api'
-import { deductHint } from './-recipe'
+import { type MissingStock, setDeductOnSale, zeroProductStock } from './-api'
+import { deductHint, DEDUCT_MODES, deductModeName, zeroStockConfirm } from './-recipe'
 import type { Recipe } from './-recipe'
 
 /**
@@ -22,6 +24,21 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
   const empty = r.lines.length === 0
   // F7-06: before the page is ready a tap on the switch does nothing; it stays disabled until then.
   const ready = useHydrated()
+  const { ask, dialog } = useConfirm()
+
+  /** R9 a7-03: count the product's own stock to 0, then switch on, in one confirm. */
+  function zeroAndEnable(onHand: number) {
+    ask(
+      'Nolkan stok produk dan nyalakan?',
+      async () => {
+        const zeroed = await zeroProductStock({ data: r.product.id })
+        if (!zeroed.ok) return zeroed
+        setOwnStock(null)
+        await change(true)
+      },
+      { body: zeroStockConfirm(r.product.name, onHand), label: 'Nolkan dan nyalakan', color: 'primary', action: 'menolkan stok produk' },
+    )
+  }
 
   async function change(enabled: boolean) {
     if (lock.current) return
@@ -50,18 +67,30 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
 
   return (
     <Panel className="flex flex-col gap-3 p-4">
+      {/* R9 a7-04: the two ways a recipe product is stocked, named, so "Produksi" being closed in one is no surprise. */}
+      <p className="text-sm font-semibold text-default-primary">Cara stok produk ini: {deductModeName(r.deductOnSale)}</p>
       <Switch label="Kurangi stok bahan setiap terjual" checked={r.deductOnSale} loading={busy} disabled={!ready || (empty && !r.deductOnSale)} onCheckedChange={(on) => void change(on)} />
       <p className="text-sm text-default-secondary">{deductHint(r)}</p>
+      <ul className="list-disc pl-5 text-sm text-default-secondary">
+        {DEDUCT_MODES.map((m) => (
+          <li key={m.name}>
+            <span className="font-medium text-default-primary">{m.name}:</span> {m.text}
+          </li>
+        ))}
+      </ul>
       {ownStock !== null && (
         <Alert variant="warning" size="small" role="alert">
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Produk ini masih punya stok sendiri ({ownStock.toLocaleString('id-ID')})</p>
-            <p>Habiskan stoknya dulu, atau ubah stoknya jadi 0 lewat Hitung stok. Setelah itu nyalakan lagi.</p>
-            <div>
-              <Button width="auto" size="small" type="outline" color="primary" asChild>
+            <p>Habiskan stoknya dulu, atau nolkan stoknya sekarang lalu nyalakan.</p>
+            <ActionRow align="start">
+              <Button width="auto" size="small" type="outline" color="light" asChild>
                 <Link to="/stok-opname">Ke Hitung stok</Link>
               </Button>
-            </div>
+              <Button width="auto" size="small" type="outline" color="primary" disabled={busy} onClick={() => zeroAndEnable(ownStock)}>
+                Nolkan stok produk dan nyalakan
+              </Button>
+            </ActionRow>
           </div>
         </Alert>
       )}
@@ -83,6 +112,7 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
           </div>
         </Alert>
       )}
+      {dialog}
     </Panel>
   )
 }

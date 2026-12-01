@@ -4,7 +4,7 @@ import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { rupiah } from '@/components/pos-page'
 import { loadSuggestedPrice } from './-api'
-import { checkTargetMargin, DEFAULT_TARGET_MARGIN, permilleText, priceCompare, type Recipe, type SuggestedPrice } from './-recipe'
+import { checkTargetMargin, DEFAULT_TARGET_MARGIN, offersPriceRaise, permilleText, priceCompare, type Recipe, type SuggestedPrice } from './-recipe'
 
 const DELAY_MS = 300
 
@@ -123,12 +123,14 @@ export function SuggestedPricePanel({ recipe: r, onUse, busy }: { recipe: Recipe
             </div>
           </dl>
           <p className="text-sm text-default-secondary">{priceCompare(ready)}</p>
-          <ActionRow align="start">
-            <Button width="auto" isLoading={busy} disabled={ready.price === ready.currentPrice} onClick={() => onUse(ready.price)}>
-              {/* a7-15: says what it does; a lower suggestion is not dressed as an upgrade. */}
-              Ubah harga jual jadi {rupiah(ready.price)}
-            </Button>
-          </ActionRow>
+          {offersPriceRaise(ready) && (
+            <ActionRow align="start">
+              <Button width="auto" isLoading={busy} onClick={() => onUse(ready.price)}>
+                {/* a7-15: says what it does. R9 a7-02: offered only to raise the price, never to cut it. */}
+                Ubah harga jual jadi {rupiah(ready.price)}
+              </Button>
+            </ActionRow>
+          )}
         </div>
       )}
     </Panel>

@@ -42,7 +42,7 @@ import {
   updateOrder,
 } from './-api'
 import { refused, useAttemptKey } from './-money-dialogs'
-import { defaultPay, type Drawer, lineBody, needsShift, orderTotal, perBase, type ProductUnits } from './-received'
+import { defaultBuyUnit, defaultPay, type Drawer, lineBody, needsShift, orderTotal, perBase, type ProductUnits, withMeasures } from './-received'
 import { PaymentStep, SupplierDialog } from './-received-parts'
 import { formatMoneyInput, moneyTextError } from '../../lib/money-input'
 import {
@@ -105,7 +105,8 @@ export function OrderForm({
 
   async function fetchUnits(productId: string): Promise<ProductUnits | undefined> {
     if (unitsOf[productId]) return unitsOf[productId]
-    const u = await loadProductUnits({ data: productId }).catch(() => undefined)
+    const loaded = await loadProductUnits({ data: productId }).catch(() => undefined)
+    const u = loaded && withMeasures(loaded)
     if (u) setUnitsOf((m) => ({ ...m, [productId]: u }))
     return u
   }
@@ -406,7 +407,11 @@ export function OrderForm({
                       onPick={(p) => {
                         setRecipeSold((ids) => trackRecipeSold(ids, p))
                         set(i, { productId: p.id, unitId: undefined, unitCost: l.unitCost || String(p.costPrice || '') })
-                        void fetchUnits(p.id)
+                        // R9 a7-01: flour counted in gram starts per kg, its price per kg (Rp15 per gram is Rp15.000).
+                        void fetchUnits(p.id).then((u) => {
+                          const d = defaultBuyUnit(u)
+                          if (d) set(i, { unitId: d.id, ...(l.unitCost ? {} : { unitCost: p.costPrice ? String(p.costPrice * d.unitQty) : '' }) })
+                        })
                       }}
                     />
                     {recipeSold.has(l.productId) && (
