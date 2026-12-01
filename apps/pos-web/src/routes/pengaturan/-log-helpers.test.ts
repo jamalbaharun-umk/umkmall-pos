@@ -161,10 +161,10 @@ describe('Log aktivitas (UMK-1969)', () => {
   })
 
   it('names the supplier money of a purchase (UMK-1970) with its amount and where the cash went', () => {
-    expect(actionLabel('purchase_refund')).toBe('Terima uang retur pemasok')
-    expect(actionLabel('purchase_refund_void')).toBe('Batalkan uang retur pemasok')
+    expect(actionLabel('purchase_refund')).toBe('Terima uang kembali dari pemasok')
+    expect(actionLabel('purchase_refund_void')).toBe('Batalkan uang kembali dari pemasok')
     expect(actionLabel('purchase_payment_void')).toBe('Batalkan bayar pemasok')
-    expect(actionLabel('purchase_return_undo')).toBe('Batalkan retur pembelian')
+    expect(actionLabel('purchase_return_undo')).toBe('Batalkan barang dikembalikan ke pemasok')
     expect(detailText(row({ event: 'purchase_refund', details: { amount: 20000, destination: 'drawer' } }))).toBe('Rp20.000 · laci shift')
     expect(detailText(row({ event: 'purchase_refund', details: { amount: 5000, destination: 'store_cash' } }))).toBe('Rp5.000 · kas toko')
     expect(detailText(row({ event: 'purchase_refund_void', details: { amount: 7000, destination: 'drawer', drawerReversed: false } }))).toBe(

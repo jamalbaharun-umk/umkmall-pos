@@ -51,6 +51,8 @@ export type Product = {
   /** UMK-2162: the recipe deducts its ingredients on sale; `stock` is then the portions they make (`asTillProduct`). */
   deductsIngredients?: boolean
   makeable?: number | null
+  /** a7-02: stock made ahead in Produksi from a recipe. */
+  madeInProduction?: boolean
   // UMK-2163: a variant; the till shows its group as one tile with a size and colour picker.
   variantGroupId?: string | null
   variantGroupName?: string | null
@@ -61,6 +63,8 @@ export type SaleRow = {
   id: string
   number: number
   cashier: string
+  /** a2-12: the customer's name, when the sale has one. */
+  memberName?: string | null
   subtotal: number
   discount: number
   voucherDiscount: number
@@ -386,11 +390,23 @@ export const createSale = createServerFn({ method: 'POST' })
 
 /** The server's price of the cart (unit and wholesale tier), nothing written. Only pos-api prices a sale. */
 export const quoteCart = createServerFn({ method: 'POST' })
-  .validator((lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]) => lines)
-  .handler(({ data }) => send<Quote>('/sales/quote', { lines: data }))
+  .validator(
+    (d: { lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]; memberId?: string }) => d,
+  )
+  // a6-18: the customer is sent so a wholesale customer's prices come back.
+  .handler(({ data }) => send<Quote>('/sales/quote', { lines: data.lines, ...(data.memberId ? { memberId: data.memberId } : {}) }))
 
 /** The store's printed header (UMK-2147); `null` when the profile could not be read, so the page says so. */
-export type StoreHeaderData = { name: string | null; address: string | null; phone?: string | null; hasLogo: boolean }
+export type StoreHeaderData = {
+  name: string | null
+  address: string | null
+  phone?: string | null
+  /** F9-08: the store's own last line; the receipt says "Terima kasih" without one. */
+  receiptFooter?: string | null
+  /** F9-08: the receipt printer's paper in mm (58 when unknown). */
+  receiptPaperWidth?: number
+  hasLogo: boolean
+}
 
 /** The receipt, dated by when the sale was paid (`paidAt`, UMK-1991) when `GET /sales/:id` says so; else by creation. */
 export const loadReceipt = createServerFn()
@@ -416,13 +432,14 @@ export const loadReceipt = createServerFn()
     }
   })
 
-export type HistoryQuery = { page: number; from?: string; to?: string }
+export type HistoryQuery = { page: number; from?: string; to?: string; q?: string }
 export const loadHistory = createServerFn()
   .validator((q: HistoryQuery) => q)
-  .handler(({ data: { page, from, to } }) => {
+  .handler(({ data: { page, from, to, q } }) => {
     const qs = new URLSearchParams({ page: String(page), perPage: '20' })
     if (from) qs.set('from', from)
     if (to) qs.set('to', to)
+    if (q) qs.set('q', q)
     return load<{ data: SaleRow[]; total: number; summary: SalesSummary }>(`/sales?${qs}`)
   })
 
@@ -553,7 +570,13 @@ export type HeldCart = {
 export type TakenHold = {
   id: string
   number: number
-  cart: { lines: { productId: string; qty: number; unit?: string | null }[]; note: string; discounts: Record<string, { kind: string; value: number }> }
+  cart: {
+    lines: { productId: string; qty: number; unit?: string | null }[]
+    note: string
+    discounts: Record<string, { kind: string; value: number }>
+    /** F2-02: absent on a hold made before it was kept. */
+    voucherCode?: string | null
+  }
   member: MemberOption | null
 }
 type HoldResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string }
@@ -588,6 +611,7 @@ export const holdCart = createServerFn({ method: 'POST' })
       note: string
       discounts: Record<string, { kind: string; value: number }>
       memberId: string | null
+      voucherCode: string | null
       /** One per tap: a retry of the same tap returns the first hold instead of making a second. */
       key?: string
     }) => d,

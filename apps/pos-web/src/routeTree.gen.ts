@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as KeluarRouteImport } from './routes/keluar'
+import { Route as PanduanRouteImport } from './routes/panduan'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogCategoriesRouteImport } from './routes/catalog/categories'
 import { Route as KasTokoIndexRouteImport } from './routes/kas-toko/index'
@@ -94,6 +95,11 @@ const IndexRoute = IndexRouteImport.update({
 const KeluarRoute = KeluarRouteImport.update({
   id: '/keluar',
   path: '/keluar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PanduanRoute = PanduanRouteImport.update({
+  id: '/panduan',
+  path: '/panduan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogIndexRoute = CatalogIndexRouteImport.update({
@@ -475,6 +481,7 @@ const CatalogProductsIdGambarImageIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/keluar': typeof KeluarRoute
+  '/panduan': typeof PanduanRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -553,6 +560,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/keluar': typeof KeluarRoute
+  '/panduan': typeof PanduanRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -632,6 +640,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/keluar': typeof KeluarRoute
+  '/panduan': typeof PanduanRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -712,6 +721,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/keluar'
+    | '/panduan'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -790,6 +800,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/keluar'
+    | '/panduan'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -868,6 +879,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/keluar'
+    | '/panduan'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -947,6 +959,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   KeluarRoute: typeof KeluarRoute
+  PanduanRoute: typeof PanduanRoute
   CatalogCategoriesRoute: typeof CatalogCategoriesRoute
   KasTokoSetoranRoute: typeof KasTokoSetoranRoute
   KasirKasLaciRoute: typeof KasirKasLaciRoute
@@ -1037,6 +1050,13 @@ declare module '@tanstack/react-router' {
       path: '/keluar'
       fullPath: '/keluar'
       preLoaderRoute: typeof KeluarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/panduan': {
+      id: '/panduan'
+      path: '/panduan'
+      fullPath: '/panduan'
+      preLoaderRoute: typeof PanduanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalog/': {
@@ -1563,6 +1583,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   KeluarRoute: KeluarRoute,
+  PanduanRoute: PanduanRoute,
   CatalogCategoriesRoute: CatalogCategoriesRoute,
   KasTokoSetoranRoute: KasTokoSetoranRoute,
   KasirKasLaciRoute: KasirKasLaciRoute,

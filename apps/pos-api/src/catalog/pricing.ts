@@ -123,6 +123,13 @@ export function tierFor(tiers: PriceTier[], baseTotal: number) {
   return hit;
 }
 
+/** a6-18: the lowest-priced tier (a wholesale customer's price), or null without tiers. */
+export function cheapestTier(tiers: PriceTier[]) {
+  let hit: PriceTier | null = null;
+  for (const t of tiers) if (!hit || t.price < hit.price) hit = t;
+  return hit;
+}
+
 /** The next tier above a total base quantity, with the base units still missing, or null. */
 export function nextTierFor(tiers: PriceTier[], baseTotal: number) {
   let next: PriceTier | null = null;
@@ -173,6 +180,8 @@ export function unitOf(
 export function priceLines(
   lines: CartLine[],
   pricingOf: (productId: string) => ProductPricing,
+  /** a6-18: the sale's customer is a wholesale customer: every base-unit line takes the cheapest tier. */
+  { wholesale = false }: { wholesale?: boolean } = {},
 ): (PricedLine | null)[] {
   const resolved = lines.map((l) => unitOf(pricingOf(l.productId), l.unit));
   const baseTotals = new Map<string, number>();
@@ -189,7 +198,11 @@ export function priceLines(
     if (!u) return null;
     const p = pricingOf(l.productId);
     const baseTotal = baseTotals.get(l.productId)!;
-    const tier = u.isBase ? tierFor(p.tiers, baseTotal) : null;
+    const tier = !u.isBase
+      ? null
+      : wholesale
+        ? cheapestTier(p.tiers)
+        : tierFor(p.tiers, baseTotal);
     const listPrice = tier ? tier.price : u.price;
     return {
       unit: u.name,
@@ -202,7 +215,8 @@ export function priceLines(
           ? { minQty: tier.minQty, price: tier.price }
           : null,
       savings: (u.price - listPrice) * l.qty,
-      nextTier: nextTierFor(p.tiers, baseTotal),
+      // A wholesale customer already has the lowest price: no "Tambah N lagi".
+      nextTier: wholesale ? null : nextTierFor(p.tiers, baseTotal),
     };
   });
 }

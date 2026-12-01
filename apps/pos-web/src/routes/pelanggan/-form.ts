@@ -7,7 +7,8 @@ export type Errors = Record<string, string>
 export type Field = {
   name: string
   label: string
-  type?: 'text' | 'number' | 'date' | 'phone'
+  /** `yesno`: a two-option select whose values are 'true' and 'false', sent as a boolean (a6-18). */
+  type?: 'text' | 'number' | 'date' | 'phone' | 'yesno'
   options?: { label: string; value: string }[]
   optional?: boolean
   placeholder?: string
@@ -19,6 +20,12 @@ export type Field = {
   initial?: string
   /** A blank number is sent as null (clears the stored value, e.g. "Batas utang (boleh kosong)"), not left out. */
   blankIsNull?: boolean
+  /** F9-04: a blank number is sent as this value (a voucher's blank quota = no limit). */
+  blankAs?: number
+  /** How a stored value opens in the edit form, when not as-is (an unlimited quota opens blank). */
+  shownAs?: (stored: unknown) => string
+  /** One plain line under the field, saying what to type. */
+  hint?: string
   /** Extra rule across fields (percentage ≤ 100, dates ordered): a message, or undefined when fine. */
   check?: (value: string, values: Values) => string | undefined
 }
@@ -71,7 +78,9 @@ export function toBody(fields: Field[], values: Values) {
   return Object.fromEntries(
     visibleFields(fields, values).flatMap((f): [string, unknown][] => {
       const raw = (values[f.name] ?? '').trim()
+      if (f.type === 'number' && raw === '' && f.blankAs !== undefined) return [[f.name, f.blankAs]]
       if (f.type === 'number') return raw === '' ? (f.blankIsNull ? [[f.name, null]] : []) : [[f.name, parseRupiah(raw)]]
+      if (f.type === 'yesno') return [[f.name, raw === 'true']]
       return [[f.name, raw === '' && f.optional ? null : raw]]
     }),
   )

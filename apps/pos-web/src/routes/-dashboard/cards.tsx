@@ -308,7 +308,7 @@ export function TopProductsCard({ ctx }: { ctx: WidgetContext }) {
       }
     >
       <BarChart
-        title="Terlaris minggu ini"
+        title="Paling laku minggu ini"
         description="Jumlah terjual (pcs)."
         state={stateOf(state, empty)}
         onRetry={reload}

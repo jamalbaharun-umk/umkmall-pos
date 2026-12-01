@@ -88,6 +88,8 @@ export function ResourcePage<T extends { id: string }>(props: {
   summary?: ReactNode
   /** Server paging (Lakasir's table footer: "Menampilkan X–Y dari Z" and page buttons). */
   paging?: { page: number; perPage: number; total: number; onPage: (page: number) => void }
+  /** After a create succeeded, with what was typed (F3-02: a store-QRIS method asks for the QRIS picture). */
+  onCreated?: (values: Values) => void
   /** A refused delete that has a way forward (design 60: a customer who owes opens their kasbon): the dialog's button. */
   deleteRefused?: (res: Extract<Result, { ok: false }>, row: T) => { label: string; go: () => void } | undefined
 }) {
@@ -152,7 +154,11 @@ export function ResourcePage<T extends { id: string }>(props: {
       values: Object.fromEntries(
         props.fields.map((f) => [
           f.name,
-          r?.[f.name] == null ? (f.initial ?? f.options?.[0]?.value ?? '') : String(r[f.name]),
+          r?.[f.name] == null
+            ? (f.initial ?? f.options?.[0]?.value ?? '')
+            : f.shownAs
+              ? f.shownAs(r[f.name])
+              : String(r[f.name]),
         ]),
       ),
     })
@@ -175,7 +181,10 @@ export function ResourcePage<T extends { id: string }>(props: {
         }),
       form.id ? `${Singular} tersimpan` : `${Singular} ditambahkan`,
       `menyimpan ${props.singular}`,
-      () => setForm(undefined),
+      () => {
+        if (!form.id) props.onCreated?.(form.values)
+        setForm(undefined)
+      },
     )
   }
 
@@ -299,8 +308,8 @@ export function ResourcePage<T extends { id: string }>(props: {
                   error={fieldErrors[f.name]}
                 />
               ) : (
+                <div key={f.name} className="flex flex-col gap-1">
                 <TextField
-                  key={f.name}
                   label={f.optional ? `${f.label} (opsional)` : f.label}
                   type={f.type === 'date' ? 'date' : f.type === 'phone' ? 'tel' : 'text'}
                   inputMode={f.type === 'number' ? 'numeric' : f.type === 'phone' ? 'tel' : undefined}
@@ -310,6 +319,8 @@ export function ResourcePage<T extends { id: string }>(props: {
                   required={!f.optional}
                   error={fieldErrors[f.name]}
                 />
+                {f.hint && <p className="text-sm text-default-secondary">{f.hint}</p>}
+                </div>
               ),
             )}
           </div>

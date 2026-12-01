@@ -1,5 +1,12 @@
 /** What a refused save tells a form: a toast-safe message and, when the API named them, per-field messages. */
-export type Refusal = { error: string; errors?: Record<string, string>; status?: number; retryAfter?: number }
+export type Refusal = {
+  error: string
+  errors?: Record<string, string>
+  status?: number
+  retryAfter?: number
+  /** pos-api's stable code when it sent one (`category_in_use`), for the dialog's advice. */
+  code?: string
+}
 
 export const GENERIC_ERROR = 'Terjadi kesalahan. Coba lagi sebentar lagi.'
 
@@ -11,7 +18,14 @@ export async function refusalOf(res: Response): Promise<Refusal> {
   const errors =
     body.errors && typeof body.errors === 'object' ? (body.errors as Record<string, string>) : undefined
   const retryAfter = typeof (body as { retryAfter?: unknown }).retryAfter === 'number' ? (body as { retryAfter: number }).retryAfter : undefined
-  return { error: body.message, status, ...(errors ? { errors } : {}), ...(retryAfter ? { retryAfter } : {}) }
+  const code = typeof (body as { code?: unknown }).code === 'string' ? (body as { code: string }).code : undefined
+  return {
+    error: body.message,
+    status,
+    ...(errors ? { errors } : {}),
+    ...(retryAfter ? { retryAfter } : {}),
+    ...(code ? { code } : {}),
+  }
 }
 
 /**

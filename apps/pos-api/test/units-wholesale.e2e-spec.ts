@@ -1094,4 +1094,91 @@ describe('units and wholesale pricing (UMK-1985)', () => {
       expect(await onHand(a.store, a.productId)).toBe(100);
     });
   });
+
+  describe('wholesale customer (a6-18)', () => {
+    it('pays the lowest tier at any quantity, on the quote and the sale; others pay by quantity', async () => {
+      const { store, productId } = await tehStore();
+      const proyek = await post(store, '/members', {
+        name: 'Proyek Pak Budi',
+        wholesale: true,
+      }).expect(201);
+      expect(proyek.body.wholesale).toBe(true);
+      const biasa = await post(store, '/members', { name: 'Bu Ani' }).expect(
+        201,
+      );
+      expect(biasa.body.wholesale).toBe(false);
+
+      const quote = await post(store, '/sales/quote', {
+        lines: [{ productId, qty: 2 }],
+        memberId: proyek.body.id,
+      }).expect(200);
+      expect(quote.body.lines[0]).toMatchObject({
+        unitPrice: 3200,
+        appliedTier: { minQty: 48, price: 3200 },
+        savings: 600,
+        nextTier: null,
+      });
+      const sale = await sell(store.auth, {
+        lines: [{ productId, qty: 2 }],
+        memberId: proyek.body.id,
+        paid: 6400,
+      }).expect(201);
+      expect(sale.body.total).toBe(6400);
+      // A dus keeps its own fixed price.
+      const dus = await sell(store.auth, {
+        lines: [{ productId, qty: 1, unit: 'dus' }],
+        memberId: proyek.body.id,
+        paid: 78_000,
+      }).expect(201);
+      expect(dus.body.total).toBe(78_000);
+      // A customer who is not wholesale, or no customer, pays by quantity.
+      const retail = await sell(store.auth, {
+        lines: [{ productId, qty: 2 }],
+        memberId: biasa.body.id,
+        paid: 7000,
+      }).expect(201);
+      expect(retail.body.total).toBe(7000);
+
+      // Switched off again, the next sale is retail.
+      await patch(store, `/members/${proyek.body.id}`, {
+        wholesale: false,
+      }).expect(200);
+      const after = await post(store, '/sales/quote', {
+        lines: [{ productId, qty: 2 }],
+        memberId: proyek.body.id,
+      }).expect(200);
+      expect(after.body.lines[0].unitPrice).toBe(3500);
+    });
+
+    it("another store's wholesale customer gives no price and the sale is refused", async () => {
+      const a = await tehStore();
+      const b = await tehStore();
+      const proyek = await post(a.store, '/members', {
+        name: 'Proyek A',
+        wholesale: true,
+      }).expect(201);
+      const quote = await post(b.store, '/sales/quote', {
+        lines: [{ productId: b.productId, qty: 2 }],
+        memberId: proyek.body.id,
+      }).expect(200);
+      expect(quote.body.lines[0].unitPrice).toBe(3500);
+      await sell(b.store.auth, {
+        lines: [{ productId: b.productId, qty: 2 }],
+        memberId: proyek.body.id,
+        paid: 7000,
+      }).expect(422);
+    });
+
+    it('a cashier adding a customer at the till cannot make one wholesale', async () => {
+      const { store } = await tehStore(0);
+      const cashier = await createCashier(app, store, [
+        'sales.create',
+        'members.add',
+      ]);
+      await post(cashier, '/members/quick', {
+        name: 'Toko Lain',
+        wholesale: true,
+      }).expect(422);
+    });
+  });
 });

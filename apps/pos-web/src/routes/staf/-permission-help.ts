@@ -3,7 +3,7 @@
 export const PERMISSION_LABELS: Record<string, string> = {
   'sales.create': 'Membuat penjualan',
   'sales.price_override': 'Mengubah harga saat menjual',
-  'catalog.manage': 'Mengelola katalog',
+  'catalog.manage': 'Mengelola produk, kategori dan profil toko',
   'reports.view': 'Melihat laporan',
   'staff.manage': 'Mengelola staf, peran dan perangkat',
   'purchasing.manage': 'Mengelola pemasok, pembelian dan hitung stok',

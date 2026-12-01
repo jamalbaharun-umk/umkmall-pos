@@ -1,9 +1,11 @@
 import { Alert, Button, Select, Spinner, TextField } from '@umkmall/ui/primitives'
+import { Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
-import { useIsOwner } from '@/components/shell'
+import { useCan, useIsOwner } from '@/components/shell'
+import { loadOwnPin } from './-online-api'
 import { OwnerPinStep } from './-owner-pin-step'
 import { type ApproversAnswer, loadApprovers } from './-void-api'
-import { approverOptions, pinDigits, type Approver } from './-void-helpers'
+import { approverOptions, pinDigits, withoutPinText, type Approver } from './-void-helpers'
 
 export type Approvers = { state: 'loading' } | { state: 'error'; error: string } | { state: 'ready'; list: Approver[] }
 
@@ -52,6 +54,15 @@ export function ApproverStatus({ approvers, anyApprover, reload }: { approvers: 
         </Alert>
       )}
       {approvers.state === 'ready' && !anyApprover && isOwner && <OwnerPinStep onDone={reload} />}
+      {/* a3-12: an admin without a PIN is not offered; the owner is told who still needs one, and where to set it. */}
+      {approvers.state === 'ready' && anyApprover && isOwner && withoutPinText(approvers.list) && (
+        <p className="text-xs text-default-secondary">
+          {withoutPinText(approvers.list)}{' '}
+          <Link to="/staf" className="underline">
+            Atur di Staf
+          </Link>
+        </p>
+      )}
       {approvers.state === 'ready' && !anyApprover && !isOwner && (
         <Alert variant="warning" size="small" role="alert">
           Belum ada PIN pemilik atau admin. Pemilik perlu membuat PIN dulu, lalu struk bisa dibatalkan.
@@ -108,5 +119,35 @@ export function ApproverPinFields({ approvers, list, approverId, pin, errors, on
         itu 5 menit.
       </p>
     </>
+  )
+}
+
+/**
+ * a3-12: an admin who may approve voids but has no PIN yet is reminded on the till, once per visit, with the way to
+ * make one. Nothing shows while the answer is unknown or when it fails.
+ */
+export function AdminPinReminder() {
+  const owner = useIsOwner()
+  const approves = useCan('sales.void')
+  const [missing, setMissing] = useState(false)
+  useEffect(() => {
+    if (owner || !approves) return
+    let live = true
+    loadOwnPin().then(
+      (p) => live && setMissing(p !== null && !p.hasPin),
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [owner, approves])
+  if (!missing) return null
+  return (
+    <Alert variant="warning" size="small" role="status">
+      Anda belum punya PIN persetujuan, jadi belum bisa menyetujui pembatalan struk.{' '}
+      <Link to="/pengaturan/keamanan" className="underline">
+        Buat PIN
+      </Link>
+    </Alert>
   )
 }

@@ -17,6 +17,8 @@ export type FailureLike = {
   offline?: boolean
   /** What to do next, for a 400/422 whose problem is not a marked field (replaces "Perbaiki isian yang ditandai merah"). */
   todo?: string
+  /** pos-api's per-field messages; a 409 that names a field is fixed there, not by reloading. */
+  errors?: Record<string, string>
 }
 
 export type PrimaryAction = 'retry' | 'reload' | 'signin' | 'none'
@@ -69,7 +71,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
   // a cancel, a refund retry or a manual mark got no answer: the request may have reached payment-api
   payment_unclear: {
     what: 'Layanan pembayaran tidak menjawab. Permintaan Anda mungkin sudah sampai, jadi belum pasti apa yang berubah.',
-    todo: 'Periksa statusnya dulu (Cek status atau muat ulang halaman), baru ulangi bila perlu.',
+    todo: 'Periksa statusnya dulu (tekan Cek status, atau tutup halaman lalu buka lagi), baru ulangi bila perlu.',
     primary: 'none',
   },
   // the switch to cash got no answer: the bill may already be closed
@@ -81,7 +83,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
   // the sale IS a cash sale; only the record of its cash is missing
   cash_payment_pending: {
     what: 'Penjualan ini sudah menjadi tunai, tetapi catatan uangnya belum tersimpan.',
-    todo: 'Tekan Simpan tunai lagi sampai berhasil. Jangan membuat penjualan baru.',
+    todo: 'Tekan Terima uang tunai lagi sampai berhasil. Jangan membuat penjualan baru.',
     primary: 'retry',
   },
   // the sale was written but the charge got no answer: the same key repeats it, never a second sale
@@ -195,10 +197,10 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
 
 /**
  * A shift close refused because sales still wait for payment (UMK-2058): name them as the waiting list does
- * ("Menunggu #3", not a bare "#3") and say what to do. The sales are listed with links on the closing screen.
+ * ("Menunggu M3", not a bare "#3") and say what to do. The sales are listed with links on the closing screen.
  */
 export function awaitingCloseText(serverText?: string): ErrorDescription {
-  const named = serverText?.replace(/#(\d+)/g, 'Menunggu #$1')
+  const named = serverText?.replace(/#(\d+)/g, 'Menunggu M$1')
   return {
     what: named ?? 'Shift belum bisa ditutup karena masih ada penjualan yang menunggu pembayaran.',
     todo: 'Selesaikan pembayarannya atau batalkan penjualan yang menunggu lewat daftar di halaman Tutup shift (tombol Buka atau Ke kasir), lalu tutup shift lagi.',
@@ -324,6 +326,21 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
         primary: 'reload',
       }
     case 409:
+      // a6-11: a refusal that says what to change is fixed by changing it, never by reloading the page.
+      if (f.code === 'category_in_use')
+        return {
+          what: text ?? 'Kategori ini masih dipakai produk.',
+          todo: 'Buka Produk, ganti kategori produk-produk itu, lalu hapus kategori ini lagi.',
+          code: 'CATEGORY_IN_USE',
+          primary: 'none',
+        }
+      if (f.errors && Object.keys(f.errors).length)
+        return {
+          what: text ?? 'Isian ini sudah dipakai data lain.',
+          todo: f.todo ?? 'Ganti isian yang ditandai merah, lalu simpan lagi.',
+          code: '409',
+          primary: 'none',
+        }
       return {
         what: text ?? 'Aksi ini bentrok dengan data yang sudah ada atau sudah diubah.',
         todo: 'Muat ulang halaman, periksa datanya, lalu ulangi bila perlu.',

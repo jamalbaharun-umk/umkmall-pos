@@ -132,9 +132,10 @@ export function VoidDialog({ open, onClose, onChanged, sale, methodKind, online 
     >
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
         <p className="text-sm text-default-secondary">
+          {/* L2-06, a3-11: one plain sentence on what happens to the sale, then where the money goes (below). */}
           {online
-            ? 'Refund hanya penuh dan hanya sekali. Penjualan dibatalkan dan stok serta voucher kembali sekarang; struk tetap ada dengan tanda DIBATALKAN. Dana kembali ke pelanggan saat layanan pembayaran memastikan. Ini refund: pembayaran online tidak dibatalkan seperti tunai.'
-            : 'Seluruh struk dibatalkan dan tidak bisa dikembalikan atau dibatalkan sebagian. Stok dan voucher kembali, struk tetap ada dengan tanda DIBATALKAN. Ini batal, untuk tunai, debit dan QRIS toko: uang dikembalikan Anda sendiri ke pelanggan. Pembayaran online (QRIS, VA) memakai refund.'}
+            ? 'Seluruh struk dibatalkan sekali dan penuh. Stok dan voucher kembali sekarang, struk tetap ada dengan tanda DIBATALKAN.'
+            : 'Seluruh struk dibatalkan, tidak bisa sebagian. Stok dan voucher kembali, struk tetap ada dengan tanda DIBATALKAN.'}
         </p>
         <Alert variant="info" size="small">
           {guidance.text}

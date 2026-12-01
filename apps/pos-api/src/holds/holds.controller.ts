@@ -56,6 +56,8 @@ const HoldInput = z
     // Keyed like the till's lines (product id, unit); the key is only matched back to a line when it is opened.
     discounts: z.record(z.string().max(100), HoldDiscount).default({}),
     memberId: z.string().uuid().nullish(),
+    // F2-02: the voucher code only; it is checked again (quota, minimum, dates) when the cart is opened and paid.
+    voucherCode: z.string().trim().toUpperCase().max(40).nullish(),
   })
   .strict();
 
@@ -177,6 +179,7 @@ export class HoldsService {
             note: input.note,
             discounts: input.discounts,
             memberId: input.memberId ?? null,
+            voucherCode: input.voucherCode || null,
           },
           idempotencyKey: key ?? null,
           itemCount: input.lines.reduce((sum, l) => sum + l.qty, 0),

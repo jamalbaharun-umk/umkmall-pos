@@ -200,7 +200,7 @@ export function closedText(why: 'expired' | 'failed' | 'cancelled', own = true):
     default:
       return {
         title: 'Pembayaran dibatalkan',
-        body: 'Kode bayar ditutup di layanan pembayaran. Stok dikembalikan. Membatalkan kode bayar tidak memakai PIN dan tidak dicatat sebagai pembatalan struk.',
+        body: 'Kode QR atau nomor bayar ditutup, pelanggan tidak bisa membayar lewat situ lagi. Stok dikembalikan.',
       }
   }
 }
@@ -292,21 +292,32 @@ export function paidLater(createdAt: string, paidAt: string | null | undefined):
 
 /**
  * The badge by the dialog title: a receipt number exists only for a paid sale ("Struk #n", never a hold number); a
- * waiting sale has its hold number ("Menunggu #n"), and so does one that was closed ("Nomor tunggu #n"). A number the
+ * waiting sale has its hold number ("Menunggu Mn"), and so does one that was closed ("Nomor tunggu Mn"). a3-14: only
+ * a receipt uses "#", a hold number carries the letter M, so "Menunggu M19" and "Struk #24" are not one series. A number the
  * server did not give is not made up from the other one.
  */
 export function numberBadge(kind: 'waiting' | 'paid' | 'closed', p: Pick<SalePayment, 'receiptNumber' | 'holdNumber'>): string {
-  if (kind === 'paid') return p.receiptNumber !== null ? `Struk #${p.receiptNumber}` : 'Struk'
+  if (kind === 'paid') {
+    if (p.receiptNumber === null) return 'Struk'
+    // a3-14: said once, so the two numbers are not read as one.
+    return p.holdNumber !== null ? `Struk #${p.receiptNumber} (tadi M${p.holdNumber})` : `Struk #${p.receiptNumber}`
+  }
   if (p.holdNumber === null) return kind === 'waiting' ? 'Menunggu' : 'Nomor tunggu'
-  return kind === 'waiting' ? `Menunggu #${p.holdNumber}` : `Nomor tunggu #${p.holdNumber}`
+  return kind === 'waiting' ? `Menunggu M${p.holdNumber}` : `Nomor tunggu M${p.holdNumber}`
 }
 
 /** "Struk #n" or, while the receipt number is not there yet, just "Struk". */
 export const receiptLabel = (n: number | null | undefined) => (typeof n === 'number' ? `Struk #${n}` : 'Struk')
-/** "Nomor tunggu #n": a waiting sale that has ended (closed, expired or cancelled) is no longer "Menunggu". */
-export const closedLabel = (n: number | null | undefined) => (typeof n === 'number' ? `Nomor tunggu #${n}` : 'Nomor tunggu')
-/** "Menunggu #n" for a sale's hold number. */
-export const holdLabel = (n: number | null | undefined) => (typeof n === 'number' ? `Menunggu #${n}` : 'Menunggu')
+/** "Nomor tunggu Mn": a waiting sale that has ended (closed, expired or cancelled) is no longer "Menunggu". */
+export const closedLabel = (n: number | null | undefined) => (typeof n === 'number' ? `Nomor tunggu M${n}` : 'Nomor tunggu')
+/** a3-05: "Es teh dan 2 lainnya · Bu Sari": what was sold and for whom, empty when neither is known. */
+export function awaitingContents(r: Pick<AwaitingSale, 'firstItem' | 'lineCount' | 'memberName'>): string {
+  const items = r.firstItem ? `${r.firstItem}${r.lineCount > 1 ? ` dan ${r.lineCount - 1} lainnya` : ''}` : ''
+  return [items, r.memberName].filter(Boolean).join(' · ')
+}
+
+/** "Menunggu Mn" for a sale's hold number. */
+export const holdLabel = (n: number | null | undefined) => (typeof n === 'number' ? `Menunggu M${n}` : 'Menunggu')
 
 /** The day and time of a sale in the store's zone ("Kam, 26 Nov 10.15"), for telling two waiting sales of one number apart. */
 export function dayTimeText(iso: string): string {
@@ -537,13 +548,18 @@ export function paymentFailure(
 /** A sale of the waiting list (`GET /sales?status=awaiting_payment`). */
 export type AwaitingSale = {
   id: string
-  /** The hold number ("Menunggu #n"); starts again every store day, so two rows can share one (`holdDisambiguation`). */
+  /** The hold number ("Menunggu Mn"); starts again every store day, so two rows can share one (`holdDisambiguation`). */
   holdNumber: number | null
   total: number
   amountDue: number
   createdAt: string
   /** UMK-2047: the caller rang it up; another cashier's sale cannot be switched to cash here. */
   mine: boolean
+  /** a3-05: what tells two waiting sales apart: the method, the first item and how many lines, the customer. */
+  method: string | null
+  firstItem: string | null
+  lineCount: number
+  memberName: string | null
 }
 
 /**
@@ -564,6 +580,10 @@ export function parseAwaiting(rows: unknown): AwaitingSale[] {
         amountDue: int(x.amountDue) ?? total,
         createdAt: str(x.createdAt) ?? '',
         mine: x.mine === true,
+        method: str(x.methodName) ?? null,
+        firstItem: str(x.firstItem) ?? null,
+        lineCount: int(x.lineCount) ?? 0,
+        memberName: str(x.memberName) ?? null,
       },
     ]
   })

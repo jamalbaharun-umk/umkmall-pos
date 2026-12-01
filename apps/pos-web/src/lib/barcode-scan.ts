@@ -207,8 +207,14 @@ export const addedResult = (name: string, inCart: number): ScanResult => ({
 })
 
 /** `fromIngredients`: a recipe that deducts on sale (UMK-2162) whose ingredients cannot make one more portion. */
-export const soldOutResult = (name: string, fromIngredients = false): ScanResult =>
-  fromIngredients
+export const soldOutResult = (name: string, fromIngredients = false, madeInProduction = false): ScanResult =>
+  madeInProduction && !fromIngredients
+    ? {
+        kind: 'warn',
+        title: `${name} belum ada stok jadi`,
+        detail: 'Tidak ada yang dimasukkan ke keranjang. Catat hasil masaknya di Produksi.',
+      }
+    : fromIngredients
     ? {
         kind: 'warn',
         title: `Bahan ${name} kurang`,
@@ -247,8 +253,12 @@ export function fieldScanResult(code: string, others: readonly string[], holderN
 
 export const unknownResult = (code: string): ScanResult => ({ kind: 'unknown', code })
 
-/** The sentence at the till when a typed or keyboard-scanner code is not in the store (Enter in the search field). */
-export const unknownTypedText = (code: string) => `Barcode ${code} belum ada di toko Anda.`
+/**
+ * The sentence at the till when a typed or keyboard-scanner code is not in the store (Enter in the search field).
+ * a2-13: it says who can add the product, so a cashier is not left at a dead end.
+ */
+export const unknownTypedText = (code: string, canAdd = false) =>
+  `Barcode ${code} belum ada di toko Anda. ${canAdd ? 'Tambahkan lewat tombol Produk cepat.' : 'Minta pemilik atau admin menambahkan produk ini.'}`
 
 /** Enter in the till's search field is a barcode lookup only when the grid found nothing and the text is one token. */
 export function looksLikeTypedBarcode(raw: string, gridMatches: number): boolean {

@@ -71,6 +71,7 @@ export class DevicesController {
   @Post()
   async bind(@CurrentSession() s: PosSession, @Body() body: unknown) {
     const { name } = parseBody(BindDevice, body);
+    await this.refuseTakenName(s.tenantId, name);
     const secret = newDeviceSecret();
     const device = await this.db.transaction(async (tx) => {
       const [row] = await tx
@@ -99,6 +100,7 @@ export class DevicesController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const { code, name } = parseBody(PairDevice, body);
+    await this.refuseTakenName(s.tenantId, name);
     const outcome = await this.pairing.claim(s.tenantId, code, name, s);
     if (outcome.ok) return { device: outcome.device };
     if (outcome.retryAfter) {
@@ -113,6 +115,29 @@ export class DevicesController {
     }
     // One answer for a wrong, a used and an expired code.
     throw fieldError('code', 'Kode pasang salah atau sudah tidak berlaku');
+  }
+
+  /**
+   * a9-06: two live devices with one name make "Cabut" and the sessions list ambiguous. Checked before the code is
+   * claimed, so a taken name does not use up the code; a revoked device's name is free again.
+   */
+  private async refuseTakenName(tenantId: string, name: string) {
+    const [taken] = await this.db
+      .select({ id: devices.id })
+      .from(devices)
+      .where(
+        and(
+          eq(devices.tenantId, tenantId),
+          isNull(devices.revokedAt),
+          sql`lower(${devices.name}) = lower(${name.trim()})`,
+        ),
+      )
+      .limit(1);
+    if (taken)
+      throw fieldError(
+        'name',
+        'Nama ini sudah dipakai perangkat lain. Beri nama lain, misalnya HP Kasir 2.',
+      );
   }
 
   @Post(':id/revoke')

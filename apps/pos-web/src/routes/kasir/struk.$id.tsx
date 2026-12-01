@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '@umkmall/ui'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useHydrated } from '@/lib/use-hydrated'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import { LoadError, Pending, rupiah } from '@/components/pos-page'
 import { loadReceipt } from './-api'
@@ -10,10 +11,14 @@ import { ActionRow } from '@/components/action-row'
 import { useIsHelper } from '@/components/shell'
 import { ReceiptMark } from './-receipt-mark'
 import { StoreHeader } from './-store-header'
+import { receiptFooterText, receiptPaper } from './-store-header-lines'
 import { receiptDiscounts, soldDiscountLabel } from './-discount'
 
 // Printable receipt (Lakasir's browser printer): the browser's print dialog, sized for 58/80 mm paper.
 export const Route = createFileRoute('/kasir/struk/$id')({
+  // a2-11: "Cetak struk" in the till's success dialog opens this page with `print=1`: the print dialog opens by itself,
+  // so the cashier does not meet a second "Cetak struk" button.
+  validateSearch: (s: Record<string, unknown>): { print?: 1 } => (s.print === 1 || s.print === '1' ? { print: 1 } : {}),
   loader: ({ params }) => loadReceipt({ data: params.id }),
   component: ReceiptPage,
   pendingComponent: Pending,
@@ -26,10 +31,24 @@ function ReceiptPage() {
   const [sharing, setSharing] = useState(false)
   // UMK-2124: a helper prints the receipt; sending it on WhatsApp stays with the owner and staff.
   const helper = useIsHelper()
+  const paper = receiptPaper(r.store)
+  // F2-01: on a slow phone the receipt text shows long before a tap works; the buttons wait for hydration.
+  const hydrated = useHydrated()
+  const { print } = Route.useSearch()
+  const navigate = useNavigate()
+  const printed = useRef(false)
+  useEffect(() => {
+    if (!hydrated || !print || printed.current) return
+    printed.current = true
+    // Dropped from the address first, so a reload or Back does not print again.
+    void navigate({ to: '/kasir/struk/$id', params: { id }, search: {}, replace: true })
+    window.print()
+  }, [hydrated, print])
   return (
     <main className="min-h-svh bg-default-secondary px-4 py-6 print:bg-white print:p-0">
       <div className="flex flex-col items-center gap-4 print:block">
-        <article className="w-full max-w-[320px] rounded-xl bg-white p-4 font-mono text-sm text-black shadow-sm print:max-w-none print:rounded-none print:p-0 print:shadow-none">
+        <style>{`@media print { @page { size: ${paper.mm}mm auto; margin: 0; } }`}</style>
+        <article className={`w-full ${paper.className} rounded-xl bg-white p-4 font-mono text-sm text-black shadow-sm print:max-w-none print:rounded-none print:p-0 print:shadow-none`}>
           <StoreHeader store={r.store} />
           <ReceiptMark receipt={r} />
           <p className="text-center font-semibold">STRUK PENJUALAN</p>
@@ -75,19 +94,19 @@ function ReceiptPage() {
           {r.receivableRest !== null && <Line label="Sisa kasbon" value={r.receivableRest} />}
           {r.note && <p className="mt-2">Catatan: {r.note}</p>}
           <hr className="my-2 border-dashed border-black/40" />
-          <p className="text-center">Terima kasih</p>
+          <p className="whitespace-pre-line text-center">{receiptFooterText(r.store)}</p>
         </article>
         <ActionRow stacked className="max-w-[320px] print:hidden">
           <Button width="auto" asChild size="large" type="outline" color="light">
             <Link to="/kasir">Transaksi baru</Link>
           </Button>
           {r.status === 'completed' && !helper && (
-            <Button width="auto" size="large" type="outline" color="light" onClick={() => setSharing(true)}>
+            <Button width="auto" size="large" type="outline" color="light" disabled={!hydrated} onClick={() => setSharing(true)}>
               Kirim struk WhatsApp
             </Button>
           )}
-          <Button width="auto" size="large" onClick={() => window.print()}>
-            Cetak struk
+          <Button width="auto" size="large" disabled={!hydrated} onClick={() => window.print()}>
+            {hydrated ? 'Cetak struk' : 'Memuat…'}
           </Button>
         </ActionRow>
         {sharing && <WhatsappReceiptDialog saleId={id} onClose={() => setSharing(false)} />}

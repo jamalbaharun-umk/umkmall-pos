@@ -569,7 +569,12 @@ export class SalesService {
     const shift = await lockDrawerShift(tx, s, 'sale');
     if (!shift) throw fail('Buka shift dulu sebelum berjualan');
 
-    const { byId, priced } = await this.price(tx, s.tenantId, input.lines);
+    const { byId, priced } = await this.price(
+      tx,
+      s.tenantId,
+      input.lines,
+      input.memberId,
+    );
     const canOverride = hasPermission(s, 'sales.price_override');
     const lines = input.lines.map((l, i) => {
       const p = byId.get(l.productId)!;
@@ -1167,7 +1172,9 @@ export class SalesService {
     db: Db | Tx,
     tenantId: string,
     lines: { productId: string; qty: number; unit?: string }[],
+    memberId?: string,
   ) {
+    const wholesale = await this.isWholesale(db, tenantId, memberId);
     const ids = [...new Set(lines.map((l) => l.productId))];
     const [rows, pricing] = await Promise.all([
       db
@@ -1209,7 +1216,7 @@ export class SalesService {
         tiers: extra?.tiers ?? [],
       };
     };
-    const priced = priceLines(lines, pricingOf);
+    const priced = priceLines(lines, pricingOf, { wholesale });
     const seen = new Set<string>();
     const complete = priced.map((q, i) => {
       if (!q)
@@ -1228,13 +1235,34 @@ export class SalesService {
     return { byId, priced: complete };
   }
 
+  /** a6-18: whether the sale's customer of this store pays wholesale prices (an unknown one is refused later). */
+  private async isWholesale(db: Db | Tx, tenantId: string, memberId?: string) {
+    if (!memberId) return false;
+    const [m] = await db
+      .select({ wholesale: members.wholesale })
+      .from(members)
+      .where(
+        and(
+          eq(members.tenantId, tenantId),
+          eq(members.id, memberId),
+          isNull(members.deletedAt),
+        ),
+      );
+    return m?.wholesale === true;
+  }
+
   /**
    * `POST /sales/quote`: what the cart's lines would cost now, with nothing written and no stock check.
    * The cart shows "Harga grosir" from `appliedTier` and "Tambah N lagi" from `nextTier`.
    */
   async quote(s: PosSession, input: QuoteInput) {
     assertMayDiscount(s, input.lines);
-    const { byId, priced } = await this.price(this.db, s.tenantId, input.lines);
+    const { byId, priced } = await this.price(
+      this.db,
+      s.tenantId,
+      input.lines,
+      input.memberId,
+    );
     // A manual price counts as the sale counts it: with sales.price_override only (ruling 2026-11-26).
     const canOverride = hasPermission(s, 'sales.price_override');
     const manual = input.lines.map((l, i) =>
@@ -1427,6 +1455,18 @@ export class SalesService {
       : and(eq(sales.tenantId, s.tenantId), eq(sales.actorId, s.actorId))!;
   }
 
+  /**
+   * a2-12: the history's search box. Digits (with or without "#") match the receipt number exactly; any text matches
+   * the customer's name. Undefined (no filter) for an empty search.
+   */
+  private searchOf(text: string | undefined) {
+    const t = text?.trim();
+    if (!t) return undefined;
+    const byName = sql`exists (select 1 from ${members} where ${members.tenantId} = ${sales.tenantId} and ${members.id} = ${sales.memberId} and ${members.name} ilike ${`%${t.replace(/[\\%_]/g, (c) => `\\${c}`)}%`})`;
+    const digits = /^#?(\d{1,9})$/.exec(t);
+    return digits ? or(eq(sales.number, Number(digits[1])), byName) : byName;
+  }
+
   async list(s: PosSession, q: SalesQuery) {
     const where = and(
       q.status === 'awaiting_payment' ? this.awaitingScope(s) : this.scope(s),
@@ -1438,6 +1478,7 @@ export class SalesService {
       // By the paid time, as the reports count (a PG sale paid after midnight is in the new day).
       q.from ? gte(sales.paidAt, new Date(q.from)) : undefined,
       q.to ? lt(sales.paidAt, new Date(q.to)) : undefined,
+      this.searchOf(q.q),
     );
     const showCost = hasPermission(s, 'reports.view');
     const [rows, [rung], [reversed]] = await Promise.all([
@@ -1467,6 +1508,15 @@ export class SalesService {
           paymentMethodCode: sales.paymentMethodCode,
           // UMK-2157: the list says how it was paid and where a refund stands (one word per state).
           methodName: paymentMethods.name,
+          // a3-05: what tells two waiting sales apart on the till's list: the first item (by name, as the receipt
+          // orders lines), how many lines, and the customer.
+          firstItem: sql<
+            string | null
+          >`(select ${saleLines.name} from ${saleLines} where ${saleLines.tenantId} = ${sales.tenantId} and ${saleLines.saleId} = ${sales.id} order by ${saleLines.name}, ${saleLines.id} limit 1)`,
+          lineCount: sql<number>`(select count(*)::int from ${saleLines} where ${saleLines.tenantId} = ${sales.tenantId} and ${saleLines.saleId} = ${sales.id})`,
+          memberName: sql<
+            string | null
+          >`(select ${members.name} from ${members} where ${members.tenantId} = ${sales.tenantId} and ${members.id} = ${sales.memberId})`,
           refundStatus: saleVoids.refundStatus,
           voidedAt: sales.voidedAt,
           paidAt: sales.paidAt,
@@ -1533,6 +1583,7 @@ export class SalesService {
             q.shiftId ? eq(saleVoids.shiftId, q.shiftId) : undefined,
             q.from ? gte(saleVoids.createdAt, new Date(q.from)) : undefined,
             q.to ? lt(saleVoids.createdAt, new Date(q.to)) : undefined,
+            this.searchOf(q.q),
           ),
         ),
     ]);

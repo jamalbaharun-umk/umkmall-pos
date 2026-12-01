@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { dismissError, errorDialogState, showError } from './feedback'
 import {
+  helpWhatsAppUrl,
+  setupSteps,
+  stepWait,
   canEditDraft,
   canSwitchMethods,
   describeOnlineError,
@@ -25,7 +28,7 @@ describe('statusView', () => {
     expect(statusView('submitted')).toMatchObject({ label: 'Diajukan', step: 'verify' })
     expect(statusView('needs_fix')).toMatchObject({ label: 'Perlu perbaikan', step: 'fix' })
     expect(statusView('rejected')).toMatchObject({ label: 'Ditolak', tone: 'danger', step: 'help' })
-    expect(statusView('verified')).toMatchObject({ label: 'Terverifikasi', tone: 'success', step: 'methods' })
+    expect(statusView('verified')).toMatchObject({ label: 'Lolos verifikasi', tone: 'success', step: 'methods' })
     expect(statusView('active')).toMatchObject({ label: 'Aktif', step: 'methods' })
     expect(statusView('suspended')).toMatchObject({ label: 'Ditangguhkan', step: 'locked' })
   })
@@ -40,16 +43,40 @@ describe('statusView', () => {
   })
 })
 
+describe('setup steps (a3-07)', () => {
+  const states = (st: string) => setupSteps(st).map((x) => x.state)
+  it('puts the owner on Daftar, Verifikasi or Nyalakan', () => {
+    expect(setupSteps('not_submitted').map((x) => x.label)).toEqual(['Daftar', 'Verifikasi', 'Nyalakan'])
+    expect(states('not_submitted')).toEqual(['current', 'default', 'default'])
+    expect(states('needs_fix')).toEqual(['done', 'current', 'default'])
+    expect(states('verified')).toEqual(['done', 'done', 'current'])
+    expect(states('active')).toEqual(['done', 'done', 'done'])
+    expect(stepWait('submitted')).toMatch(/1 sampai 3 hari kerja/)
+    expect(stepWait('active')).toBeNull()
+  })
+})
+
+describe('WhatsApp help link (a3-07)', () => {
+  it('comes from the setting only and is hidden without a usable number', () => {
+    expect(helpWhatsAppUrl(undefined)).toBeNull()
+    expect(helpWhatsAppUrl('')).toBeNull()
+    expect(helpWhatsAppUrl('bukan nomor')).toBeNull()
+    expect(helpWhatsAppUrl('0812')).toBeNull()
+    expect(helpWhatsAppUrl('0812-3456-7890')).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/)
+    expect(helpWhatsAppUrl('+62 812 3456 7890')).toMatch(/^https:\/\/wa\.me\/6281234567890\?/)
+  })
+})
+
 describe('labels', () => {
   it('modes, providers and methods', () => {
-    expect(modeLabel('fake')).toBe('Mode: Tiruan')
-    expect(modeLabel('sandbox')).toBe('Mode: Sandbox')
-    expect(modeLabel('live')).toBe('Mode: Live')
+    expect(modeLabel('fake')).toBe('Uji coba (uang tidak sungguhan)')
+    expect(modeLabel('sandbox')).toBe('Uji coba (uang tidak sungguhan)')
+    expect(modeLabel('live')).toBe('Uang sungguhan')
     expect(providerLabel('xendit')).toBe('Xendit')
     expect(providerLabel('midtrans')).toBe('Midtrans')
     expect(methodLabel('fake_qris')).toBe('QRIS dinamis')
-    expect(methodLabel('fake_va')).toBe('Virtual Account (VA)')
-    expect(methodLabel('fake_checkout')).toBe('Checkout tiruan')
+    expect(methodLabel('fake_va')).toBe('Nomor bayar (Virtual Account)')
+    expect(methodLabel('fake_checkout')).toBe('Halaman bayar (uji coba)')
     expect(methodLabel('some_new_one')).toBe('some new one')
   })
   it('method hints follow the lock', () => {

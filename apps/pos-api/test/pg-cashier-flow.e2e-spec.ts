@@ -649,8 +649,16 @@ describe('cashier PG flow with the fake gateway (UMK-1991)', () => {
         s.auth,
         '/sales?status=awaiting_payment',
       ).expect(200);
+      // a3-05: the row says what was sold and how it is paid, so two waiting sales are told apart.
       expect(waiting.body.data).toMatchObject([
-        { id: saleId, onlinePayment: true },
+        {
+          id: saleId,
+          onlinePayment: true,
+          firstItem: 'Es Teh Manis',
+          lineCount: 1,
+          memberName: null,
+          methodName: expect.any(String),
+        },
       ]);
 
       const again = await sell(s, body, key).expect(201);

@@ -37,8 +37,15 @@ const isSensitiveKey = (key: string) =>
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** 8 or more digits, also split by spaces, dots, dashes or a leading plus: a phone or an account number. */
-const DIGIT_RUN = /\+?\d(?:[\s.\-()]?\d){7,}/g;
+/**
+ * An Indonesian mobile number (08…, 628…, +62 8…), 9 digits or more, also split by spaces, dots, dashes or brackets.
+ */
+const PHONE = /(?<!\d)(?:\+?62|0)[\s.\-()]?8(?:[\s.\-()]?\d){7,12}/g;
+/**
+ * Any other run of 10 or more digits: a landline with its area code, an account or an identity number. F9-05: a
+ * shorter number is kept, so a device named "HP Sari 19784123" reads as typed.
+ */
+const DIGIT_RUN = /\+?\d(?:[\s.\-()]?\d){9,}/g;
 /** A long unbroken token-like run (JWT parts, hex or base64 secrets). */
 const TOKEN_RUN = /[A-Za-z0-9_+/=.]{32,}/g;
 
@@ -47,10 +54,11 @@ const MAX_STRING = 200;
 const MAX_DEPTH = 4;
 const MAX_ITEMS = 50;
 
-/** A string for the log: secrets and numbers shaped like a phone masked, cut at 200 characters. */
+/** A string for the log: secrets, phone numbers and long digit runs masked, cut at 200 characters. */
 export function scrubString(value: string): string {
   if (UUID.test(value) || ISO_TIME.test(value)) return value;
   return value
+    .replace(PHONE, MASK)
     .replace(DIGIT_RUN, MASK)
     .replace(TOKEN_RUN, MASK)
     .slice(0, MAX_STRING);

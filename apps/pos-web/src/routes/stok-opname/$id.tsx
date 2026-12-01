@@ -25,12 +25,12 @@ function OpnamePage() {
 
   const run = (action: 'approve' | 'delete') =>
     ask(
-      action === 'approve' ? 'Setujui opname?' : 'Hapus draf?',
+      action === 'approve' ? 'Setujui hitung stok?' : 'Hapus hasil hitung?',
       async () => {
         const r = await act(
           () => opnameAction({ data: { id: opname.id, action } }),
-          action === 'approve' ? 'Opname disetujui, stok disesuaikan' : 'Draf opname dihapus',
-          action === 'approve' ? 'menyetujui opname' : 'menghapus draf opname',
+          action === 'approve' ? 'Stok disesuaikan dengan hasil hitung' : 'Hasil hitung dihapus',
+          action === 'approve' ? 'menyetujui hitung stok' : 'menghapus hasil hitung',
         )
         if (!r.ok) return
         if (action === 'delete') await navigate({ to: '/stok-opname' })
@@ -41,7 +41,7 @@ function OpnamePage() {
             body: 'Stok disesuaikan ke jumlah yang dihitung, terhadap stok saat ini. Opname tidak bisa diubah lagi.',
             label: 'Setujui',
           }
-        : { body: 'Draf opname ini dihapus permanen.', label: 'Hapus' },
+        : { body: 'Hasil hitung ini dihapus permanen. Stok tidak berubah.', label: 'Hapus' },
     )
 
   return (
@@ -56,7 +56,7 @@ function OpnamePage() {
           {opname.status === 'draft' && canManage && (
             <>
               <Button width="auto" type="ghost" color="danger" onClick={() => run('delete')}>
-                Hapus draf
+                Hapus
               </Button>
               <Button width="auto" onClick={() => run('approve')}>
                 Simpan hasil hitung
@@ -68,14 +68,14 @@ function OpnamePage() {
     >
       {opname.status === 'draft' && (
         <Alert variant="info" treatment="accent">
-          Stok sistem di bawah adalah stok saat ini; penjualan setelah opname disimpan sudah terhitung.
+          Stok sistem di bawah adalah stok saat ini; penjualan setelah hasil hitung disimpan sudah terhitung.
         </Alert>
       )}
       <Card variant="outlined" padding="large">
         <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
           <dt className="font-medium">Status</dt>
           <dd>
-            <StatusBadge status={opname.status} />
+            <StatusBadge status={opname.status} count />
           </dd>
           <dt className="font-medium">Tanggal</dt>
           <dd>{formatDate(opname.createdAt)}</dd>

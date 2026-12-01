@@ -526,6 +526,27 @@
       "when": 1796080614287,
       "tag": "0074_shift_difference_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796082224895,
+      "tag": "0075_receipt_footer",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796082239674,
+      "tag": "0076_receipt_paper_width",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796084484102,
+      "tag": "0077_member_wholesale",
+      "breakpoints": true
     }
   ]
 }

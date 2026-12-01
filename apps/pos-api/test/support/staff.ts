@@ -31,11 +31,18 @@ export async function createCashier(
     .set('Authorization', store.auth)
     .send({ name: cashierName(store.tenantId), pin, roleIds: [role.body.id] })
     .expect(201);
-  const device = await http()
-    .post('/staff/devices')
-    .set('Authorization', store.auth)
-    .send({ name: 'Kasir depan' })
-    .expect(201);
+  // The store's first device is "Kasir depan"; a live device's name is unique (a9-06), so a second gets a suffix.
+  const bind = (name: string) =>
+    http()
+      .post('/staff/devices')
+      .set('Authorization', store.auth)
+      .send({ name });
+  let device = await bind('Kasir depan');
+  if (device.status === 422)
+    device = await bind(
+      `Kasir depan ${Math.random().toString(36).slice(2, 8)}`,
+    );
+  expect(device.status).toBe(201);
   const deviceToken: string = device.body.deviceToken;
   const signIn = (p = pin) =>
     http()

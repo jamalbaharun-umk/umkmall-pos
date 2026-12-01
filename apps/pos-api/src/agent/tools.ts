@@ -43,6 +43,23 @@ const refused = (message: string): CallToolResult => ({
   isError: true,
   content: [{ type: 'text', text: message }],
 });
+const rupiahText = (n: number) => `Rp${n.toLocaleString('id-ID')}`;
+
+/** F9-03: the owner-readable line of a sale preview, in Indonesian like the POS. */
+export function saleSummary(s: {
+  items: number;
+  total: number;
+  method?: string;
+  wouldPay: number;
+  kasbonRest?: number;
+}): string {
+  const how = s.method ? ` lewat ${s.method}` : '';
+  const pay =
+    s.kasbonRest !== undefined
+      ? `Dibayar sekarang ${rupiahText(s.wouldPay)}${how}, sisa kasbon ${rupiahText(s.kasbonRest)}.`
+      : `Dibayar ${rupiahText(s.wouldPay)}${how}.`;
+  return `Penjualan ${s.items.toLocaleString('id-ID')} barang, total ${rupiahText(s.total)}. ${pay} Belum dicatat: kirim lagi dengan confirm true untuk mencatat.`;
+}
 const answer = (r: RouteAnswer) => (r.ok ? ok(r.data) : refused(r.message));
 /** 0 (no answer) or 5xx: the write may have happened. */
 const outcomeUnknown = (status: number) => status === 0 || status >= 500;
@@ -294,7 +311,13 @@ export function buildAgentServer(
       name,
       {
         description: config.description,
-        inputSchema: config.inputSchema,
+        // F9-02: an unknown argument is refused, never dropped: a search sent `query` instead of `q` used to answer
+        // the whole catalog as if it were the result. The message names the arguments the tool takes.
+        inputSchema: z
+          .object(config.inputSchema)
+          .strict(
+            `Unknown argument. ${name} takes only: ${Object.keys(config.inputSchema).join(', ') || 'no arguments'}.`,
+          ),
         annotations: { readOnlyHint: config.registry.scope === 'pos.read' },
         _meta: { 'umkmall/registry': config.registry },
       },
@@ -461,7 +484,7 @@ export function buildAgentServer(
     'search_products',
     {
       description:
-        'Search the store catalog by name, SKU or barcode, or find one exact sku. Returns products with price, unit, stock (null for non-stock items) and cost price.',
+        'Search the store catalog by name, SKU or barcode (argument q), or find one exact sku. Unknown arguments are refused. Returns products with price, unit, stock (null for non-stock items) and cost price.',
       inputSchema: {
         q: text(100).optional(),
         sku: text(64).optional().describe('Exact SKU, e.g. UMK-<ref>'),
@@ -1150,6 +1173,7 @@ export function buildAgentServer(
         total: number;
         amountDue: number;
         paymentMethod: {
+          name?: string;
           isCash: boolean;
           isCredit: boolean;
           isOnline: boolean;
@@ -1202,14 +1226,23 @@ export function buildAgentServer(
             return refused(
               'Kasbon harus menyisakan sisa tagihan: downPayment kurang dari total.',
             );
+          const wouldPay = m.isCredit
+            ? down
+            : m.isCash
+              ? c.quote.amountDue
+              : c.quote.total;
           return ok({
             preview: true,
+            // F9-03: one sentence the agent can show the owner as it is.
+            summary: saleSummary({
+              items: cart.reduce((n, l) => n + l.qty, 0),
+              total: c.quote.total,
+              method: m.name,
+              wouldPay,
+              kasbonRest: m.isCredit ? c.quote.total - down : undefined,
+            }),
             quote: c.quote,
-            wouldPay: m.isCredit
-              ? down
-              : m.isCash
-                ? c.quote.amountDue
-                : c.quote.total,
+            wouldPay,
             ...(m.isCredit && { kasbonRest: c.quote.total - down }),
           });
         },

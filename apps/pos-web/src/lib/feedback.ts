@@ -6,10 +6,14 @@ import { describeError, type ErrorDescription } from './describe-error'
 
 export { describeError, type ErrorDescription, type FailureLike } from './describe-error'
 
-/** A success toast: one short Indonesian sentence saying what happened, shown after the server answered. */
+/**
+ * A success toast: one short Indonesian sentence saying what happened, shown after the server answered. L2-05: one at
+ * a time: a new one replaces the one on screen, so three quick scans never stack three toasts over the header.
+ */
 export function notifySuccess(message: string): void {
-  toast(message, { variant: 'success' })
+  toast(message, { variant: 'success', id: SUCCESS_TOAST })
 }
+const SUCCESS_TOAST = 'pos-success'
 
 export type ErrorContext =
   | string

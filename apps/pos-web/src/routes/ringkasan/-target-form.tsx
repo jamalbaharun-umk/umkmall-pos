@@ -12,7 +12,7 @@ import { parseTarget } from './-summary'
 
 const BAD = 'Isi dengan angka rupiah bulat, antara Rp1 dan Rp1.000.000.000'
 
-/** Pengaturan, tab Aplikasi: the owner's optional daily sales target. Empty = no target (nothing shows on the receipt). */
+/** Pengaturan, tab Pajak dan umum: the owner's optional daily sales target. Empty = no target (nothing shows on the receipt). */
 export function DailyTargetForm() {
   const { loaded, reload } = useSummary('daily-target')
   const [text, setText] = useState('')

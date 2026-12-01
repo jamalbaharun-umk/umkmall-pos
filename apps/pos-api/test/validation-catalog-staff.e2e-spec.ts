@@ -181,7 +181,7 @@ describe('validation: catalog, staff, roles, error filter', () => {
       );
     });
 
-    it('duplicate SKU or barcode → 409 on the field', async () => {
+    it('duplicate SKU or barcode → 409 on the field, naming the product that has it (a6-11)', async () => {
       const cat = await category();
       const body = { categoryId: cat.id, name: 'Kopi', sellingPrice: 8000 };
       await post('/catalog/products', {
@@ -190,17 +190,89 @@ describe('validation: catalog, staff, roles, error filter', () => {
         barcodes: ['8990001'],
       }).expect(201);
       await refused(
-        post('/catalog/products', { ...body, sku: 'KOPI-1' }),
+        post('/catalog/products', { ...body, name: 'Teh', sku: 'KOPI-1' }),
         409,
         'sku',
-        'SKU sudah dipakai produk lain',
+        'SKU sudah dipakai Kopi',
       );
       await refused(
         post('/catalog/products', { ...body, barcodes: ['8990001'] }),
         409,
         'barcodes',
-        'Barcode sudah dipakai produk lain',
+        'Barcode 8990001 sudah dipakai Kopi',
       );
+      // On a change too, and never naming the product being changed.
+      const teh = await post('/catalog/products', {
+        ...body,
+        name: 'Teh',
+        sku: 'TEH-1',
+      }).expect(201);
+      await refused(
+        http()
+          .patch(`/catalog/products/${teh.body.id}`)
+          .set('Authorization', a.auth)
+          .send({ sku: 'KOPI-1' }),
+        409,
+        'sku',
+        'SKU sudah dipakai Kopi',
+      );
+      await refused(
+        http()
+          .patch(`/catalog/products/${teh.body.id}`)
+          .set('Authorization', a.auth)
+          .send({ barcodes: ['8990001'] }),
+        409,
+        'barcodes',
+        'Barcode 8990001 sudah dipakai Kopi',
+      );
+    });
+
+    it('a clash names the live product, never a deleted one with the same SKU (a6-11)', async () => {
+      const cat = await category();
+      const gone = await post('/catalog/products', {
+        categoryId: cat.id,
+        name: 'Kopi Lama',
+        sku: 'KOPI-LAMA',
+        sellingPrice: 8000,
+      }).expect(201);
+      await http()
+        .delete(`/catalog/products/${gone.body.id}`)
+        .set('Authorization', a.auth)
+        .expect(204);
+      // A deleted product frees its SKU; the next live owner of it is the one named.
+      await post('/catalog/products', {
+        categoryId: cat.id,
+        name: 'Kopi Baru',
+        sku: 'KOPI-LAMA',
+        sellingPrice: 8000,
+      }).expect(201);
+      await refused(
+        post('/catalog/products', {
+          categoryId: cat.id,
+          name: 'Kopi Ketiga',
+          sku: 'KOPI-LAMA',
+          sellingPrice: 8000,
+        }),
+        409,
+        'sku',
+        'SKU sudah dipakai Kopi Baru',
+      );
+    });
+
+    it('a category still in use says how many products and what to do (a6-11)', async () => {
+      const cat = await category();
+      for (const name of ['Gula', 'Garam'])
+        await post('/catalog/products', {
+          categoryId: cat.id,
+          name,
+          sellingPrice: 1000,
+        }).expect(201);
+      const res = await http()
+        .delete(`/catalog/categories/${cat.id}`)
+        .set('Authorization', a.auth)
+        .expect(409);
+      expect(res.body.code).toBe('category_in_use');
+      expect(res.body.message).toMatch(/2 produk.*Pindahkan/);
     });
 
     it('hides the cost price from a cashier without catalog, report or purchasing rights', async () => {

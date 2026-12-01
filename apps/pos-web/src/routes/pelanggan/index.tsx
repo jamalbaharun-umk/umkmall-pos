@@ -8,6 +8,10 @@ import { MembersSummary } from '../ringkasan/-panels'
 
 /** "Jatuh tempo bawaan": the days a new kasbon of this customer is due in (14 unless the owner picks another). */
 const DUE_OPTIONS = [7, 14, 30, 60].map((d) => ({ value: String(d), label: `${d} hari` }))
+const PRICE_LEVELS = [
+  { value: 'false', label: 'Harga biasa' },
+  { value: 'true', label: 'Harga grosir terendah, berapa pun jumlahnya' },
+]
 
 // Lakasir MemberResource: name, code, phone, address (email and identity fields dropped: minimised PII).
 export const Route = createFileRoute('/pelanggan/')({
@@ -73,6 +77,7 @@ function MembersPage() {
         { label: 'Kode', cell: (m) => m.code },
         { label: 'Telepon', cell: (m) => m.phone ?? '–' },
         { label: 'Alamat', cell: (m) => m.address ?? '–' },
+        { label: 'Harga', cell: (m) => (m.wholesale ? 'Grosir' : 'Biasa') },
         { label: 'Batas utang', cell: (m) => (m.creditLimit == null ? 'Tanpa batas' : rupiah(m.creditLimit)), right: true },
       ]}
       fields={[
@@ -83,6 +88,8 @@ function MembersPage() {
         // Design 60 (UMK-2167): past the limit a kasbon needs the owner's PIN; blank means no limit.
         { name: 'creditLimit', label: 'Batas utang', type: 'number', optional: true, blankIsNull: true, placeholder: 'Kosongkan bila tanpa batas' },
         { name: 'defaultDueDays', label: 'Jatuh tempo bawaan', type: 'number', initial: '14', options: DUE_OPTIONS },
+        // a6-18: a project or reseller customer pays every product's lowest wholesale price, whatever the quantity.
+        { name: 'wholesale', label: 'Harga untuk pelanggan ini', type: 'yesno', initial: 'false', options: PRICE_LEVELS },
         // Made by the store when left empty (PLG001...); it sits last because nobody has to invent one.
         { name: 'code', label: 'Kode pelanggan', optional: true, placeholder: 'Dibuat otomatis, misalnya PLG001', max: 40, noSpaces: true },
       ]}

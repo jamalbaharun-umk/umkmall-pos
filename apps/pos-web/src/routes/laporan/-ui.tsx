@@ -3,7 +3,9 @@ import { Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Alert, Button } from '@umkmall/ui/primitives'
 import { ScrollCue } from '@/components/scroll-cue'
-import { Page, PageLoading } from '@/components/page'
+import { Forbidden, Page, PageLoading } from '@/components/page'
+import { PERMISSION_LABELS } from '../staf/-permission-help'
+import { REPORT_FORBIDDEN } from './-api'
 import { SCROLL_ROW, scrollActiveIntoView } from '@/lib/scroll-row'
 import { REPORTS } from './-reports'
 
@@ -45,6 +47,13 @@ export const ReportPending = PageLoading
 
 export function ReportError({ message }: { message?: string }) {
   const router = useRouter()
+  // F9-06: a cashier without reports.view gets the shared no-access page, never "Coba lagi".
+  if (message === REPORT_FORBIDDEN)
+    return (
+      <ReportLayout title="Laporan">
+        <Forbidden permission={PERMISSION_LABELS['reports.view']} />
+      </ReportLayout>
+    )
   return (
     <ReportLayout title="Laporan">
       <Alert

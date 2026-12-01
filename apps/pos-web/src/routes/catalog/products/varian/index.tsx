@@ -59,7 +59,7 @@ function VariantWizard() {
   if (!canEdit)
     return (
       <Page title="Produk varian" crumbs={crumbs}>
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       </Page>
     )
   if (categories.length === 0)

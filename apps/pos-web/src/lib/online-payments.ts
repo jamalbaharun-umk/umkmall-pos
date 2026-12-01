@@ -44,7 +44,7 @@ const STATUS: Record<MerchantStatus, StatusView> = {
   submitted: { label: 'Diajukan', tone: 'warning', step: 'verify' },
   needs_fix: { label: 'Perlu perbaikan', tone: 'warning', step: 'fix' },
   rejected: { label: 'Ditolak', tone: 'danger', step: 'help' },
-  verified: { label: 'Terverifikasi', tone: 'success', step: 'methods' },
+  verified: { label: 'Lolos verifikasi', tone: 'success', step: 'methods' },
   active: { label: 'Aktif', tone: 'success', step: 'methods' },
   suspended: { label: 'Ditangguhkan', tone: 'danger', step: 'locked' },
 }
@@ -60,22 +60,59 @@ export const canSwitchMethods = (status: string) => status === 'verified' || sta
 /** The draft is editable only before it is submitted. */
 export const canEditDraft = (status: string) => status === 'not_submitted'
 
-const MODES: Record<string, string> = { fake: 'Mode: Tiruan', sandbox: 'Mode: Sandbox', live: 'Mode: Live' }
-export const modeLabel = (mode: string) => MODES[mode] ?? 'Mode: -'
+// a3-07: plain words: whether real money moves, not the gateway's own mode names.
+const MODES: Record<string, string> = {
+  fake: 'Uji coba (uang tidak sungguhan)',
+  sandbox: 'Uji coba (uang tidak sungguhan)',
+  live: 'Uang sungguhan',
+}
+export const modeLabel = (mode: string) => MODES[mode] ?? '-'
 
-const PROVIDERS: Record<string, string> = { xendit: 'Xendit', fake: 'Gateway tiruan' }
+const PROVIDERS: Record<string, string> = { xendit: 'Xendit', fake: 'Layanan uji coba' }
 export const providerLabel = (provider: string) =>
-  PROVIDERS[provider] ?? (provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : 'Penyedia')
+  PROVIDERS[provider] ?? (provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : 'Layanan pembayaran')
 
 const METHODS: Record<string, string> = {
   fake_qris: 'QRIS dinamis',
   qris: 'QRIS dinamis',
-  fake_va: 'Virtual Account (VA)',
-  va: 'Virtual Account (VA)',
-  fake_checkout: 'Checkout tiruan',
+  fake_va: 'Nomor bayar (Virtual Account)',
+  va: 'Nomor bayar (Virtual Account)',
+  fake_checkout: 'Halaman bayar (uji coba)',
   checkout: 'Checkout',
 }
 export const methodLabel = (method: string) => METHODS[method] ?? method.replace(/_/g, ' ')
+
+/**
+ * a3-07: the three steps of the screen, Daftar, Verifikasi, Nyalakan, with the one the owner is on. A refused or
+ * suspended account stops at the step it reached.
+ */
+export type SetupStep = { label: string; state: 'done' | 'current' | 'default' }
+export function setupSteps(status: string): SetupStep[] {
+  const at = status === 'not_submitted' ? 0 : status === 'verified' ? 2 : status === 'active' || status === 'suspended' ? 3 : 1
+  return ['Daftar', 'Verifikasi', 'Nyalakan'].map((label, i) => ({
+    label,
+    state: i < at ? 'done' : i === at ? 'current' : 'default',
+  }))
+}
+
+/** a3-07: how long the current step usually takes, in the owner's words; null when nothing waits. */
+export function stepWait(status: string): string | null {
+  if (status === 'not_submitted') return 'Mengisi data: sekitar 5 menit.'
+  if (status === 'submitted' || status === 'needs_fix') return 'Pemeriksaan biasanya 1 sampai 3 hari kerja setelah data lengkap.'
+  return null
+}
+
+/**
+ * a3-07: the WhatsApp help link, from the app setting `POS_HELP_WHATSAPP` (no number is written in the code). A local
+ * "08..." becomes "628..."; anything that is not 8 to 15 digits after that gives no link, and the page hides it.
+ */
+export function helpWhatsAppUrl(raw: string | undefined): string | null {
+  const digits = (raw ?? '').replace(/[\s+()-]/g, '')
+  if (!/^\d+$/.test(digits)) return null
+  const intl = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
+  if (intl.length < 8 || intl.length > 15) return null
+  return `https://wa.me/${intl}?text=${encodeURIComponent('Halo, saya butuh bantuan menyiapkan Pembayaran Online di POS.')}`
+}
 
 /** The small line under a method's name. */
 export function methodHint(m: MerchantMethod, status: string): string {

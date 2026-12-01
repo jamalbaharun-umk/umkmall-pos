@@ -103,7 +103,7 @@ function ImportProducts() {
   return (
     <Page title="Impor produk" crumbs={[{ label: 'Produk', to: '/catalog/products' }, { label: 'Impor' }]}>
       {!canEdit ? (
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : state.step === 'done' ? (
         <Done result={state.result} onAgain={() => setState({ step: 'pick' })} />
       ) : (
@@ -161,7 +161,10 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
         <TableRow>
           <TableHead className="text-right">Baris</TableHead>
           <TableHead>Nama</TableHead>
+          <TableHead>Kategori</TableHead>
           <TableHead className="text-right">Harga</TableHead>
+          <TableHead className="text-right">Modal</TableHead>
+          <TableHead className="text-right">Stok</TableHead>
           <TableHead>Keterangan</TableHead>
         </TableRow>
       </TableHeader>
@@ -170,7 +173,11 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
           <TableRow key={r.row}>
             <TableCell className="text-right tabular-nums">{r.row}</TableCell>
             <TableCell>{r.name ? rowName(r) : '–'}</TableCell>
+            {/* a1-07: everything that will be saved, so nothing surprises after Simpan. */}
+            <TableCell>{r.category?.trim() || 'Lainnya'}</TableCell>
             <TableCell className="text-right tabular-nums">{r.sellingPrice === null ? '–' : rupiah(r.sellingPrice)}</TableCell>
+            <TableCell className="text-right tabular-nums">{r.costPrice ? rupiah(r.costPrice) : 'Belum diisi'}</TableCell>
+            <TableCell className="text-right tabular-nums">{r.stock === null ? 'Tanpa stok' : r.stock.toLocaleString('id-ID')}</TableCell>
             <TableCell className="min-w-48 whitespace-normal">
               {r.status === 'ok' ? (
                 <Badge color="success" size="small">

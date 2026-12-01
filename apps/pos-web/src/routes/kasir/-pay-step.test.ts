@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bankError, bankRefusalText, bankToSend, banksFor, parseOnlineMethods, confirmButtonLabel, hiddenOnlineNote, isStaticQris, offeredMethods, payStepOf, qrisScanHint, qrisSrc, saleToast } from './-pay-step'
+import { bankError, bankRefusalText, bankToSend, banksFor, parseOnlineMethods, confirmButtonLabel, edcHint, hiddenOnlineNote, isStaticQris, offeredMethods, payStepOf, qrisScanHint, qrisSrc, saleTitle } from './-pay-step'
 
 describe('payStepOf', () => {
   it('maps each kind to its step', () => {
@@ -21,10 +21,10 @@ describe('static QRIS copy', () => {
   it('names the amount and the confirm button', () => {
     expect(qrisScanHint('Rp130.536')).toContain('Rp130.536')
     expect(confirmButtonLabel('wallet')).toBe('Sudah diterima')
-    expect(confirmButtonLabel('debit')).toBe('Bayar')
+    expect(confirmButtonLabel('debit')).toBe('Sudah disetujui EDC')
     expect(confirmButtonLabel('cash')).toBe('Bayar')
     expect(confirmButtonLabel('cash', null, false)).toBe('Bayar uang pas')
-    expect(confirmButtonLabel('debit', null, false)).toBe('Bayar')
+    expect(confirmButtonLabel('debit', null, false)).toBe('Sudah disetujui EDC')
   })
 })
 
@@ -84,13 +84,13 @@ describe('hiddenOnlineNote', () => {
   })
 })
 
-describe('saleToast', () => {
+describe('saleTitle', () => {
   const rp = (n: number) => `Rp${n}`
   it('says payment only when money was paid', () => {
-    expect(saleToast(50, 0, rp)).toBe('Pembayaran berhasil')
-    expect(saleToast(50, null, rp)).toBe('Pembayaran berhasil')
-    expect(saleToast(0, 80, rp)).toBe('Kasbon Rp80 dicatat')
-    expect(saleToast(30, 50, rp)).toBe('Pembayaran Rp30 diterima. Sisa kasbon Rp50')
+    expect(saleTitle(50, 0, rp)).toBe('Pembayaran dicatat')
+    expect(saleTitle(50, null, rp)).toBe('Pembayaran dicatat')
+    expect(saleTitle(0, 80, rp)).toBe('Kasbon Rp80 dicatat')
+    expect(saleTitle(30, 50, rp)).toBe('Pembayaran Rp30 diterima. Sisa kasbon Rp50')
   })
 })
 
@@ -127,5 +127,12 @@ describe('banks of a virtual account (UMK-2037)', () => {
     expect(bankRefusalText('bank_unknown')).toMatch(/tidak dikenal/)
     expect(bankRefusalText('bank_not_supported')).toMatch(/tidak memakai bank/)
     expect(bankRefusalText(undefined)).toMatch(/Pilih bank lagi/)
+  })
+})
+
+describe('debit on the EDC machine (a3-03)', () => {
+  it('confirms only after the machine approved', () => {
+    expect(confirmButtonLabel('debit')).toBe('Sudah disetujui EDC')
+    expect(edcHint('Rp5.000')).toMatch(/hanya setelah mesin menulis DISETUJUI/)
   })
 })

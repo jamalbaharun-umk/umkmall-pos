@@ -33,7 +33,7 @@ function StartScreen() {
   return (
     <Page title="Usaha Anda apa?" crumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Mulai' }]}>
       {!canEdit ? (
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : (
         <Panel className="flex flex-col gap-4 p-4 md:p-6">
           <p className="text-default-secondary">Pilih cara mulai. Semua bisa diubah nanti.</p>

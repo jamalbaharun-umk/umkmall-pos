@@ -5,7 +5,7 @@ import { ActionRow } from '@/components/action-row'
 import { GuideButton } from '@/components/guide'
 import { Empty, ErrorText, rupiah } from '@/components/pos-page'
 import { useHelper } from '@/components/shell'
-import { notifySuccess, showError } from '@/lib/feedback'
+import { showError } from '@/lib/feedback'
 import { switchSessionAndReload } from '@/lib/session-signal'
 import { createSale, endHelper, quoteCart, type PaymentMethod, type Product } from './-api'
 import { breakdown } from './-discount'
@@ -23,7 +23,7 @@ import {
   type Quote,
 } from './-helpers'
 import { endsAtText, helperMethods, helperPaid, helperTitle, pinFailure, pinInputError, RETURN_TOAST } from './-helper'
-import { QtyField, UnitPicker } from './-line-fields'
+import { QtyStepper, UnitPicker } from './-line-fields'
 import { cashRounding, quickAmounts } from './-money'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { formatMoneyInput } from '@/lib/money-input'
@@ -89,7 +89,7 @@ export function HelperTill({
     let stale = false
     setQuoteState('loading')
     const t = setTimeout(() => {
-      quoteCart({ data: requestLines(cart) })
+      quoteCart({ data: { lines: requestLines(cart) } })
         .then((r) => {
           if (stale) return
           if (r.ok) setQuote({ sig, quote: r.data })
@@ -107,7 +107,7 @@ export function HelperTill({
   const { tax, total } = breakdown({ subtotal, lineDiscount: 0, voucherDiscount: 0, taxBps })
 
   const add = (product: Product) => {
-    if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : `${product.name} habis.`)
+    if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : product.madeInProduction ? `${product.name} belum ada stok jadi.` : `${product.name} habis.`)
     setSoldOut(undefined)
     if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
@@ -240,23 +240,7 @@ export function HelperTill({
                       {l.qty} {unitLabel(l.product, l.unit)} × {rupiah(pl.unitPrice)}
                     </p>
                     <div className="mt-2 flex items-center gap-2">
-                      <Button iconOnly aria-label={`Tambah ${name}`} size="small" onClick={() => setQty(key, l.qty + 1)}>
-                        <Icon name="plus" size="sm" />
-                      </Button>
-                      <QtyField name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
-                      <Button
-                        iconOnly
-                        aria-label={`Kurangi ${name}`}
-                        size="small"
-                        type="outline"
-                        color="light"
-                        onClick={() => setQty(key, l.qty - 1)}
-                      >
-                        <Icon name="minus" size="sm" />
-                      </Button>
-                      <Button iconOnly aria-label={`Hapus ${name}`} size="small" type="ghost" color="danger" onClick={() => setQty(key, 0)}>
-                        <Icon name="trash" size="sm" />
-                      </Button>
+                      <QtyStepper name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
                     </div>
                   </li>
                 )
@@ -408,7 +392,7 @@ function HelperPayDialog({
       if ('total' in res && typeof res.total === 'number' && res.total !== total) void router.invalidate()
       return setError(res.error)
     }
-    notifySuccess('Pembayaran berhasil')
+    // L2-07: the result dialog says it; no toast on top.
     void router.invalidate() // stock changed
     onPaid({ id: res.data.id, change: Math.max(res.data.change, 0) })
   }
@@ -522,7 +506,7 @@ function HelperDoneDialog({ sale, onClose }: { sale?: { id: string; change: numb
           <Button width="auto" type="outline" color="light" onClick={onClose}>
             Tutup
           </Button>
-          <Button width="auto" onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id } })}>
+          <Button width="auto" onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id }, search: { print: 1 } })}>
             Cetak struk
           </Button>
         </ActionRow>
