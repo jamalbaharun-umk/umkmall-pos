@@ -62,21 +62,21 @@ export const canEditDraft = (status: string) => status === 'not_submitted'
 
 // a3-07: plain words: whether real money moves, not the gateway's own mode names.
 const MODES: Record<string, string> = {
-  fake: 'Uji coba (uang tidak sungguhan)',
-  sandbox: 'Uji coba (uang tidak sungguhan)',
+  fake: 'Latihan, uang tidak sungguhan',
+  sandbox: 'Latihan, uang tidak sungguhan',
   live: 'Uang sungguhan',
 }
 export const modeLabel = (mode: string) => MODES[mode] ?? '-'
 
-const PROVIDERS: Record<string, string> = { xendit: 'Xendit', fake: 'Layanan uji coba' }
+const PROVIDERS: Record<string, string> = { xendit: 'Xendit', fake: 'Layanan latihan' }
 export const providerLabel = (provider: string) =>
   PROVIDERS[provider] ?? (provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : 'Layanan pembayaran')
 
 const METHODS: Record<string, string> = {
   fake_qris: 'QRIS dinamis',
   qris: 'QRIS dinamis',
-  fake_va: 'Nomor bayar (Virtual Account)',
-  va: 'Nomor bayar (Virtual Account)',
+  fake_va: 'Nomor bayar lewat bank',
+  va: 'Nomor bayar lewat bank',
   fake_checkout: 'Halaman bayar (uji coba)',
   checkout: 'Checkout',
 }
@@ -106,13 +106,67 @@ export function stepWait(status: string): string | null {
  * a3-07: the WhatsApp help link, from the app setting `POS_HELP_WHATSAPP` (no number is written in the code). A local
  * "08..." becomes "628..."; anything that is not 8 to 15 digits after that gives no link, and the page hides it.
  */
-export function helpWhatsAppUrl(raw: string | undefined): string | null {
+export function helpWhatsAppUrl(raw: string | undefined, text = SETUP_HELP_TEXT): string | null {
+  const intl = helpNumber(raw)
+  return intl ? `https://wa.me/${intl}?text=${encodeURIComponent(text)}` : null
+}
+
+const SETUP_HELP_TEXT = 'Halo, saya butuh bantuan menyiapkan Pembayaran Online di POS.'
+
+/** The help number in international form ("628..."), or null when the setting is not a usable number. */
+export function helpNumber(raw: string | undefined): string | null {
   const digits = (raw ?? '').replace(/[\s+()-]/g, '')
   if (!/^\d+$/.test(digits)) return null
   const intl = digits.startsWith('0') ? `62${digits.slice(1)}` : digits
-  if (intl.length < 8 || intl.length > 15) return null
-  return `https://wa.me/${intl}?text=${encodeURIComponent('Halo, saya butuh bantuan menyiapkan Pembayaran Online di POS.')}`
+  return intl.length < 8 || intl.length > 15 ? null : intl
 }
+
+/**
+ * R7-a3-01: where the owner gets help. `whatsapp` is the number from `POS_HELP_WHATSAPP`; `page` is
+ * `POS_HELP_URL` when it is an https address, else UMKMall's site (`UMKMALL_WEB_URL`, https://umkmall.id by default),
+ * so a page never says "contact help" without a way to do it.
+ */
+export type HelpContact = { whatsapp: string | null; page: string }
+
+export function helpContact(env: { whatsapp?: string; page?: string; web?: string }): HelpContact {
+  return { whatsapp: helpNumber(env.whatsapp), page: httpsUrl(env.page) ?? httpsUrl(env.web) ?? 'https://umkmall.id' }
+}
+
+function httpsUrl(raw: string | undefined): string | null {
+  try {
+    const u = new URL((raw ?? '').trim())
+    return u.protocol === 'https:' && !u.username && !u.password ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** The help button: WhatsApp with the message filled in when a number is set, else the help page. */
+export function helpLink(help: HelpContact, text: string): { href: string; label: string } {
+  return help.whatsapp
+    ? { href: `https://wa.me/${help.whatsapp}?text=${encodeURIComponent(text)}`, label: 'Hubungi bantuan lewat WhatsApp' }
+    : { href: help.page, label: 'Buka halaman bantuan UMKMall' }
+}
+
+/** R7-a3-01: the message a rejected store sends to help, with the store and the gateway's reason filled in. */
+export function rejectedHelpText(account: Pick<MerchantAccount, 'provider' | 'statusReason' | 'profile'>): string {
+  const name = account.profile.businessName?.trim()
+  const reason = account.statusReason?.trim()
+  return [
+    `Halo, pengajuan Pembayaran Online${name ? ` untuk ${name}` : ''} di ${providerLabel(account.provider)} ditolak.`,
+    reason ? `Alasannya: ${reason}.` : '',
+    'Apa yang bisa saya lakukan?',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+/** R7-a3-01: what a rejection means and what to do next, in plain words. */
+export const REJECTED_NEXT_STEPS = [
+  'Baca alasan di atas. Biasanya data usaha atau dokumen tidak cocok dengan data di bank.',
+  'Hubungi bantuan UMKMall. Kami cek apakah toko Anda bisa diajukan lagi atau lewat layanan lain.',
+  'Sambil menunggu, kasir tetap bisa menerima tunai, kartu lewat mesin EDC, dan QRIS toko.',
+]
 
 /** The small line under a method's name. */
 export function methodHint(m: MerchantMethod, status: string): string {

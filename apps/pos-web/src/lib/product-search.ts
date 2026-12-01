@@ -57,7 +57,7 @@ export function latestOnly() {
  * recipe's switch must be turned off. Never worded as if the purchase would go through.
  */
 export const RECIPE_STOCK_WARNING =
-  'Stok produk ini berasal dari bahan resepnya, jadi pembelian produk ini akan ditolak saat barang diterima. Hapus baris ini dan beli bahannya, atau matikan "Potong bahan saat terjual" di resep.'
+  'Stok produk ini berasal dari bahan resepnya, jadi pembelian produk ini akan ditolak saat barang diterima. Hapus baris ini dan beli bahannya, atau matikan "Kurangi stok bahan setiap terjual" di resep.'
 
 /** The ids of picked products that sell from their recipe, after one more pick (a new Set; the old one is kept). */
 export function trackRecipeSold(ids: ReadonlySet<string>, picked: Pick<PickerProduct, 'id' | 'deductsIngredients'>): Set<string> {

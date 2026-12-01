@@ -207,6 +207,8 @@ export class ImportService {
           // A stock column (even 0) means the product tracks stock; without one it sells at once.
           type: r.stock === null ? 'non_stock' : 'product',
           barcodes: r.barcode ? [r.barcode] : undefined,
+          units: r.pack ? [r.pack] : undefined,
+          priceTiers: r.tier ? [r.tier] : undefined,
         });
         created++;
         if (r.stock)
@@ -215,6 +217,7 @@ export class ImportService {
               // `present` spreads the row: its id is there, typed loosely.
               productId: (product as unknown as { id: string }).id,
               qty: r.stock,
+              expiresAt: r.expiresAt ?? undefined,
             });
           } catch (e) {
             // The product exists: report the row as saved without its opening stock, never as not saved.

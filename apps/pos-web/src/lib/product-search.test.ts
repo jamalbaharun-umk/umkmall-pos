@@ -80,7 +80,7 @@ describe('RECIPE_STOCK_WARNING', () => {
   it('says the purchase is refused and how to avoid it, never that it will work', () => {
     expect(RECIPE_STOCK_WARNING).toContain('akan ditolak')
     expect(RECIPE_STOCK_WARNING).toContain('Hapus baris ini')
-    expect(RECIPE_STOCK_WARNING).toContain('"Potong bahan saat terjual"')
+    expect(RECIPE_STOCK_WARNING).toContain('"Kurangi stok bahan setiap terjual"')
     expect(RECIPE_STOCK_WARNING).not.toMatch(/tidak terpakai|tetap bisa/)
   })
 })

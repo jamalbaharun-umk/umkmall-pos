@@ -267,7 +267,7 @@ describe('paymentFailure and the error dialog', () => {
     expect(dialog('cash', 409, { code: 'already_paid', message: 'x' }).what).toMatch(/sudah membayar/)
     expect(dialog('cancel', 409, { code: 'cancel_refused' }).what).toMatch(/belum bisa ditutup/)
     expect(dialog('refund', 409, { code: 'use_void' }).todo).toMatch(/Batalkan transaksi/)
-    expect(dialog('sale', 409, { code: 'use_refund' }).todo).toMatch(/Refund/)
+    expect(dialog('sale', 409, { code: 'use_refund' }).what).toMatch(/lewat bank/)
     expect(dialog('sale', 409, { code: 'merchant_not_active', saleId: ID }).what).toMatch(/belum aktif/)
     expect(dialog('sale', 409, { code: 'method_disabled' }).what).toMatch(/dimatikan/)
     expect(dialog('manual', 409, { code: 'not_refund_failed' }).what).toMatch(/ditolak gateway/)

@@ -269,8 +269,8 @@ export function OnlineWait({
           if (r.failure.code === 'already_paid' || r.failure.code === 'not_awaiting') await refetch()
           return r.failure
         }
+        // R7-a3-04: the dialog's own title and line say it; no toast on top.
         apply(r.data)
-        notifySuccess('Pembayaran dibatalkan. Stok dikembalikan.')
       },
       {
         label: expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran',
@@ -419,7 +419,8 @@ export function OnlineWait({
 
           {outcome.kind === 'closed' && (
             <Alert variant={outcome.why === 'cancelled' ? 'warning' : 'danger'} size="small" role="status">
-              <span className="font-semibold">{closedText(outcome.why, own).title}.</span> {closedText(outcome.why, own).body}
+              {/* The dialog's heading already carries the title (R7-a3-04). */}
+              {closedText(outcome.why, own).body}
             </Alert>
           )}
 
@@ -939,17 +940,17 @@ export function AwaitingList({
         )}
         {state.s === 'ready' &&
           state.rows.map((r) => (
-            <Button
+            // R7-a3-02: a list row, not an action button, so it grows with its lines (the global Button rule fixes 44 px
+            // and one line).
+            <button
               key={r.id}
-              type="outline"
-              color="light"
-              width="auto"
-              className="h-auto w-full justify-between gap-3 py-3 text-left"
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-[12px] border border-border-light p-3 text-left hover:bg-weak-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-default-brand disabled:cursor-not-allowed disabled:opacity-60"
               disabled={opening !== null}
-              isLoading={opening === r.id}
+              aria-busy={opening === r.id || undefined}
               onClick={() => void pick(r.id)}
             >
-              <span className="min-w-0">
+              <span className="min-w-0 break-words">
                 <b>{holdLabel(r.holdNumber)}</b>
                 {r.method ? <span className="text-sm font-normal"> · {r.method}</span> : null}
                 {awaitingContents(r) && <span className="block truncate text-sm font-normal">{awaitingContents(r)}</span>}
@@ -959,10 +960,14 @@ export function AwaitingList({
                   {!r.mine ? ' · kasir lain' : ''}
                 </span>
               </span>
-              <Badge color="warning" size="small">
-                Menunggu
-              </Badge>
-            </Button>
+              {opening === r.id ? (
+                <Spinner size="sm" label="Membuka" />
+              ) : (
+                <Badge color="warning" size="small">
+                  Menunggu
+                </Badge>
+              )}
+            </button>
           ))}
         <p className="text-xs text-default-secondary">Ketuk untuk melanjutkan atau mengecek pembayarannya.</p>
       </div>

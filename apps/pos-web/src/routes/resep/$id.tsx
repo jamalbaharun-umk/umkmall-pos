@@ -178,7 +178,7 @@ function RecipePage() {
             boxed
             title="Komposisi biaya"
             unit="rupiah"
-            centerLabel="Per batch"
+            centerLabel="Sekali masak"
             total={r.batchCost}
             parts={shares}
             state={shares.length === 0 ? 'empty' : 'ready'}
@@ -189,10 +189,10 @@ function RecipePage() {
             <dl className="flex flex-col gap-2 text-sm">
               <Row label="Biaya sekali masak" value={rupiah(r.batchCost)} />
               <Row label="Upah sekali masak" value={rupiah(r.laborCost)} />
-              <Row label="Modal lengkap per porsi" value={rupiah(r.fullCostPerPortion)} strong />
+              <Row label="Modal 1 porsi (bahan dan upah)" value={rupiah(r.fullCostPerPortion)} strong />
             </dl>
             <p className="mt-3 text-sm text-default-secondary">
-              Biaya per porsi dibulatkan ke atas. Modal lengkap = biaya bahan ditambah upah sekali masak, dibagi jumlah porsi. Sewa, listrik, dan biaya tetap lain tidak ikut. Angka ini hanya untuk dibaca.
+              Biaya per porsi dibulatkan ke atas. Modal 1 porsi = biaya bahan ditambah upah sekali masak, dibagi jumlah porsi. Sewa, listrik, dan biaya tetap lain tidak ikut. Angka ini hanya untuk dibaca.
             </p>
             {blocker && <p className="mt-2 text-sm text-default-secondary">{blocker}</p>}
             {r.note && <p className="mt-2 text-sm text-default-primary">Catatan: {r.note}</p>}

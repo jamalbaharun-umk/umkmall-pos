@@ -261,9 +261,9 @@ describe('suggested price panel', () => {
 
 describe('deductHint (UMK-2162)', () => {
   it('says what the switch does in each state', () => {
-    expect(deductHint({ deductOnSale: true, lines: [line()] })).toContain('memotong stok bahan')
+    expect(deductHint({ deductOnSale: true, lines: [line()] })).toContain('stok bahannya ikut berkurang')
     expect(deductHint({ deductOnSale: false, lines: [] })).toBe('Tambahkan bahan ke resep dulu, lalu nyalakan.')
-    expect(deductHint({ deductOnSale: false, lines: [line()] })).toContain('belum memotong')
+    expect(deductHint({ deductOnSale: false, lines: [line()] })).toContain('belum ikut berkurang')
   })
 })
 
@@ -287,5 +287,9 @@ describe('advanced settings (a7-14)', () => {
     expect(usesAdvanced({ ...d, laborCost: '15.000' })).toBe(true)
     expect(usesAdvanced({ ...d, lines: [{ ...d.lines[0], wastePercent: '5' }] })).toBe(true)
     expect(usesAdvanced({ ...d, lines: [{ ...d.lines[0], wastePercent: '0' }] })).toBe(false)
+    // R7: a base recipe line and a note are advanced too, so they are never hidden once filled.
+    expect(usesAdvanced({ ...d, lines: [{ ...d.lines[0], kind: 'sub_recipe' }] })).toBe(true)
+    expect(usesAdvanced({ ...d, note: 'Pakai gula aren' })).toBe(true)
+    expect(usesAdvanced({ ...d, note: '  ' })).toBe(false)
   })
 })

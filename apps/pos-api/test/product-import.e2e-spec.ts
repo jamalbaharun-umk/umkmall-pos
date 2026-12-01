@@ -125,6 +125,27 @@ describe('product import (UMK-2129)', () => {
     expect((await get(a.auth, '/catalog/products')).body.total).toBe(4);
   });
 
+  it("saves a bigger unit, a wholesale tier and the opening stock's expiry date (a6-16)", async () => {
+    const s = await createStore();
+    const res = await post(s.auth, '/catalog/products/import', {
+      csv: [
+        'Nama;Harga jual;Stok;Satuan lain;Isi;Harga dus;Min grosir;Harga grosir;Kedaluwarsa',
+        'Air mineral;3.500;48;Dus;24;78.000;12;3.200;31/12/2099',
+      ].join('\n'),
+    }).expect(201);
+    expect(res.body).toMatchObject({ created: 1, failed: [] });
+    const list = await get(s.auth, '/catalog/products?q=Air').expect(200);
+    const id = (list.body.data[0] as { id: string }).id;
+    const p = await get(s.auth, `/catalog/products/${id}`).expect(200);
+    expect(p.body.units).toMatchObject([
+      { name: 'Dus', unitQty: 24, price: 78000 },
+    ]);
+    expect(p.body.priceTiers).toMatchObject([{ minQty: 12, price: 3200 }]);
+    const stock = await get(s.auth, `/stock/products/${id}`).expect(200);
+    expect(stock.body.onHand).toBe(48);
+    expect(stock.body.batches[0].expiresAt).toBe('2099-12-31');
+  });
+
   it('refuses a file it cannot read with 422 CSV_INVALID, and bad bodies with 422', async () => {
     const bad = async (body: object) =>
       (await post(a.auth, '/catalog/products/import/preview', body).expect(422))
@@ -136,13 +157,13 @@ describe('product import (UMK-2129)', () => {
     expect((await bad({ csv: 'Nama,Harga\n' })).code).toBe('CSV_INVALID');
     const big = [
       'Nama,Harga',
-      ...Array.from({ length: 501 }, (_, i) => `P${i},1000`),
+      ...Array.from({ length: 2001 }, (_, i) => `P${i},1000`),
     ].join('\n');
-    expect((await bad({ csv: big })).message).toContain('Maksimal 500');
+    expect((await bad({ csv: big })).message).toContain('Maksimal 2000');
     await bad({});
     await bad({ csv: '' });
     await bad({ csv: 'Nama,Harga\nA,1', extra: 1 });
-    await bad({ csv: 'x'.repeat(400_001) });
+    await bad({ csv: 'x'.repeat(1_600_001) });
   });
 
   it('is for actors who may manage the catalog; each store sees only its own products', async () => {

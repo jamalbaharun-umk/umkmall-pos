@@ -38,6 +38,8 @@ import {
   mixParts,
   money,
   noComparison,
+  countDeltaOf,
+  noCountComparison,
   peakText,
   periodInfo,
   previousLine,
@@ -47,6 +49,8 @@ import {
   trendLabel,
   type Period,
 } from './wording'
+import { ChartNames } from '@/components/chart-names'
+import { rankedNames } from '@/lib/chart-names'
 
 /**
  * In a narrow tile the value and its small line do not fit side by side (the package's tile keeps them in one row and the
@@ -141,7 +145,8 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
           className={TILE}
           label="Transaksi"
           value={String(o.current.salesCount)}
-          delta={deltaOf(period, o.delta.salesCount, 'count')}
+          delta={countDeltaOf(period, o.delta.salesCount, o.previous.salesCount)}
+          hint={noCountComparison(o.previous.salesCount)}
           values={trend((b) => b.salesCount)}
         />
         <StatTile
@@ -297,6 +302,7 @@ export function TopProductsCard({ ctx }: { ctx: WidgetContext }) {
   if (state.status === 'hidden') return null
   const rows = state.status === 'ready' ? topRows(state.data.rows) : []
   const empty = state.status === 'ready' && rows.length === 0
+  const names = rankedNames(rows.map((r) => r.name))
   return (
     <WidgetCard
       link={
@@ -315,11 +321,12 @@ export function TopProductsCard({ ctx }: { ctx: WidgetContext }) {
         errorText={FAILED}
         emptyText="Belum ada penjualan minggu ini. Mulai dari layar Kasir."
         orientation="horizontal"
-        categories={rows.map((r) => r.name)}
+        categories={names.labels}
         series={[{ label: 'Terjual', values: rows.map((r) => r.qty) }]}
         unit="count"
         categoryLabel="Produk"
       />
+      <ChartNames names={names.legend} label="Produk" />
       {empty && OpenCashier}
     </WidgetCard>
   )

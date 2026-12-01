@@ -45,6 +45,15 @@ function groups(national: string): string {
 export const whatsappLink = (digits: string, message: string) =>
   `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 
+/**
+ * R7-a2-04: the receipt page's WhatsApp link, a plain address that works before the page's script has loaded. With the
+ * customer's number it opens that chat; without one WhatsApp asks who to send it to.
+ */
+export function receiptShareLink(message: string, phone: string | null | undefined): string {
+  const parsed = phone ? normalizePhone(phone) : ({ ok: false } as const)
+  return parsed.ok ? whatsappLink(parsed.digits, message) : `https://wa.me/?text=${encodeURIComponent(message)}`
+}
+
 const idr = (n: number) => `Rp${n.toLocaleString('id-ID')}`
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']

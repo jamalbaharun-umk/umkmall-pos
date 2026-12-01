@@ -14,6 +14,8 @@ import { ReceiptMark } from './-receipt-mark'
 import { StoreHeader } from './-store-header'
 import { receiptFooterText, receiptPaper } from './-store-header-lines'
 import { receiptDiscounts, soldDiscountLabel } from './-discount'
+import { receiptMessage, receiptShareLink } from '@/lib/whatsapp'
+import { PRINT_NOW_SCRIPT, PRINT_BUTTON_ID, printOnce } from './-receipt-print'
 
 // Printable receipt (Lakasir's browser printer): the browser's print dialog, sized for 58/80 mm paper.
 export const Route = createFileRoute('/kasir/struk/$id')({
@@ -37,16 +39,21 @@ function ReceiptPage() {
   const hydrated = useHydrated()
   const { print } = Route.useSearch()
   const navigate = useNavigate()
-  const printed = useRef(false)
+  const button = useRef<HTMLButtonElement>(null)
+  // R7-a2-04: the print button works before hydration (PRINT_NOW_SCRIPT gives it its handler as the page arrives);
+  // after a client-side visit the script never ran, so the same handler is set here. `print=1` (a2-11) prints once,
+  // whether the script or this effect gets there first.
   useEffect(() => {
-    if (!hydrated || !print || printed.current) return
-    printed.current = true
+    if (button.current) button.current.onclick = () => window.print()
+    if (!print) return
     // Dropped from the address first, so a reload or Back does not print again.
     void navigate({ to: '/kasir/struk/$id', params: { id }, search: {}, replace: true })
-    window.print()
-  }, [hydrated, print])
+    printOnce(id)
+  }, [print])
+  const shareHref = receiptShareLink(receiptMessage(r, r.store?.name ?? '', r.paidAt ?? r.createdAt), r.memberPhone)
   return (
-    <main className="min-h-svh bg-default-secondary px-4 py-6 print:bg-white print:p-0">
+    // print:min-h-0: a full-screen min-height pushed a second, blank page out of the printer (a2-11).
+    <main className="min-h-svh bg-default-secondary px-4 py-6 print:min-h-0 print:bg-white print:p-0">
       <div className="flex flex-col items-center gap-4 print:block">
         <style>{`@media print { @page { size: ${paper.mm}mm auto; margin: 0; } }`}</style>
         <article className={`w-full ${paper.className} rounded-xl bg-white p-4 font-mono text-sm text-black shadow-sm print:max-w-none print:rounded-none print:p-0 print:shadow-none`}>
@@ -104,14 +111,27 @@ function ReceiptPage() {
             <Link to="/kasir">Transaksi baru</Link>
           </Button>
           {r.status === 'completed' && !helper && (
-            <Button width="auto" size="large" type="outline" color="light" disabled={!hydrated} onClick={() => setSharing(true)}>
-              Kirim struk WhatsApp
+            // A plain link before hydration (R7-a2-04); once the page is live it opens the dialog with the number field.
+            <Button width="auto" size="large" type="outline" color="light" asChild>
+              <a
+                href={shareHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (!hydrated) return
+                  e.preventDefault()
+                  setSharing(true)
+                }}
+              >
+                Kirim struk WhatsApp
+              </a>
             </Button>
           )}
-          <Button width="auto" size="large" disabled={!hydrated} onClick={() => window.print()}>
-            {hydrated ? 'Cetak struk' : 'Memuat…'}
+          <Button ref={button} id={PRINT_BUTTON_ID} width="auto" size="large">
+            Cetak struk
           </Button>
         </ActionRow>
+        <script dangerouslySetInnerHTML={{ __html: PRINT_NOW_SCRIPT }} />
         {sharing && <WhatsappReceiptDialog saleId={id} onClose={() => setSharing(false)} />}
       </div>
     </main>

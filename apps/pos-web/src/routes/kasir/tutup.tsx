@@ -1,3 +1,4 @@
+import { QueuedSalesGuard, useSaleOutbox } from './-sale-outbox-panel'
 import { DifferenceReason, NO_REASON, reasonPayload, reasonProblem, type Why } from './-difference-reason'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { Alert, Button, Card, Chip, Switch, Text, TextField } from '@umkmall/ui'
@@ -25,6 +26,9 @@ export const Route = createFileRoute('/kasir/tutup')({
 
 function CloseShiftPage() {
   const { shift } = Route.useLoaderData()
+  // UMK-2133: sales still on this device belong to this shift: it does not close until they are sent.
+  const outbox = useSaleOutbox()
+  const queued = outbox.items.length > 0
   const [counted, setCounted] = useState('')
   const [why, setWhy] = useState<Why>(NO_REASON)
   const [whyError, setWhyError] = useState<string | null>(null)
@@ -43,7 +47,7 @@ function CloseShiftPage() {
   // Closing cannot be undone: check the count, then confirm (the dialog stays busy until pos-api answers).
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (lock.current) return
+    if (lock.current || queued) return
     if (!counted.trim()) return setError('Wajib diisi')
     const amount = parseRupiah(counted)
     if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 150.000')
@@ -130,6 +134,9 @@ function CloseShiftPage() {
               </Alert>
             )}
             {waiting.length > 0 && <WaitingList sales={waiting} />}
+            <div className="mt-4">
+              <QueuedSalesGuard outbox={outbox} />
+            </div>
             <form onSubmit={submit} noValidate className="mt-5 space-y-4">
               <TextField
                 label="Uang yang dihitung"
@@ -147,7 +154,7 @@ function CloseShiftPage() {
               {counted.trim() && !Number.isNaN(parseRupiah(counted)) && cashDifference(parseRupiah(counted), shift.expectedCash).sign !== 0 && (
                 <DifferenceReason why={why} onChange={setWhy} error={whyError} />
               )}
-              <Button htmlType="submit" width="full" color="danger" isLoading={busy}>
+              <Button htmlType="submit" width="full" color="danger" isLoading={busy} disabled={queued}>
                 Tutup kasir
               </Button>
               <Button asChild type="text" width="full">
@@ -171,6 +178,9 @@ type OpenShift = NonNullable<ReturnType<typeof Route.useLoaderData>['shift']>
  * stays required and a sale awaiting payment still blocks the close (pos-api's 409, shown with the waiting sales).
  */
 function CloseDayPage({ shift }: { shift: OpenShift }) {
+  // UMK-2133: sales still on this device belong to this shift: the day does not close until they are sent.
+  const outbox = useSaleOutbox()
+  const queued = outbox.items.length > 0
   const [step, setStep] = useState<'count' | 'money' | 'done'>('count')
   const [counted, setCounted] = useState('')
   const [countError, setCountError] = useState<string>()
@@ -196,6 +206,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
 
   function next(e: React.FormEvent) {
     e.preventDefault()
+    if (queued) return
     if (!counted.trim()) return setCountError('Wajib diisi')
     if (Number.isNaN(amount)) return setCountError('Harus bilangan bulat rupiah, misalnya 150.000')
     const problem = reasonProblem(differs, why)
@@ -208,7 +219,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
   // Closing cannot be undone: check the take, then confirm (the dialog stays busy until pos-api answers).
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (lock.current) return
+    if (lock.current || queued) return
     if (take.error) {
       setTakeError(take.error)
       return showError({ status: 422, error: take.error }, { action: 'menutup hari' })
@@ -311,6 +322,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
               </Alert>
             )}
             {waiting.length > 0 && <WaitingList sales={waiting} />}
+            <QueuedSalesGuard outbox={outbox} />
             {step === 'count' ? (
               <form onSubmit={next} noValidate className="space-y-4">
                 <TextField
@@ -340,7 +352,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   <Button asChild type="outline" color="light" width="auto">
                     <Link to="/kasir">Batal</Link>
                   </Button>
-                  <Button htmlType="submit" width="auto">
+                  <Button htmlType="submit" width="auto" disabled={queued}>
                     Lanjut
                   </Button>
                 </ActionRow>
@@ -400,7 +412,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                   <Button type="outline" color="light" width="auto" disabled={busy} onClick={() => setStep('count')}>
                     Kembali
                   </Button>
-                  <Button htmlType="submit" width="auto" isLoading={busy}>
+                  <Button htmlType="submit" width="auto" isLoading={busy} disabled={queued}>
                     Tutup hari
                   </Button>
                 </ActionRow>

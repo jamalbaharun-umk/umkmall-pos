@@ -126,7 +126,8 @@ export function VoidDialog({ open, onClose, onChanged, sale, methodKind, online 
           onClose()
         }
       }}
-      title={online ? `Refund struk #${sale.number}?` : `Batalkan transaksi #${sale.number}?`}
+      // a3-11: one name for both, "Batalkan transaksi"; only where the money goes differs (the line below).
+      title={`Batalkan transaksi #${sale.number}?`}
       size="small"
       centered
     >
@@ -134,8 +135,8 @@ export function VoidDialog({ open, onClose, onChanged, sale, methodKind, online 
         <p className="text-sm text-default-secondary">
           {/* L2-06, a3-11: one plain sentence on what happens to the sale, then where the money goes (below). */}
           {online
-            ? 'Seluruh struk dibatalkan sekali dan penuh. Stok dan voucher kembali sekarang, struk tetap ada dengan tanda DIBATALKAN.'
-            : 'Seluruh struk dibatalkan, tidak bisa sebagian. Stok dan voucher kembali, struk tetap ada dengan tanda DIBATALKAN.'}
+            ? 'Seluruh struk dibatalkan, tidak bisa sebagian. Stok dan voucher kembali sekarang. Struknya tetap ada, ditandai dibatalkan.'
+            : 'Seluruh struk dibatalkan, tidak bisa sebagian. Stok dan voucher kembali. Struknya tetap ada, ditandai dibatalkan.'}
         </p>
         <Alert variant="info" size="small">
           {guidance.text}
@@ -201,7 +202,7 @@ export function VoidDialog({ open, onClose, onChanged, sale, methodKind, online 
             isLoading={busy}
             disabled={approvers.state !== 'ready' || !anyApprover}
           >
-            {online ? `Refund ${rupiah(sale.amountDue)}` : 'Batalkan transaksi'}
+            {online ? `Batalkan, kembalikan ${rupiah(sale.amountDue)}` : 'Batalkan transaksi'}
           </Button>
         </ActionRow>
       </form>

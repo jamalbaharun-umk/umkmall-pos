@@ -361,7 +361,7 @@ const crossSite = () => ({ ok: false as const, status: 403, error: 'Permintaan d
 type LineDiscountFields = { discountPercent?: number; discountAmount?: number }
 /** A manual unit price (sales.price_override, ruling 2026-11-26); more than 30% below the server's needs an approval. */
 type ManualPrice = { price?: number }
-type SaleInput = {
+export type SaleInput = {
   key: string
   lines: ({ productId: string; qty: number; unit?: string; discountApprovalId?: string } & LineDiscountFields &
     ManualPrice)[]

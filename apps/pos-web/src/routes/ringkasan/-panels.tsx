@@ -87,8 +87,9 @@ export function useSummary<K extends SummaryKind>(kind: K, quiet = false): { loa
 const rp = (n: number) => formatRupiah(n)
 const pcs = (n: number) => `${n.toLocaleString('id-ID')} pcs`
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-4 md:grid-cols-2">{children}</div>
+// R7-a2-01: a tile is never narrower than its rupiah value (11rem); tiles wrap to the next row instead of spilling.
 const Tiles = ({ children }: { children: ReactNode }) => (
-  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{children}</div>
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 [&>*]:min-w-0">{children}</div>
 )
 
 /**
@@ -366,7 +367,7 @@ export function StockOpnameSummary() {
             <BarChart
               boxed
               title="Selisih per produk"
-              description="Opname terakhir yang disetujui. Batang dari nol: ke kiri kurang, ke kanan lebih."
+              description="Hitungan terakhir yang disetujui. Batang abu-abu = stok kurang, batang biru = stok lebih."
               unit="count"
               orientation="horizontal"
               categories={d.lines.map((x) => clip(x.name))}

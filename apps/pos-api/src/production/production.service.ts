@@ -185,7 +185,7 @@ export class ProductionService {
         code: 'RECIPE_DEDUCTS_ON_SALE',
         field: 'recipeId',
         message:
-          'Resep ini memotong bahan saat terjual. Matikan "Potong bahan saat terjual" di resep untuk mencatat produksi',
+          'Stok bahan resep ini berkurang setiap terjual. Matikan "Kurangi stok bahan setiap terjual" di resep untuk mencatat produksi',
       };
     if (p.deleted.length)
       return {

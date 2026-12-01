@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  countDeltaOf,
+  noCountComparison,
   CARD_ROWS,
   agingFooter,
   deltaOf,
@@ -91,5 +93,16 @@ describe('dashboard widget wording', () => {
     expect(trendIsEmpty([zero, { sales: 5000, salesCount: 1 }])).toBe(false)
     // A day that only has a void is not empty: its figures are real.
     expect(trendIsEmpty([zero, { sales: -5000, salesCount: -1 }])).toBe(false)
+  })
+})
+
+describe('R8-02: transaction count against an empty stretch', () => {
+  it('shows no change and says there is nothing to compare when the stretch before had no transaction', () => {
+    expect(countDeltaOf('today', 36, 0)).toBeUndefined()
+    expect(noCountComparison(0)).toBe('Belum ada pembanding')
+  })
+  it('keeps the change when the stretch before had transactions', () => {
+    expect(countDeltaOf('today', 4, 10)).toEqual({ value: 4, unit: 'count', label: 'dari kemarin sampai jam ini' })
+    expect(noCountComparison(10)).toBeUndefined()
   })
 })

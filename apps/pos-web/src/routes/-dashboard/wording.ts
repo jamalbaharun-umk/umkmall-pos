@@ -80,6 +80,17 @@ export function deltaOf(period: Period, change: number | null, unit: 'percent' |
 export const noComparison = (period: Period) => `Belum ada data ${periodInfo(period).previous}`
 
 /**
+ * R8-02: a count change against nothing ("naik 36 dari kemarin sampai jam ini" when that stretch had no sale) reads as
+ * growth. With no transaction in the stretch before there is nothing to compare: no delta, and the tile says so.
+ */
+export function countDeltaOf(period: Period, change: number | null, previousCount: number): StatDelta | undefined {
+  return previousCount === 0 ? undefined : deltaOf(period, change, 'count')
+}
+
+export const noCountComparison = (previousCount: number): string | undefined =>
+  previousCount === 0 ? 'Belum ada pembanding' : undefined
+
+/**
  * The line under the hero: the whole period before as its own number ("Kemarin seharian"), and the same stretch the
  * percent was taken over, so an owner asking "kemarin berapa?" at 04:00 is never answered with a part-day Rp0.
  */

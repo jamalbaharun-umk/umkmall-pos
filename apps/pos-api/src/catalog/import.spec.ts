@@ -2,6 +2,7 @@ import {
   ImportFileError,
   parseCsv,
   parseMoney,
+  parseDate,
   readColumns,
   readRows,
   spreadGroupErrors,
@@ -80,7 +81,7 @@ describe('product import parsing (UMK-2129)', () => {
     expect(rows[1]).toMatchObject({ stock: null, costPrice: null, sku: null });
   });
 
-  it('refuses a whole file without the name and price columns, empty, or over 500 rows', () => {
+  it('refuses a whole file without the name and price columns, empty, or over 2,000 rows (a6-16)', () => {
     expect(() => readRows('Produk;Modal\nKopi;1000')).toThrow(
       'Kolom "Nama" dan "Harga jual"',
     );
@@ -88,14 +89,14 @@ describe('product import parsing (UMK-2129)', () => {
     expect(() => readRows('Nama,Harga\n')).toThrow('hanya ada baris judul');
     const big = [
       'Nama,Harga',
-      ...Array.from({ length: 501 }, (_, i) => `P${i},1000`),
+      ...Array.from({ length: 2001 }, (_, i) => `P${i},1000`),
     ].join('\n');
-    expect(() => readRows(big)).toThrow('Maksimal 500 baris');
+    expect(() => readRows(big)).toThrow('Maksimal 2000 baris');
     const ok = [
       'Nama,Harga',
-      ...Array.from({ length: 500 }, (_, i) => `P${i},1000`),
+      ...Array.from({ length: 2000 }, (_, i) => `P${i},1000`),
     ].join('\n');
-    expect(readRows(ok)).toHaveLength(500);
+    expect(readRows(ok)).toHaveLength(2000);
   });
 
   it('knows Moka/Majoo-style English headers', () => {
@@ -180,5 +181,52 @@ describe('product import variants (UMK-2163)', () => {
     expect(rows[0].errors).toEqual([
       'Tidak disimpan: varian di baris 3 perlu diperbaiki',
     ]);
+  });
+
+  describe('a6-16: bigger unit, wholesale tier and expiry columns', () => {
+    const head =
+      'Nama;Harga jual;Stok;Satuan lain;Isi;Harga dus;Min grosir;Harga grosir;Kedaluwarsa';
+    it('reads a dus, a tier and a day-first expiry date', () => {
+      const [r] = readRows(
+        `${head}\nAir mineral;3.500;48;Dus;24;78.000;12;3.200;31/01/2027`,
+      );
+      expect(r.errors).toEqual([]);
+      expect(r).toMatchObject({
+        pack: { name: 'Dus', unitQty: 24, price: 78000 },
+        tier: { minQty: 12, price: 3200 },
+        expiresAt: '2027-01-31',
+      });
+    });
+    it('leaves them null when the cells are blank', () => {
+      const [r] = readRows(`${head}\nAir mineral;3.500;;;;;;;`);
+      expect(r).toMatchObject({ pack: null, tier: null, expiresAt: null });
+      expect(r.errors).toEqual([]);
+    });
+    it('refuses half a unit or tier, a bad date and an expiry without stock', () => {
+      const rows = readRows(
+        [
+          head,
+          'A;1000;5;Dus;;10.000;;;',
+          'B;1000;5;;;;10;;',
+          'C;1000;5;;;;;;31/02/2027',
+          'D;1000;;;;;;;2027-01-31',
+          'E;1000;5;Dus;1;10.000;;;',
+        ].join('\n'),
+      );
+      expect(rows[0].errors.join()).toContain('Satuan lain perlu tiga kolom');
+      expect(rows[1].errors.join()).toContain('Harga grosir perlu dua kolom');
+      expect(rows[2].errors.join()).toContain(
+        'Tanggal kedaluwarsa tidak dikenal',
+      );
+      expect(rows[3].errors.join()).toContain('perlu stok awal');
+      expect(rows[4].errors.join()).toContain('Isi satuan lain');
+    });
+    it('parses dates in both orders and refuses days that do not exist', () => {
+      expect(parseDate('2027-1-5')).toBe('2027-01-05');
+      expect(parseDate('5.1.2027')).toBe('2027-01-05');
+      expect(parseDate('29/02/2027')).toBeUndefined();
+      expect(parseDate('Jan 2027')).toBeUndefined();
+      expect(parseDate(' ')).toBeNull();
+    });
   });
 });
