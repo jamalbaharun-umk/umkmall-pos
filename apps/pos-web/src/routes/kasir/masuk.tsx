@@ -11,7 +11,8 @@ import { clearOfflineCaches } from '@/lib/scoped-store'
 import { PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
-import { filterStaff, PICKER_SEARCH_AFTER } from './-picker'
+import { filterStaff, PICKER_SEARCH_AFTER, recentCashierIds, recentFirst, rememberCashier } from './-picker'
+import { deviceStore } from '@/lib/outbox'
 
 // Cashier sign-in on a bound device (U4, POS-only): pick your name, enter your PIN. Full-screen, no shell.
 export const Route = createFileRoute('/kasir/masuk')({
@@ -64,11 +65,13 @@ function CashierSignIn() {
   const picker = Route.useLoaderData()
   const [staffId, setStaffId] = useState<string>()
   const [q, setQ] = useState('')
-  // R7-a9-01: on a slow network the field is typed in before the page is interactive; the browser keeps those letters
-  // while the state starts empty, so the list would stay unfiltered. Read what is already in the box once hydrated.
+  const [recent, setRecent] = useState<string[]>([])
+  // R7-a9-01: on a slow network the field is typed in before the page is interactive. The box is uncontrolled
+  // (`defaultValue`), so hydration leaves those letters alone, and they are read into the state once hydrated.
   useEffect(() => {
     const typed = document.querySelector<HTMLInputElement>('input[aria-label="Cari nama"]')?.value
     if (typed) setQ(typed)
+    setRecent(recentCashierIds(deviceStore())) // after hydration: the server has no device storage to read
   }, [])
 
   // A device with no store shows a pairing code (UMK-2022); the owner enters it on their own signed-in device.
@@ -103,12 +106,12 @@ function CashierSignIn() {
     )
 
   const chosen = picker.staff.find((s) => s.id === staffId)
-  const shown = filterStaff(picker.staff, q)
+  const shown = filterStaff(recentFirst(picker.staff, recent), q)
   if (!chosen)
     return (
       <Screen title="Siapa yang berjaga?">
         {picker.staff.length > PICKER_SEARCH_AFTER && (
-          <TextField aria-label="Cari nama" type="search" placeholder="Cari nama" value={q} onChange={(e) => setQ(e.target.value)} className="w-full" />
+          <TextField aria-label="Cari nama" type="search" placeholder="Cari nama" defaultValue={q} onChange={(e) => setQ(e.target.value)} className="w-full" />
         )}
         {shown.length === 0 && <p className="text-sm text-default-secondary">Tidak ada kasir bernama “{q.trim()}”.</p>}
         <ul className="grid w-full grid-cols-2 gap-3">
@@ -162,6 +165,7 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
     setBusy(false)
     setPin('')
     if (res.ok) {
+      rememberCashier(deviceStore(), staff.id)
       notifySuccess(`Selamat bertugas, ${staff.name}.${otherDeviceNote(res.otherDevice)}`)
       await router.invalidate() // the shell's "who is signed in" is cached at the root
       const permissions = await myPermissions().catch(() => null)

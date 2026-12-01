@@ -43,7 +43,8 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
     if (!res.ok) {
       const placed = placeErrors(res, ['name', 'pin', 'roleIds'])
       setErrors(placed.byField)
-      setError(placed.formError)
+      // R9-a9-03: no answer at all (no signal): the dialog already says so, a second inline line would only contradict it.
+      setError('status' in res && res.status === 0 ? undefined : placed.formError)
       return showError(res, verb)
     }
     // F9-01: a new cashier still needs a paired phone to sign in on; the list says so next.

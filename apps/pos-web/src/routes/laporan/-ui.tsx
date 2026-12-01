@@ -49,10 +49,11 @@ export function ReportError({ message }: { message?: string }) {
   const router = useRouter()
   // F9-06: a cashier without reports.view gets the shared no-access page, never "Coba lagi".
   if (message === REPORT_FORBIDDEN)
+    // R9-a9-01: no tab row of report names above the refusal.
     return (
-      <ReportLayout title="Laporan">
+      <Page title="Laporan">
         <Forbidden permission={PERMISSION_LABELS['reports.view']} />
-      </ReportLayout>
+      </Page>
     )
   return (
     <ReportLayout title="Laporan">

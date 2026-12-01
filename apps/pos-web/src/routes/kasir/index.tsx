@@ -1553,6 +1553,7 @@ function PayDialog({
   const isCash = method?.kind === 'cash'
   const rounding = isCash ? cashRounding(due) : 0
   const payable = due + rounding
+  const plainTotal = tax === 0 && lineDiscount === 0 && !voucher && rounding === 0
   const paid = parseRupiah(paidText)
   const change = Number.isNaN(paid) ? null : paid - payable
   // Design 60 (UMK-2166/2167): the picked customer's debt, the due days the cashier may change for this sale, and the
@@ -1776,7 +1777,7 @@ function PayDialog({
       open
       onOpenChange={(o) => !o && !busy && onClose()}
       size="xlarge"
-      className="md:max-w-4xl"
+      className="md:max-w-4xl [@media(max-height:719px)]:max-h-[98dvh]"
       label="Pembayaran"
       closeDisabled={busy}
     >
@@ -1812,7 +1813,7 @@ function PayDialog({
           e.preventDefault()
           void pay(paid)
         }}
-        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
+        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 [@media(max-height:719px)]:max-h-[96dvh] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
         <div className="min-w-0 space-y-3">
           {/* r8-01: the notice is the first thing on the sheet; "Simpan tanpa sinyal" replaces Bayar in the sticky row. */}
@@ -1846,7 +1847,11 @@ function PayDialog({
             </div>
           )}
           <dl className="space-y-1 text-sm">
+            {/* R9-a1-01: with no tax and no discount Subtotal and Pajak only repeat Total, so a short phone drops them
+                to keep the keypad above the Bayar row. */}
+            <div className={`contents ${plainTotal ? '[@media(max-height:719px)]:hidden' : ''}`}>
             <Row label="Subtotal" value={<span className="text-default-brand">{rupiah(subtotal)}</span>} />
+            </div>
             {lineDiscount > 0 && (
               <Row label="Diskon baris" value={<span className="text-default-brand">{rupiah(-lineDiscount)}</span>} />
             )}
@@ -1859,7 +1864,9 @@ function PayDialog({
             {(lineDiscount > 0 || voucher) && (
               <Row label="Setelah diskon" value={<span className="text-default-brand">{rupiah(afterDiscount)}</span>} />
             )}
+            <div className={`contents ${plainTotal ? '[@media(max-height:719px)]:hidden' : ''}`}>
             <Row label={`Pajak ${taxBps / 100}%`} value={<span className="text-default-brand">{rupiah(tax)}</span>} />
+            </div>
             <div className="flex justify-between border-t border-default-primary pt-2 font-bold">
               <dt>Total</dt>
               <dd className="text-default-brand">{rupiah(due)}</dd>
@@ -1992,7 +1999,7 @@ function PayDialog({
                 />
               )}
               {!isCredit && (
-              <p className="flex justify-between text-sm">
+              <p className={`flex justify-between text-sm ${change === null ? '[@media(max-height:719px)]:hidden' : ''}`}>
                 <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'}</span>
                 <span
                   className={`font-bold ${change !== null && change < 0 ? 'text-default-error' : 'text-default-success'}`}
@@ -2011,13 +2018,13 @@ function PayDialog({
                   tall ("Uang pas" first). A kasbon has none (design 60): a down payment is typed, never "the whole bill". */}
               {!isCredit && (
               <div
-                className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+                className="grid grid-cols-3 gap-2 pb-1 sm:-mx-1 sm:flex sm:snap-x sm:overflow-x-auto sm:px-1 sm:[scrollbar-width:none]"
                 role="group"
                 aria-label="Nominal cepat"
               >
                 <Button
                   width="auto"
-                  className="min-h-11 shrink-0 snap-start whitespace-nowrap"
+                  className="min-h-11 min-w-0 shrink-0 snap-start whitespace-nowrap max-sm:w-full max-sm:px-1!"
                   type={paid === payable ? 'primary' : 'outline'}
                   color={paid === payable ? 'primary' : 'light'}
                   disabled={busy}
@@ -2027,10 +2034,11 @@ function PayDialog({
                 </Button>
                 {quickAmounts(payable)
                   .filter((n) => n !== payable)
-                  .map((n) => (
+                  .map((n, i) => (
                     <Button
                       width="auto"
-                      className="min-h-11 shrink-0 snap-start whitespace-nowrap"
+                      // R9-a1-02: a phone fits "Uang pas" and two amounts; a third chip was cut off at the edge.
+                      className={`min-h-11 min-w-0 shrink-0 snap-start whitespace-nowrap max-sm:w-full max-sm:px-1! ${i >= 2 ? 'max-sm:hidden' : ''}`}
                       key={n}
                       type={paid === n ? 'primary' : 'outline'}
                       color={paid === n ? 'primary' : 'light'}
