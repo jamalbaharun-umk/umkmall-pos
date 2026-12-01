@@ -77,7 +77,7 @@ export function WriteOffDialog({
     <Dialog open={open} onOpenChange={(o) => !o && close()} title="Kurangi stok" size="small" centered closeDisabled={busy}>
       <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
         <p className="text-sm text-default-secondary">
-          Untuk barang rusak, kedaluwarsa, hilang atau dipakai sendiri. Stok sekarang {onHand} {unit}. Modalnya masuk Susut stok di
+          Untuk barang rusak, kedaluwarsa, hilang atau dipakai sendiri. Stok sekarang {onHand} {unit}. Harga belinya masuk Barang hilang dan rusak di
           Untung rugi.
         </p>
         <TextField

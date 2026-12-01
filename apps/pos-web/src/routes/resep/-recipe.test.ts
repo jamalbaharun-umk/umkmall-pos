@@ -311,7 +311,7 @@ describe('the two stock modes at the switch (R9 a7-03, a7-04)', () => {
   it('says what zeroing the product stock does before it is done', () => {
     const t = zeroStockConfirm('Kopi susu', 1200)
     expect(t).toContain('Stok Kopi susu sekarang 1.200')
-    expect(t).toContain('Susut stok')
+    expect(t).toContain('Barang hilang dan rusak')
     expect(t).not.toMatch(/—/)
   })
 })

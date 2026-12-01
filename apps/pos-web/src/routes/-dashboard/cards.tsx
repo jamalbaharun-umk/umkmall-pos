@@ -50,7 +50,7 @@ import {
   type Period,
 } from './wording'
 import { ChartNames } from '@/components/chart-names'
-import { rankedNames } from '@/lib/chart-names'
+import { CHART_LABEL_TWO_LINES, rankedNames } from '@/lib/chart-names'
 
 /**
  * In a narrow tile the value and its small line do not fit side by side (the package's tile keeps them in one row and the
@@ -302,7 +302,7 @@ export function TopProductsCard({ ctx }: { ctx: WidgetContext }) {
   if (state.status === 'hidden') return null
   const rows = state.status === 'ready' ? topRows(state.data.rows) : []
   const empty = state.status === 'ready' && rows.length === 0
-  const names = rankedNames(rows.map((r) => r.name))
+  const names = rankedNames(rows.map((r) => r.name), CHART_LABEL_TWO_LINES)
   return (
     <WidgetCard
       link={

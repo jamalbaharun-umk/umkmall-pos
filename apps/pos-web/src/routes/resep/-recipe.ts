@@ -343,7 +343,7 @@ export const deductModeName = (on: boolean) => DEDUCT_MODES[on ? 1 : 0].name
 
 /** R9 a7-03: what the one-step "Nolkan stok produk dan nyalakan" does, said before it runs. */
 export const zeroStockConfirm = (product: string, onHand: number) =>
-  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Susut stok di laporan untung rugi. Setelah itu, setiap terjual stok bahannya yang berkurang.`
+  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Barang hilang dan rusak di laporan untung rugi. Setelah itu, setiap terjual stok bahannya yang berkurang.`
 
 /** UMK-2162: the line under "Potong bahan saat terjual", by its state. */
 export function deductHint(r: Pick<Recipe, 'deductOnSale' | 'lines'>): string {

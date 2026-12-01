@@ -249,9 +249,9 @@ export class ReportVisualsService {
       categoryLabel: 'Langkah',
       categories: [
         'Hasil jualan',
-        'Modal barang',
+        'Harga beli barang',
         'Untung dari jualan',
-        'Susut stok',
+        'Barang hilang dan rusak',
         'Pengeluaran',
         'Untung setelah biaya toko',
       ],

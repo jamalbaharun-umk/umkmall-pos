@@ -24,9 +24,10 @@ import { ExpensesService, resolvePeriod } from './expenses.service';
 /** What each figure is called on a screen and in the CSV: revenue and both profits say tax is not in them. */
 export const PROFIT_LOSS_LABELS = {
   revenue: 'Hasil jualan (tanpa pajak)',
-  cost: 'Modal barang terjual',
+  // R10 a8 (a8-07): plain words, no bookkeeping terms ("modal barang", "susut stok").
+  cost: 'Harga beli barang yang terjual',
   grossProfit: 'Untung dari jualan (tanpa pajak)',
-  shrinkage: 'Susut stok (selisih hitung stok dan barang dibuang)',
+  shrinkage: 'Barang hilang dan rusak',
   expenses: 'Pengeluaran',
   netProfit: 'Untung setelah biaya toko (tanpa pajak)',
   tax: 'Pajak (titipan, di luar hasil jualan)',

@@ -2,7 +2,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { actionRowClass } from './action-row'
-import { SCROLL_ROW } from './scroll-row'
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -26,12 +25,12 @@ describe('button labels', () => {
     expect(actionRowClass()).toContain('[&>*]:h-11!')
   })
 
-  it('the report tab row scrolls on a phone and wraps from sm, every label on one line (R8-01)', () => {
+  it('a phone picks a report from one dropdown; the tab row shows from sm and wraps, labels on one line (R8-01, R10 a8-06)', () => {
     const src = readFileSync(join(__dirname, '..', 'routes', 'laporan', '-ui.tsx'), 'utf8')
-    expect(src).toContain('${SCROLL_ROW} sm:flex-wrap')
-    // A bare flex-wrap would wrap the phone's row too; only the sm step may.
-    expect(src.replace(/sm:flex-wrap/g, '')).not.toContain('flex-wrap')
-    expect(SCROLL_ROW).toContain('overflow-x-auto')
-    expect(SCROLL_ROW).toContain('[&>*]:whitespace-nowrap')
+    expect(src).toMatch(/<div className="sm:hidden[^"]*">\s*<Select/)
+    expect(src).toContain('flex flex-wrap gap-1 rounded-xl bg-default-primary p-1 max-sm:hidden')
+    expect(src).not.toContain('SCROLL_ROW')
+    const tabs = src.match(/className="whitespace-nowrap rounded-lg px-3 py-2/g) ?? []
+    expect(tabs.length).toBe(5)
   })
 })

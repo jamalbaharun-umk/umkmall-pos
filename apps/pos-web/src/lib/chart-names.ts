@@ -5,6 +5,12 @@
  */
 export const CHART_LABEL_CHARS = 12
 
+/**
+ * R10 a8-04: since the bar labels wrap to two lines (PR 207), a name up to this long stays on its bar, even at 360 px
+ * (two lines of about 16 characters). Only a longer one falls back to the ranked list.
+ */
+export const CHART_LABEL_TWO_LINES = 28
+
 export type RankedNames = { labels: string[]; legend: string[] | null }
 
 export function rankedNames(names: string[], max = CHART_LABEL_CHARS): RankedNames {

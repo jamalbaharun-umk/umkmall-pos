@@ -1,4 +1,4 @@
-import { OfflineSaveNote } from '@/components/offline-save-note'
+import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -84,7 +84,8 @@ export function OrderForm({
   const navigate = useNavigate()
   const [suppliers, setSuppliers] = useState(loadedSuppliers)
   const [addingSupplier, setAddingSupplier] = useState(false)
-  const [supplierId, setSupplierId] = useState(order?.supplierId ?? loadedSuppliers[0]?.id ?? '')
+  // R10 a6-03: a new purchase starts on "Pilih pemasok", so it is never saved under a supplier nobody chose.
+  const [supplierId, setSupplierId] = useState(order?.supplierId ?? '')
   const [method, setMethod] = useState<MethodPick>(() => (order ? methodPick(order.paymentMethod) : { choice: 'Tunai', other: '' }))
   const paymentMethod = methodValue(method)
   const [note, setNote] = useState(order?.note ?? '')
@@ -205,6 +206,7 @@ export function OrderForm({
   /** "Simpan pembelian": written, received and, when Lunas, paid in full in one step (feature 61). */
   async function saveAll() {
     if (lock.current || needsShift(pay, drawer)) return
+    if (stopWhenOffline()) return
     lock.current = true
     setSaving(true)
     try {
@@ -242,6 +244,7 @@ export function OrderForm({
     const local = validateOrder({ supplierId, lines, method })
     setErrors(local)
     if (Object.keys(local).length) return setError(local.lines ?? 'Periksa kembali isian yang ditandai.')
+    if (stopWhenOffline()) return
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -303,8 +306,9 @@ export function OrderForm({
                 <Select
                   label={req('Pemasok')}
                   error={errors.supplierId}
+                  placeholder="Pilih pemasok"
                   options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
-                  value={supplierId}
+                  value={supplierId || undefined}
                   onValueChange={(v) => {
                     setSupplierId(v)
                     setErrors((e) => clearKeys(e, ['supplierId']))

@@ -123,11 +123,12 @@ function Formula({ r }: { r: ProfitLoss }) {
       {line(l.netProfit, c.netProfit, { bold: true })}
       <p className="mt-2 text-xs text-default-secondary">
         Pajak ({money(c.tax)}) adalah uang titipan untuk disetor, jadi tidak dihitung sebagai hasil jualan maupun untung.
-        Pembulatan tunai ({money(c.rounding)}) dan bayar pemasok ({money(c.supplierPayments)}) tidak dihitung di atas: modal barang
-        sudah mencakup barang dari pemasok.
+        Pembulatan tunai ({money(c.rounding)}) dan bayar pemasok ({money(c.supplierPayments)}) tidak dihitung di atas: harga beli
+        barang yang terjual sudah mencakup barang dari pemasok.
       </p>
       <p className="text-xs text-default-secondary">
-        Susut stok adalah modal barang yang hilang menurut hitung stok yang disetujui, dikurangi modal barang yang ternyata lebih pada periode yang sama (paling kecil Rp0), ditambah modal barang yang dibuang lewat Kurangi stok (rusak, hilang, kedaluwarsa, dipakai sendiri). Karena dihitung untuk seluruh periode yang dipilih, susut stok dua periode yang dijumlahkan bisa berbeda dari susut stok gabungan keduanya.
+        Barang hilang dan rusak: harga beli barang yang kurang saat hitung stok, dikurangi yang ternyata lebih (paling kecil Rp0),
+        ditambah barang yang dibuang lewat Kurangi stok (rusak, kedaluwarsa, dipakai sendiri).
       </p>
     </Card>
   )

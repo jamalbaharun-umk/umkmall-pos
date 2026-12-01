@@ -1,23 +1,31 @@
 import { QueuedSalesBadge } from '../kasir/-sale-outbox-panel'
-import { Link, useRouter } from '@tanstack/react-router'
-import { useEffect, useRef, type ReactNode } from 'react'
-import { Alert, Button } from '@umkmall/ui/primitives'
-import { ScrollCue } from '@/components/scroll-cue'
+import { Link, useRouter, useRouterState } from '@tanstack/react-router'
+import { type ReactNode } from 'react'
+import { Alert, Button, Select } from '@umkmall/ui/primitives'
 import { Forbidden, Page, PageLoading } from '@/components/page'
 import { PERMISSION_LABELS } from '../staf/-permission-help'
 import { REPORT_FORBIDDEN } from './-api'
-import { SCROLL_ROW, scrollActiveIntoView } from '@/lib/scroll-row'
 import { REPORTS } from './-reports'
+import { currentReport, REPORT_LINKS } from './-report-links'
 
 /** Lakasir's report pages share a tab row listing every report (HasReportPageSidebar renders it on top). */
 export function ReportLayout({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
-  const row = useRef<HTMLElement>(null)
-  // The row starts at its left edge: bring the current report's tab into view (a phone shows 2 or 3 tabs).
-  useEffect(() => scrollActiveIntoView(row.current), [title])
+  const router = useRouter()
+  const pathname = useRouterState({ select: (st) => st.location.pathname })
+  const current = currentReport(pathname)
   return (
     <Page title={title} crumbs={[{ label: 'Laporan', to: '/laporan' }, { label: title }]} actions={actions}>
-      <ScrollCue className="print:hidden">
-      <nav ref={row} aria-label="Laporan" className={`flex gap-1 rounded-xl bg-default-primary p-1 ${SCROLL_ROW} sm:flex-wrap`}>
+      {/* R10 a8-04/06: on a phone the eight reports are one dropdown instead of a strip that scrolls sideways. */}
+      <div className="sm:hidden print:hidden">
+        <Select
+          label="Laporan"
+          size="small"
+          options={REPORT_LINKS.map((l) => ({ value: l.href, label: l.label }))}
+          value={current}
+          onValueChange={(href) => void router.history.push(href)}
+        />
+      </div>
+      <nav aria-label="Laporan" className="flex flex-wrap gap-1 rounded-xl bg-default-primary p-1 max-sm:hidden print:hidden">
         <Link to="/laporan" activeOptions={{ exact: true }} className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Semua laporan
         </Link>
@@ -36,7 +44,6 @@ export function ReportLayout({ title, children, actions }: { title: string; chil
           Laporan kasbon
         </Link>
       </nav>
-      </ScrollCue>
       <QueuedSalesBadge />
       {children}
     </Page>

@@ -159,9 +159,7 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
       { productId: s.gula, countedQty: 15 },
     ]);
     const pl = await profitLoss(s);
-    expect(pl.labels.shrinkage).toBe(
-      'Susut stok (selisih hitung stok dan barang dibuang)',
-    );
+    expect(pl.labels.shrinkage).toBe('Barang hilang dan rusak');
     expect(pl.current).toMatchObject({
       revenue: 10_000,
       cost: 6000,
@@ -173,12 +171,12 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
     const csv = await get(s.auth, '/reports/profit-loss/csv').expect(200);
     const rows = csv.text.split('\r\n');
     const at = (label: string) => rows.findIndex((r) => r.startsWith(label));
-    expect(rows[at('Susut stok')]).toBe(
-      'Susut stok (selisih hitung stok dan barang dibuang),7500,0',
+    expect(rows[at('Barang hilang dan rusak')]).toBe(
+      'Barang hilang dan rusak,7500,0',
     );
     // Between gross profit and expenses.
-    expect(at('Untung dari jualan')).toBe(at('Susut stok') - 1);
-    expect(at('Pengeluaran,')).toBe(at('Susut stok') + 1);
+    expect(at('Untung dari jualan')).toBe(at('Barang hilang dan rusak') - 1);
+    expect(at('Pengeluaran,')).toBe(at('Barang hilang dan rusak') + 1);
     expect(rows[at('Untung setelah biaya toko')]).toBe(
       'Untung setelah biaya toko (tanpa pajak),-4500,0',
     );
@@ -214,7 +212,7 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
       `/reports/visuals/profit-loss?from=${day()}&to=${day()}`,
     ).expect(200);
     const b = (bridge.body.visuals ?? bridge.body)[0];
-    expect(b.categories).toContain('Susut stok');
+    expect(b.categories).toContain('Barang hilang dan rusak');
     expect(b.series[0].values).toEqual([
       10_000, -6000, 4000, -7500, -1000, -4500,
     ]);
@@ -227,7 +225,7 @@ describe('stock shrinkage in profit and loss (UMK-2072)', () => {
       })
       .expect(200);
     const text = pdfText(pdf.body as Buffer).text;
-    expect(text).toContain('Susut stok');
+    expect(text).toContain('Barang hilang dan rusak');
     expect(text).toContain('Rp7.500');
   });
 
