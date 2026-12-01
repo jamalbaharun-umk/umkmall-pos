@@ -18,7 +18,7 @@ Every screen under `/kasir`, plus `/pengaturan/pembayaran-online`, `/metode-pemb
 - no text under 12 px;
 - error codes are hidden from cashiers;
 - grey and status text meets AA contrast;
-- held carts are named "Keranjang ditahan".
+- a held cart reads "Keranjang 3" in the "Keranjang ditahan" list.
 
 The term and em-dash sweep (shift to kasir, piutang to kasbon, words in empty cells) is done by the thread
 "Fix tablet, report and import retest findings". This plan does not touch those strings.
@@ -40,6 +40,17 @@ Left alone, and reported:
 - Brand blue on #f6f6f6 is 4.2:1 (the active tab and links in the shell). This is a brand colour, not grey text.
 - The calendar's weekday names are 11 px. They come from `packages/ui`, which is not edited here.
 - Toolbar toggles at 36 px ("Lihat tabel", pager) are exempt under CLAUDE.md.
+
+## Second pass (QR waiting, helper till, Buka kasir)
+
+The payment-api was run with the fake gateway, then a QRIS sale and a VA sale were left waiting.
+
+| Check | Found | Fix |
+|---|---|---|
+| Text size | Small badges ("Menunggu" in the waiting list, sale states, refund state, cart counts) are 10 px. | Badges on these screens use the default size, which is 12 px. |
+| Buttons | "Salin nomor" on the VA screen and "Kembali ke pemilik" on the helper till are 42 px. | Both are now medium size, 44 px. |
+| Contrast | The success toast is white on #0ea06e, which is 3.4:1. | `--surface-default-success` is set to rgb(8 118 96), which is 5.6:1. This is in the same guard test. |
+| Buka kasir, /kasir/masuk | No finding at 360, 800 or 1280 px. | |
 
 ## Definition of Done
 
