@@ -21,7 +21,7 @@ any quantity. There is still one set of tiers per product, so no new price lists
   is refused as before.
 - The applied tier is stored on the line as usual, so the receipt shows "Harga grosir" and what it saved. The 30% PIN
   gate measures against this server price.
-- Migration `0075_member_wholesale` (a column with a default; safe for a rolling deploy).
+- Migration `0077_member_wholesale` (a column with a default; safe for a rolling deploy).
 
 ## Definition of Done
 
@@ -37,6 +37,6 @@ any quantity. There is still one set of tiers per product, so no new price lists
 
 ## Files
 
-- pos-api: `db/schema/members.ts`, `drizzle/0075_member_wholesale.sql`, `members/members.controller.ts`,
+- pos-api: `db/schema/members.ts`, `drizzle/0077_member_wholesale.sql`, `members/members.controller.ts`,
   `catalog/pricing.ts`, `sales/sales.service.ts`, `sales/sales.schemas.ts`, tests above.
 - pos-web: `routes/pelanggan/` (form field, list column, `yesno` field type), `routes/kasir/` (quote sends the customer).
