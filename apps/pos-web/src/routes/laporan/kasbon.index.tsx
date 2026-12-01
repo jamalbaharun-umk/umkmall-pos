@@ -134,14 +134,16 @@ function Summary({ report }: { report: KasbonReport }) {
         <Tile label="Dipegang penagih" value={s.collectorHeld} />
       </div>
       {s.collectorHeld > 0 && (
-        <p className="text-sm text-default-secondary">
-          Dibayar penagih, belum disetor: {rupiah(s.collectorHeld)}. Sudah mengurangi kasbon pelanggan; uangnya masih di
-          penagih sampai setoran diterima (
-          <Link to="/kas-toko/setoran" className="inline-flex min-h-11 items-center font-medium text-default-brand underline">
-            Setoran penagih
-          </Link>
-          ).
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-default-secondary">
+            Dibayar penagih, belum disetor: {rupiah(s.collectorHeld)}. Sudah mengurangi kasbon pelanggan; uangnya masih di
+            penagih sampai setoran diterima.
+          </p>
+          {/* R10-a5-05: a 44 px button, not a link inside the sentence. */}
+          <Button asChild type="outline" color="light" width="auto">
+            <Link to="/kas-toko/setoran">Setoran penagih</Link>
+          </Button>
+        </div>
       )}
     </section>
   )

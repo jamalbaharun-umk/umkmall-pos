@@ -102,7 +102,7 @@ function ShiftsPage() {
             perPage={PER_PAGE}
             total={total}
             shown={data.length}
-            noun="shift"
+            noun="sesi kasir"
             onPage={(n) => void navigate({ search: { page: n > 1 ? n : undefined } })}
           />
         )}

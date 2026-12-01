@@ -249,7 +249,7 @@ export function cashRouteNotice(
         ? `Tunai masuk laci kasir ini (dibuka ${fmtTime(shiftOpenedAt)}).`
         : 'Tunai masuk laci kasir ini.'
     case 'needs-shift':
-      return 'Buka kasir dulu untuk menerima cicilan tunai. Transfer dan QRIS tetap bisa dicatat.'
+      return 'Cicilan tunai masuk ke laci kasir, jadi kasir harus dibuka dulu. Transfer dan QRIS tetap bisa dicatat tanpa membuka kasir.'
     case 'outside-shift':
       return 'Anda tidak memegang kasir. Tunai dicatat sebagai ditagih di luar kasir dan masuk kas toko.'
   }

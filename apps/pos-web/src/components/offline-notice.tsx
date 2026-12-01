@@ -22,7 +22,7 @@ export function OfflineNotice({ onRetry }: { onRetry?: () => void } = {}) {
       {extra && <p className="text-sm text-default-primary">{extra}</p>}
       {waiting > 0 && (
         <p className="text-sm text-default-primary">
-          Masih ada {waiting} penjualan belum terkirim di HP ini. Tombol Tutup kasir aktif setelah semua terkirim atau dihapus.
+          Masih ada {waiting} penjualan belum terkirim di HP ini. Tutup kasir bisa dipakai setelah semua penjualan ini terkirim. Tunggu sinyal, jangan dihapus kalau masih mau dicatat.
         </p>
       )}
       <ActionRow className="sm:justify-center">

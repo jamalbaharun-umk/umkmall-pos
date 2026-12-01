@@ -69,7 +69,7 @@ function CloseShiftPage() {
       async () => {
         lock.current = true
         setBusy(true)
-        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Kasir ditutup', 'menutup kasir')
+        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Hitungan kas tersimpan', 'menutup kasir')
         lock.current = false
         setBusy(false)
         if (!r.ok) {
@@ -148,7 +148,7 @@ function CloseShiftPage() {
               <TextField
                 label="Uang yang dihitung"
                 required
-                error={error}
+                error={error ?? (parseRupiah(counted) > MAX_OPENING_CASH ? DRAWER_TOO_BIG : undefined)}
                 prefix="Rp"
                 inputMode="text"
                 value={counted}
@@ -337,7 +337,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
                 <TextField
                   label="Uang di laci (hitungan Anda)"
                   required
-                  error={countError}
+                  error={countError ?? (amount > MAX_OPENING_CASH ? DRAWER_TOO_BIG : undefined)}
                   prefix="Rp"
                   inputMode="text"
                   value={counted}

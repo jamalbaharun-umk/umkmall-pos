@@ -104,14 +104,19 @@ export function QueuedSalesChip() {
     return () => seen.disconnect()
   }, [count])
   if (items.length === 0 || panelInView) return null
-  const refused = items.filter((i) => i.error).length
+  const refused = items.filter((i) => i.error && i.error !== PIN_LATER_TEXT).length
+  const needPin = items.filter((i) => i.error === PIN_LATER_TEXT).length
+  // R10-a5-01: a sale is counted once: waiting for signal, waiting for the owner's PIN, or refused.
+  const waiting = items.length - refused - needPin
+  // R10-r8-07: in the page flow, not sticky: a chip stuck over the product tiles hid the tile under it.
   return (
-    <div className="queued-chip sticky top-2 z-20 flex print:hidden">
+    <div className="queued-chip flex print:hidden">
       <a
         href="#antrean-offline"
         className="inline-flex min-h-11 items-center gap-2 rounded-full border border-default-primary bg-white px-4 text-sm font-semibold text-default-primary shadow-sm"
       >
-        {items.length} belum terkirim
+        {waiting > 0 && <>{waiting} belum terkirim</>}
+        {needPin > 0 && <Badge color="warning">{needPin} menunggu PIN pemilik</Badge>}
         {refused > 0 && <Badge color="danger">{refused} ditolak</Badge>}
       </a>
     </div>
@@ -136,7 +141,7 @@ export function QueuedSalesGuard({ outbox }: { outbox: ReturnType<typeof useSale
           {refused} penjualan ditolak dan belum tercatat. Buka halaman kasir untuk mencoba kirim lagi atau menghapusnya.
         </p>
       )}
-      <p className="mt-1">Tombol Tutup kasir aktif setelah semua terkirim atau dihapus.</p>
+      <p className="mt-1">Tutup kasir bisa dipakai setelah semua penjualan ini terkirim. Tunggu sinyal, jangan dihapus kalau masih mau dicatat.</p>
       <ActionRow align="start" className="mt-2">
         {refused > 0 && (
           <Link to="/kasir" className="inline-flex min-h-11 items-center font-semibold underline">
@@ -279,9 +284,11 @@ function LimitWayOut({
         >
           Kurangi kasbon
         </Button>
-        <Button type="outline" color="primary" size="small" width="auto" disabled={busy} onClick={() => setAsking(true)}>
-          Setujui dengan PIN pemilik
-        </Button>
+        {!asking && (
+          <Button type="outline" color="primary" size="small" width="auto" disabled={busy} onClick={() => setAsking(true)}>
+            Setujui dengan PIN pemilik
+          </Button>
+        )}
       </ActionRow>
       {asking && (
         <form
