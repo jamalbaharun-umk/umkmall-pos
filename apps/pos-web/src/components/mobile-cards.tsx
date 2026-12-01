@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Card } from '@umkmall/ui'
+import { Icon } from '@umkmall/ui/primitives'
 import type { ReactNode } from 'react'
 
 // UMK-2159/2160, design 58: a wide table is a list of cards on a phone. The two or three values a decision needs sit
@@ -42,11 +43,17 @@ export function MobileCard({
   const head = <span className="font-semibold text-default-primary">{title}</span>
   return (
     <li>
-      <Card variant="outlined" padding="medium" className="flex flex-col gap-2">
+      <Card variant="outlined" padding="medium" className={`relative flex flex-col gap-2 ${to ? 'hover:border-default-brand' : ''}`}>
         <div className="min-w-0">
           {to ? (
-            <Link to={to.to} params={to.params} className="block min-h-11 content-center hover:underline">
+            // R9-a4-02: the whole card opens the row (the link stretches over it), with a chevron as the cue.
+            <Link
+              to={to.to}
+              params={to.params}
+              className="flex min-h-11 items-center justify-between gap-2 after:absolute after:inset-0 after:content-[''] hover:underline"
+            >
               {head}
+              <Icon name="chevron-right" className="size-5 shrink-0 text-default-secondary" aria-hidden />
             </Link>
           ) : (
             head
@@ -62,7 +69,7 @@ export function MobileCard({
           ))}
         </dl>
         {status && <div className="flex flex-wrap gap-1">{status}</div>}
-        {actions && <div className="flex flex-col gap-2">{actions}</div>}
+        {actions && <div className="relative z-10 flex flex-col gap-2">{actions}</div>}
       </Card>
     </li>
   )

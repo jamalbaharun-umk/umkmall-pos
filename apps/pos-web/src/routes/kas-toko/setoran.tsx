@@ -33,7 +33,7 @@ function DepositsPage() {
           />
         ) : (
           <>
-            <ul className="divide-y divide-default-primary md:hidden">
+            <ul className="divide-y divide-default-primary lg:hidden">
               {list.data.map((d) => (
                 <li key={d.id} className="flex items-start justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
@@ -49,7 +49,7 @@ function DepositsPage() {
                 </li>
               ))}
             </ul>
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <Table density="comfortable">
                 <TableHeader>
                   <TableRow>

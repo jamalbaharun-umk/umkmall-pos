@@ -38,7 +38,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/': [
     {
       target: 'page-title',
-      title: 'Dashboard',
+      title: 'Dasbor',
       text: 'Di sini Anda melihat penjualan dan untung hari ini, serta stok yang menipis atau segera kedaluwarsa.',
     },
     {

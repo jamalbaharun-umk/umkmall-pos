@@ -104,7 +104,7 @@ function CashDrawerPage() {
             <div>
               <p className="text-sm text-default-secondary">Uang di laci menurut catatan</p>
               <p className="text-3xl font-bold text-default-primary tabular-nums">{rupiah(shift.expectedCash)}</p>
-              <p className="text-sm text-default-secondary">Shift dibuka {formatDate(shift.openedAt)}</p>
+              <p className="text-sm text-default-secondary">Kasir dibuka {formatDate(shift.openedAt)}</p>
             </div>
             <ActionRow align="start">
               <Button type="outline" width="auto" onClick={() => setOpen('out')}>
@@ -114,7 +114,7 @@ function CashDrawerPage() {
             </ActionRow>
             <p className="text-xs text-default-secondary">
               Belanja untuk toko, misalnya beli galon? Catat di Pengeluaran dengan sumber Laci; laci otomatis berkurang di
-              sana. Penjualan tunai, kasbon tunai, dan pengeluaran dari laci ada di rincian tutup shift.
+              sana. Penjualan tunai, kasbon tunai, dan pengeluaran dari laci ada di rincian tutup kasir.
             </p>
           </Card>
           <Card variant="outlined" padding="none" className="overflow-hidden">

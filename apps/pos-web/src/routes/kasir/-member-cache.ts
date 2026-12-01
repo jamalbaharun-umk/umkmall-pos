@@ -44,4 +44,4 @@ export function searchKept(store: Store | null, q: string): MemberOption[] {
 
 /** Said when there is no signal and nothing kept: the till has never seen a customer on this phone. */
 export const NO_KEPT_MEMBERS = 'Belum ada daftar pelanggan di HP ini. Buka kasir sekali dengan sinyal, lalu pilih pelanggan.'
-export const KEPT_MEMBERS_NOTE = 'Tidak ada sinyal. Daftar ini dari HP dan bisa belum terbaru.'
+export const KEPT_MEMBERS_NOTE = 'Tidak ada sinyal. Daftar ini dari HP dan bisa belum terbaru. Pelanggan baru butuh sinyal.'

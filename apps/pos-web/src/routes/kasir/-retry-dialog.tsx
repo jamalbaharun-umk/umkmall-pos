@@ -116,11 +116,11 @@ export function RetryRefundDialog({ open, onClose, onChanged, sale }: Props) {
     >
       <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
         <p className="text-sm text-default-secondary">
-          Refund {rupiah(sale.amount)} diminta lagi ke gateway dengan alasan dan catatan yang sama. Ini hanya bisa
-          dilakukan pemilik dan perlu PIN pemilik. Dana kembali ke pelanggan saat gateway memastikan.
+          Refund {rupiah(sale.amount)} diminta lagi ke layanan pembayaran dengan alasan dan catatan yang sama. Ini hanya bisa
+          dilakukan pemilik dan perlu PIN pemilik. Dana kembali ke pelanggan saat layanan pembayaran memastikan.
         </p>
         <Alert variant="info" size="small">
-          Bila uang sudah Anda kembalikan di luar gateway, jangan coba lagi: tandai refund ini dikembalikan manual.
+          Bila uang sudah Anda kembalikan di luar layanan pembayaran, jangan coba lagi: tandai refund ini dikembalikan manual.
         </Alert>
         {own.s === 'loading' && (
           <p className="text-sm text-default-secondary" role="status">

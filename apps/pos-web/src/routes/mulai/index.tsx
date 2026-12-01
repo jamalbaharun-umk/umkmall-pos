@@ -31,7 +31,7 @@ function StartScreen() {
   }
 
   return (
-    <Page title="Usaha Anda apa?" crumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Mulai' }]}>
+    <Page title="Usaha Anda apa?" crumbs={[{ label: 'Dasbor', to: '/' }, { label: 'Mulai' }]}>
       {!canEdit ? (
         <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : (

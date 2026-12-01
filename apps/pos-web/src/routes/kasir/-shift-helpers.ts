@@ -84,7 +84,7 @@ export function drawerRows(
     {
       key: 'sales',
       // The count is of every sale of the shift (any method), the amount is cash only (UMK-2057).
-      label: s.salesCount == null ? 'Penjualan tunai' : `Penjualan tunai (dari ${s.salesCount} penjualan semua metode)`,
+      label: s.salesCount == null ? 'Penjualan tunai' : `Penjualan tunai (${s.salesCount} penjualan)`,
       amount: s.cashSales ?? 0,
       sign: '+',
     },
@@ -272,7 +272,7 @@ export function paymentPlace(p: { collectedOutsideShift: boolean; shiftId: strin
 const STORE_KIND_LABELS: Record<string, string> = {
   receivable_payment: 'Kasbon dibayar tunai di luar shift',
   expense_void: 'Pengeluaran laci dibatalkan setelah shift ditutup',
-  collector_deposit: 'Setoran penagih masuk ke laci shift',
+  collector_deposit: 'Setoran penagih masuk ke laci kasir',
   purchase_payment_void: 'Bayar pemasok dari laci dibatalkan setelah shift ditutup',
   receivable_reversal: 'Koreksi kasbon yang dikumpulkan di luar shift',
   receivable_reversal_closed_shift: 'Koreksi kasbon dari shift yang sudah ditutup',

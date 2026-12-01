@@ -236,6 +236,7 @@ function OpenShift({ last }: { last: LastClosing | null }) {
     setBusy(false)
     if (!r.ok) return setError(r.errors.openingCash ?? r.error)
     await router.invalidate()
+    refreshTillCopy() // R9-a4-01: an offline reload must open the till, not "Buka kasir hari ini" again
   }
   return (
     <main className="flex min-h-svh items-center justify-center bg-default-secondary p-4">
@@ -819,7 +820,7 @@ function Register({
             </Tabs>
           </ScrollCue>
         )}
-        {soldOut && <ErrorText>{soldOut}</ErrorText>}
+        {soldOut && <ErrorText tone="warning">{soldOut}</ErrorText>}
         {soldOut && soldOutProduce && canQuick && (
           <Link to="/produksi" className="flex min-h-11 items-center text-sm font-semibold text-default-brand underline">
             Buka Produksi
@@ -1777,7 +1778,7 @@ function PayDialog({
       open
       onOpenChange={(o) => !o && !busy && onClose()}
       size="xlarge"
-      className="md:max-w-4xl [@media(max-height:719px)]:max-h-[98dvh]"
+      className="md:max-w-4xl [@media(max-height:899px)_and_(max-width:767px)]:max-h-[98dvh]"
       label="Pembayaran"
       closeDisabled={busy}
     >
@@ -1813,7 +1814,7 @@ function PayDialog({
           e.preventDefault()
           void pay(paid)
         }}
-        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 [@media(max-height:719px)]:max-h-[96dvh] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
+        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 [@media(max-height:899px)_and_(max-width:767px)]:max-h-[96dvh] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
         <div className="min-w-0 space-y-3">
           {/* r8-01: the notice is the first thing on the sheet; "Simpan tanpa sinyal" replaces Bayar in the sticky row. */}
@@ -1849,7 +1850,7 @@ function PayDialog({
           <dl className="space-y-1 text-sm">
             {/* R9-a1-01: with no tax and no discount Subtotal and Pajak only repeat Total, so a short phone drops them
                 to keep the keypad above the Bayar row. */}
-            <div className={`contents ${plainTotal ? '[@media(max-height:719px)]:hidden' : ''}`}>
+            <div className={`contents ${plainTotal ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
             <Row label="Subtotal" value={<span className="text-default-brand">{rupiah(subtotal)}</span>} />
             </div>
             {lineDiscount > 0 && (
@@ -1864,7 +1865,7 @@ function PayDialog({
             {(lineDiscount > 0 || voucher) && (
               <Row label="Setelah diskon" value={<span className="text-default-brand">{rupiah(afterDiscount)}</span>} />
             )}
-            <div className={`contents ${plainTotal ? '[@media(max-height:719px)]:hidden' : ''}`}>
+            <div className={`contents ${plainTotal ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
             <Row label={`Pajak ${taxBps / 100}%`} value={<span className="text-default-brand">{rupiah(tax)}</span>} />
             </div>
             <div className="flex justify-between border-t border-default-primary pt-2 font-bold">
@@ -1999,7 +2000,7 @@ function PayDialog({
                 />
               )}
               {!isCredit && (
-              <p className={`flex justify-between text-sm ${change === null ? '[@media(max-height:719px)]:hidden' : ''}`}>
+              <p className={`flex justify-between text-sm ${change === null ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
                 <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'}</span>
                 <span
                   className={`font-bold ${change !== null && change < 0 ? 'text-default-error' : 'text-default-success'}`}
@@ -2050,7 +2051,7 @@ function PayDialog({
                   ))}
               </div>
               )}
-              <div className="grid grid-cols-3 gap-2 pb-2 [@media(max-height:719px)]:gap-1" aria-label="Papan angka">
+              <div className="grid grid-cols-3 gap-2 pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"
@@ -2058,7 +2059,7 @@ function PayDialog({
                     type="ghost"
                     color="light"
                     disabled={busy}
-                    className="[@media(max-height:719px)]:h-10! [@media(max-height:719px)]:min-h-0!"
+                    className="[@media(max-height:899px)_and_(max-width:767px)]:h-10! [@media(max-height:899px)_and_(max-width:767px)]:min-h-0!"
                     aria-label={k === 'hapus' ? 'Hapus angka' : undefined}
                     onClick={() => setPaidText((t) => numpadEdit(t, k))}
                   >
@@ -2121,7 +2122,7 @@ function PayDialog({
             </Alert>
           )}
           <div ref={errorRef} className="scroll-mb-24">
-            <ErrorText>{amountError ? undefined : error}</ErrorText>
+            <ErrorText tone={error === ONLINE_NEEDS_SIGNAL ? 'warning' : 'danger'}>{amountError ? undefined : error}</ErrorText>
           </div>
           {error === ONLINE_NEEDS_SIGNAL && methods.some((m) => m.kind === 'cash') && (
             <Button
@@ -2158,7 +2159,7 @@ function PayDialog({
           )}
           {/* Bayar always stays on screen (R7-a1-01): the row sticks to the bottom of the sheet and the keypad scrolls
               above it. On a short phone (below 720 px high) the keypad keys are shorter so the stuck row hides little. */}
-          <ActionRow className="-mx-4 bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! sticky bottom-0 z-10">
+          <ActionRow className="-mx-4 w-auto! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! sticky bottom-0 z-10">
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>

@@ -117,12 +117,12 @@ export function refundLabel(r: Pick<ReviewReceipt, 'refundStatus' | 'needsReview
 export function receiptTodo(r: Pick<ReviewReceipt, 'refundStatus' | 'needsReview'>): string {
   // A row listed under "Perlu ditinjau" never says "Tidak perlu tindakan", whatever the refund's state.
   if (r.refundStatus === 'refunded')
-    return r.needsReview ? 'Uang sudah dikembalikan. Periksa catatan pengembaliannya di gateway.' : 'Tidak perlu tindakan.'
+    return r.needsReview ? 'Uang sudah dikembalikan. Periksa catatan pengembaliannya di layanan pembayaran.' : 'Tidak perlu tindakan.'
   if (r.refundStatus === 'pending')
     return r.needsReview
-      ? 'Gateway sedang mengembalikan uangnya. Tunggu sampai selesai, lalu periksa lagi.'
-      : 'Gateway sedang mengembalikan uangnya. Tidak perlu tindakan.'
-  if (r.refundStatus === 'failed') return 'Kembalikan uang ke pelanggan secara manual, lalu catat di gateway.'
+      ? 'Layanan pembayaran sedang mengembalikan uangnya. Tunggu sampai selesai, lalu periksa lagi.'
+      : 'Layanan pembayaran sedang mengembalikan uangnya. Tidak perlu tindakan.'
+  if (r.refundStatus === 'failed') return 'Kembalikan uang ke pelanggan secara manual, lalu catat di layanan pembayaran.'
   return r.needsReview ? 'Hubungi pelanggan dan kembalikan uangnya.' : 'Tidak perlu tindakan.'
 }
 

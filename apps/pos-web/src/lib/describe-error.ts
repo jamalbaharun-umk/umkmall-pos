@@ -101,7 +101,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
     helpCode: 'PAYMENT_UNAVAILABLE',
   },
   already_paid: {
-    what: 'Pelanggan sudah membayar. Gateway memastikan tagihan ini sudah lunas, jadi permintaan ditolak. Penjualan selesai dengan pembayaran online.',
+    what: 'Pelanggan sudah membayar. layanan pembayaran memastikan tagihan ini sudah lunas, jadi permintaan ditolak. Penjualan selesai dengan pembayaran online.',
     todo: 'Jika Anda sudah menerima uang tunai, kembalikan ke pelanggan.',
     primary: 'reload',
   },
@@ -141,7 +141,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
     primary: 'reload',
   },
   not_refund_failed: {
-    what: 'Hanya refund yang ditolak gateway yang bisa ditandai dikembalikan manual.',
+    what: 'Hanya refund yang ditolak layanan pembayaran yang bisa ditandai dikembalikan manual.',
     todo: 'Muat ulang untuk melihat status refund terbaru.',
     primary: 'reload',
   },

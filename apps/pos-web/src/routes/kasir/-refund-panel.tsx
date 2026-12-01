@@ -28,7 +28,7 @@ export function RefundPanel({ saleVoid, onChanged }: { saleVoid: SaleVoid; onCha
   const lock = useRef(false)
   const lost = useLost()
   const amount = saleVoid.total + saleVoid.rounding
-  const state = refundStateText(saleVoid.refundStatus, rupiah(amount))
+  const state = refundStateText(saleVoid.refundStatus, rupiah(amount), owner)
   // A pending refund is followed by asking pos-api again (its job settles it), so the status moves by itself.
   const pending = saleVoid.refundStatus === 'pending'
   useEffect(() => {
@@ -99,8 +99,8 @@ export function RefundPanel({ saleVoid, onChanged }: { saleVoid: SaleVoid; onCha
         <form noValidate onSubmit={mark} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-6">
           <p className="text-sm text-default-secondary">
             Struk #{saleVoid.saleNumber} · {rupiah(amount)}. Gunakan hanya bila uang sudah Anda kembalikan ke pelanggan di
-            luar gateway, misalnya transfer langsung. Sistem menanyakan gateway dulu; bila refund ternyata sudah
-            berhasil, statusnya mengikuti gateway.
+            luar layanan pembayaran, misalnya transfer langsung. Sistem menanyakan layanan pembayaran dulu; bila refund ternyata sudah
+            berhasil, statusnya mengikuti layanan pembayaran.
           </p>
           <TextField
             label="Catatan (wajib)"

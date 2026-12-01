@@ -93,7 +93,17 @@ export function QueuedSalesBadge() {
 /** co-06: stays at the top of the till while sales wait on this device; a tap goes to the list. */
 export function QueuedSalesChip() {
   const { items } = useSaleOutbox()
-  if (items.length === 0) return null
+  // R9-a5-04: while the queue panel itself is on screen the chip would sit on top of its text, so it steps aside.
+  const [panelInView, setPanelInView] = useState(false)
+  const count = items.length
+  useEffect(() => {
+    const panel = typeof document === 'undefined' ? null : document.getElementById('antrean-offline')
+    if (!panel || typeof IntersectionObserver === 'undefined') return setPanelInView(false)
+    const seen = new IntersectionObserver(([e]) => setPanelInView(!!e?.isIntersecting))
+    seen.observe(panel)
+    return () => seen.disconnect()
+  }, [count])
+  if (items.length === 0 || panelInView) return null
   const refused = items.filter((i) => i.error).length
   return (
     <div className="queued-chip sticky top-2 z-20 flex print:hidden">
@@ -246,7 +256,7 @@ function LimitWayOut({
           Kurangi kasbon: tagih tunai {rupiah(extraCash)} lagi, kasbon jadi {rupiah(kasbonRest(smaller))}.
         </p>
       )}
-      <ActionRow align="start">
+      <ActionRow stacked>
         {cashMethodId && (
           <Button
             type="outline"
@@ -269,7 +279,7 @@ function LimitWayOut({
         >
           Kurangi kasbon
         </Button>
-        <Button type="outline" color="primary" size="small" width="auto" disabled={busy} onClick={() => setAsking((v) => !v)}>
+        <Button type="outline" color="primary" size="small" width="auto" disabled={busy} onClick={() => setAsking(true)}>
           Setujui dengan PIN pemilik
         </Button>
       </ActionRow>

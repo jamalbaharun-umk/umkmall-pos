@@ -4,6 +4,8 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { Alert, Button, Card, Chip, Switch, Text, TextField } from '@umkmall/ui'
 import { useRef, useState } from 'react'
 import { act, Empty, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
+import { refreshTillCopy } from '@/lib/offline-shell'
+import { MAX_OPENING_CASH } from '@/lib/money-out'
 import { closeShift, loadCurrentShift, type Shift } from './-api'
 import { cashDifference, parseRupiah } from './-money'
 import { MoneyShortcuts } from '@/components/money-shortcuts'
@@ -17,6 +19,9 @@ import { closeDayToast, drawerDifferenceText, storeDayText, summaryUrl, takeOf, 
 import { CLOSE_BLOCKED_HINT, drawerRows, drawerRowText, isPendingPaymentRefusal, sentence, waitingSearch, type WaitingSale } from './-shift-helpers'
 
 // Closing the cash drawer (Lakasir: cashier header action): expected cash, counted cash, the difference.
+// F4-08: a typo such as 999999jt is stopped on the screen, like the opening amount.
+const DRAWER_TOO_BIG = 'Uang di laci paling banyak Rp100.000.000. Periksa lagi angkanya.'
+
 export const Route = createFileRoute('/kasir/tutup')({
   loader: () => loadCurrentShift(),
   component: CloseShiftPage,
@@ -51,6 +56,7 @@ function CloseShiftPage() {
     if (!counted.trim()) return setError('Wajib diisi')
     const amount = parseRupiah(counted)
     if (Number.isNaN(amount)) return setError('Harus bilangan bulat rupiah, misalnya 150.000')
+    if (amount > MAX_OPENING_CASH) return setError(DRAWER_TOO_BIG)
     const differs = cashDifference(amount, shift?.expectedCash ?? 0).sign !== 0
     const problem = reasonProblem(differs, why)
     setWhyError(problem)
@@ -74,6 +80,7 @@ function CloseShiftPage() {
           return // `act` already opened the error dialog
         }
         if (r.res.ok) setClosed(r.res.data)
+        refreshTillCopy() // R9-a4-01: the offline till shows the closed state too
       },
       {
         body: `Uang dihitung ${rupiah(amount)}, seharusnya ${rupiah(shift?.expectedCash ?? 0)} — ${differenceText(amount, shift?.expectedCash ?? 0)}. Kasir yang ditutup tidak bisa dibuka lagi.`,
@@ -209,6 +216,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
     if (queued) return
     if (!counted.trim()) return setCountError('Wajib diisi')
     if (Number.isNaN(amount)) return setCountError('Harus bilangan bulat rupiah, misalnya 150.000')
+    if (amount > MAX_OPENING_CASH) return setCountError(DRAWER_TOO_BIG)
     const problem = reasonProblem(differs, why)
     setWhyError(problem)
     if (problem) return
@@ -262,6 +270,7 @@ function CloseDayPage({ shift }: { shift: OpenShift }) {
     }
     const difference = res.data.difference ?? 0
     notifySuccess(closeDayToast(difference))
+    refreshTillCopy()
     setResult({
       shiftId: res.data.id,
       openedAt: shift.openedAt,
