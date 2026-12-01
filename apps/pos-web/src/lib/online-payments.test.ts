@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { dismissError, errorDialogState, showError } from './feedback'
 import {
   helpWhatsAppUrl,
+  helpContact,
+  helpLink,
+  rejectedHelpText,
   setupSteps,
   stepWait,
   canEditDraft,
@@ -69,13 +72,13 @@ describe('WhatsApp help link (a3-07)', () => {
 
 describe('labels', () => {
   it('modes, providers and methods', () => {
-    expect(modeLabel('fake')).toBe('Uji coba (uang tidak sungguhan)')
-    expect(modeLabel('sandbox')).toBe('Uji coba (uang tidak sungguhan)')
+    expect(modeLabel('fake')).toBe('Latihan, uang tidak sungguhan')
+    expect(modeLabel('sandbox')).toBe('Latihan, uang tidak sungguhan')
     expect(modeLabel('live')).toBe('Uang sungguhan')
     expect(providerLabel('xendit')).toBe('Xendit')
     expect(providerLabel('midtrans')).toBe('Midtrans')
     expect(methodLabel('fake_qris')).toBe('QRIS dinamis')
-    expect(methodLabel('fake_va')).toBe('Nomor bayar (Virtual Account)')
+    expect(methodLabel('fake_va')).toBe('Nomor bayar lewat bank')
     expect(methodLabel('fake_checkout')).toBe('Halaman bayar (uji coba)')
     expect(methodLabel('some_new_one')).toBe('some new one')
   })
@@ -158,5 +161,27 @@ describe('describeOnlineError', () => {
     expect(errorDialogState()).toMatchObject({ title: 'Gagal mengajukan Pembayaran Online', code: 'GATEWAY_UNAVAILABLE' })
     dismissError()
     expect(errorDialogState()).toBeNull()
+  })
+})
+
+describe('help contact (R7-a3-01)', () => {
+  const account = { provider: 'xendit', statusReason: 'NPWP tidak cocok', profile: { businessType: null, businessName: 'Warung Bu Sari', email: null, phone: null } }
+  it('uses WhatsApp with the store and the reason filled in when a number is set', () => {
+    const help = helpContact({ whatsapp: '0812-3456-7890' })
+    const link = helpLink(help, rejectedHelpText(account))
+    expect(link.label).toBe('Hubungi bantuan lewat WhatsApp')
+    expect(link.href).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/)
+    expect(decodeURIComponent(link.href)).toContain('untuk Warung Bu Sari di Xendit ditolak. Alasannya: NPWP tidak cocok.')
+  })
+  it('falls back to the help page, then to UMKMall, never to nothing', () => {
+    expect(helpLink(helpContact({ page: 'https://umkmall.id/bantuan' }), 'x')).toEqual({ href: 'https://umkmall.id/bantuan', label: 'Buka halaman bantuan UMKMall' })
+    expect(helpContact({ page: 'http://insecure.example', web: 'https://preview.umkmall.id' }).page).toBe('https://preview.umkmall.id/')
+    expect(helpContact({ page: 'javascript:alert(1)' }).page).toBe('https://umkmall.id')
+    expect(helpContact({}).whatsapp).toBeNull()
+  })
+  it('leaves out a missing name or reason', () => {
+    expect(rejectedHelpText({ ...account, statusReason: null, profile: { ...account.profile, businessName: null } })).toBe(
+      'Halo, pengajuan Pembayaran Online di Xendit ditolak. Apa yang bisa saya lakukan?',
+    )
   })
 })

@@ -6,10 +6,28 @@ import { ActionRow } from '@/components/action-row'
 // POST to /keluar, so the httpOnly session cookie is cleared server-side; the shift stays open. An unpaid cart is never
 // dropped silently: the cashier is asked to hold it first (UMK-2155 hold), and leaves only once it is held.
 
-type Leave = 'kasir' | 'keluar'
-const WORDS: Record<Leave, { label: string; confirm: string }> = {
-  kasir: { label: 'Ganti kasir', confirm: 'Tahan dan ganti kasir' },
-  keluar: { label: 'Keluar', confirm: 'Tahan dan keluar' },
+// a2-09: "Minta persetujuan" is "Ganti kasir" for a discount: the cart is held, an admin or the owner signs in on this
+// till with their own PIN, opens the held cart and gives the discount (owner ruling: asked in person, no phone request).
+type Leave = 'kasir' | 'keluar' | 'persetujuan'
+const WORDS: Record<Leave, { label: string; confirm: string; title: string; ask: string }> = {
+  kasir: {
+    label: 'Ganti kasir',
+    confirm: 'Tahan dan ganti kasir',
+    title: 'Keranjang belum dibayar',
+    ask: 'Tahan keranjang dulu? Keranjang yang ditahan bisa dibuka lagi nanti.',
+  },
+  keluar: {
+    label: 'Keluar',
+    confirm: 'Tahan dan keluar',
+    title: 'Keranjang belum dibayar',
+    ask: 'Tahan keranjang dulu? Keranjang yang ditahan bisa dibuka lagi nanti.',
+  },
+  persetujuan: {
+    label: 'Minta persetujuan diskon',
+    confirm: 'Tahan, admin masuk',
+    title: 'Minta admin atau pemilik',
+    ask: 'Keranjang ditahan dulu. Admin atau pemilik masuk di HP ini dengan PIN-nya, membuka Keranjang ditahan, lalu memberi diskon dan menerima pembayaran.',
+  },
 }
 
 export function LeaveTillButton({
@@ -52,14 +70,14 @@ export function LeaveTillButton({
           }
         }}
       >
-        {leave === 'kasir' && <input type="hidden" name="ke" value="kasir" />}
+        {leave !== 'keluar' && <input type="hidden" name="ke" value="kasir" />}
         <Button width="auto" type="text" size={size} className="min-h-11" htmlType="submit">
           {words.label}
         </Button>
       </form>
-      <Dialog open={asking} onOpenChange={(o) => !o && !busy && setAsking(false)} title="Keranjang belum dibayar" size="small" centered>
+      <Dialog open={asking} onOpenChange={(o) => !o && !busy && setAsking(false)} title={words.title} size="small" centered>
         <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-          <p className="text-sm text-default-secondary">Tahan keranjang dulu? Keranjang yang ditahan bisa dibuka lagi nanti.</p>
+          <p className="text-sm text-default-secondary">{words.ask}</p>
           <ActionRow>
             <Button width="auto" type="outline" color="light" size="small" disabled={busy} onClick={() => setAsking(false)}>
               Kembali

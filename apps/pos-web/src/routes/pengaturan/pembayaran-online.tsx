@@ -16,6 +16,10 @@ import {
   draftErrors,
   draftOf,
   methodHint,
+  helpLink,
+  rejectedHelpText,
+  REJECTED_NEXT_STEPS,
+  type HelpContact,
   methodLabel,
   modeLabel,
   providerLabel,
@@ -50,7 +54,7 @@ const POLL_MS = 30_000
 
 /** "Pembayaran Online" (UMK-2020, owner only): register the store at a payment gateway, then switch QRIS and VA on. */
 function OnlinePaymentsPage() {
-  const { enabled, mode, accounts, helpUrl } = Route.useLoaderData()
+  const { enabled, mode, accounts, helpUrl, help } = Route.useLoaderData()
   const canManage = useCan(PERMISSION)
   const router = useRouter()
   const waiting = accounts.some((a) => a.status === 'submitted')
@@ -88,16 +92,15 @@ function OnlinePaymentsPage() {
           </Empty>
         </Panel>
       ) : (
-        accounts.map((a) => <AccountView key={a.provider} account={a} />)
+        accounts.map((a) => <AccountView key={a.provider} account={a} help={help} />)
       )}
-      {helpUrl && (
-        <p className="text-sm text-default-secondary">
-          Bingung di salah satu langkah?{' '}
-          <a href={helpUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-default-brand underline">
-            Tanya bantuan lewat WhatsApp
-          </a>
-        </p>
-      )}
+      {/* R7-a3-01: always a way to reach help: WhatsApp when the number is set, else the help page. */}
+      <p className="text-sm text-default-secondary">
+        Bingung di salah satu langkah?{' '}
+        <a href={helpUrl ?? help.page} target="_blank" rel="noopener noreferrer" className="font-semibold text-default-brand underline">
+          {helpUrl ? 'Tanya bantuan lewat WhatsApp' : 'Buka halaman bantuan UMKMall'}
+        </a>
+      </p>
     </Page>
   )
 }
@@ -121,11 +124,12 @@ async function openHosted(provider: string, onFail: (f: OnlineFailure) => void):
   return false
 }
 
-function AccountView({ account }: { account: MerchantAccount }) {
+function AccountView({ account, help }: { account: MerchantAccount; help: HelpContact }) {
   const router = useRouter()
   const view = statusView(account.status)
   const [busy, setBusy] = useState<'sync' | 'link' | null>(null)
   const lock = useRef(false) // a double tap arrives before `busy` re-renders
+  const rejectedHelp = helpLink(help, rejectedHelpText(account))
 
   const fail = (f: unknown, action: string, retry?: () => void) =>
     showError(f, { action, retry, fallback: 'Aksi ini belum berhasil.' }, describeOnlineError)
@@ -225,10 +229,26 @@ function AccountView({ account }: { account: MerchantAccount }) {
           <Alert variant="danger">
             <b>Alasan dari layanan pembayaran:</b> {account.statusReason ?? 'Pengajuan tidak dapat diverifikasi.'}
           </Alert>
-          <p className="text-sm text-default-secondary">
-            Pengajuan ini tidak bisa diajukan ulang dari POS. Hubungi bantuan UMKMall dan sebutkan nama layanan dan
-            nama usaha Anda.
+          <h3 className="font-semibold text-default-primary">Langkah berikutnya</h3>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-default-secondary">
+            {REJECTED_NEXT_STEPS.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p className="text-xs text-default-secondary">
+            Pengajuan ini tidak bisa diajukan ulang dari POS.
+            {account.lastSyncedAt ? ` Terakhir dicek ${dateTime(account.lastSyncedAt)}.` : ''}
           </p>
+          <Actions>
+            <Button type="outline" color="primary" size="medium" width="auto" isLoading={busy === 'sync'} disabled={busy !== null} onClick={() => void sync()}>
+              Cek status
+            </Button>
+            <Button type="primary" color="primary" size="medium" width="auto" asChild>
+              <a href={rejectedHelp.href} target="_blank" rel="noopener noreferrer">
+                {rejectedHelp.label}
+              </a>
+            </Button>
+          </Actions>
         </Panel>
       )}
 
@@ -334,8 +354,10 @@ function Methods({ account }: { account: MerchantAccount }) {
                 <p className="font-medium text-default-primary">{methodLabel(m.method)}</p>
                 <p className="text-sm text-default-secondary">{methodHint(m, account.status)}</p>
               </div>
+              {/* R7-a3-03: the name shows once, on the left; the switch keeps it as its accessible name only. */}
               <Switch
-                label={methodLabel(m.method)}
+                className="shrink-0"
+                label={<span className="sr-only">{methodLabel(m.method)}</span>}
                 checked={unlocked && m.enabled}
                 disabled={!unlocked}
                 loading={busyMethod === m.method}
