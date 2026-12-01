@@ -185,7 +185,7 @@ export class ProductionService {
         code: 'RECIPE_DEDUCTS_ON_SALE',
         field: 'recipeId',
         message:
-          'Stok bahan resep ini berkurang setiap terjual. Matikan "Kurangi stok bahan setiap terjual" di resep untuk mencatat produksi',
+          'Resep ini diatur stok bahan berkurang saat terjual, jadi tidak dicatat di Produksi. Kalau Anda masak dulu baru jual, buka resepnya dan pilih "Saat masak"',
       };
     if (p.deleted.length)
       return {

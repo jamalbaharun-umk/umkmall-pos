@@ -1,6 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { Alert, Button } from '@umkmall/ui'
-import { Switch } from '@umkmall/ui/primitives'
+import { Alert, Button, SegmentedControl } from '@umkmall/ui'
 import { useRef, useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useConfirm } from '@/components/pos-page'
@@ -8,7 +7,7 @@ import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { type MissingStock, setDeductOnSale, zeroProductStock } from './-api'
-import { deductHint, DEDUCT_MODES, deductModeName, zeroStockConfirm } from './-recipe'
+import { DEDUCT_CHOICES, DEDUCT_QUESTION, deductChoiceOf, deductText, zeroStockConfirm } from './-recipe'
 import type { Recipe } from './-recipe'
 
 /**
@@ -26,17 +25,17 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
   const ready = useHydrated()
   const { ask, dialog } = useConfirm()
 
-  /** R9 a7-03: count the product's own stock to 0, then switch on, in one confirm. */
+  /** R9 a7-03: count the product's own stock to 0, then choose "Saat terjual", in one confirm. */
   function zeroAndEnable(onHand: number) {
     ask(
-      'Nolkan stok produk dan nyalakan?',
+      'Nolkan stok produk?',
       async () => {
         const zeroed = await zeroProductStock({ data: r.product.id })
         if (!zeroed.ok) return zeroed
         setOwnStock(null)
         await change(true)
       },
-      { body: zeroStockConfirm(r.product.name, onHand), label: 'Nolkan dan nyalakan', color: 'primary', action: 'menolkan stok produk' },
+      { body: zeroStockConfirm(r.product.name, onHand), label: 'Nolkan stok', color: 'primary', action: 'menolkan stok produk' },
     )
   }
 
@@ -54,7 +53,7 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
     if (res.ok) {
       setMissing([])
       setOwnStock(null)
-      notifySuccess(enabled ? 'Stok bahan kini berkurang setiap terjual' : 'Stok bahan tidak lagi berkurang saat terjual')
+      notifySuccess(enabled ? 'Stok bahan kini berkurang saat terjual' : 'Stok bahan kini berkurang saat masak (Produksi)')
       await router.invalidate()
       return
     }
@@ -67,28 +66,29 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
 
   return (
     <Panel className="flex flex-col gap-3 p-4">
-      {/* R9 a7-04: the two ways a recipe product is stocked, named, so "Produksi" being closed in one is no surprise. */}
-      <p className="text-sm font-semibold text-default-primary">Cara stok produk ini: {deductModeName(r.deductOnSale)}</p>
-      <Switch label="Kurangi stok bahan setiap terjual" checked={r.deductOnSale} loading={busy} disabled={!ready || (empty && !r.deductOnSale)} onCheckedChange={(on) => void change(on)} />
-      <p className="text-sm text-default-secondary">{deductHint(r)}</p>
-      <ul className="list-disc pl-5 text-sm text-default-secondary">
-        {DEDUCT_MODES.map((m) => (
-          <li key={m.name}>
-            <span className="font-medium text-default-primary">{m.name}:</span> {m.text}
-          </li>
-        ))}
-      </ul>
+      {/* R10 a7-01: one plain question with two answers, instead of a switch and two named modes. */}
+      <p id="deduct-q" className="font-semibold text-default-primary">
+        {DEDUCT_QUESTION}
+      </p>
+      <SegmentedControl
+        aria-labelledby="deduct-q"
+        options={DEDUCT_CHOICES.map((c) => ({ value: c.value, label: c.label }))}
+        value={deductChoiceOf(r.deductOnSale)}
+        disabled={busy || !ready || (empty && !r.deductOnSale)}
+        onChange={(v) => v !== deductChoiceOf(r.deductOnSale) && void change(v === 'terjual')}
+      />
+      <p className="text-sm text-default-secondary">{empty && !r.deductOnSale ? 'Tambahkan bahan ke resep dulu, baru bisa memilih "Saat terjual".' : deductText(r.deductOnSale)}</p>
       {ownStock !== null && (
         <Alert variant="warning" size="small" role="alert">
           <div className="flex flex-col gap-2">
             <p className="font-semibold">Produk ini masih punya stok sendiri ({ownStock.toLocaleString('id-ID')})</p>
-            <p>Habiskan stoknya dulu, atau nolkan stoknya sekarang lalu nyalakan.</p>
+            <p>Untuk memilih "Saat terjual", habiskan stoknya dulu atau nolkan sekarang.</p>
             <ActionRow align="start">
               <Button width="auto" size="small" type="outline" color="light" asChild>
                 <Link to="/stok-opname">Ke Hitung stok</Link>
               </Button>
               <Button width="auto" size="small" type="outline" color="primary" disabled={busy} onClick={() => zeroAndEnable(ownStock)}>
-                Nolkan stok produk dan nyalakan
+                Nolkan stok produk
               </Button>
             </ActionRow>
           </div>

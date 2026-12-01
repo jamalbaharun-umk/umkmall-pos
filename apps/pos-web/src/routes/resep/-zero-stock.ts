@@ -5,7 +5,7 @@ import type { Result } from './-api'
 // Otherwise the draft count is deleted so nothing is left behind; if even that fails, the owner is told to check
 // Hitung stok.
 
-export const ZERO_NOTE = 'Stok produk dinolkan untuk "Kurangi stok bahan setiap terjual"'
+export const ZERO_NOTE = 'Stok produk dinolkan: bahan resep berkurang saat terjual'
 export const ZERO_REASON = 'Dijual dari bahan resep'
 export const ZERO_UNDONE = 'Stok produk belum dinolkan. Hitung stok tadi sudah dibatalkan, jadi tidak ada yang berubah.'
 /** Code of the one failure that leaves a draft behind; `describeError` gives it its own text. */

@@ -332,25 +332,35 @@ export function productCostHint(r: Pick<Recipe, 'costPerPortion' | 'product'>): 
 export const priceConfirm = (price: number, current: number) => `Harga jual menjadi ${rupiah(price)} (sebelumnya ${rupiah(current)}). Lanjutkan?`
 
 /**
- * R9 a7-04: the two ways a recipe product gets its stock. "Produksi" records a cooked batch as the product's own stock;
- * deducting on sale skips that and takes the ingredients at each sale. pos-api runs one at a time per product.
+ * R9 a7-04, R10 a7-01: the two ways a recipe product gets its stock, asked as one plain question. "Saat masak" records
+ * a cooked batch in Produksi as the product's own stock; "Saat terjual" skips that and takes the ingredients at each
+ * sale (`deductOnSale`). pos-api runs one at a time per product, so Produksi is closed while "Saat terjual" is chosen.
  */
-export const DEDUCT_MODES = [
-  { name: 'Produksi dulu', text: 'masak dulu lewat Produksi, lalu yang terjual mengurangi stok produk jadi.' },
-  { name: 'Jual langsung dari bahan', text: 'tidak perlu Produksi; setiap terjual, stok bahannya yang berkurang.' },
-] as const
-export const deductModeName = (on: boolean) => DEDUCT_MODES[on ? 1 : 0].name
+export const DEDUCT_QUESTION = 'Stok bahan berkurang kapan?'
+export type DeductChoice = 'masak' | 'terjual'
+export const DEDUCT_CHOICES: readonly { value: DeductChoice; label: string; text: string }[] = [
+  {
+    value: 'masak',
+    label: 'Saat masak',
+    text: 'Catat di Produksi setiap kali masak. Bahan berkurang saat itu, dan hasil masakan jadi stok produk.',
+  },
+  {
+    value: 'terjual',
+    label: 'Saat terjual',
+    text: 'Tidak perlu catat Produksi. Setiap ada yang terjual, bahannya langsung berkurang.',
+  },
+]
+export const deductChoiceOf = (deductOnSale: boolean): DeductChoice => (deductOnSale ? 'terjual' : 'masak')
+export const deductText = (deductOnSale: boolean) => DEDUCT_CHOICES.find((c) => c.value === deductChoiceOf(deductOnSale))!.text
+
+/** R10 a7-01: why Produksi is closed for a recipe whose ingredients are taken at each sale, and how to open it. */
+export const PRODUCTION_CLOSED_TEXT =
+  'Resep ini diatur "Stok bahan berkurang saat terjual", jadi tidak perlu dicatat di Produksi: bahannya sudah berkurang setiap ada yang terjual. Kalau Anda masak dulu baru jual, ubah pilihannya ke "Saat masak" di bawah.'
 
 /** R9 a7-03: what the one-step "Nolkan stok produk dan nyalakan" does, said before it runs. */
 export const zeroStockConfirm = (product: string, onHand: number) =>
-  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Susut stok di laporan untung rugi. Setelah itu, setiap terjual stok bahannya yang berkurang.`
+  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Susut stok di laporan untung rugi. Setelah itu, setiap ada yang terjual, bahannya yang berkurang.`
 
-/** UMK-2162: the line under "Potong bahan saat terjual", by its state. */
-export function deductHint(r: Pick<Recipe, 'deductOnSale' | 'lines'>): string {
-  if (r.deductOnSale) return 'Setiap ada yang terjual, stok bahannya ikut berkurang (stok paling lama dulu). Penjualan dibatalkan, bahannya kembali.'
-  if (r.lines.length === 0) return 'Tambahkan bahan ke resep dulu, lalu nyalakan.'
-  return 'Stok bahan belum ikut berkurang saat terjual. Nyalakan agar stok bahan berkurang setiap ada yang terjual.'
-}
 
 /**
  * a7-14, R7 (P0692, P0906): "Terbuang" per bahan, "Upah sekali masak", a base recipe ("Resep dasar") as a line and the
