@@ -1,6 +1,6 @@
 # UMK-2133 spike: cash, debit and kasbon sales without signal
 
-Status: prototype on a branch, no PR. Ship only if the owner says yes (a3-13, a5-14, F7-07).
+Status: shipping (owner said yes 2026-12-01). Findings a3-13, a5-14, F7-07.
 
 ## Goal
 A cash, debit or kasbon sale that gets no answer can be kept on the device and is sent by itself when the signal is
@@ -24,15 +24,20 @@ lost, or that is sent twice, is one sale. pos-api prices the cart again on arriv
 price or stock changed, shift closed, a line's discount PIN approval expired, voucher used up, kasbon past the
 customer's limit (the owner PIN is never stored), a recipe ingredient short.
 
-## Open questions for the owner
-1. A queued sale has no receipt number until it is sent (numbers are given at completion). Print "Struk menyusul"?
-2. Stock and reports do not count a queued sale until it is sent. Acceptable for a few minutes? For a day?
-3. Should the shift refuse to close while this device still holds queued sales? (Recommended: yes, a warning with the count.)
-4. Kasbon needs the customer's current limit: queue it only for a customer already loaded at the till?
-5. How long may a sale wait? After 24 h ask the cashier to check it.
+## Owner rulings (2026-12-01)
+1. A queued sale shows a temporary receipt number (`T-n`) marked "Menunggu sinyal"; the real number replaces it once sent.
+2. Stock and reports may lag until the sale is sent; the till shows "N penjualan belum terkirim".
+3. A shift cannot close while this device holds queued sales; the close screen offers "Kirim sekarang".
+4. Kasbon is queued only for a customer already loaded at the till.
+5. A sale refused on arrival stays in the list with pos-api's words (Hapus / Coba kirim lagi).
+
+## Verified in a browser (network cut)
+Cash sale with the network off: error dialog, then "Simpan tanpa sinyal" keeps it as T-1 "Menunggu sinyal". Back online it is
+sent by itself ("Struk T-1 sudah terkirim, sekarang Struk #1") and the day total counts it. With sends refused, the close
+screen shows the warning and "Kirim sekarang" and "Lanjut" is disabled; after a successful send the warning is gone.
 
 ## Not in the prototype
-Closing-shift guard, receipt placeholder, expiry, a Playwright pass with the network cut, cross-tab locking (two tabs
+Expiry after 24 h, cross-tab locking (two tabs
 could flush the same item; the idempotency key makes that harmless).
 
 ## Tests
