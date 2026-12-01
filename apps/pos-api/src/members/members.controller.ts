@@ -73,6 +73,8 @@ const MemberInput = z
       .min(1, 'Jatuh tempo paling cepat 1 hari')
       .max(365, 'Jatuh tempo paling lama 365 hari')
       .optional(),
+    // a6-18: "Pelanggan grosir": the lowest wholesale price of every product, whatever the quantity.
+    wholesale: z.boolean().optional(),
   })
   .strict();
 type MemberInput = z.infer<typeof MemberInput>;
@@ -97,6 +99,7 @@ const columns = {
   address: members.address,
   creditLimit: members.creditLimit,
   defaultDueDays: members.defaultDueDays,
+  wholesale: members.wholesale,
   createdAt: members.createdAt,
 };
 

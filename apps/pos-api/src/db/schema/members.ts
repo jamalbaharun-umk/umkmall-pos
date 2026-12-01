@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   date,
   integer,
@@ -39,6 +40,9 @@ export const members = pos
       creditLimit: rupiah('credit_limit'),
       // Days from the sale's store day to a new kasbon's due date, unless the till changes it for one sale.
       defaultDueDays: integer('default_due_days').notNull().default(14),
+      // a6-18: a wholesale customer (a project or a reseller) pays each product's lowest wholesale tier price at
+      // any quantity. The tiers themselves stay per product.
+      wholesale: boolean('wholesale').notNull().default(false),
       deletedAt: deletedAt(),
       createdAt: createdAt(),
       updatedAt: updatedAt(),

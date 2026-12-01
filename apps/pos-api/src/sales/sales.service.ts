@@ -569,7 +569,12 @@ export class SalesService {
     const shift = await lockDrawerShift(tx, s, 'sale');
     if (!shift) throw fail('Buka shift dulu sebelum berjualan');
 
-    const { byId, priced } = await this.price(tx, s.tenantId, input.lines);
+    const { byId, priced } = await this.price(
+      tx,
+      s.tenantId,
+      input.lines,
+      input.memberId,
+    );
     const canOverride = hasPermission(s, 'sales.price_override');
     const lines = input.lines.map((l, i) => {
       const p = byId.get(l.productId)!;
@@ -1167,7 +1172,9 @@ export class SalesService {
     db: Db | Tx,
     tenantId: string,
     lines: { productId: string; qty: number; unit?: string }[],
+    memberId?: string,
   ) {
+    const wholesale = await this.isWholesale(db, tenantId, memberId);
     const ids = [...new Set(lines.map((l) => l.productId))];
     const [rows, pricing] = await Promise.all([
       db
@@ -1209,7 +1216,7 @@ export class SalesService {
         tiers: extra?.tiers ?? [],
       };
     };
-    const priced = priceLines(lines, pricingOf);
+    const priced = priceLines(lines, pricingOf, { wholesale });
     const seen = new Set<string>();
     const complete = priced.map((q, i) => {
       if (!q)
@@ -1228,13 +1235,34 @@ export class SalesService {
     return { byId, priced: complete };
   }
 
+  /** a6-18: whether the sale's customer of this store pays wholesale prices (an unknown one is refused later). */
+  private async isWholesale(db: Db | Tx, tenantId: string, memberId?: string) {
+    if (!memberId) return false;
+    const [m] = await db
+      .select({ wholesale: members.wholesale })
+      .from(members)
+      .where(
+        and(
+          eq(members.tenantId, tenantId),
+          eq(members.id, memberId),
+          isNull(members.deletedAt),
+        ),
+      );
+    return m?.wholesale === true;
+  }
+
   /**
    * `POST /sales/quote`: what the cart's lines would cost now, with nothing written and no stock check.
    * The cart shows "Harga grosir" from `appliedTier` and "Tambah N lagi" from `nextTier`.
    */
   async quote(s: PosSession, input: QuoteInput) {
     assertMayDiscount(s, input.lines);
-    const { byId, priced } = await this.price(this.db, s.tenantId, input.lines);
+    const { byId, priced } = await this.price(
+      this.db,
+      s.tenantId,
+      input.lines,
+      input.memberId,
+    );
     // A manual price counts as the sale counts it: with sales.price_override only (ruling 2026-11-26).
     const canOverride = hasPermission(s, 'sales.price_override');
     const manual = input.lines.map((l, i) =>

@@ -547,7 +547,7 @@ function Register({
     const d = discounts[entryKey(cart[i])]
     return lineDiscountState(listPriced[i].lineTotal, d, cart[i].qty, pinRequired).problem ? l : { ...l, ...discountFields(d, false) }
   })
-  const sig = cartSignature(cart) + JSON.stringify(quoteLines)
+  const sig = cartSignature(cart) + JSON.stringify(quoteLines) + (member?.id ?? '')
   useEffect(() => {
     if (cart.length === 0) {
       setQuote(undefined)
@@ -557,7 +557,7 @@ function Register({
     let stale = false
     setQuoteState('loading')
     const t = setTimeout(() => {
-      quoteCart({ data: quoteLines })
+      quoteCart({ data: { lines: quoteLines, memberId: member?.id } })
         .then((r) => {
           if (stale) return
           if (r.ok) setQuote({ sig, quote: r.data })
