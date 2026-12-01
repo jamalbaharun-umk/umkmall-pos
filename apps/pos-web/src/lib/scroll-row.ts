@@ -18,3 +18,9 @@ export function scrollActiveIntoView(row: HTMLElement | null): void {
   const active = row?.querySelector<HTMLElement>('[aria-current]')
   active?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
 }
+
+/**
+ * R9 a8-06: a row of two or three short segments that share the width evenly and never scroll, so no label hides behind
+ * the edge at 360 px. One line still (labels never wrap); padding is trimmed so "Pengeluaran" fits a third of a phone.
+ */
+export const EVEN_ROW = 'w-full [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-0 [&>*]:px-2 [&>*]:whitespace-nowrap'

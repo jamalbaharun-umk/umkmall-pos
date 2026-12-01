@@ -1,3 +1,4 @@
+import { OfflineSaveNote } from '@/components/offline-save-note'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -58,7 +59,7 @@ import {
 } from './-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
-import { RECIPE_STOCK_WARNING, trackRecipeSold } from '@/lib/product-search'
+import { RECIPE_STOCK_WARNING, trackRecipeSold, trackUntracked, UNTRACKED_PURCHASE_NOTE } from '@/lib/product-search'
 
 const NO_DRAWER: Drawer = { canUse: false, open: false, autoOpen: false }
 
@@ -127,6 +128,7 @@ export function OrderForm({
   const lock = useRef(false) // state lags a burst of clicks; the ref does not
   // UMK-2162: products whose recipe deducts its ingredients on sale; a purchase of one is allowed but warned about.
   const [recipeSold, setRecipeSold] = useState(() => new Set(products.filter((p) => p.deductsIngredients).map((p) => p.id)))
+  const [untracked, setUntracked] = useState(() => new Set(products.filter((p) => p.untracked).map((p) => p.id)))
 
   const canManage = useCan('purchasing.manage')
   const title = order ? `Ubah pembelian dari ${order.supplierName}` : 'Pembelian baru'
@@ -404,8 +406,10 @@ export function OrderForm({
                       initial={products}
                       known={savedProducts}
                       value={l.productId}
+                      use="purchase"
                       onPick={(p) => {
                         setRecipeSold((ids) => trackRecipeSold(ids, p))
+                        setUntracked((ids) => trackUntracked(ids, p))
                         set(i, { productId: p.id, unitId: undefined, unitCost: l.unitCost || String(p.costPrice || '') })
                         // R9 a7-01: flour counted in gram starts per kg, its price per kg (Rp15 per gram is Rp15.000).
                         void fetchUnits(p.id).then((u) => {
@@ -414,6 +418,9 @@ export function OrderForm({
                         })
                       }}
                     />
+                    {untracked.has(l.productId) && (
+                      <p className="mt-2 text-sm text-default-secondary">{UNTRACKED_PURCHASE_NOTE}</p>
+                    )}
                     {recipeSold.has(l.productId) && (
                       <Alert variant="warning" size="small" className="mt-2">
                         {RECIPE_STOCK_WARNING}{' '}
@@ -524,6 +531,7 @@ export function OrderForm({
           </div>
         </Card>
         <ErrorText>{error}</ErrorText>
+        <OfflineSaveNote what="Pembelian" />
         {order ? (
           <ActionRow>
             <Button width="auto" asChild type="outline" color="light" disabled={busy}>

@@ -2,7 +2,7 @@ import { Select } from '@umkmall/ui'
 import { Button } from '@umkmall/ui/primitives'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { searchStockProducts } from '../routes/pembelian/-api'
-import { latestOnly, PICKER_DEBOUNCE_MS, pickerOptions, remember, type PickerProduct } from '../lib/product-search'
+import { latestOnly, PICKER_DEBOUNCE_MS, pickerOptions, remember, type PickerProduct, type PickerUse } from '../lib/product-search'
 
 /**
  * A product picker for a line of a purchase or a stock opname. Searches pos-api as you type (name, SKU or
@@ -16,6 +16,7 @@ export function ProductPicker({
   initial,
   known,
   error,
+  use = 'stock',
   onPick,
 }: {
   label: string
@@ -23,6 +24,8 @@ export function ProductPicker({
   initial: PickerProduct[]
   known?: PickerProduct[]
   error?: string
+  /** `purchase` also lists products made without stock (R9 a6-01). */
+  use?: PickerUse
   onPick: (product: PickerProduct) => void
 }) {
   const [results, setResults] = useState<PickerProduct[]>(initial)
@@ -53,7 +56,7 @@ export function ProductPicker({
     setReloaded(false)
     timer.current = setTimeout(async () => {
       try {
-        const page = await searchStockProducts({ data: { q } })
+        const page = await searchStockProducts({ data: { q, use } })
         if (!order.current.isLatest(n)) return
         setResults(page.data)
         setSeen((s) => remember(s, page.data))
@@ -76,7 +79,7 @@ export function ProductPicker({
     const n = order.current.next()
     setRetrying(true)
     try {
-      const page = await searchStockProducts({ data: { q: failedQuery } })
+      const page = await searchStockProducts({ data: { q: failedQuery, use } })
       if (!order.current.isLatest(n)) return
       setResults(page.data)
       setSeen((s) => remember(s, page.data))

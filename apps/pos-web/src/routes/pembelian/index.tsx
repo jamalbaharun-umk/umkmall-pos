@@ -169,7 +169,7 @@ function OrdersPage() {
                     className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-default-secondary"
                   >
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-default-primary">
+                      <p className="font-medium text-default-primary [overflow-wrap:anywhere]">
                         {orderCode(o)} · {o.supplierName}
                       </p>
                       <p className="text-sm text-default-secondary">

@@ -101,7 +101,7 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
     return (
       <div className="grid gap-3" role="status" aria-label="Memuat ringkasan">
         <Skeleton className="h-28 w-full" />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 @2xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-24 w-full" />
           ))}
@@ -140,7 +140,7 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
         }
         values={trend((b) => b.sales)}
       />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 @2xl:grid-cols-3">
         <StatTile
           className={TILE}
           label="Transaksi"
@@ -180,7 +180,7 @@ function AfterCosts({ ctx }: { ctx: WidgetContext }) {
   if (state.status === 'hidden') return null
   const d = state.status === 'ready' ? state.data : null
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-3 @xl:grid-cols-2">
       <StatTile
         className={TILE}
         label="Untung setelah biaya toko (bulan ini)"
@@ -397,8 +397,8 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
       >
         <ul className="flex flex-col divide-y divide-border-light">
           {(d?.rows ?? []).map((r) => (
-            <li key={r.productId} className="flex min-w-0 items-center justify-between gap-3 py-2">
-              <div className="min-w-0">
+            <li key={r.productId} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+              <div className="min-w-0 flex-[1_1_10rem]">
                 <p className="text-sm font-medium [overflow-wrap:anywhere]">{r.name}</p>
                 <p className="text-xs text-default-secondary">
                   {formatDay(r.expiresAt)} · {r.qty} {r.unit.toLowerCase()}

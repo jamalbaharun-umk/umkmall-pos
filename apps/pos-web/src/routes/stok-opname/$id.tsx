@@ -38,8 +38,8 @@ function OpnamePage() {
       },
       action === 'approve'
         ? {
-            body: 'Stok disesuaikan ke jumlah yang dihitung, terhadap stok saat ini. Opname tidak bisa diubah lagi.',
-            label: 'Setujui',
+            body: 'Stok diubah ke jumlah yang dihitung. Setelah disetujui, hasil hitung ini tidak bisa diubah lagi.',
+            label: 'Setujui dan ubah stok',
           }
         : { body: 'Hasil hitung ini dihapus permanen. Stok tidak berubah.', label: 'Hapus' },
     )
@@ -59,7 +59,7 @@ function OpnamePage() {
                 Hapus
               </Button>
               <Button width="auto" onClick={() => run('approve')}>
-                Simpan hasil hitung
+                Setujui dan ubah stok
               </Button>
             </>
           )}

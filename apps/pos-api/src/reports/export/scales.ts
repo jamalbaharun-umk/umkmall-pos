@@ -107,7 +107,10 @@ export function bucketEnd(scale: Scale, start: string): string {
   return addDays(nextBucket(scale, start), -1);
 }
 
-/** "Rab" for a short day window, "20 Nov" for a long one, "Nov" and "2026" for months and years. */
+/**
+ * "Rab 25" for a short day window (R9 a8-03: a weekday alone does not say which Wednesday), "20 Nov" for a long one,
+ * "Nov" and "2026" for months and years.
+ */
 export function bucketLabel(
   scale: Scale,
   start: string,
@@ -120,7 +123,7 @@ export function bucketLabel(
     return count > 12 ? `${MONTHS[m - 1]} ${y.slice(2)}` : MONTHS[m - 1];
   const day = Number(start.slice(8, 10));
   return count <= 7
-    ? DAYS[new Date(parse(start)).getUTCDay()]
+    ? `${DAYS[new Date(parse(start)).getUTCDay()]} ${day}`
     : `${day} ${MONTHS[m - 1]}`;
 }
 

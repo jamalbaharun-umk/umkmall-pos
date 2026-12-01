@@ -374,6 +374,16 @@ button[aria-label="Sembunyikan kata sandi"] {
 }
 
 /*
+ * Chart legends (dashboard "Cara bayar", "Umur kasbon"): a long method or bucket name wraps instead of being cut, so
+ * "Kasbon (belum dibayar)" and "Debit BCA" are read whole on a tablet card (R9 a8-05).
+ */
+.ds-chart-legend .ds-chart-legend-label {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+/*
  * Meter lists (dashboard "Stok menipis"): a long product or variant name wraps in full instead of being cut, so
  * "Celana Chino Putih S" and "... Putih XL" stay apart at 360 px (R8 r8-o-05) and a long variant name is read whole on
  * desktop too (persona check 2026-12-01). The name is never clamped; when the card is too narrow for it

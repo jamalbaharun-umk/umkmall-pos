@@ -393,6 +393,42 @@ describe('stock in (U6)', () => {
         .expect(422);
     });
 
+    it('buys a product made without stock and starts counting it when the goods are received (R9 a6-01)', async () => {
+      const id = await product(a, { type: 'non_stock' });
+      const listed = async (use: string) =>
+        rows(
+          await http()
+            .get(`/catalog/products?use=${use}&perPage=100`)
+            .set('Authorization', a.auth)
+            .expect(200),
+        ).some((r) => r.id === id);
+      expect(await listed('purchase')).toBe(true);
+      expect(await listed('stock')).toBe(false);
+      const typeOf = async () =>
+        (
+          await http()
+            .get(`/catalog/products/${id}`)
+            .set('Authorization', a.auth)
+            .expect(200)
+        ).body.type as string;
+      const o = await order(a, [{ productId: id, qty: 12, unitCost: 1500 }]);
+      expect(await typeOf()).toBe('non_stock'); // a draft changes nothing yet
+      await approve(a, o.id).expect(200);
+      expect(await typeOf()).toBe('product');
+      expect((await stockOf(a, id)).onHand).toBe(12);
+      // The agent's stock-in never changes an existing product, so it keeps refusing one without stock.
+      const other = await product(a, { type: 'non_stock' });
+      await http()
+        .post('/purchasing/orders/stock-in')
+        .set('Authorization', a.auth)
+        .set('Idempotency-Key', `r9-${Math.random()}`)
+        .send({
+          supplierId: await supplier(a),
+          lines: [{ productId: other, qty: 1, unitCost: 1 }],
+        })
+        .expect(422);
+    });
+
     it("gives store B 404 on every route of store A's order", async () => {
       const o = await order(a, [
         { productId: await product(a), qty: 1, unitCost: 1 },
