@@ -31,6 +31,8 @@ export const storeProfiles = pos
       receiptFooter: text('receipt_footer'),
       // F9-08: the receipt printer's paper, in mm: 58 (the small Bluetooth printers most stalls use) or 80.
       receiptPaperWidth: integer('receipt_paper_width').notNull().default(58),
+      // The owner's name on a receipt they rang up ("Kasir: Bu Sari"); null prints "Pemilik". Optional.
+      ownerName: text('owner_name'),
       // Stored under tenants/<id>/ so the U8 purge's prefix delete removes it.
       logoKey: text('logo_key'),
       logoContentType: text('logo_content_type'),
@@ -47,6 +49,10 @@ export const storeProfiles = pos
       check(
         'store_profiles_receipt_paper_width_ck',
         sql`${t.receiptPaperWidth} in (58, 80)`,
+      ),
+      check(
+        'store_profiles_owner_name_ck',
+        sql`${t.ownerName} is null or char_length(${t.ownerName}) between 1 and 60`,
       ),
     ],
   )

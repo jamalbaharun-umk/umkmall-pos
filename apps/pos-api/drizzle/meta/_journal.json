@@ -568,6 +568,13 @@
       "when": 1796093800340,
       "tag": "0080_category_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796095449498,
+      "tag": "0081_store_owner_name",
+      "breakpoints": true
     }
   ]
 }

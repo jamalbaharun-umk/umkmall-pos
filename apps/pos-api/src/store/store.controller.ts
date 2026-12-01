@@ -73,6 +73,13 @@ const ProfileInput = z
       .max(200, 'Maksimal 200 karakter')
       .optional()
       .transform((v) => (v === '' ? null : v)),
+    // The owner's name on receipts they ring up: left out keeps it, empty clears it ("Pemilik" again).
+    ownerName: z
+      .string()
+      .trim()
+      .max(60, 'Maksimal 60 karakter')
+      .optional()
+      .transform((v) => (v === '' ? null : v)),
     // F9-08: left out keeps the saved width.
     receiptPaperWidth: z
       .union([z.literal(58), z.literal(80)], {
@@ -115,6 +122,7 @@ export class StoreController {
       phone: row?.phone ?? null,
       receiptFooter: row?.receiptFooter ?? null,
       receiptPaperWidth: row?.receiptPaperWidth ?? 58,
+      ownerName: row?.ownerName ?? null,
       hasLogo: Boolean(row?.logoKey),
       // UMK-1992: the cashier's wallet step needs to know whether a QRIS image exists.
       qrisConfigured: Boolean(row?.qrisKey),
@@ -143,6 +151,7 @@ export class StoreController {
       phone: input.phone,
       receiptFooter: input.receiptFooter,
       receiptPaperWidth: input.receiptPaperWidth,
+      ownerName: input.ownerName,
     };
     await this.db
       .insert(storeProfiles)
