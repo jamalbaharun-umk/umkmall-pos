@@ -1,0 +1,2 @@
+ALTER TABLE "pos"."store_profiles" ADD COLUMN "owner_name" text;--> statement-breakpoint
+ALTER TABLE "pos"."store_profiles" ADD CONSTRAINT "store_profiles_owner_name_ck" CHECK ("pos"."store_profiles"."owner_name" is null or char_length("pos"."store_profiles"."owner_name") between 1 and 60);

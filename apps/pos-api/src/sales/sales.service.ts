@@ -41,6 +41,8 @@ import {
   saleVoids,
   salesSettings,
   staff,
+  storeProfiles,
+  helperSessions,
   tenants,
   isStocked,
 } from '../db/schema';
@@ -1896,6 +1898,27 @@ export class SalesService {
         .from(staff)
         .where(and(eq(staff.tenantId, s.tenantId), eq(staff.id, sale.actorId)));
       cashier = row?.name ?? 'Kasir';
+    } else if (sale.actorKind === 'owner') {
+      // The owner's own name when the store profile has one (owner request 1 Dec 2026), else "Pemilik".
+      const [row] = await this.db
+        .select({ name: storeProfiles.ownerName })
+        .from(storeProfiles)
+        .where(eq(storeProfiles.tenantId, s.tenantId));
+      cashier = row?.name ?? 'Pemilik';
+    } else if (sale.actorKind === 'helper') {
+      // The name the owner gave the helper at the handover, else "Pembantu".
+      const [row] = await this.db
+        .select({ name: helperSessions.name })
+        .from(sales)
+        .innerJoin(
+          helperSessions,
+          and(
+            eq(helperSessions.tenantId, sales.tenantId),
+            eq(helperSessions.id, sales.helperSessionId),
+          ),
+        )
+        .where(and(eq(sales.tenantId, s.tenantId), eq(sales.id, id)));
+      cashier = row?.name ?? HELPER_LABEL;
     }
     // The void record of a voided or refunded sale: its reason and where its gateway refund stands. `refunded` only
     // once the gateway says the money went back: a pending or refused refund still owes the customer.
