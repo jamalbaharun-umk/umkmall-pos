@@ -170,6 +170,12 @@ function SalePage() {
             )}
             <dt className="font-medium">Metode pembayaran</dt>
             <dd className="text-right">{r.paymentMethod}</dd>
+            {r.edcApprovalCode && (
+              <>
+                <dt className="font-medium">Kode persetujuan EDC</dt>
+                <dd className="text-right">{r.edcApprovalCode}</dd>
+              </>
+            )}
             {r.note && (
               <>
                 <dt className="font-medium">Catatan</dt>

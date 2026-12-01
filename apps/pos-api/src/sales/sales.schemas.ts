@@ -93,6 +93,17 @@ export const SaleInput = z
       .optional(),
     paid: rupiah,
     note: z.string().trim().max(200).optional(),
+    // a3-03: the EDC terminal's approval code of a debit/card sale (letters and digits, optional). Refused for any
+    // other method.
+    edcApprovalCode: z
+      .string({ invalid_type_error: 'Kode persetujuan EDC tidak valid' })
+      .trim()
+      .regex(
+        /^[A-Za-z0-9]{1,20}$/,
+        'Kode persetujuan EDC: huruf atau angka, paling banyak 20',
+      )
+      .transform((c) => c.toUpperCase())
+      .optional(),
     // UMK-2166 (design 60): a kasbon's due date in days from today, when the till changes it for this sale ("Ubah
     // jatuh tempo"); else the customer's default. Refused for any other method.
     dueDays: z
