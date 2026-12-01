@@ -253,11 +253,11 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
   const status = typeof f.status === 'number' ? f.status : undefined
   const text = isSafeText(f.error) ? f.error.trim() : isSafeText(f.message) ? f.message.trim() : undefined
 
-  // PR 217 review: zeroing a product's stock failed and its draft stock count could not be deleted either.
+  // PR 217/219 reviews: zeroing a product's stock got no clear answer and its draft count could not be deleted.
   if (f.code === 'zero_stock_draft_left') {
     return {
-      what: 'Stok produk belum dinolkan, dan satu draf hitung stok tertinggal.',
-      todo: 'Buka Hitung stok, hapus draf "Stok produk dinolkan", lalu coba lagi saat sinyal bagus.',
+      what: 'Belum pasti stok produk sudah dinolkan.',
+      todo: 'Cek Hitung stok. Kalau ada draf "Stok produk dinolkan", hapus lalu coba lagi saat sinyal bagus. Kalau sudah disetujui, stoknya sudah 0: tinggal nyalakan lagi.',
       code: 'ZERO_STOCK_DRAFT_LEFT',
       primary: 'none',
     }
