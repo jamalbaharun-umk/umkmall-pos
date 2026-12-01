@@ -32,7 +32,7 @@ export const Route = createFileRoute('/laporan/$jenis')({
 })
 
 const cell = (c: Column, v: string | number | null | undefined) =>
-  v == null ? (c.cashDiff ? 'Belum dihitung' : '–') : c.cashDiff ? cashDiff(Number(v)) : c.money ? rupiah(Number(v)) : String(v)
+  v == null ? (c.cashDiff ? 'Belum dihitung' : 'Tidak ada') : c.cashDiff ? cashDiff(Number(v)) : c.money ? rupiah(Number(v)) : String(v)
 
 const PRINT_CSS = `@media print {
   body * { visibility: hidden; }
@@ -302,7 +302,7 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
         <>
         <ReportCards def={def} rows={rows} />
         <div className="hidden md:block print:block">
-        <Table density="compact">
+        <Table density="comfortable">
           <TableHeader>
             <TableRow>
               {def.columns.map((c) => (
@@ -353,9 +353,9 @@ function SalesSplit({ totals }: { totals: Record<string, number> }) {
         {line('Uang masuk dari jualan', totals.revenue ?? 0)}
         {line('Lunas', totals.settledSales ?? 0, true)}
         {line('Kasbon', totals.creditSales ?? 0, true)}
-        {line('Piutang dibayar (uang masuk)', totals.receivablePaid ?? 0)}
+        {line('Kasbon dibayar (uang masuk)', totals.receivablePaid ?? 0)}
       </dl>
-      <p className="mt-2 text-sm text-default-secondary">Pembayaran piutang bukan penjualan baru; omzet tidak dihitung dua kali.</p>
+      <p className="mt-2 text-sm text-default-secondary">Pembayaran kasbon bukan penjualan baru; omzet tidak dihitung dua kali.</p>
     </section>
   )
 }
@@ -435,8 +435,8 @@ function CashierPanel({
       </ul>
       <p className="mt-2 text-sm text-default-secondary">
         {picked
-          ? 'Menampilkan shift kasir ini saja; total di bawah tetap untuk semua kasir. Ketuk namanya lagi untuk melihat semua.'
-          : 'Ketuk nama untuk melihat shift-nya.'}
+          ? 'Menampilkan sesi kasir ini saja; total di bawah tetap untuk semua kasir. Ketuk namanya lagi untuk melihat semua.'
+          : 'Ketuk nama untuk melihat sesi kasirnya.'}
         {truncated ? ' Ringkasan hanya dari baris yang ditampilkan.' : ''}
       </p>
     </section>

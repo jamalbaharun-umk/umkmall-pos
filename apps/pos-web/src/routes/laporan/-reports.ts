@@ -72,7 +72,7 @@ export const REPORTS: Record<string, ReportDef> = {
   shift: {
     kind: 'shifts',
     title: 'Laporan kasir',
-    hint: 'Per shift kasir, menurut tanggal shift dibuka: penjualan dan selisih kas. Penjualan per tanggal ada di laporan penjualan.',
+    hint: 'Per sesi kasir, menurut tanggal kasir dibuka: penjualan dan selisih kas. Penjualan per tanggal ada di laporan penjualan.',
     columns: [
       { key: 'cashier', label: 'Kasir' },
       { key: 'openedAt', label: 'Buka' },
@@ -82,7 +82,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'grossProfit', label: 'Untung dari jualan', money: true },
       { key: 'rounding', label: 'Pembulatan', money: true },
       { key: 'openingCash', label: 'Kas awal', money: true },
-      { key: 'receivablePayments', label: 'Pembayaran piutang', money: true },
+      { key: 'receivablePayments', label: 'Pembayaran kasbon', money: true },
       { key: 'cashIn', label: 'Kas masuk', money: true },
       { key: 'cashOut', label: 'Kas keluar', money: true },
       { key: 'expectedCash', label: 'Harusnya ada', money: true },
@@ -90,7 +90,7 @@ export const REPORTS: Record<string, ReportDef> = {
       { key: 'difference', label: 'Uang kurang/lebih', money: true, cashDiff: true },
     ],
     totals: [
-      { key: 'shifts', label: 'Jumlah shift' },
+      { key: 'shifts', label: 'Jumlah sesi kasir' },
       { key: 'salesCount', label: 'Jumlah transaksi' },
       { key: 'revenue', label: 'Uang masuk dari jualan', money: true },
       { key: 'cost', label: 'Harga beli barang', money: true },

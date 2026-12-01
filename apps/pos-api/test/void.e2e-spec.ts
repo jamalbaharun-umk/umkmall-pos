@@ -393,7 +393,7 @@ describe('void a full sale (UMK-1962)', () => {
           pin,
         }).expect(422);
         expect(res.body.message).toBe(
-          'Buka shift dulu untuk membatalkan struk tunai',
+          'Buka kasir dulu untuk membatalkan struk tunai',
         );
       }
       expect(await statusOf(sale.body.id)).toBe('completed');
@@ -668,7 +668,7 @@ describe('void a full sale (UMK-1962)', () => {
       const blocked = await voidSale(s.auth, sale.body.id, s.approval);
       expect(blocked.status).toBe(422);
       expect(blocked.body.message).toBe(
-        'Buka shift dulu untuk membatalkan struk tunai',
+        'Buka kasir dulu untuk membatalkan struk tunai',
       );
       expect(await statusOf(sale.body.id)).toBe('completed');
       expect(

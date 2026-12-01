@@ -36,10 +36,10 @@ function ShiftPage() {
   const diff = shift.difference ?? 0
   return (
     <Page
-      title={`Shift ${formatDate(shift.openedAt)}`}
+      title={`Sesi kasir ${formatDate(shift.openedAt)}`}
       crumbs={[
         { label: 'Kasir', to: '/kasir' },
-        { label: 'Riwayat shift', to: '/kasir/shift' },
+        { label: 'Riwayat kasir', to: '/kasir/shift' },
         { label: 'Detail' },
       ]}
       actions={
@@ -142,7 +142,7 @@ function ShiftPage() {
                         <TableCell>
                           <Badge color={e.direction === 'in' ? 'success' : 'warning'}>{directionLabel(e.direction)}</Badge>
                         </TableCell>
-                        <TableCell>{entryNote(e) ?? '–'}</TableCell>
+                        <TableCell>{entryNote(e) ?? 'Tanpa catatan'}</TableCell>
                         <TableCell className="text-right tabular-nums">{signedAmount(e, rupiah)}</TableCell>
                         <TableCell className="text-right">
                           <UndoButton e={e} open={!closed} onPick={setUndoing} />

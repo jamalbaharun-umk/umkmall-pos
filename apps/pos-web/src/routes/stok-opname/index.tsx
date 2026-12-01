@@ -109,7 +109,7 @@ function OpnamesPage() {
                   onKeyDown={(e) => e.key === 'Enter' && open(o.id)}
                 >
                   <TableCell className="font-medium">{formatDate(o.createdAt)}</TableCell>
-                  <TableCell className="max-w-md truncate">{o.note ?? '–'}</TableCell>
+                  <TableCell className="max-w-md truncate">{o.note ?? 'Tanpa catatan'}</TableCell>
                   <TableCell>
                     <StatusBadge status={o.status} count />
                   </TableCell>

@@ -37,14 +37,14 @@ describe('expense outbox (F7-07)', () => {
     const seen: string[] = []
     const r = await flushOutbox(s, ME, async (i) => {
       seen.push(i.key)
-      if (i.key === 'b') return { ok: false, status: 422, error: 'Buka shift dulu' }
+      if (i.key === 'b') return { ok: false, status: 422, error: 'Buka kasir dulu' }
       if (i.key === 'c') return { ok: false, status: 0, error: '' }
       return { ok: true }
     })
     expect(seen).toEqual(['a', 'b', 'c'])
     expect(r.sent).toBe(1)
     expect(r.left.map((i) => [i.key, i.error])).toEqual([
-      ['b', 'Buka shift dulu'],
+      ['b', 'Buka kasir dulu'],
       ['c', undefined],
       ['d', undefined],
     ])

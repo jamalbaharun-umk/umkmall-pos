@@ -125,9 +125,9 @@ const paymentHash = (orderId: string, input: PaymentInput) =>
 
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk catatan lain';
 const NO_SHIFT =
-  'Belum ada shift buka. Buka shift untuk membayar dari laci, atau pilih Di luar laci.';
+  'Belum ada kasir yang buka. Buka kasir untuk membayar dari laci, atau pilih Di luar laci.';
 const NO_SHIFT_REFUND =
-  'Belum ada shift buka. Buka shift untuk menerima uang ke laci, atau pilih Kas toko.';
+  'Belum ada kasir yang buka. Buka kasir untuk menerima uang ke laci, atau pilih Kas toko.';
 
 /** "PB-0012": the store's n-th purchase. */
 export const purchaseNumber = (n: number | null) =>
@@ -157,7 +157,7 @@ type Key = { id: string; hash: string; actorId: string };
 const notYours = () =>
   new ForbiddenException({
     message:
-      'Anda tidak bisa membatalkan uang retur ini. Yang bisa: kasir shift tempat uang itu masuk, admin, atau pemilik.',
+      'Anda tidak bisa membatalkan uang retur ini. Yang bisa: kasir yang memegang laci tempat uang itu masuk, admin, atau pemilik.',
     error: 'Forbidden',
     statusCode: 403,
     code: 'DRAWER_REFUND_NOT_YOURS',

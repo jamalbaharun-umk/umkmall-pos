@@ -358,7 +358,7 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     ]) {
       const res = await pay(auth, s.rid, { amount: 1000 }, k).expect(422);
       expect(res.body).toMatchObject({
-        message: 'Buka shift dulu sebelum menerima pembayaran tunai',
+        message: 'Buka kasir dulu sebelum menerima pembayaran tunai',
       });
     }
     const r = await get(s.auth, `/receivables/${s.rid}`).expect(200);
@@ -536,7 +536,7 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     // The owner can open a shift, so the cash is not taken outside one.
     expect(paid.status).toBe(422);
     expect(paid.body.message).toBe(
-      'Buka shift dulu sebelum menerima pembayaran tunai',
+      'Buka kasir dulu sebelum menerima pembayaran tunai',
     );
     const detail = await get(s.auth, `/shifts/${s.shiftId}`).expect(200);
     expect(detail.body).toMatchObject({
@@ -584,7 +584,7 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     const cols = header.split(',');
     const cells = row.split(',');
     const cell = (name: string) => cells[cols.indexOf(name)];
-    expect(cell('Pembayaran piutang')).toBe('2500');
+    expect(cell('Pembayaran kasbon')).toBe('2500');
     expect(cell('Kas masuk')).toBe('2500');
     expect(cell('Kas keluar')).toBe('0');
     expect(cell('Harusnya ada')).toBe('102500');

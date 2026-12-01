@@ -81,9 +81,9 @@ const STEPS: Record<string, GuideStep[]> = {
     'Ketuk satu struk untuk melihat rinciannya, mencetak ulang, atau membatalkannya.',
   ),
   '/kasir/shift': screen(
-    'Riwayat shift',
-    'Setiap shift mencatat uang awal, penjualan, dan hitungan laci saat ditutup.',
-    'Ketuk satu shift untuk melihat selisih laci dan uang masuk atau keluar.',
+    'Riwayat kasir',
+    'Setiap sesi kasir mencatat uang awal, penjualan, dan hitungan laci saat ditutup.',
+    'Ketuk satu sesi kasir untuk melihat selisih laci dan uang masuk atau keluar.',
   ),
   '/kasir/kas-laci': screen(
     'Kas laci',
@@ -92,7 +92,7 @@ const STEPS: Record<string, GuideStep[]> = {
   ),
   '/kas-toko': screen(
     'Kas toko',
-    'Kas toko adalah uang toko di luar laci kasir, misalnya setoran shift.',
+    'Kas toko adalah uang toko di luar laci kasir, misalnya setoran sesi kasir.',
     'Saldo dan riwayat uang masuk dan keluar kas toko tampil di sini.',
   ),
   '/kas-toko/setoran': screen(
@@ -116,7 +116,7 @@ const STEPS: Record<string, GuideStep[]> = {
     'Metode di daftar ini muncul sebagai pilihan saat membayar di kasir.',
   ),
   '/piutang': screen(
-    'Piutang',
+    'Kasbon',
     'Kasbon pelanggan dan cicilannya dicatat di sini.',
     'Ketuk satu kasbon untuk menerima pembayaran atau mengirim pengingat.',
   ),

@@ -67,7 +67,7 @@ function DepositsPage() {
                       <TableCell>{formatDate(d.createdAt)}</TableCell>
                       <TableCell>{d.collectorName}</TableCell>
                       <TableCell>{d.receivedByName}</TableCell>
-                      <TableCell>{d.note ?? '–'}</TableCell>
+                      <TableCell>{d.note ?? 'Tanpa catatan'}</TableCell>
                       <TableCell className="text-right tabular-nums">{rupiah(d.amount)}</TableCell>
                       <TableCell className="text-right tabular-nums">{rupiah(d.outstandingAfter)}</TableCell>
                     </TableRow>

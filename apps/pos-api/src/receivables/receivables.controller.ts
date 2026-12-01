@@ -600,13 +600,13 @@ export class ReceivablesService {
         if (r.cancelledAt)
           throw fieldError(
             'amount',
-            'Piutang ini sudah dibatalkan bersama struknya',
+            'Kasbon ini sudah dibatalkan bersama struknya',
           );
-        if (r.rest === 0) throw fieldError('amount', 'Piutang sudah lunas');
+        if (r.rest === 0) throw fieldError('amount', 'Kasbon sudah lunas');
         if (input.amount > r.rest)
           throw fieldError(
             'amount',
-            `Pembayaran melebihi sisa piutang (${formatRupiah(r.rest)})`,
+            `Pembayaran melebihi sisa kasbon (${formatRupiah(r.rest)})`,
           );
         const method = await this.method(tx, s.tenantId, input.paymentMethodId);
         // Cash taken while the actor has an open shift goes into that drawer: a ledger entry raises the
@@ -646,7 +646,7 @@ export class ReceivablesService {
           if (hasPermission(s, 'sales.create'))
             throw fieldError(
               '_',
-              'Buka shift dulu sebelum menerima pembayaran tunai',
+              'Buka kasir dulu sebelum menerima pembayaran tunai',
             );
           await recordStoreCash(tx, s, cashIn);
         }
@@ -725,7 +725,7 @@ export class ReceivablesService {
     if (m.isCredit)
       throw fieldError(
         'paymentMethodId',
-        'Piutang tidak dapat dibayar dengan kasbon',
+        'Kasbon tidak dapat dibayar dengan kasbon',
       );
     // UMK-1991: an instalment is recorded as taken at the cashier; a PG bill for one is not built.
     if (m.isOnline)

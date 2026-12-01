@@ -104,7 +104,7 @@ function KasbonCard({ k }: { k: KasbonItem }) {
           <div key={p.id} className="flex justify-between gap-4">
             <dt className="text-default-secondary">
               Dibayar {shortDate(p.paidOn)} ({p.method.toLowerCase()})
-              {p.byCollector && <span className="block text-xs">Diambil penagih di luar shift</span>}
+              {p.byCollector && <span className="block text-xs">Diambil penagih di luar jam kasir</span>}
             </dt>
             <dd className="tabular-nums text-default-success">{rupiah(-p.amount)}</dd>
           </div>

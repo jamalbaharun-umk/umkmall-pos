@@ -164,7 +164,7 @@ function RecipePage() {
       <section aria-label="Biaya" className="grid gap-3 sm:grid-cols-3">
         <StatTile label={`Modal 1 ${r.yieldUnit}`} value={rupiah(r.costPerPortion)} hint={`Dari ${r.yieldQty} ${r.yieldUnit} sekali masak`} />
         <StatTile label="Harga jual" value={rupiah(r.product.sellingPrice)} hint={`Harga modal produk ${rupiah(r.product.costPrice)}`} />
-        <StatTile label="Persen untung" value={margin === null ? '–' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Bagian harga jual yang jadi untung'} />
+        <StatTile label="Persen untung" value={margin === null ? 'Belum ada' : percentText(margin)} hint={incomplete ? 'Biaya belum lengkap' : margin === null ? 'Harga jual belum diisi' : 'Bagian harga jual yang jadi untung'} />
       </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -295,7 +295,7 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
                     {stockText(l) && <span className="text-xs text-default-secondary">{stockText(l)}</span>}
                   </span>
                 </TableCell>
-                <TableCell className="text-right whitespace-nowrap">{l.missingCost ? '–' : rupiah(l.cost)}</TableCell>
+                <TableCell className="text-right whitespace-nowrap">{l.missingCost ? 'Belum ada harga' : rupiah(l.cost)}</TableCell>
                 <TableCell className="text-right whitespace-nowrap">{setCost(l)}</TableCell>
               </TableRow>
             ))}
@@ -307,7 +307,7 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
           <li key={l.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="flex items-baseline justify-between gap-3">
               <span className="font-medium text-default-primary">{nameOf(l)}</span>
-              <span className="font-semibold whitespace-nowrap">{l.missingCost ? '–' : rupiah(l.cost)}</span>
+              <span className="font-semibold whitespace-nowrap">{l.missingCost ? 'Belum ada harga' : rupiah(l.cost)}</span>
             </span>
             <span className="text-sm text-default-secondary">
               {qty(l)} · terbuang {l.wastePercent}% · {unitCostText(l)}

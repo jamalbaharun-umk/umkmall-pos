@@ -48,7 +48,7 @@ const requestHash = (i: DepositInput) =>
     .digest('hex');
 
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk setoran lain';
-const NO_SHIFT = 'Buka shift dulu agar uang setoran masuk laci';
+const NO_SHIFT = 'Buka kasir dulu agar uang setoran masuk laci';
 const SELF =
   'Penagih tidak bisa mencatat setorannya sendiri. Minta kasir atau pemilik yang menerima uang';
 const selfDeposit = () => codedError('SELF_DEPOSIT', 'collectorId', SELF);

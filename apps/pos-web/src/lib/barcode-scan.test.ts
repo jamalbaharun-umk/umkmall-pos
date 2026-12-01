@@ -322,7 +322,7 @@ describe('createKeyBurst (L2-02: a keyboard scanner without the search field foc
 
   it('keeps capital letters typed with Shift', () => {
     const b = createKeyBurst()
-    b.key('Shift', 0)
+    b.key('Sesi kasir', 0)
     const t = type(b, 'AB-1234', 0, 8)
     expect(b.key('Enter', t + 8)).toBe('AB-1234')
   })

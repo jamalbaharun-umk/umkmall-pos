@@ -78,7 +78,7 @@ describe('drawer figures', () => {
 describe('withCode', () => {
   it('codes a refused amount and a missing shift, leaves other failures alone', () => {
     expect(withCode({ status: 422, error: 'x', errors: { amount: 'y' } }).code).toBe('DRAWER_INSUFFICIENT')
-    expect(withCode({ status: 422, error: 'Buka shift dulu untuk mencatat kas masuk atau keluar' }).code).toBe(
+    expect(withCode({ status: 422, error: 'Buka kasir dulu untuk mencatat kas masuk atau keluar' }).code).toBe(
       'SHIFT_REQUIRED',
     )
     expect(withCode({ status: 500, error: 'x', errors: { amount: 'y' } }).code).toBeUndefined()

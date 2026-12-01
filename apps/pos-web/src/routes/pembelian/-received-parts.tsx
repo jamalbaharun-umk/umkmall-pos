@@ -122,11 +122,11 @@ export function PaymentStep({
     setOpening(true)
     try {
       const res = await openShift({ data: openingCash })
-      if (!res.ok) return showError(res, 'membuka shift')
-      notifySuccess('Shift dibuka')
+      if (!res.ok) return showError(res, 'membuka kasir')
+      notifySuccess('Kasir dibuka')
       onDrawer({ ...drawer, open: true })
     } catch (err) {
-      showError(err, 'membuka shift')
+      showError(err, 'membuka kasir')
     } finally {
       setOpening(false)
     }

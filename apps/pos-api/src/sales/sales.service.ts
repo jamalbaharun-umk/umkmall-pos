@@ -567,7 +567,7 @@ export class SalesService {
     // The shift row lock serializes this actor's sales with closing the shift. A solo owner's first sale
     // opens the shift here, in this transaction (UMK-2120).
     const shift = await lockDrawerShift(tx, s, 'sale');
-    if (!shift) throw fail('Buka shift dulu sebelum berjualan');
+    if (!shift) throw fail('Buka kasir dulu sebelum berjualan');
 
     const { byId, priced } = await this.price(
       tx,

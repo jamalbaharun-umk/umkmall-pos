@@ -175,7 +175,7 @@ function LogScreen() {
               }
             />
           ) : (
-            <Empty title="Belum ada aktivitas." hint="Aksi seperti void, ubah harga, dan tutup shift akan tercatat di sini." />
+            <Empty title="Belum ada aktivitas." hint="Aksi seperti void, ubah harga, dan tutup kasir akan tercatat di sini." />
           )
         ) : (
           <>
@@ -201,7 +201,7 @@ function LogScreen() {
               ))}
             </ul>
             <div className="hidden md:block">
-              <Table>
+              <Table density="comfortable">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Waktu</TableHead>

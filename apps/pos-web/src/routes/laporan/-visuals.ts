@@ -60,8 +60,8 @@ export function visualQuery(q: Record<string, string | undefined>): string {
 export const VISUAL_TITLES: Record<VisualKind, string[]> = {
   sales: ['Tren penjualan', 'Cara bayar', 'Produk terlaris'],
   products: ['Penjualan per produk', 'Untung per produk'],
-  shifts: ['Uang masuk dari jualan per shift'],
+  shifts: ['Uang masuk dari jualan per sesi kasir'],
   purchasing: ['Pembelian per pemasok'],
   'profit-loss': ['Dari hasil jualan ke untung bersih', 'Pengeluaran per kategori'],
-  receivables: ['Piutang menurut umur', 'Pelanggan dengan sisa terbesar'],
+  receivables: ['Kasbon menurut umur', 'Pelanggan dengan sisa terbesar'],
 }

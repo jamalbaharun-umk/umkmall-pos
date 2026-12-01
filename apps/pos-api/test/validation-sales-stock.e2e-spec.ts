@@ -71,9 +71,9 @@ describe('validation: sales, shifts, suppliers, purchasing, stock opname', () =>
         sell({ lines: [{ productId, qty: 1 }], paid: 5000 }),
         422,
         '_',
-        'Buka shift dulu sebelum berjualan',
+        'Buka kasir dulu sebelum berjualan',
       );
-      expect(body.message).toBe('Buka shift dulu sebelum berjualan');
+      expect(body.message).toBe('Buka kasir dulu sebelum berjualan');
     });
 
     it('missing, wrong type, out of range, too long, missing key', async () => {
@@ -183,10 +183,10 @@ describe('validation: sales, shifts, suppliers, purchasing, stock opname', () =>
       const none = await as('/shifts/current/close', { countedCash: 0 }).expect(
         409,
       );
-      expect(none.body.message).toBe('Tidak ada shift yang terbuka');
+      expect(none.body.message).toBe('Tidak ada kasir yang buka');
       await as('/shifts/open', { openingCash: 0 }).expect(201);
       const twice = await as('/shifts/open', { openingCash: 0 }).expect(409);
-      expect(twice.body.message).toBe('Shift Anda masih terbuka');
+      expect(twice.body.message).toBe('Sesi kasir Anda masih terbuka');
     });
   });
 

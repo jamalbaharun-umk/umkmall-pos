@@ -86,7 +86,7 @@ function OrdersPage() {
     setFrom('')
     setTo('')
   }
-  const money = (n: number | null | undefined) => (n === undefined || n === null ? '–' : rupiah(n))
+  const money = (n: number | null | undefined) => (n === undefined || n === null ? 'Belum' : rupiah(n))
 
   return (
     <Page
@@ -215,10 +215,10 @@ function OrdersPage() {
                       <TableCell>{o.supplierName}</TableCell>
                       <TableCell className="whitespace-nowrap max-xl:hidden">{formatDate(o.createdAt)}</TableCell>
                       <TableCell className="text-right">{money(o.total)}</TableCell>
-                      <TableCell className="text-right">{o.status === 'approved' ? money(o.paid) : '–'}</TableCell>
+                      <TableCell className="text-right">{o.status === 'approved' ? money(o.paid) : 'Belum'}</TableCell>
                       <TableCell className="text-right font-semibold">{money(o.remaining)}</TableCell>
                       <TableCell className="whitespace-nowrap" title={dueText(o) ?? undefined}>
-                        {o.dueDate ? shortDay(o.dueDate) : '–'}
+                        {o.dueDate ? shortDay(o.dueDate) : 'Tanpa'}
                       </TableCell>
                       <TableCell>
                         <OrderBadge o={o} />

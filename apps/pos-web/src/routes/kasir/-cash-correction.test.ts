@@ -153,7 +153,7 @@ describe('the correction form', () => {
 
   it('says what the correction does', () => {
     expect(differenceText(out(50_000), 30_000)).toBe(
-      'Selisih Rp20.000 dicatat hari ini di kas toko. Laporan shift yang sudah ditutup tidak berubah.',
+      'Selisih Rp20.000 dicatat hari ini di kas toko. Laporan kasir yang sudah ditutup tidak berubah.',
     )
     expect(differenceText(out(50_000), 0)).toBe('Entri Rp50.000 dibatalkan seluruhnya lewat kas toko.')
     expect(differenceText(out(50_000), 50_000)).toBeUndefined()
@@ -166,7 +166,7 @@ describe('feedback', () => {
     expect(correctionToast('correct')).toBe('Koreksi dicatat')
     expect(correctionFailureTitle('cancel')).toBe('Entri belum bisa dibatalkan')
     const closed = describeCorrectionError(
-      { status: 409, code: 'SHIFT_CLOSED', error: 'Shift entri ini sudah ditutup.' },
+      { status: 409, code: 'SHIFT_CLOSED', error: 'Sesi kasir entri ini sudah ditutup.' },
       'Entri kas tidak berubah.',
     )
     expect(closed).toMatchObject({ code: 'SHIFT_CLOSED', primary: 'retry' })

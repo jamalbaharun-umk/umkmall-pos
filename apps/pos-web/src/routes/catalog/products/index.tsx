@@ -398,5 +398,5 @@ function StockCell({ stock, threshold }: { stock: number | null | undefined; thr
         {stock} · menipis
       </Badge>
     )
-  return <>{state === 'enough' ? stock : '–'}</>
+  return <>{state === 'enough' ? stock : 'Tanpa stok'}</>
 }

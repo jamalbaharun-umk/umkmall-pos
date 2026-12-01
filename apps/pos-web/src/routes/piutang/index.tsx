@@ -75,7 +75,7 @@ function ReceivablesPage() {
           <div className="col-span-2 sm:col-span-1">
             <p className="text-sm text-default-secondary">Uang di penagih, belum disetor</p>
             <p className="text-xl font-bold text-default-primary sm:text-2xl">{rupiah(list.summary.heldByCollectors)}</p>
-            <p className="text-xs text-default-secondary">Tunai kasbon yang ditagih di luar shift.</p>
+            <p className="text-xs text-default-secondary">Tunai kasbon yang ditagih di luar jam kasir.</p>
           </div>
         )}
       </Card>
@@ -196,7 +196,7 @@ function ReceivablesPage() {
                   <TableCell>
                     {formatDay(r.dueDate)}
                     <div className="text-xs text-default-secondary">
-                      Bayar terakhir {r.lastPaymentAt ? formatMomentDay(r.lastPaymentAt) : '–'}
+                      Bayar terakhir {r.lastPaymentAt ? formatMomentDay(r.lastPaymentAt) : 'belum ada'}
                     </div>
                     {r.outsideShiftCollected > 0 && (
                       <div className="text-xs text-default-secondary">
@@ -210,7 +210,7 @@ function ReceivablesPage() {
                       {r.overdueDays > 0 && <Badge color="danger">Terlambat {r.overdueDays} hari</Badge>}
                     </div>
                     <div className="mt-1 text-xs text-default-secondary">
-                      Diingatkan {r.memberLastRemindedAt ? formatMomentDay(r.memberLastRemindedAt) : '–'}
+                      Diingatkan {r.memberLastRemindedAt ? formatMomentDay(r.memberLastRemindedAt) : 'belum'}
                     </div>
                   </TableCell>
                   <TableCell>

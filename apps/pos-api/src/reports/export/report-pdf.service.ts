@@ -168,7 +168,7 @@ export class ReportPdfService {
           { label: 'Lunas', value: rp(totals.settledSales ?? 0) },
           { label: 'Kasbon', value: rp(totals.creditSales ?? 0) },
           {
-            label: 'Piutang dibayar (uang masuk, bukan penjualan baru)',
+            label: 'Kasbon dibayar (uang masuk, bukan penjualan baru)',
             value: rp(totals.receivablePaid ?? 0),
           },
         ]);
@@ -294,7 +294,7 @@ export class ReportPdfService {
         period: `Per ${dateLabel(sum.today)} · ${filter === 'due' ? 'yang sudah jatuh tempo' : filter === 'not_due' ? 'yang belum jatuh tempo' : 'semua yang belum lunas'}`,
       });
       b.summary([
-        { label: 'Total piutang', value: rp(sum.totalRest), strong: true },
+        { label: 'Total kasbon', value: rp(sum.totalRest), strong: true },
         { label: 'Jatuh tempo', value: rp(sum.dueRest) },
         { label: 'Dibayar bulan ini', value: rp(sum.paidThisMonth) },
         { label: 'Dipegang penagih', value: rp(sum.collectorHeld) },

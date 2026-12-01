@@ -61,10 +61,10 @@ describe('purchase debt helpers (UMK-1970)', () => {
     expect(payAmountError(1_600_000, 1_400_000)).toBe('Jumlah melebihi sisa hutang.')
     expect(payAmountError(1_400_000, 1_400_000)).toBeUndefined()
     expect(drawerNotice('drawer', 500_000, 1_390_000, rp)).toEqual({
-      text: 'Laci berkurang Rp500.000 (tersisa Rp890.000). Butuh shift terbuka.',
+      text: 'Laci berkurang Rp500.000 (tersisa Rp890.000). Butuh kasir yang buka.',
       tone: 'info',
     })
-    expect(drawerNotice('drawer', 0, 890_000, rp).text).toBe('Uang di laci sekarang Rp890.000. Butuh shift terbuka.')
+    expect(drawerNotice('drawer', 0, 890_000, rp).text).toBe('Uang di laci sekarang Rp890.000. Butuh kasir yang buka.')
     expect(drawerNotice('drawer', 500_000, null, rp).tone).toBe('warning')
     expect(drawerNotice('drawer', 500_001, 500_000, rp).text).toContain('kurang dari jumlah')
     expect(drawerNotice('outside', 500_000, null, rp).text).toBe('Tidak mengubah uang di laci.')
@@ -209,19 +209,19 @@ describe('purchase debt helpers (UMK-1970)', () => {
     expect(refundNotice('store_cash', 10_000, null, rp).tone).toBe('info')
     expect(refundNotice('drawer', 10_000, null, rp)).toMatchObject({ tone: 'warning' })
     expect(refundNotice('drawer', 10_000, 100_000, rp).text).toBe(
-      'Laci bertambah Rp10.000 (jadi Rp110.000). Butuh shift terbuka.',
+      'Laci bertambah Rp10.000 (jadi Rp110.000). Butuh kasir yang buka.',
     )
   })
 
   it('says what to do in the words of the dialog the refusal came from', () => {
     // Pay dialog: the other source is "Di luar laci".
-    expect(refusalTodo('SHIFT_REQUIRED', {}, rp, 'pay')).toBe('Buka shift dulu, atau pilih Di luar laci.')
+    expect(refusalTodo('SHIFT_REQUIRED', {}, rp, 'pay')).toBe('Buka kasir dulu, atau pilih Di luar laci.')
     expect(refusalTodo('DRAWER_PERMISSION', {}, rp, 'pay')).toContain('Di luar laci')
     expect(refusalTodo('DRAWER_INSUFFICIENT', { drawerCash: 300_000 }, rp, 'pay')).toBe(
       'Isi paling banyak Rp300.000, atau pilih Di luar laci.',
     )
     // Refund dialog: the other destination is "Kas toko", never "Di luar laci".
-    expect(refusalTodo('SHIFT_REQUIRED', {}, rp, 'refund')).toBe('Buka shift dulu, atau pilih Kas toko.')
+    expect(refusalTodo('SHIFT_REQUIRED', {}, rp, 'refund')).toBe('Buka kasir dulu, atau pilih Kas toko.')
     expect(refusalTodo('DRAWER_PERMISSION', {}, rp, 'refund')).toBe('Pilih Kas toko, atau minta pemilik memberi izin kasir.')
     expect(refusalTodo('AGENT_FORBIDDEN', {}, rp, 'refund')).toContain('Kas toko')
     for (const code of ['SHIFT_REQUIRED', 'DRAWER_PERMISSION', 'AGENT_FORBIDDEN'])
@@ -236,7 +236,7 @@ describe('purchase debt helpers (UMK-1970)', () => {
     expect(storeTodo).not.toMatch(/Isi paling banyak|Di luar laci/)
     expect(refusalTodo('STORE_CASH_INSUFFICIENT', {}, rp, 'refund_void')).toContain('Rp0')
     expect(refusalTodo('DRAWER_REFUND_NOT_YOURS', {}, rp, 'refund_void')).toBe(
-      'Minta kasir shift tempat uang itu masuk, admin, atau pemilik untuk membatalkannya.',
+      'Minta kasir yang memegang laci tempat uang itu masuk, admin, atau pemilik untuk membatalkannya.',
     )
     // Undo and payment void: the refunds to void first.
     expect(refusalTodo('RETURN_REFUNDED', { refunded: 10_000 }, rp, 'return_undo')).toContain('Rp10.000')

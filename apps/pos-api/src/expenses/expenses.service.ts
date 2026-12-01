@@ -432,7 +432,7 @@ export class ExpensesService {
               amount: input.amount,
               refId: newId,
             },
-            'Buka shift dulu untuk mencatat pengeluaran dari laci',
+            'Buka kasir dulu untuk mencatat pengeluaran dari laci',
           );
           drawerCashBefore =
             (await this.shifts.expectedCashOf(tx, s.tenantId, shiftId)) +

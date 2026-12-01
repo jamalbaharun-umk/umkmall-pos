@@ -252,8 +252,8 @@ describe('manual drawer cash in/out (UMK-1924 U3)', () => {
     const key = randomUUID();
     const refused = await entry(s.auth, cashIn(10_000), key).expect(422);
     expect(refused.body).toEqual({
-      message: 'Buka shift dulu untuk mencatat kas masuk atau keluar',
-      errors: { _: 'Buka shift dulu untuk mencatat kas masuk atau keluar' },
+      message: 'Buka kasir dulu untuk mencatat kas masuk atau keluar',
+      errors: { _: 'Buka kasir dulu untuk mencatat kas masuk atau keluar' },
       code: 'SHIFT_REQUIRED',
     });
     await entry(s.auth, cashOut(1), randomUUID()).expect(422);

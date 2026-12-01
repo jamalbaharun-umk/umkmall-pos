@@ -64,9 +64,9 @@ export function OpeningCard({ shift }: { shift: OpeningShift }) {
   }
 
   return (
-    <section aria-label="Shift dibuka otomatis" className="space-y-3 rounded-lg border border-default-primary bg-default-primary p-3">
+    <section aria-label="Kasir dibuka otomatis" className="space-y-3 rounded-lg border border-default-primary bg-default-primary p-3">
       <div>
-        <p className="font-semibold text-default-primary">Shift dibuka otomatis</p>
+        <p className="font-semibold text-default-primary">Kasir dibuka otomatis</p>
         <p className="text-sm text-default-secondary">
           Modal awal {rupiah(shift.openingCash)}, dari hitungan laci terakhir. Betulkan bila isi laci berbeda.
         </p>

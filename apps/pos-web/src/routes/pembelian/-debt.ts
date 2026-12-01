@@ -91,7 +91,7 @@ export function drawerNotice(
   if (source === 'outside') return { text: 'Tidak mengubah uang di laci.', tone: 'info' }
   if (drawerCash === null)
     return {
-      text: 'Belum ada shift buka. Buka shift untuk membayar dari laci, atau pilih Di luar laci.',
+      text: 'Belum ada kasir yang buka. Buka kasir untuk membayar dari laci, atau pilih Di luar laci.',
       tone: 'warning',
     }
   if (amount > drawerCash)
@@ -99,10 +99,10 @@ export function drawerNotice(
       text: `Uang di laci (${fmt(drawerCash)}) kurang dari jumlah. Kurangi jumlah atau pilih Di luar laci.`,
       tone: 'warning',
     }
-  if (!(amount > 0)) return { text: `Uang di laci sekarang ${fmt(drawerCash)}. Butuh shift terbuka.`, tone: 'info' }
+  if (!(amount > 0)) return { text: `Uang di laci sekarang ${fmt(drawerCash)}. Butuh kasir yang buka.`, tone: 'info' }
   const after = drawerCash - amount
   return {
-    text: `Laci berkurang ${fmt(amount)} (tersisa ${fmt(after)}). Butuh shift terbuka.`,
+    text: `Laci berkurang ${fmt(amount)} (tersisa ${fmt(after)}). Butuh kasir yang buka.`,
     tone: 'info',
   }
 }
@@ -179,11 +179,11 @@ export function refundNotice(
   drawerCash: number | null,
   fmt: (n: number) => string,
 ): { text: string; tone: 'info' | 'warning' } {
-  if (destination === 'store_cash') return { text: 'Uang masuk kas toko, di luar laci shift.', tone: 'info' }
+  if (destination === 'store_cash') return { text: 'Uang masuk kas toko, di luar laci kasir.', tone: 'info' }
   if (drawerCash === null)
-    return { text: 'Belum ada shift buka. Buka shift untuk menerima uang ke laci, atau pilih Kas toko.', tone: 'warning' }
-  if (!(amount > 0)) return { text: `Uang di laci sekarang ${fmt(drawerCash)}. Butuh shift terbuka.`, tone: 'info' }
-  return { text: `Laci bertambah ${fmt(amount)} (jadi ${fmt(drawerCash + amount)}). Butuh shift terbuka.`, tone: 'info' }
+    return { text: 'Belum ada kasir yang buka. Buka kasir untuk menerima uang ke laci, atau pilih Kas toko.', tone: 'warning' }
+  if (!(amount > 0)) return { text: `Uang di laci sekarang ${fmt(drawerCash)}. Butuh kasir yang buka.`, tone: 'info' }
+  return { text: `Laci bertambah ${fmt(amount)} (jadi ${fmt(drawerCash + amount)}). Butuh kasir yang buka.`, tone: 'info' }
 }
 
 // ---- refusals ----
@@ -207,10 +207,10 @@ export function refusalTodo(
     case 'PURCHASE_OVERPAY':
       return extra.remaining ? `Isi paling banyak ${fmt(extra.remaining)}.` : 'Pembelian ini sudah lunas. Barang yang dikembalikan tetap bisa dicatat.'
     case 'SHIFT_REQUIRED':
-      return context === 'purchase' ? 'Buka shift dulu, pilih Di luar laci, atau Bayar nanti.' : `Buka shift dulu, atau pilih ${other}.`
+      return context === 'purchase' ? 'Buka kasir dulu, pilih Di luar laci, atau Bayar nanti.' : `Buka kasir dulu, atau pilih ${other}.`
     case 'DRAWER_INSUFFICIENT':
       if (context === 'refund_void')
-        return `Laci shift itu sekarang berisi ${fmt(extra.drawerCash ?? 0)}, kurang dari uang yang dibatalkan. Tambah uang ke laci lewat Kas laci, atau batalkan setelah shift ditutup (uang keluar dari kas toko).`
+        return `Laci sesi kasir itu sekarang berisi ${fmt(extra.drawerCash ?? 0)}, kurang dari uang yang dibatalkan. Tambah uang ke laci lewat Kas laci, atau batalkan setelah kasir ditutup (uang keluar dari kas toko).`
       if (context === 'purchase')
         return `Laci sekarang berisi ${fmt(extra.drawerCash ?? 0)}. Pilih Di luar laci, atau Bayar nanti.`
       return `Isi paling banyak ${fmt(extra.drawerCash ?? 0)}, atau pilih ${other}.`
@@ -232,7 +232,7 @@ export function refusalTodo(
     case 'STORE_CASH_INSUFFICIENT':
       return `Kas toko sekarang berisi ${fmt(extra.available ?? 0)}, kurang dari uang yang dibatalkan. Kas toko tidak boleh minus: batalkan setelah kas toko cukup.`
     case 'DRAWER_REFUND_NOT_YOURS':
-      return 'Minta kasir shift tempat uang itu masuk, admin, atau pemilik untuk membatalkannya.'
+      return 'Minta kasir yang memegang laci tempat uang itu masuk, admin, atau pemilik untuk membatalkannya.'
     case 'AGENT_FORBIDDEN':
       return context === 'refund'
         ? 'Catat dari POS sebagai kasir atau pemilik, atau pilih Kas toko.'

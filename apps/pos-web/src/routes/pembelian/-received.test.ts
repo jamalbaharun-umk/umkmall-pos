@@ -59,7 +59,7 @@ describe('a refused Simpan pembelian says what to do', () => {
     expect(refusalTodo('DRAWER_INSUFFICIENT', { drawerCash: 0 }, fmt, 'purchase')).toBe(
       'Laci sekarang berisi Rp0. Pilih Di luar laci, atau Bayar nanti.',
     )
-    expect(refusalTodo('SHIFT_REQUIRED', {}, fmt, 'purchase')).toBe('Buka shift dulu, pilih Di luar laci, atau Bayar nanti.')
+    expect(refusalTodo('SHIFT_REQUIRED', {}, fmt, 'purchase')).toBe('Buka kasir dulu, pilih Di luar laci, atau Bayar nanti.')
   })
 })
 
