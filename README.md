@@ -231,7 +231,7 @@ built.
 | Void with admin PIN and reason | Mistakes are corrected openly | The agent cannot void, by design |
 | Selling without signal (**Simpan tanpa sinyal**) for cash, debit and kasbon | The signal drops at the market; the sale is kept on the phone with a temporary receipt **T-1** and sent by itself when the signal returns, never twice | 💡 Not an agent tool; agent sales need a connection |
 | **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
-| Hold numbers **Menunggu M3** and **Tahan T3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
+| Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
 | Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
 | **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
 
@@ -953,7 +953,7 @@ Shortcuts for the days when one person does everything.
 - For a card, the till asks the cashier to wait for **DISETUJUI** on the EDC machine first, and offers **Kode
   persetujuan EDC (boleh kosong)**. The code is printed on the receipt and shown in **Riwayat**.
 - **Riwayat** finds a sale by its receipt number or the customer's name, with **Hari ini** and **Kemarin** chips. A held
-  cart keeps its voucher; waiting sales read **Menunggu M3**, held carts **Tahan T3**, and a paid one **Struk #7 (tadi
+  cart keeps its voucher; waiting sales read **Menunggu M3**, held carts **Keranjang 3**, and a paid one **Struk #7 (tadi
   M3)**.
 
 - No signal at the till: a cash, debit or kasbon sale that gets no answer can be kept on the device with **Simpan tanpa

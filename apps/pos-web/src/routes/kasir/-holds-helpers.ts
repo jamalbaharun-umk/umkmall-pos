@@ -1,21 +1,21 @@
 // UMK-2155: wording of the held carts, kept pure so it is tested without a screen.
 
-/** "Tahan T3 · 14.05": the hold's number and the store's time (Jakarta) it was put aside. */
+/** "Keranjang 3 · 14.05": the hold's number and the store's time (Jakarta) it was put aside. */
 export function holdLabel(number: number, createdAt: string): string {
   const t = new Date(createdAt)
-  if (Number.isNaN(t.getTime())) return `Tahan T${number}`
+  if (Number.isNaN(t.getTime())) return `Keranjang ${number}`
   const hm = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' })
     .format(t)
     .replace(':', '.')
-  return `Tahan T${number} · ${hm}`
+  return `Keranjang ${number} · ${hm}`
 }
 
 /** What the cashier is told after a held cart was opened: lines of products that are not sold any more were left out. */
 export function openedNotice(number: number, kept: number, asked: number): string {
   const dropped = asked - kept
   return dropped > 0
-    ? `Tahan T${number} dibuka. ${dropped} barang tidak dijual lagi dan tidak ikut dibuka.`
-    : `Tahan T${number} dibuka.`
+    ? `Keranjang ${number} dibuka. ${dropped} barang tidak dijual lagi dan tidak ikut dibuka.`
+    : `Keranjang ${number} dibuka.`
 }
 
 /**
