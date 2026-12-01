@@ -1,5 +1,7 @@
 import { INestApplication } from '@nestjs/common';
+import postgres from 'postgres';
 import request from 'supertest';
+import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
 
@@ -12,6 +14,9 @@ describe('stock in (U6)', () => {
   let a: Store;
   let b: Store;
   const http = () => request(app.getHttpServer());
+  const admin = postgres(ADMIN_DATABASE_URL, { max: 1 });
+  const rawProducts = (id: string) =>
+    admin<{ type: string }[]>`select type from pos.products where id = ${id}`;
 
   beforeAll(async () => {
     app = await createApp();
@@ -19,6 +24,7 @@ describe('stock in (U6)', () => {
     b = await createStore();
   });
   afterAll(async () => {
+    await admin.end();
     await app.close();
   });
 
@@ -416,6 +422,20 @@ describe('stock in (U6)', () => {
       await approve(a, o.id).expect(200);
       expect(await typeOf()).toBe('product');
       expect((await stockOf(a, id)).onHand).toBe(12);
+      // A product deleted between the draft and receiving is neither turned on nor stocked: the receipt is refused.
+      const gone = await product(a, { type: 'non_stock' });
+      const draft = await order(a, [
+        { productId: gone, qty: 3, unitCost: 1000 },
+      ]);
+      await http()
+        .delete(`/catalog/products/${gone}`)
+        .set('Authorization', a.auth)
+        .expect((r) => expect(r.status).toBeLessThan(300));
+      const refusedReceipt = await approve(a, draft.id);
+      expect(refusedReceipt.status).toBeGreaterThanOrEqual(400);
+      expect(refusedReceipt.status).toBeLessThan(500);
+      const [row] = await rawProducts(gone);
+      expect(row).toMatchObject({ type: 'non_stock' });
       // The agent's stock-in never changes an existing product, so it keeps refusing one without stock.
       const other = await product(a, { type: 'non_stock' });
       await http()
