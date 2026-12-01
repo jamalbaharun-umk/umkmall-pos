@@ -125,3 +125,11 @@ describe('customer kasbon fields (design 60)', () => {
     expect(checkFields(fields, { creditLimit: '-5', defaultDueDays: '14' })).toEqual({ creditLimit: 'Tidak boleh negatif' })
   })
 })
+
+describe('yes/no field (a6-18)', () => {
+  it('sends the wholesale choice as a boolean', () => {
+    const f: Field[] = [{ name: 'wholesale', label: 'Harga', type: 'yesno', options: [{ value: 'false', label: 'Biasa' }, { value: 'true', label: 'Grosir' }] }]
+    expect(toBody(f, { wholesale: 'true' })).toEqual({ wholesale: true })
+    expect(toBody(f, { wholesale: 'false' })).toEqual({ wholesale: false })
+  })
+})

@@ -540,6 +540,13 @@
       "when": 1796082239674,
       "tag": "0076_receipt_paper_width",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796084484102,
+      "tag": "0077_member_wholesale",
+      "breakpoints": true
     }
   ]
 }
