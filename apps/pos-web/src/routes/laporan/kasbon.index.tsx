@@ -135,9 +135,9 @@ function Summary({ report }: { report: KasbonReport }) {
       </div>
       {s.collectorHeld > 0 && (
         <p className="text-sm text-default-secondary">
-          Dibayar penagih, belum disetor: {rupiah(s.collectorHeld)}. Sudah mengurangi hutang pelanggan; uangnya masih di
+          Dibayar penagih, belum disetor: {rupiah(s.collectorHeld)}. Sudah mengurangi kasbon pelanggan; uangnya masih di
           penagih sampai setoran diterima (
-          <Link to="/kas-toko/setoran" className="font-medium text-default-brand underline">
+          <Link to="/kas-toko/setoran" className="inline-flex min-h-11 items-center font-medium text-default-brand underline">
             Setoran penagih
           </Link>
           ).
@@ -216,7 +216,7 @@ function CustomerList({ rows }: { rows: KasbonCustomer[] }) {
                   <Link
                     to="/laporan/kasbon/$memberId"
                     params={{ memberId: r.memberId }}
-                    className="font-medium text-default-brand hover:underline"
+                    className="inline-flex min-h-11 items-center font-medium text-default-brand hover:underline"
                   >
                     {r.name}
                   </Link>

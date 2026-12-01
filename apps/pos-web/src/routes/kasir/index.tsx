@@ -1778,7 +1778,7 @@ function PayDialog({
       open
       onOpenChange={(o) => !o && !busy && onClose()}
       size="xlarge"
-      className="md:max-w-4xl [@media(max-height:719px)]:max-h-[98dvh]"
+      className="md:max-w-4xl [@media(max-height:899px)_and_(max-width:767px)]:max-h-[98dvh]"
       label="Pembayaran"
       closeDisabled={busy}
     >
@@ -1814,7 +1814,7 @@ function PayDialog({
           e.preventDefault()
           void pay(paid)
         }}
-        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 [@media(max-height:719px)]:max-h-[96dvh] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
+        className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 [@media(max-height:899px)_and_(max-width:767px)]:max-h-[96dvh] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
         <div className="min-w-0 space-y-3">
           {/* r8-01: the notice is the first thing on the sheet; "Simpan tanpa sinyal" replaces Bayar in the sticky row. */}
@@ -1850,7 +1850,7 @@ function PayDialog({
           <dl className="space-y-1 text-sm">
             {/* R9-a1-01: with no tax and no discount Subtotal and Pajak only repeat Total, so a short phone drops them
                 to keep the keypad above the Bayar row. */}
-            <div className={`contents ${plainTotal ? '[@media(max-height:719px)]:hidden' : ''}`}>
+            <div className={`contents ${plainTotal ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
             <Row label="Subtotal" value={<span className="text-default-brand">{rupiah(subtotal)}</span>} />
             </div>
             {lineDiscount > 0 && (
@@ -1865,7 +1865,7 @@ function PayDialog({
             {(lineDiscount > 0 || voucher) && (
               <Row label="Setelah diskon" value={<span className="text-default-brand">{rupiah(afterDiscount)}</span>} />
             )}
-            <div className={`contents ${plainTotal ? '[@media(max-height:719px)]:hidden' : ''}`}>
+            <div className={`contents ${plainTotal ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
             <Row label={`Pajak ${taxBps / 100}%`} value={<span className="text-default-brand">{rupiah(tax)}</span>} />
             </div>
             <div className="flex justify-between border-t border-default-primary pt-2 font-bold">
@@ -2000,7 +2000,7 @@ function PayDialog({
                 />
               )}
               {!isCredit && (
-              <p className={`flex justify-between text-sm ${change === null ? '[@media(max-height:719px)]:hidden' : ''}`}>
+              <p className={`flex justify-between text-sm ${change === null ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
                 <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'}</span>
                 <span
                   className={`font-bold ${change !== null && change < 0 ? 'text-default-error' : 'text-default-success'}`}
@@ -2051,7 +2051,7 @@ function PayDialog({
                   ))}
               </div>
               )}
-              <div className="grid grid-cols-3 gap-2 pb-2 [@media(max-height:719px)]:gap-1" aria-label="Papan angka">
+              <div className="grid grid-cols-3 gap-2 pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"
@@ -2059,7 +2059,7 @@ function PayDialog({
                     type="ghost"
                     color="light"
                     disabled={busy}
-                    className="[@media(max-height:719px)]:h-10! [@media(max-height:719px)]:min-h-0!"
+                    className="[@media(max-height:899px)_and_(max-width:767px)]:h-10! [@media(max-height:899px)_and_(max-width:767px)]:min-h-0!"
                     aria-label={k === 'hapus' ? 'Hapus angka' : undefined}
                     onClick={() => setPaidText((t) => numpadEdit(t, k))}
                   >

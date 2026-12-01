@@ -76,7 +76,7 @@ function PricesScreen() {
   }
 
   return (
-    <Page title="Isi harga" crumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Isi harga' }]}>
+    <Page title="Isi harga" crumbs={[{ label: 'Dasbor', to: '/' }, { label: 'Isi harga' }]}>
       {!canEdit ? (
         <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : data.length === 0 ? (

@@ -65,7 +65,12 @@ function MethodsPage() {
       ]}
       fields={[
         { name: 'name', label: 'Nama', placeholder: 'Contoh: QRIS BCA', max: 60 },
-        { name: 'kind', label: 'Jenis', options: KINDS },
+        {
+          name: 'kind',
+          label: 'Jenis',
+          options: KINDS,
+          hint: 'Memilih QRIS toko? Gambar QRIS diunggah setelah disimpan. Sebelum itu, metode ini belum tampil di kasir.',
+        },
         {
           name: 'gatewayMethod',
           label: 'Metode gateway',

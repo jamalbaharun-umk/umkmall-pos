@@ -176,11 +176,11 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
         {/* a3-07: where the owner is in the three steps, and how long the current one usually takes. */}
         <Stepper aria-label="Langkah Pembayaran Online" steps={setupSteps(account.status)} />
         {stepWait(account.status) && <p className="text-sm text-default-secondary">{stepWait(account.status)}</p>}
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm md:grid-cols-[auto_1fr]">
           <dt className="text-default-secondary">Layanan pembayaran</dt>
-          <dd className="text-right md:text-left">{providerLabel(account.provider)}</dd>
+          <dd className="mb-2 min-w-0 md:mb-0">{providerLabel(account.provider)}</dd>
           <dt className="text-default-secondary">Uang</dt>
-          <dd className="text-right md:text-left">
+          <dd className="min-w-0">
             <Badge color="light">
               {modeLabel(account.mode)}
             </Badge>

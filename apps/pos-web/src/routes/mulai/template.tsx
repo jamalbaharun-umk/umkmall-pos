@@ -51,7 +51,7 @@ function TemplateScreen() {
   return (
     <Page
       title="Pilih jenis usaha"
-      crumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Mulai', to: '/mulai' }, { label: 'Template' }]}
+      crumbs={[{ label: 'Dasbor', to: '/' }, { label: 'Mulai', to: '/mulai' }, { label: 'Template' }]}
     >
       {!canEdit ? (
         <NoAccess permission="Mengelola produk, kategori dan profil toko" />

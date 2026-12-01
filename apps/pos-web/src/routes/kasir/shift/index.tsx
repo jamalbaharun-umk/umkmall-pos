@@ -61,7 +61,7 @@ function ShiftsPage() {
                 <TableHead className="text-right">Kas keluar</TableHead>
                 <TableHead className="text-right">Harusnya ada</TableHead>
                 <TableHead className="text-right">Uang di laci</TableHead>
-                <TableHead>Uang kurang/lebih</TableHead>
+                <TableHead>Selisih</TableHead>
                 <TableHead>
                   <span className="sr-only">Aksi</span>
                 </TableHead>

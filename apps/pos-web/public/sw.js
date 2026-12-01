@@ -79,6 +79,16 @@ async function keepAssets(cache, html) {
   )
 }
 
+function offlinePage() {
+  const html = '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Butuh sinyal</title>'
+    + '<style>body{margin:0;font-family:system-ui,sans-serif;color:#0b1f3a;background:#fff}main{max-width:28rem;margin:0 auto;padding:4rem 1rem;text-align:center}'
+    + 'p{margin:.75rem 0;line-height:1.5}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;margin:.25rem;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid #0b5fd7;color:#0b5fd7}'
+    + 'a.main{background:#0b5fd7;color:#fff}</style></head><body><main role="status"><p style="font-size:1.125rem;font-weight:600">Halaman ini butuh sinyal</p>'
+    + '<p style="font-size:.875rem">Sambungkan ke internet, lalu coba lagi. Kasir tetap bisa dipakai tanpa sinyal.</p>'
+    + '<a href="">Coba lagi</a><a class="main" href="/kasir">Kembali ke kasir</a></main></body></html>'
+  return new Response(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })
+}
+
 async function asset(request) {
   const cache = await caches.open(CACHE)
   const hit = await cache.match(request)
@@ -105,6 +115,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   if (request.mode === 'navigate' && url.pathname.replace(/\/$/, '') === SHELL) {
     event.respondWith(till(request))
+    return
+  }
+  // R9-a3-03: any other page opened by address with no signal answers in words, not the browser's dinosaur or a blank page.
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(() => offlinePage()))
     return
   }
   if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request))

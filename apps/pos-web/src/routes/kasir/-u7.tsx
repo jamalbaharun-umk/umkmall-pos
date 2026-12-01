@@ -191,7 +191,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
               ))}
             </ul>
           )}
-          {canAdd && (
+          {canAdd && !fromPhone && (
             <Button
               width="full"
               type="outline"

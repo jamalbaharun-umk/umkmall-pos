@@ -285,7 +285,7 @@ function ReceivablePage() {
                       const placeLabel =
                         p.status === 'reversal'
                           ? p.shiftId
-                            ? 'Keluar dari laci shift'
+                            ? 'Keluar dari laci kasir'
                             : p.collectedOutsideShift
                               ? 'Keluar dari kas penagih'
                               : p.viaStoreCash

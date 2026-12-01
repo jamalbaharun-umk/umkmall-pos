@@ -47,7 +47,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
       <div className="px-4 pt-4">
         <h2 className="text-base font-bold text-default-primary">Uang dipegang penagih</h2>
         <p className="text-sm text-default-secondary">
-          Kasbon yang ditagih di luar kasir mengurangi hutang pelanggan saat itu juga, tetapi uangnya tetap dipegang
+          Kasbon yang ditagih di luar kasir mengurangi kasbon pelanggan saat itu juga, tetapi uangnya tetap dipegang
           penagih sampai setorannya diterima.
         </p>
       </div>
@@ -58,7 +58,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
         />
       ) : (
         <>
-          <ul className="divide-y divide-default-primary md:hidden">
+          <ul className="divide-y divide-default-primary lg:hidden">
             {collectors.map((c) => (
               <li key={c.collectorId} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
@@ -78,7 +78,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
               </li>
             ))}
           </ul>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <Table density="comfortable">
               <TableHeader>
                 <TableRow>

@@ -117,8 +117,16 @@ describe('offline till shell (sw.js)', () => {
   it('leaves server functions, other pages and other writes to the network', async () => {
     expect(await sw.send('/_serverFn/abc')).toBeNull()
     expect(await sw.send('/_serverFn/abc', { method: 'POST' })).toBeNull()
-    expect(await sw.send('/laporan', { navigate: true })).toBeNull()
     expect(await sw.send('https://fonts.googleapis.com/css2')).toBeNull()
+  })
+
+  it('another page opened by address answers in words when there is no signal (R9-a3-03), the network otherwise', async () => {
+    network.current = async () => html('laporan')
+    expect(await (await sw.send('/laporan', { navigate: true }))!.text()).toBe('laporan')
+    network.current = offline
+    const res = (await sw.send('/laporan', { navigate: true }))!
+    expect(res.status).toBe(503)
+    expect(await res.text()).toMatch(/Halaman ini butuh sinyal/)
   })
 
   it('keeps the page headers on the offline copy, without the network transfer headers', async () => {

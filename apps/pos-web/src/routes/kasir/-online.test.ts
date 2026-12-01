@@ -270,7 +270,7 @@ describe('paymentFailure and the error dialog', () => {
     expect(dialog('sale', 409, { code: 'use_refund' }).what).toMatch(/lewat bank/)
     expect(dialog('sale', 409, { code: 'merchant_not_active', saleId: ID }).what).toMatch(/belum aktif/)
     expect(dialog('sale', 409, { code: 'method_disabled' }).what).toMatch(/dimatikan/)
-    expect(dialog('manual', 409, { code: 'not_refund_failed' }).what).toMatch(/ditolak gateway/)
+    expect(dialog('manual', 409, { code: 'not_refund_failed' }).what).toMatch(/ditolak layanan pembayaran/)
     expect(dialog('cash', 409, { code: 'not_own_sale' }).what).toMatch(/kasir yang membuat/)
   })
 
