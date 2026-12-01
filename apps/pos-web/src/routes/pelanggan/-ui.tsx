@@ -298,15 +298,19 @@ export function ResourcePage<T extends { id: string }>(props: {
           <div className="grid max-h-[60vh] gap-4 overflow-y-auto p-1 sm:grid-cols-2">
             {visibleFields(props.fields, form?.values ?? {}).map((f) =>
               f.options ? (
-                <Select
-                  portal
-                  key={f.name}
-                  label={f.label}
-                  options={f.options}
-                  value={form?.values[f.name] ?? ''}
-                  onValueChange={(v) => set(f.name, v)}
-                  error={fieldErrors[f.name]}
-                />
+                <div key={f.name} className="flex flex-col gap-1">
+                  <Select
+                    portal
+                    label={f.label}
+                    options={f.options}
+                    value={form?.values[f.name] ?? ''}
+                    onValueChange={(v) => set(f.name, v)}
+                    error={fieldErrors[f.name]}
+                  />
+                  {f.hint && (!f.hintWhen || f.hintWhen(form?.values ?? {})) && (
+                    <p className="text-sm text-default-secondary">{f.hint}</p>
+                  )}
+                </div>
               ) : (
                 <div key={f.name} className="flex flex-col gap-1">
                 <TextField

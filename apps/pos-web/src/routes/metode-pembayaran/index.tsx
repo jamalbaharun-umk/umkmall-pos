@@ -5,6 +5,7 @@ import { ActionRow } from '@/components/action-row'
 import { gatewayLabel } from '../kasir/-online'
 import { listResource, type PaymentKind, type PaymentMethod } from '../pelanggan/-api'
 import { LoadError, Pending, ResourcePage } from '../pelanggan/-ui'
+import { loadSettings } from '../pengaturan/-api'
 import { PaymentMethodsSummary } from '../ringkasan/-panels'
 
 // Lakasir PaymentMethodResource. Exactly one kind per method; "Kasbon" (credit) sales create a receivable.
@@ -27,7 +28,14 @@ const kindLabel = (m: PaymentMethod) =>
   m.kind === 'online' ? gatewayLabel(m.gatewayMethod) : (KINDS.find((x) => x.value === m.kind)?.label ?? m.kind)
 
 export const Route = createFileRoute('/metode-pembayaran/')({
-  loader: async () => (await listResource({ data: { resource: 'payment-methods' } })) as unknown as PaymentMethod[],
+  loader: async () => {
+    const [rows, settings] = await Promise.all([
+      listResource({ data: { resource: 'payment-methods' } }) as unknown as Promise<PaymentMethod[]>,
+      // Not every role may read the profile: unknown then, and no "Belum ada gambar QR" note is shown.
+      loadSettings().catch(() => null),
+    ])
+    return { rows, qrisConfigured: settings?.profile?.qrisConfigured ?? true }
+  },
   pendingComponent: Pending,
   errorComponent: LoadError,
   component: MethodsPage,
@@ -36,6 +44,7 @@ export const Route = createFileRoute('/metode-pembayaran/')({
 function MethodsPage() {
   // F3-02: a new store-QRIS method needs the store's QRIS picture before the till can show it.
   const [askQris, setAskQris] = useState(false)
+  const { rows, qrisConfigured } = Route.useLoaderData()
   return (
     <>
     <ResourcePage<PaymentMethod>
@@ -45,7 +54,7 @@ function MethodsPage() {
       crumbs={[{ label: 'Metode pembayaran' }, { label: 'Daftar' }]}
       singular="metode pembayaran"
       resource="payment-methods"
-      rows={Route.useLoaderData()}
+      rows={rows}
       emptyHint="Tunai selalu tersedia. Tambahkan debit, QRIS toko, kasbon atau pembayaran online."
       toolbar={
         <Alert variant="info" size="small">
@@ -60,7 +69,19 @@ function MethodsPage() {
         { label: 'Nama', cell: (m) => m.name },
         {
           label: 'Jenis',
-          cell: (m) => <Badge color={m.kind === 'credit' ? 'warning' : 'primary'}>{kindLabel(m)}</Badge>,
+          cell: (m) => (
+            <span className="flex flex-wrap items-center gap-2">
+              <Badge color={m.kind === 'credit' ? 'warning' : 'primary'}>{kindLabel(m)}</Badge>
+              {m.kind === 'wallet' && !qrisConfigured && (
+                <span className="text-sm text-default-secondary">
+                  Belum ada gambar QR.{' '}
+                  <Link to="/pengaturan" search={{ tab: 'pembayaran' }} className="inline-flex min-h-11 items-center font-semibold underline">
+                    Unggah
+                  </Link>
+                </span>
+              )}
+            </span>
+          ),
         },
       ]}
       fields={[
@@ -69,7 +90,8 @@ function MethodsPage() {
           name: 'kind',
           label: 'Jenis',
           options: KINDS,
-          hint: 'Memilih QRIS toko? Gambar QRIS diunggah setelah disimpan. Sebelum itu, metode ini belum tampil di kasir.',
+          hint: 'Setelah disimpan, unggah gambar QR toko. Metode ini baru muncul di kasir setelah gambarnya ada.',
+          hintWhen: (v) => v.kind === 'wallet',
         },
         {
           name: 'gatewayMethod',
