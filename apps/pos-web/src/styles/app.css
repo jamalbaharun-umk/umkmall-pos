@@ -362,15 +362,19 @@ nav[aria-label="Navigasi halaman"] :is(button, a)[class*="inline-flex"][class*="
 
 
 /*
- * Meter lists (dashboard "Stok menipis"): a long product or variant name wraps to two lines instead of being cut, so
- * "Celana Chino Putih S" and "... Putih XL" stay apart at 360 px (R8 r8-o-05).
+ * Meter lists (dashboard "Stok menipis"): a long product or variant name wraps in full instead of being cut, so
+ * "Celana Chino Putih S" and "... Putih XL" stay apart at 360 px (R8 r8-o-05) and a long variant name is read whole on
+ * desktop too (persona check 2026-12-01). The name is never clamped; when the card is too narrow for it
+ * beside the badge and amount, it takes its own line above them.
  */
+.ds-chart-meter-head {
+  flex-wrap: wrap;
+}
 .ds-chart-meter-head .ds-chart-meter-name {
+  flex: 1 1 10rem;
   white-space: normal;
+  overflow: visible;
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 /* r8-07: the "n belum terkirim" chip stays out of the way while a sheet or dialog is open. */

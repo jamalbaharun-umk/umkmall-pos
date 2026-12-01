@@ -399,7 +399,7 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
           {(d?.rows ?? []).map((r) => (
             <li key={r.productId} className="flex min-w-0 items-center justify-between gap-3 py-2">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{r.name}</p>
+                <p className="text-sm font-medium [overflow-wrap:anywhere]">{r.name}</p>
                 <p className="text-xs text-default-secondary">
                   {formatDay(r.expiresAt)} · {r.qty} {r.unit.toLowerCase()}
                 </p>
