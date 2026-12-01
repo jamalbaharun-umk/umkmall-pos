@@ -13,7 +13,7 @@ export const Route = createFileRoute('/resep/')({
   errorComponent: LoadError,
 })
 
-const clip = (s: string) => (s.length > 18 ? `${s.slice(0, 17)}…` : s)
+const clip = (s: string) => (s.length > 44 ? `${s.slice(0, 43)}…` : s)
 
 function Flags({ r }: { r: RecipeSummary }) {
   const flags = flagsOf(r)
