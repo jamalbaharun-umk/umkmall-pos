@@ -20,6 +20,7 @@ function boot(network: { current: Net }) {
     return {
       match: async (r: Request | string) => m.get(keyOf(r))?.clone(),
       put: async (r: Request | string, res: Response) => void m.set(keyOf(r), res),
+      delete: async (r: Request | string) => m.delete(keyOf(r)),
       keys: async () => [...m.keys()],
     }
   }
@@ -46,11 +47,19 @@ function boot(network: { current: Net }) {
     return answer
   }
   const withMode = (r: Request) => new Proxy(r, { get: (t, k) => (k === 'mode' ? 'navigate' : Reflect.get(t, k, t)) })
-  return { send, stores, cached: async (p: string) => (await open('pos-kasir-shell-v1')).match(p) }
+  const message = (data: string) => {
+    let done: Promise<unknown> = Promise.resolve()
+    handlers.message({ data, waitUntil: (p: Promise<unknown>) => (done = p) })
+    return done
+  }
+  return { send, message, stores, cached: async (p: string) => (await open('pos-kasir-shell-v1')).match(p) }
 }
 
 const html = (body: string, url = `${ORIGIN}/kasir`) => {
-  const r = new Response(body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+  const r = new Response(body, {
+    status: 200,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'self'" },
+  })
   Object.defineProperty(r, 'url', { value: url })
   return r
 }
@@ -110,5 +119,47 @@ describe('offline till shell (sw.js)', () => {
     expect(await sw.send('/_serverFn/abc', { method: 'POST' })).toBeNull()
     expect(await sw.send('/laporan', { navigate: true })).toBeNull()
     expect(await sw.send('https://fonts.googleapis.com/css2')).toBeNull()
+  })
+
+  it('keeps the page headers on the offline copy', async () => {
+    network.current = async () => html('till')
+    await sw.send('/kasir', { navigate: true })
+    network.current = offline
+    const res = (await sw.send('/kasir', { navigate: true }))!
+    expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
+    expect(res.headers.get('content-type')).toContain('text/html')
+  })
+
+  it('a refresh still on its way when the person signs out is not stored after it', async () => {
+    let release: (r: Response) => void = () => {}
+    network.current = (req) =>
+      new URL(req.url).pathname === '/kasir' ? new Promise<Response>((ok) => (release = ok)) : Promise.resolve(new Response(''))
+    const refresh = sw.message('refresh-till')
+    await new Promise((r) => setTimeout(r, 0))
+    await sw.send('/keluar', { method: 'POST' })
+    release(html('the previous cashier'))
+    await refresh
+    expect(await sw.cached('/kasir')).toBeUndefined()
+  })
+
+  it('a new deploy drops the build files the new page no longer names', async () => {
+    const page = (main: string) => async (req: Request) =>
+      new URL(req.url).pathname === '/kasir'
+        ? html(`<script src="/assets/${main}.js"></script><link href="/assets/app-1.css">`)
+        : new Response('asset')
+    network.current = page('main-old')
+    await sw.send('/kasir', { navigate: true })
+    await sw.send('/assets/lazy-old.js') // a route chunk loaded later, cached on use
+    expect(await sw.cached('/assets/lazy-old.js')).toBeTruthy()
+    // the same build again keeps what was cached on use
+    await sw.send('/kasir', { navigate: true })
+    expect(await sw.cached('/assets/lazy-old.js')).toBeTruthy()
+
+    network.current = page('main-new')
+    await sw.send('/kasir', { navigate: true })
+    expect(await sw.cached('/assets/main-old.js')).toBeUndefined()
+    expect(await sw.cached('/assets/lazy-old.js')).toBeUndefined()
+    expect(await sw.cached('/assets/main-new.js')).toBeTruthy()
+    expect(await sw.cached('/assets/app-1.css')).toBeTruthy()
   })
 })

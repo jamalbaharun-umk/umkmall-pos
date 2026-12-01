@@ -142,6 +142,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     phone: profile.phone ?? '',
     receiptFooter: profile.receiptFooter ?? '',
     receiptPaperWidth: String(profile.receiptPaperWidth ?? 58),
+    ownerName: profile.ownerName ?? '',
   })
   const [logo, setLogo] = useState<File | null>(null)
   const [errors, setErrors] = useState<Errors>({})
@@ -169,6 +170,7 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
           phone: form.phone.trim(),
           receiptFooter: form.receiptFooter.trim(),
           receiptPaperWidth: form.receiptPaperWidth === '80' ? 80 : 58,
+          ownerName: form.ownerName.trim(),
           ...(form.businessType === 'other' ? { otherBusinessType: form.otherBusinessType.trim() } : {}),
         },
       })
@@ -257,12 +259,27 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
           {/* F9-08: what the bottom of every receipt says, instead of the plain "Terima kasih". */}
           <TextField
             label="Tulisan di bawah struk (boleh kosong)"
+            multiline
+            rows={2}
             value={form.receiptFooter}
             onChange={(e) => set('receiptFooter', e.target.value)}
             maxLength={200}
-            placeholder="Misalnya: Terima kasih. Follow IG @tokosari"
+            placeholder="Misalnya: Barang yang sudah dibeli tidak dapat ditukar. IG @tokosari"
             error={errors.receiptFooter}
           />
+          <p className="mt-1 text-sm text-default-secondary">Kosong: struk ditutup dengan "Terima kasih, sampai jumpa lagi".</p>
+        </div>
+        <div className="md:col-span-2">
+          {/* Owner request 1 Dec 2026: who sold is named on the receipt; the owner has no staff record. */}
+          <TextField
+            label="Nama pemilik di struk (boleh kosong)"
+            value={form.ownerName}
+            onChange={(e) => set('ownerName', e.target.value)}
+            maxLength={60}
+            placeholder="Misalnya: Bu Sari"
+            error={errors.ownerName}
+          />
+          <p className="mt-1 text-sm text-default-secondary">Tampil sebagai "Kasir: ..." saat pemilik yang berjualan. Kosong: "Pemilik".</p>
         </div>
         <div className="md:col-span-2">
           {/* F9-08: the receipt prints at the printer's own paper width. */}
