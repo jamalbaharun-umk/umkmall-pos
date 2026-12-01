@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import type { Me } from '@/components/shell'
 import { describeError, notifySuccess, showError } from '@/lib/feedback'
+import { looksOffline } from '@/lib/offline-error'
 import {
   normalizePhone,
   receiptMessage,
@@ -80,6 +81,13 @@ function whatsappFailure(error: unknown, fallback: string) {
         code: 'WHATSAPP_BLOCKED',
         primary: 'retry' as const,
       }
+    case 'WHATSAPP_OFFLINE':
+      return {
+        what: 'Kirim WhatsApp butuh sinyal.',
+        todo: 'Struk tetap aman dan bisa dicetak. Coba kirim lagi saat sinyal kembali.',
+        code: 'WHATSAPP_OFFLINE',
+        primary: 'retry' as const,
+      }
     case 'nothing_owed':
       return {
         what: 'Pelanggan ini tidak punya sisa kasbon, jadi tidak ada yang perlu diingatkan.',
@@ -144,6 +152,7 @@ export function WhatsappReceiptDialog({ saleId, onClose }: { saleId: string; onC
       (e: unknown) => {
         if (!live) return
         onClose()
+        if (looksOffline(e)) return showError({ code: 'WHATSAPP_OFFLINE' }, { action: 'mengirim struk lewat WhatsApp' }, describe)
         showError(e, { action: 'memuat struk', fallback: 'Struk belum bisa dimuat.' })
       },
     )

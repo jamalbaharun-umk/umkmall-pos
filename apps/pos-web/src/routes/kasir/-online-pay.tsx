@@ -56,6 +56,8 @@ import { ActionRow } from '@/components/action-row'
 
 export type OnlineFinish =
   | { kind: 'paid'; saleId: string }
+  /** The cashier set the sale aside: it stays in "Menunggu" and the till is free for the next customer. */
+  | { kind: 'parked'; saleId: string }
   /** `again`: the bill ended unpaid (expired or failed), so the cashier is taken straight to choosing another way to pay. */
   | { kind: 'closed'; saleId: string; again: boolean }
 
@@ -101,8 +103,8 @@ export function QrCode({
 /**
  * "Menunggu pembayaran" (UMK-1991): the QR or the VA number of a sale that waits for its payment gateway payment, the
  * 15-minute countdown, and the cashier's actions: Cek status, Ganti ke tunai, Batalkan. pos-api owns every status; this
- * screen asks every 3 seconds and shows what it answers. It cannot be dismissed while the payment is open, because an
- * awaiting sale is in no list: it ends by payment, by cash, by cancel or by pos-api's own expiry.
+ * screen asks every 3 seconds and shows what it answers. It ends by payment, by cash, by cancel or by pos-api's own
+ * expiry; "Simpan, layani pelanggan lain" only sets it aside, and the sale stays in the waiting list.
  */
 export function OnlineWait({
   initial,
@@ -316,7 +318,7 @@ export function OnlineWait({
   const [sharing, setSharing] = useState(false)
   const finish = (kind: OnlineFinish['kind'], print = false) => {
     onFinish(
-      kind === 'paid'
+      kind === 'paid' || kind === 'parked'
         ? { kind, saleId: id }
         : { kind, saleId: id, again: own && outcome.kind === 'closed' && outcome.why !== 'cancelled' },
     )
@@ -689,6 +691,18 @@ export function OnlineWait({
                 <ActionRow>
                   <Button width="auto" type="text" color="danger" disabled={busy !== null} onClick={askCancel}>
                     {expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran'}
+                  </Button>
+                  <Button
+                    width="auto"
+                    type="outline"
+                    color="light"
+                    disabled={busy !== null}
+                    onClick={() => {
+                      notifySuccess('Penjualan disimpan di Menunggu. Buka lagi dari daftar Menunggu.')
+                      finish('parked')
+                    }}
+                  >
+                    Simpan, layani pelanggan lain
                   </Button>
                   {!notMine && (
                     <Button

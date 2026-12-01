@@ -47,8 +47,9 @@ export function Page({
           </nav>
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-default-primary md:text-3xl" data-guide="page-title">
+          {/* R10: title and "? Panduan" stay on one line (the title wraps, the button never drops under it). */}
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="min-w-0 text-2xl font-bold text-default-primary md:text-3xl" data-guide="page-title">
               {title}
             </h1>
             <GuideButton />

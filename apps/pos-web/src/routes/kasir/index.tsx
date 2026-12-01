@@ -1342,7 +1342,7 @@ function Register({
             const plan = finishPlan(
               pend.current(),
               r.saleId,
-              r.kind === 'paid' ? { kind: 'paid' } : { kind: 'closed', again: r.again },
+              r.kind === 'paid' || r.kind === 'parked' ? { kind: 'paid' } : { kind: 'closed', again: r.again },
             )
             pend.dispatch({ type: 'sale_finished', saleId: r.saleId })
             const { [r.saleId]: _done, ...rest } = known.current
@@ -2054,7 +2054,7 @@ function PayDialog({
                   ))}
               </div>
               )}
-              <div className="grid grid-cols-3 gap-2 pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
+              <div className="grid grid-cols-3 gap-2 pb-16 sm:pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"

@@ -69,10 +69,14 @@ function CashierSignIn() {
   // R7-a9-01: on a slow network the field is typed in before the page is interactive. The box is uncontrolled
   // (`defaultValue`), so hydration leaves those letters alone, and they are read into the state once hydrated.
   useEffect(() => {
-    const typed = document.querySelector<HTMLInputElement>('input[aria-label="Cari nama"]')?.value
-    if (typed) setQ(typed)
     setRecent(recentCashierIds(deviceStore())) // after hydration: the server has no device storage to read
   }, [])
+  // R9-a9-02: read after EVERY render, not only the first: the box may be mounted by a later render than the first
+  // effect (the screen waits for its data), and letters typed before that must still filter. Equal values do nothing.
+  useEffect(() => {
+    const typed = document.querySelector<HTMLInputElement>('input[aria-label="Cari nama"]')?.value ?? ''
+    if (typed !== q) setQ(typed)
+  })
 
   // A device with no store shows a pairing code (UMK-2022); the owner enters it on their own signed-in device.
   if (!picker.bound)

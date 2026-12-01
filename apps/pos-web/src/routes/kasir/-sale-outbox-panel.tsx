@@ -348,7 +348,7 @@ export function SaleOutboxPanel({ cashMethodId }: { cashMethodId?: string }) {
           </ActionRow>
         )}
         {showList && (
-        <ul className="divide-y divide-default-primary">
+        <ul className="max-h-[40dvh] divide-y divide-default-primary overflow-y-auto">
           {items.map((i) => (
             <li key={i.key} className="flex flex-col gap-2 py-2">
               <div className="flex items-start justify-between gap-3">
