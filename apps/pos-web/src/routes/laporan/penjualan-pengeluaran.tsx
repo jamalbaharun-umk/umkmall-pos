@@ -38,7 +38,7 @@ import {
   type Scale,
   type TrendReport,
 } from './-trend'
-import { noExpensesNote } from './-reports'
+import { noExpensesNote, dailyCostNote } from './-reports'
 import { loadTrend } from './-visuals-api'
 import { ReportError, ReportLayout } from './-ui'
 
@@ -184,6 +184,8 @@ function Summary({ r, metric }: { r: TrendReport; metric: Metric }) {
       <p className="text-xs text-default-secondary">
         Untung dari jualan = penjualan dikurangi modal barang, sebelum biaya toko. Pajak yang dikumpulkan {money(t.tax)} tampil terpisah: bukan pendapatan dan tidak ada di angka di atas.
         {r.partialLast && ` Periode terakhir baru berjalan sampai hari ini.`}
+        {/* a7-06: per day, a monthly cost lands on the day it was paid. */}
+        {r.scale === 'day' && t.expenses > 0 && ` ${dailyCostNote('today', t.expenses)}`}
       </p>
     </section>
   )

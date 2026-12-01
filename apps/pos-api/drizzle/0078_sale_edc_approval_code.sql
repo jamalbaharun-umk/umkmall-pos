@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."sales" ADD COLUMN "edc_approval_code" text;

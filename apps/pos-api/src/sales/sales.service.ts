@@ -727,6 +727,12 @@ export class SalesService {
     let credit: { dueDays: number; limitApproval: string | null } | null = null;
     if (!method.isCredit && input.dueDays !== undefined)
       throw fail('Jatuh tempo hanya untuk kasbon', {}, 'dueDays');
+    if (!method.isDebit && input.edcApprovalCode !== undefined)
+      throw fail(
+        'Kode persetujuan EDC hanya untuk kartu debit atau kredit',
+        {},
+        'edcApprovalCode',
+      );
     if (method.isCredit) {
       // Kasbon: the rest becomes the member's receivable; paid may be 0.
       if (!memberId) throw fail('Pilih member untuk kasbon', {}, 'memberId');
@@ -818,6 +824,8 @@ export class SalesService {
         paymentMethodCode: charged ? paymentMethodCode(method) : null,
         // UMK-2037: checked before this transaction (`checkBank`); only a PG sale keeps one.
         paymentBank: charged && method.isOnline ? (input.bank ?? null) : null,
+        edcApprovalCode:
+          'edcApprovalCode' in input ? (input.edcApprovalCode ?? null) : null,
       })
       .returning({ id: sales.id });
     // Each PIN approval is used once: taken by this sale (rolled back with it when it fails).
@@ -1765,6 +1773,8 @@ export class SalesService {
         // Who approved by PIN an order discount above 30% (ruling 2026-11-26); null when none was needed.
         discountApprovedBy: sales.discountApprovedBy,
         note: sales.note,
+        // a3-03: shown in the history and on the receipt.
+        edcApprovalCode: sales.edcApprovalCode,
         status: sales.status,
         paymentMethodCode: sales.paymentMethodCode,
         voidedAt: sales.voidedAt,
@@ -1951,6 +1961,7 @@ export class SalesService {
       createdAt: sale.createdAt,
       cashier,
       paymentMethod: sale.paymentMethod,
+      edcApprovalCode: sale.edcApprovalCode,
       lines: sale.lines.map((l) => ({
         name: l.name,
         qty: l.qty,

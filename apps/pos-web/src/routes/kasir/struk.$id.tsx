@@ -91,6 +91,7 @@ function ReceiptPage() {
           {hasRounding(r) && <Line label="Harus dibayar" value={r.amountDue} />}
           <Line label={r.receivableRest !== null ? 'Bayar di muka' : r.paymentMethod} value={r.paid} />
           <Line label="Kembalian" value={r.change} />
+          {r.edcApprovalCode && <p>Kode EDC: {r.edcApprovalCode}</p>}
           {r.receivableRest !== null && <Line label="Sisa kasbon" value={r.receivableRest} />}
           {r.note && <p className="mt-2">Catatan: {r.note}</p>}
           <hr className="my-2 border-dashed border-black/40" />

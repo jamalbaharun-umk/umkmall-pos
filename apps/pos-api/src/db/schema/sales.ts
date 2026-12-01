@@ -258,6 +258,8 @@ export const sales = pos
       // UMK-2037: the bank the customer chose for a PG method that needs one (a virtual account), as the
       // cashier sent it and payment-api knows it. Sent with every charge of the PG attempt; null otherwise.
       paymentBank: text('payment_bank'),
+      // a3-03: the approval code the EDC terminal printed for a debit/card sale, typed by the cashier (optional).
+      edcApprovalCode: text('edc_approval_code'),
       // Which try at paying this sale: the charge key at payment-api is `<sale id>:<attempt>`. The switch from
       // a PG method to cash starts a new one, and so does a new QR, VA or link for the same sale (UMK-2042);
       // `payment_attempt_at` is when it started (the job waits from then before it gives an unanswered charge
