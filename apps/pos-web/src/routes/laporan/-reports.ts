@@ -273,3 +273,12 @@ export function quickRange(
 /** UMK-2161: net profit with nothing recorded as expenses is just the profit from sales; say so instead of leaving it unexplained. */
 export const noExpensesNote = (expenses: number): string | undefined =>
   expenses === 0 ? 'Belum ada biaya yang dicatat' : undefined
+
+/**
+ * a7-06: a monthly cost (salary, rent, electricity) is booked in full on the day it is paid, so one day's profit after
+ * costs can swing far below zero. On a one-day view the page leads with the profit from selling and says why.
+ */
+export function dailyCostNote(period: string, expenses: number): string | undefined {
+  if (period !== 'today' || expenses <= 0) return undefined
+  return 'Biaya toko dicatat penuh di hari dibayar. Biaya bulanan seperti gaji, sewa, atau listrik bisa membuat untung satu hari terlihat minus. Pilih Bulan ini untuk gambaran yang pas.'
+}

@@ -6,7 +6,7 @@ import { ReportVisuals } from '@/components/report-visual'
 import { CsvButton } from './-csv-button'
 import { PdfButton } from './-pdf-button'
 import { rangeLabel } from './-pdf'
-import { costMissingText, noExpensesNote } from './-reports'
+import { costMissingText, dailyCostNote, noExpensesNote } from './-reports'
 import { asPeriod, barPercent, PERIODS, periodNoun, profitChangeText } from '../pengeluaran/-helpers'
 import { loadProfitLoss, rupiah, type ProfitLoss } from './-api'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
@@ -54,6 +54,21 @@ function ProfitLossPage() {
 
 function NetProfit({ r, period }: { r: ProfitLoss; period: 'today' | 'week' | 'month' }) {
   const loss = r.current.netProfit < 0
+  const dayNote = dailyCostNote(period, r.current.expenses)
+  // a7-06: for one day, the profit from selling leads; the figure after costs follows with why it can swing.
+  if (dayNote) {
+    const grossLoss = r.current.grossProfit < 0
+    return (
+      <Card variant="outlined" padding="medium" className={grossLoss ? 'bg-weak-error' : 'bg-weak-success'}>
+        <p className="text-sm text-default-secondary">Untung dari jualan hari ini (sebelum biaya toko, tanpa pajak)</p>
+        <p className={`text-3xl font-bold ${grossLoss ? 'text-default-error' : 'text-default-success'}`}>{money(r.current.grossProfit)}</p>
+        <p className="text-sm text-default-primary">
+          Setelah biaya toko hari ini ({money(r.current.expenses)}): <span className="font-semibold">{money(r.current.netProfit)}</span>
+        </p>
+        <p className="text-sm text-default-secondary">{dayNote}</p>
+      </Card>
+    )
+  }
   return (
     <Card variant="outlined" padding="medium" className={loss ? 'bg-weak-error' : 'bg-weak-success'}>
       <p className="text-sm text-default-secondary">Untung setelah biaya toko {periodNoun(period)} (tanpa pajak)</p>

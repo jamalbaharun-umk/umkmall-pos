@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardLayout, cashDiff, cashierSummary, change, checkRange, costMissingText, noExpensesNote, quickRange, REPORTS, soloReport } from './-reports'
+import { cardLayout, cashDiff, cashierSummary, change, checkRange, costMissingText, dailyCostNote, noExpensesNote, quickRange, REPORTS, soloReport } from './-reports'
 
 describe('change', () => {
   it('rounds the percentage and refuses a zero base', () => {
@@ -174,5 +174,14 @@ describe('noExpensesNote (UMK-2161)', () => {
   it('speaks only when no expense is recorded', () => {
     expect(noExpensesNote(0)).toBe('Belum ada biaya yang dicatat')
     expect(noExpensesNote(1)).toBeUndefined()
+  })
+})
+
+describe('dailyCostNote (a7-06)', () => {
+  it('explains a day whose costs swing the profit, and only for one day with costs', () => {
+    expect(dailyCostNote('today', 300_000)).toMatch(/Bulan ini/)
+    expect(dailyCostNote('today', 0)).toBeUndefined()
+    expect(dailyCostNote('month', 300_000)).toBeUndefined()
+    expect(dailyCostNote('week', 300_000)).toBeUndefined()
   })
 })
