@@ -37,7 +37,7 @@ function boot(network: { current: Net }) {
     clients: { claim: async () => {} },
   }
   const fetchFn = (input: Request | string) => network.current(typeof input === 'string' ? new Request(new URL(input, ORIGIN)) : input)
-  runInNewContext(SOURCE, { self, caches, fetch: fetchFn, Request, Response, URL, Promise, Set })
+  runInNewContext(SOURCE, { self, caches, fetch: fetchFn, Request, Response, Headers, URL, Promise, Set })
 
   /** Sends one request through the worker: the response it answers, or null when it leaves it to the browser. */
   async function send(path: string, init: { method?: string; navigate?: boolean } = {}): Promise<Response | null> {
@@ -121,13 +121,20 @@ describe('offline till shell (sw.js)', () => {
     expect(await sw.send('https://fonts.googleapis.com/css2')).toBeNull()
   })
 
-  it('keeps the page headers on the offline copy', async () => {
-    network.current = async () => html('till')
+  it('keeps the page headers on the offline copy, without the network transfer headers', async () => {
+    network.current = async () => {
+      const r = html('till')
+      // A compressed network answer: its body reaches the worker decoded, so these no longer describe it.
+      for (const [k, v] of [['content-encoding', 'br'], ['content-length', '999'], ['transfer-encoding', 'chunked']]) r.headers.set(k, v)
+      return r
+    }
     await sw.send('/kasir', { navigate: true })
     network.current = offline
     const res = (await sw.send('/kasir', { navigate: true }))!
     expect(res.headers.get('content-security-policy')).toBe("default-src 'self'")
     expect(res.headers.get('content-type')).toContain('text/html')
+    for (const h of ['content-encoding', 'content-length', 'transfer-encoding']) expect(res.headers.get(h)).toBeNull()
+    expect(await res.text()).toBe('till')
   })
 
   it('a refresh still on its way when the person signs out is not stored after it', async () => {

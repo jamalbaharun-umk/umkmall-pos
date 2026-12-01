@@ -68,9 +68,12 @@ gate, the second sale, the kasbon limit, the messages, QRIS and the panel. That 
 - A page from a new deploy prunes the old build's cached files (the first script names the build).
 - A refresh still in flight when the person signs out or in is not stored after it (an epoch per sign-in/out).
 - The offline copy keeps the page's own response headers.
+- It drops `Content-Encoding`, `Content-Length` and `Transfer-Encoding` (review of PR 204): the body is stored
+  decoded, so a compressed answer's transfer headers would no longer describe it.
 
 ## Not done
 
 - A session that expired (not signed out) stays viewable offline until the device is online again: the copy is
   deleted on the first online `/kasir` load that redirects, not by the clock. Nothing can be sent with it.
+- Not checked on a deployed host yet (no deploy): open `/kasir` offline once behind the real proxy and CDN.
 - Only `/kasir` opens offline. Other pages still show the browser's page.
