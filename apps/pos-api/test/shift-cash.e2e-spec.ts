@@ -302,6 +302,18 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     expect(JSON.stringify(r.body)).toContain('terlalu besar');
   });
 
+  it('an opening amount above Rp100 jt is refused; Rp100 jt itself opens (R8-03)', async () => {
+    const s = await storeWithKasbon();
+    await close(s.auth, 100_000).expect(200);
+    const r = await post(s.auth, '/shifts/open', {
+      openingCash: 100_000_001,
+    }).expect(422);
+    expect(JSON.stringify(r.body)).toContain('paling banyak Rp100.000.000');
+    await post(s.auth, '/shifts/open', { openingCash: 100_000_000 }).expect(
+      201,
+    );
+  });
+
   it('a non-cash payment does not change expected cash and needs no shift', async () => {
     const s = await storeWithKasbon();
     const r = await pay(s.auth, s.rid, {

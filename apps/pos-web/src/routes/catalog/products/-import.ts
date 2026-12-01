@@ -1,17 +1,20 @@
 // UMK-2129 (design 44, screen 4): pure helpers of the product import screen. pos-api parses and checks the file.
 
-/** A file larger than this cannot hold 500 product rows sensibly; pos-api refuses past 400 000 characters too. */
-export const IMPORT_MAX_BYTES = 400_000
+/** A file larger than this cannot hold 2.000 product rows sensibly (a6-16); pos-api refuses past 1 600 000 characters too. */
+export const IMPORT_MAX_BYTES = 1_600_000
+export const IMPORT_MAX_ROWS_TEXT = '2.000'
 
 /** The sample the screen offers for download: the columns pos-api reads, `;` as an Indonesian Excel saves it. */
 export const SAMPLE_CSV = [
-  'Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok;Ukuran;Warna',
-  'Beras 5 kg;68.000;60.000;BRS-5;Sembako;karung;;10;;',
-  'Gula 1 kg;16.500;14.000;;Sembako;pcs;;;;',
-  'Es teh;4.000;;;Minuman;gelas;;;;',
+  'Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok;Ukuran;Warna;Satuan lain;Isi;Harga satuan lain;Min grosir;Harga grosir;Kedaluwarsa',
+  'Beras 5 kg;68.000;60.000;BRS-5;Sembako;karung;;10;;;;;;;;',
+  'Gula 1 kg;16.500;14.000;;Sembako;pcs;;;;;;;;;;',
+  'Es teh;4.000;;;Minuman;gelas;;;;;;;;;;',
+  // a6-16: a dus of 24 at its own price, a wholesale price from 12 pcs, and the expiry of the opening stock.
+  'Air mineral 600 ml;3.500;2.800;;Minuman;botol;;48;;;Dus;24;78.000;12;3.200;31/12/2027',
   // UMK-2163: rows with one name and a size or colour are one product with variants, every combination once.
-  'Kaos Polos;65.000;40.000;;Pakaian;pcs;;5;S;Hitam',
-  'Kaos Polos;65.000;40.000;;Pakaian;pcs;;3;M;Hitam',
+  'Kaos Polos;65.000;40.000;;Pakaian;pcs;;5;S;Hitam;;;;;;',
+  'Kaos Polos;65.000;40.000;;Pakaian;pcs;;3;M;Hitam;;;;;;',
 ].join('\r\n')
 
 /** "Kaos Polos · Hitam S" for a variant row of the preview, else the name. */
@@ -26,7 +29,7 @@ export function importFileError(file: { name: string; size: number; type: string
   if (/\.xlsx?$/i.test(file.name)) return 'Berkas Excel belum bisa dibaca langsung. Di Excel pilih Simpan sebagai, lalu CSV.'
   if (!csv) return 'Pilih berkas CSV (.csv).'
   if (file.size === 0) return 'Berkas ini kosong.'
-  if (file.size > IMPORT_MAX_BYTES) return 'Berkas terlalu besar. Maksimal 500 baris produk.'
+  if (file.size > IMPORT_MAX_BYTES) return `Berkas terlalu besar. Maksimal ${IMPORT_MAX_ROWS_TEXT} baris produk.`
   return undefined
 }
 
@@ -74,6 +77,29 @@ const FIELD_NAMES: Record<string, string> = {
   stock: 'Stok awal',
   size: 'Ukuran',
   color: 'Warna',
+  packName: 'Satuan lain',
+  packQty: 'Isi',
+  packPrice: 'Harga satuan lain',
+  tierMinQty: 'Min grosir',
+  tierPrice: 'Harga grosir',
+  expiresAt: 'Kedaluwarsa',
+}
+
+/** a6-16: the extras of one preview row in a short line ("Dus isi 24 Rp78.000 · Grosir mulai 12: Rp3.200"). */
+export function extrasText(
+  r: {
+    pack?: { name: string; unitQty: number; price: number } | null
+    tier?: { minQty: number; price: number } | null
+    expiresAt?: string | null
+  },
+  rupiah: (n: number) => string,
+): string {
+  const parts = [
+    r.pack ? `${r.pack.name} isi ${r.pack.unitQty.toLocaleString('id-ID')} ${rupiah(r.pack.price)}` : '',
+    r.tier ? `Grosir mulai ${r.tier.minQty.toLocaleString('id-ID')}: ${rupiah(r.tier.price)}` : '',
+    r.expiresAt ? `Kedaluwarsa ${r.expiresAt.split('-').reverse().join('/')}` : '',
+  ].filter(Boolean)
+  return parts.length ? parts.join(' · ') : '–'
 }
 
 /** UMK-2177: one plain sentence each for the columns that were read and the ones that were ignored. */

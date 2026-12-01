@@ -22,6 +22,7 @@ import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { ActionRow } from '@/components/action-row'
 import { SCROLL_ROW } from '@/lib/scroll-row'
+import { ScrollCue } from '@/components/scroll-cue'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, rupiah } from '@/components/page'
 import { deleteProduct, listCategories, listProducts, PAGE_SIZES, PER_PAGE, type ProductSearch } from '../-api'
@@ -125,9 +126,11 @@ function ProductsPage() {
           charts); the summary follows the list. */}
       <Panel>
         {/* Search, order and category on one row; the stock filters under them, so none is cut off. */}
-        <div className="flex flex-col gap-3 border-b border-border-light p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <form onSubmit={submit} role="search" className="md:min-w-0 md:flex-1">
+        {/* R6-01: the row follows the card's own width (a container query), not the screen's: on an 800 px tablet the
+            sidebar leaves the card ~500 px, too narrow for the search beside both selects. */}
+        <div className="@container flex flex-col gap-3 border-b border-border-light p-4">
+          <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center">
+            <form onSubmit={submit} role="search" className="@3xl:min-w-0 @3xl:flex-1">
               <TextField
                 aria-label="Cari produk"
                 size="xsmall"
@@ -137,7 +140,7 @@ function ProductsPage() {
                 leadingAdornment={<Icon name="search" className="size-4 text-default-secondary" aria-hidden />}
               />
             </form>
-            <div className="md:w-48 md:shrink-0">
+            <div className="@3xl:w-48 @3xl:shrink-0">
               <Select
                 aria-label="Urutkan"
                 size="small"
@@ -150,7 +153,7 @@ function ProductsPage() {
                 }
               />
             </div>
-            <div className="md:w-56 md:shrink-0">
+            <div className="@3xl:w-56 @3xl:shrink-0">
               <Select
                 aria-label="Filter kategori"
                 size="small"
@@ -162,7 +165,8 @@ function ProductsPage() {
               />
             </div>
           </div>
-          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+          <div className="flex flex-col items-start gap-3 @3xl:flex-row @3xl:flex-wrap @3xl:items-center">
+            <ScrollCue className="max-w-full">
             <SegmentedControl
               aria-label="Filter stok"
               className={SCROLL_ROW}
@@ -182,6 +186,7 @@ function ProductsPage() {
                 })
               }
             />
+            </ScrollCue>
             {page.costMissingCount !== undefined && (page.costMissingCount > 0 || search.cost) && (
               // UMK-2130: products sold without a cost make profit look complete when it is not.
               <Chip

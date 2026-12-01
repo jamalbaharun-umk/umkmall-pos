@@ -33,7 +33,14 @@ const cash = z
     1_000_000_000,
     'Jumlah uang di laci terlalu besar. Periksa lagi angkanya.',
   );
-const OpenInput = z.object({ openingCash: cash }).strict();
+// R8-03: what a drawer holds at the START of a day is far smaller than a day's takings, so the opening amount has its
+// own, lower cap (Rp100 jt); the screen asks for one more tick above Rp10 jt before it gets here.
+export const MAX_OPENING_CASH = 100_000_000;
+const openingCash = cash.refine((v) => v <= MAX_OPENING_CASH, {
+  message:
+    'Uang awal di laci paling banyak Rp100.000.000. Periksa lagi angkanya.',
+});
+const OpenInput = z.object({ openingCash }).strict();
 // UMK-2122: `ownerTakes`, the cash the owner takes from the counted drawer at "Tutup hari" (owner only), and
 // `shiftId`, the shift the screen counted (required with a take): a close of another shift answers 409.
 const CloseInput = z
@@ -63,7 +70,7 @@ const CloseInput = z
 const OpeningInput = z
   .object({
     shiftId: z.string().uuid('Shift tidak dikenal'),
-    openingCash: cash.optional(),
+    openingCash: openingCash.optional(),
   })
   .strict();
 

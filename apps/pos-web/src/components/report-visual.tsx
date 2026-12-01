@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BarChart, ChartFrame, SegmentedBar } from '@umkmall/ui/primitives'
+import { ChartNames } from '@/components/chart-names'
+import { rankedNames } from '@/lib/chart-names'
 import { loadVisuals } from '@/routes/laporan/-visuals-api'
 import { VISUAL_TITLES, visualIsEmpty, visualQuery, type Visual, type VisualKind } from '@/routes/laporan/-visuals'
 
@@ -23,19 +25,29 @@ export function ReportVisual({ visual, emptyText = 'Belum ada data pada periode 
         emptyText={emptyText}
       />
     )
-  return (
+  // a8-13: only a horizontal chart cuts its labels; a vertical one's are dates and short periods.
+  const names = visual.orientation === 'horizontal' ? rankedNames(visual.categories) : { labels: visual.categories, legend: null }
+  const listed = Boolean(names.legend) && state === 'ready'
+  const chart = (
     <BarChart
-      boxed
+      boxed={!listed}
       title={visual.title}
       unit={visual.unit}
       orientation={visual.orientation}
       stacked={visual.stacked}
-      categories={visual.categories}
+      categories={names.labels}
       series={visual.series}
       categoryLabel={visual.categoryLabel}
       state={state}
       emptyText={emptyText}
     />
+  )
+  if (!listed) return chart
+  return (
+    <div className="rounded-xl border border-border-light bg-default-primary p-3">
+      {chart}
+      <ChartNames names={names.legend} label={visual.categoryLabel} />
+    </div>
   )
 }
 

@@ -211,7 +211,7 @@ export const ImportInput = z
       .min(1, 'Berkas ini kosong.')
       .max(
         IMPORT_MAX_CHARS,
-        'Berkas terlalu besar. Maksimal 500 baris produk.',
+        'Berkas terlalu besar. Maksimal 2.000 baris produk.',
       ),
   })
   .strict();

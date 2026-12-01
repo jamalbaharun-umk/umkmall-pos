@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnLines, doneText, importFileError, importToast, previewSummary, rowName, SAMPLE_CSV, saveLabel } from './-import'
+import { columnLines, doneText, extrasText, importFileError, importToast, previewSummary, rowName, SAMPLE_CSV, saveLabel } from './-import'
 
 describe('product import screen (UMK-2129)', () => {
   it('reads only a CSV that is neither empty nor too large, and says how to save an Excel sheet', () => {
@@ -8,7 +8,7 @@ describe('product import screen (UMK-2129)', () => {
     expect(importFileError({ name: 'produk.xlsx', size: 10, type: '' })).toContain('Simpan sebagai')
     expect(importFileError({ name: 'foto.png', size: 10, type: 'image/png' })).toBe('Pilih berkas CSV (.csv).')
     expect(importFileError({ name: 'a.csv', size: 0, type: '' })).toBe('Berkas ini kosong.')
-    expect(importFileError({ name: 'a.csv', size: 400_001, type: '' })).toContain('Maksimal 500')
+    expect(importFileError({ name: 'a.csv', size: 1_600_001, type: '' })).toContain('Maksimal 2.000')
   })
 
   it('words the buttons, the summary and the toast', () => {
@@ -27,7 +27,9 @@ describe('product import screen (UMK-2129)', () => {
   })
 
   it('offers a sample whose header names the columns pos-api reads', () => {
-    expect(SAMPLE_CSV.split('\r\n')[0]).toBe('Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok;Ukuran;Warna')
+    expect(SAMPLE_CSV.split('\r\n')[0]).toBe(
+      'Nama;Harga jual;Harga modal;SKU;Kategori;Satuan;Barcode;Stok;Ukuran;Warna;Satuan lain;Isi;Harga satuan lain;Min grosir;Harga grosir;Kedaluwarsa',
+    )
   })
 })
 describe('columnLines (UMK-2177)', () => {
@@ -50,5 +52,17 @@ describe('rowName (UMK-2163)', () => {
     expect(rowName({ name: 'Kaos Polos', size: 'S', color: 'Hitam' })).toBe('Kaos Polos · Hitam S')
     expect(rowName({ name: 'Kaos Polos', size: 'M', color: null })).toBe('Kaos Polos · M')
     expect(rowName({ name: 'Beras', size: null, color: null })).toBe('Beras')
+  })
+})
+
+describe('a6-16: the extras of a preview row', () => {
+  const rp = (n: number) => `Rp${n.toLocaleString('id-ID')}`
+  it('says the bigger unit, the wholesale tier and the expiry in one line', () => {
+    expect(
+      extrasText({ pack: { name: 'Dus', unitQty: 24, price: 78000 }, tier: { minQty: 12, price: 3200 }, expiresAt: '2027-12-31' }, rp),
+    ).toBe('Dus isi 24 Rp78.000 · Grosir mulai 12: Rp3.200 · Kedaluwarsa 31/12/2027')
+  })
+  it('shows a dash when the row has none', () => {
+    expect(extrasText({}, rp)).toBe('–')
   })
 })

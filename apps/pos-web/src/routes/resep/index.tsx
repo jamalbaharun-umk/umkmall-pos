@@ -56,7 +56,7 @@ function RecipesPage() {
           categories={top.map((r) => clip(r.product.name))}
           series={[
             { label: 'Biaya bahan', values: top.map((r) => r.costPerPortion) },
-            { label: 'Modal lengkap', values: top.map((r) => r.fullCostPerPortion) },
+            { label: 'Modal 1 porsi', values: top.map((r) => r.fullCostPerPortion) },
           ]}
         />
       )}
@@ -83,7 +83,7 @@ function RecipesPage() {
                     <TableHead>Produk</TableHead>
                     <TableHead className="text-right">Hasil</TableHead>
                     <TableHead className="text-right">Biaya per porsi</TableHead>
-                    <TableHead className="text-right">Modal lengkap</TableHead>
+                    <TableHead className="text-right">Modal 1 porsi</TableHead>
                     <TableHead>Keadaan</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -117,7 +117,7 @@ function RecipesPage() {
                       <span className="font-semibold whitespace-nowrap">{rupiah(r.costPerPortion)}</span>
                     </span>
                     <span className="text-sm text-default-secondary">
-                      Hasil {r.yieldQty} {r.yieldUnit} · Modal lengkap {rupiah(r.fullCostPerPortion)}
+                      Jadi {r.yieldQty} {r.yieldUnit} · Modal 1 porsi {rupiah(r.fullCostPerPortion)}
                     </span>
                     <Flags r={r} />
                   </Link>

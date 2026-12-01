@@ -11,6 +11,7 @@ import {
   TableRow,
   Upload,
 } from '@umkmall/ui/primitives'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
@@ -19,7 +20,7 @@ import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { previewImport, runImport, type ImportPreview, type ImportResult } from '../-api'
-import { columnLines, doneText, importFileError, importToast, previewSummary, rowName, SAMPLE_CSV, saveLabel } from './-import'
+import { columnLines, doneText, extrasText, importFileError, importToast, IMPORT_MAX_ROWS_TEXT, previewSummary, rowName, SAMPLE_CSV, saveLabel } from './-import'
 
 function ImportColumnsNote({ columns }: { columns: ImportPreview['columns'] }) {
   const lines = columnLines(columns)
@@ -121,7 +122,7 @@ function ImportProducts() {
             {state.step === 'pick' ? 'Tarik berkas CSV ke sini atau pilih dari perangkat' : state.fileName}
           </Upload>
           <p className="text-sm text-default-secondary">
-            Maksimal 500 baris. SKU, barcode, atau nama yang sudah ada tidak menimpa produk lama. Untuk produk bervarian, isi Ukuran, Warna, atau keduanya, dengan nama produk yang sama di tiap baris.{' '}
+            Maksimal {IMPORT_MAX_ROWS_TEXT} baris. Satuan lain (dus), harga grosir dan tanggal kedaluwarsa boleh diisi, lihat contoh. SKU, barcode, atau nama yang sudah ada tidak menimpa produk lama. Untuk produk bervarian, isi Ukuran, Warna, atau keduanya, dengan nama produk yang sama di tiap baris.{' '}
             <a href={SAMPLE_HREF} download="contoh-impor-produk.csv" className="font-semibold text-default-brand underline">
               Unduh contoh CSV
             </a>
@@ -156,6 +157,33 @@ function ImportProducts() {
 
 function PreviewTable({ preview }: { preview: ImportPreview }) {
   return (
+    <>
+      {/* R7: on a phone the rows are cards (the table scrolled sideways and was cut at 360 px). */}
+      <CardList label="Pratinjau impor">
+        {preview.rows.map((r) => (
+          <MobileCard
+            key={r.row}
+            title={r.name ? rowName(r) : '–'}
+            subtitle={`Baris ${r.row} · ${r.category?.trim() || 'Lainnya'}`}
+            facts={[
+              { label: 'Harga', value: r.sellingPrice === null ? '–' : rupiah(r.sellingPrice) },
+              { label: 'Modal', value: r.costPrice ? rupiah(r.costPrice) : 'Belum diisi' },
+              { label: 'Stok', value: r.stock === null ? 'Tanpa stok' : r.stock.toLocaleString('id-ID') },
+              ...(r.pack || r.tier || r.expiresAt ? [{ label: 'Satuan lain, grosir', value: extrasText(r, rupiah) }] : []),
+            ]}
+            status={
+              r.status === 'ok' ? (
+                <Badge color="success" size="small">
+                  OK
+                </Badge>
+              ) : (
+                <span className="text-sm text-default-error">{r.errors.join('; ')}</span>
+              )
+            }
+          />
+        ))}
+      </CardList>
+      <WideTable>
     <Table density="comfortable" containerClassName="border border-border-light rounded-xl" className="whitespace-nowrap">
       <TableHeader>
         <TableRow>
@@ -165,6 +193,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
           <TableHead className="text-right">Harga</TableHead>
           <TableHead className="text-right">Modal</TableHead>
           <TableHead className="text-right">Stok</TableHead>
+          <TableHead>Satuan lain, grosir</TableHead>
           <TableHead>Keterangan</TableHead>
         </TableRow>
       </TableHeader>
@@ -178,6 +207,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
             <TableCell className="text-right tabular-nums">{r.sellingPrice === null ? '–' : rupiah(r.sellingPrice)}</TableCell>
             <TableCell className="text-right tabular-nums">{r.costPrice ? rupiah(r.costPrice) : 'Belum diisi'}</TableCell>
             <TableCell className="text-right tabular-nums">{r.stock === null ? 'Tanpa stok' : r.stock.toLocaleString('id-ID')}</TableCell>
+            <TableCell>{extrasText(r, rupiah)}</TableCell>
             <TableCell className="min-w-48 whitespace-normal">
               {r.status === 'ok' ? (
                 <Badge color="success" size="small">
@@ -191,6 +221,8 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
         ))}
       </TableBody>
     </Table>
+      </WideTable>
+    </>
   )
 }
 

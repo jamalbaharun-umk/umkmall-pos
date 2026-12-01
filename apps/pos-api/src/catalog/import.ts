@@ -4,10 +4,10 @@
  * added by ImportService. Every message is Indonesian and names the row (the header is row 1).
  */
 
-/** At most this many product rows per file (owner ruling 2026-11-28). */
-export const IMPORT_MAX_ROWS = 500;
+/** At most this many product rows per file (a6-16: raised from 500, a shop's whole list fits one file). */
+export const IMPORT_MAX_ROWS = 2_000;
 /** The CSV text the routes take (the JSON body limit of the import routes is set in http.ts). */
-export const IMPORT_MAX_CHARS = 400_000;
+export const IMPORT_MAX_CHARS = 1_600_000;
 
 export type ImportField =
   | 'name'
@@ -19,7 +19,13 @@ export type ImportField =
   | 'barcode'
   | 'stock'
   | 'size'
-  | 'color';
+  | 'color'
+  | 'packName'
+  | 'packQty'
+  | 'packPrice'
+  | 'tierMinQty'
+  | 'tierPrice'
+  | 'expiresAt';
 
 /** Header names per field, compared lower case with spaces, dots, dashes and underscores removed. */
 const HEADERS: Record<ImportField, string[]> = {
@@ -60,6 +66,34 @@ const HEADERS: Record<ImportField, string[]> = {
   // UMK-2163: rows that share a name and carry a size and/or colour become one product with variants.
   size: ['ukuran', 'size', 'varianukuran', 'variansize'],
   color: ['warna', 'color', 'colour', 'varianwarna', 'variancolor'],
+  // a6-16: one bigger unit (a dus of 24 at its own price), one wholesale tier and the opening stock's expiry date.
+  packName: ['satuanlain', 'satuanbesar', 'satuan2', 'kemasan', 'packunit'],
+  packQty: ['isi', 'isisatuanlain', 'isidus', 'isikemasan', 'packqty'],
+  packPrice: [
+    'hargasatuanlain',
+    'hargadus',
+    'hargakemasan',
+    'hargapack',
+    'packprice',
+  ],
+  tierMinQty: [
+    'mingrosir',
+    'minimalgrosir',
+    'jumlahgrosir',
+    'beligrosir',
+    'wholesaleminqty',
+  ],
+  tierPrice: ['hargagrosir', 'grosir', 'wholesaleprice'],
+  expiresAt: [
+    'kedaluwarsa',
+    'kadaluarsa',
+    'kadaluwarsa',
+    'tanggalkedaluwarsa',
+    'expired',
+    'expiry',
+    'expirydate',
+    'exp',
+  ],
 };
 
 const key = (h: string) => h.toLowerCase().replace(/[\s._\-()]/g, '');
@@ -130,6 +164,36 @@ export function parseMoney(raw: string): number | null {
 
 const MONEY_MAX = 1_000_000_000_000;
 
+/**
+ * a6-16: an expiry date as `YYYY-MM-DD` from "2027-01-31", "31/01/2027", "31-01-2027" or "31.1.2027" (an Indonesian
+ * sheet writes the day first). Null for a blank cell, undefined for anything else or a date that does not exist.
+ */
+export function parseDate(raw: string): string | null | undefined {
+  const t = raw.trim();
+  if (!t) return null;
+  let y: number, m: number, d: number;
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+  const dmy = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
+  if (iso) [y, m, d] = [Number(iso[1]), Number(iso[2]), Number(iso[3])];
+  else if (dmy) [d, m, y] = [Number(dmy[1]), Number(dmy[2]), Number(dmy[3])];
+  else return undefined;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  )
+    return undefined;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** A whole number cell ("24", "1.000"); null when blank, NaN when not a whole number. */
+function parseCount(raw: string): number | null {
+  const t = raw.trim().replace(/\./g, '');
+  if (!t) return null;
+  return /^\d+$/.test(t) ? Number(t) : NaN;
+}
+
 export type ImportRow = {
   /** Row number in the file (the header is row 1). */
   row: number;
@@ -145,6 +209,12 @@ export type ImportRow = {
   /** UMK-2163: a variant row has a size and/or colour; rows with the same name are one product. */
   size: string | null;
   color: string | null;
+  /** a6-16: one bigger unit sold whole ("Dus", 24 pcs, Rp78.000). */
+  pack: { name: string; unitQty: number; price: number } | null;
+  /** a6-16: one wholesale tier (from `minQty` pcs, each at `price`). */
+  tier: { minQty: number; price: number } | null;
+  /** a6-16: expiry of the opening stock, `YYYY-MM-DD`. */
+  expiresAt: string | null;
   errors: string[];
 };
 
@@ -189,7 +259,7 @@ export function readColumns(text: string): {
 export function readRows(text: string): ImportRow[] {
   if (text.length > IMPORT_MAX_CHARS)
     throw new ImportFileError(
-      'Berkas terlalu besar. Maksimal 500 baris produk.',
+      `Berkas terlalu besar. Maksimal ${IMPORT_MAX_ROWS.toLocaleString('id-ID')} baris produk.`,
     );
   const records = parseCsv(text);
   if (records.length === 0) throw new ImportFileError('Berkas ini kosong.');
@@ -252,6 +322,55 @@ export function readRows(text: string): ImportRow[] {
     if (size && size.length > 30) errors.push('Ukuran maksimal 30 karakter');
     const color = cell(r, 'color') || null;
     if (color && color.length > 30) errors.push('Warna maksimal 30 karakter');
+    // a6-16: the bigger unit is its three cells together, the tier its two; half of one is a mistake, not a skip.
+    let pack: ImportRow['pack'] = null;
+    const packName = cell(r, 'packName');
+    const packQty = parseCount(cell(r, 'packQty'));
+    const packPrice = parseMoney(cell(r, 'packPrice'));
+    if (packName || packQty !== null || packPrice !== null) {
+      if (!packName || packQty === null || packPrice === null)
+        errors.push(
+          'Satuan lain perlu tiga kolom: Satuan lain, Isi, Harga satuan lain',
+        );
+      else if (packName.length > 20)
+        errors.push('Satuan lain maksimal 20 karakter');
+      else if (Number.isNaN(packQty) || packQty < 2 || packQty > 10_000)
+        errors.push('Isi satuan lain harus bilangan bulat 2 sampai 10.000');
+      else if (
+        Number.isNaN(packPrice) ||
+        packPrice <= 0 ||
+        packPrice > MONEY_MAX
+      )
+        errors.push('Harga satuan lain bukan angka rupiah bulat');
+      else pack = { name: packName, unitQty: packQty, price: packPrice };
+    }
+    let tier: ImportRow['tier'] = null;
+    const tierMin = parseCount(cell(r, 'tierMinQty'));
+    const tierPrice = parseMoney(cell(r, 'tierPrice'));
+    if (tierMin !== null || tierPrice !== null) {
+      if (tierMin === null || tierPrice === null)
+        errors.push(
+          'Harga grosir perlu dua kolom: Min grosir dan Harga grosir',
+        );
+      else if (Number.isNaN(tierMin) || tierMin < 2 || tierMin > 1_000_000)
+        errors.push('Min grosir harus bilangan bulat, paling sedikit 2');
+      else if (
+        Number.isNaN(tierPrice) ||
+        tierPrice <= 0 ||
+        tierPrice > MONEY_MAX
+      )
+        errors.push('Harga grosir bukan angka rupiah bulat');
+      else tier = { minQty: tierMin, price: tierPrice };
+    }
+    const expiry = parseDate(cell(r, 'expiresAt'));
+    if (expiry === undefined)
+      errors.push('Tanggal kedaluwarsa tidak dikenal. Contoh: 31/01/2027');
+    else if (expiry && !stock)
+      errors.push('Tanggal kedaluwarsa perlu stok awal');
+    if ((size || color) && (pack || tier || expiry))
+      errors.push(
+        'Satuan lain, harga grosir dan kedaluwarsa belum bisa untuk produk bervarian: atur di layar produk',
+      );
     return {
       row: i + 2,
       name,
@@ -264,6 +383,9 @@ export function readRows(text: string): ImportRow[] {
       stock,
       size,
       color,
+      pack,
+      tier,
+      expiresAt: expiry ?? null,
       errors,
     };
   });

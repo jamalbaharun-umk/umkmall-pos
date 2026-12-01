@@ -262,6 +262,10 @@ export type ImportPreviewRow = {
   stock: number | null
   size?: string | null
   color?: string | null
+  /** a6-16: one bigger unit, one wholesale tier and the opening stock's expiry, when the file has them. */
+  pack?: { name: string; unitQty: number; price: number } | null
+  tier?: { minQty: number; price: number } | null
+  expiresAt?: string | null
   status: 'ok' | 'error'
   errors: string[]
 }
