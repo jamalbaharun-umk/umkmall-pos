@@ -270,6 +270,7 @@ export function GuideButton() {
       size="small"
       width="auto"
       color="primary"
+      className="shrink-0"
       data-guide="guide-button"
       aria-label={`Putar panduan ${guide.title}`}
       onClick={() => guides.start(guide.key)}

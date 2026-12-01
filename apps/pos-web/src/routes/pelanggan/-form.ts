@@ -26,6 +26,8 @@ export type Field = {
   shownAs?: (stored: unknown) => string
   /** One plain line under the field, saying what to type. */
   hint?: string
+  /** Shows the hint only while this holds (default: always). */
+  hintWhen?: (values: Values) => boolean
   /** Extra rule across fields (percentage ≤ 100, dates ordered): a message, or undefined when fine. */
   check?: (value: string, values: Values) => string | undefined
 }

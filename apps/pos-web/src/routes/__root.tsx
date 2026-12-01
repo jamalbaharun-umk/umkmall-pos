@@ -1,7 +1,7 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, redirect, useMatches, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { Toaster } from '@umkmall/ui/primitives'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { FeedbackHost } from '@/components/feedback-host'
 import { Empty, Page } from '@/components/page'
 import { GuideProvider } from '@/components/guide'
@@ -104,6 +104,24 @@ function Root() {
   )
 }
 
+/**
+ * R10-a1-02: on a slow network the page is shown (server-rendered) well before it answers taps. This note is in that
+ * first HTML and leaves the moment the page is interactive, so a phone that waits is told so.
+ */
+function BootNote() {
+  const [booting, setBooting] = useState(true)
+  useEffect(() => setBooting(false), [])
+  if (!booting) return null
+  return (
+    <p
+      role="status"
+      className="pointer-events-none fixed inset-x-0 bottom-2 z-50 mx-auto w-fit rounded-full bg-black/75 px-3 py-1 text-xs text-white print:hidden"
+    >
+      Memuat…
+    </p>
+  )
+}
+
 function RootDocument({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
@@ -112,6 +130,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <BootNote />
         <Toaster position="top-center" />
         <FeedbackHost />
         <Scripts />
