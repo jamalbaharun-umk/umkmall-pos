@@ -30,7 +30,7 @@ Every receipt-like output should match.
 - **Who sold:**
   - a cashier: their staff name;
   - the owner: the new optional profile field **Nama pemilik di struk** (`store_profiles.owner_name`, 1 to 60
-    characters, migration 0080), else "Pemilik";
+    characters, migration 0081), else "Pemilik";
   - a helper: the name given at the handover, else "Pembantu";
   - the agent: unchanged.
 - **Footer:** **Tulisan di bawah struk** (already in Profil toko, now on two lines in the form; up to 200
