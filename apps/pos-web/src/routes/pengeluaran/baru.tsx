@@ -178,7 +178,7 @@ function NewExpense() {
           {drawer ? (
             <Alert variant="info" size="small">
               Uang di laci berkurang{amount > 0 ? ` ${rupiah(amount)}` : ''}. Tanggal otomatis hari ini.
-              {!hasShift && ' Anda belum membuka shift: buka shift dulu, atau pilih Tidak.'}
+              {!hasShift && ' Anda belum membuka kasir: buka kasir dulu, atau pilih Tidak.'}
             </Alert>
           ) : (
             <p className="text-sm text-default-secondary">Dibayar dari uang lain, uang di laci tidak berubah. Tanggal boleh hari lain.</p>

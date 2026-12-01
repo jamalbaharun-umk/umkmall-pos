@@ -47,7 +47,7 @@ const CloseInput = z
   .object({
     countedCash: cash,
     ownerTakes: cash.optional(),
-    shiftId: z.string().uuid('Shift tidak dikenal').optional(),
+    shiftId: z.string().uuid('Sesi kasir tidak dikenal').optional(),
     // Why the count differs from the expected cash; `other` needs a note.
     differenceReason: z
       .enum(DIFFERENCE_REASONS, { message: 'Pilih alasan selisih dari daftar' })
@@ -65,11 +65,11 @@ const CloseInput = z
   })
   .refine((i) => !i.ownerTakes || i.shiftId !== undefined, {
     path: ['shiftId'],
-    message: 'Shift yang ditutup wajib disebut',
+    message: 'Sesi kasir yang ditutup wajib disebut',
   });
 const OpeningInput = z
   .object({
-    shiftId: z.string().uuid('Shift tidak dikenal'),
+    shiftId: z.string().uuid('Sesi kasir tidak dikenal'),
     openingCash: openingCash.optional(),
   })
   .strict();

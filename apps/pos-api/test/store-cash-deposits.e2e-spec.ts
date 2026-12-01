@@ -354,8 +354,8 @@ describe('setoran penagih: a collector’s outside-shift cash into a shift drawe
     // The owner's only shift is closed: a closed shift is not a drawer.
     const refused = await deposit(s.auth, body, key).expect(422);
     expect(refused.body).toEqual({
-      message: 'Buka shift dulu agar uang setoran masuk laci',
-      errors: { _: 'Buka shift dulu agar uang setoran masuk laci' },
+      message: 'Buka kasir dulu agar uang setoran masuk laci',
+      errors: { _: 'Buka kasir dulu agar uang setoran masuk laci' },
       code: 'SHIFT_REQUIRED',
     });
     expect(await written(s.tenantId)).toEqual(deposits(0));
@@ -917,7 +917,7 @@ describe('setoran penagih: a collector’s outside-shift cash into a shift drawe
     }).expect(422);
     expect(foreign.body).toMatchObject({
       code: 'SHIFT_NOT_YOURS',
-      errors: { shiftId: 'Shift ini sudah ditutup atau tidak ditemukan' },
+      errors: { shiftId: 'Sesi kasir ini sudah ditutup atau tidak ditemukan' },
     });
     expect(await written(b.tenantId)).toEqual(deposits(1));
     expect((await currentShift(a.auth)).expectedCash).toBe(5000);

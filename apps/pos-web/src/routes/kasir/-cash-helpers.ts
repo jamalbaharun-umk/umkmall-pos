@@ -71,7 +71,7 @@ export function withCode(
   fieldCodes: Record<string, string> = FIELD_CODES,
 ): Failure & { code?: string } {
   if (f.status !== 409 && f.status !== 422) return f
-  if (/buka shift/i.test(f.error)) return { ...f, code: 'SHIFT_REQUIRED' }
+  if (/buka (shift|kasir)/i.test(f.error)) return { ...f, code: 'SHIFT_REQUIRED' }
   const field = Object.keys(f.errors ?? {}).find((k) => fieldCodes[k])
   return field ? { ...f, code: fieldCodes[field] } : f
 }

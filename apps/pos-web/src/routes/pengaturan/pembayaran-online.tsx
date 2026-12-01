@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, CheckBox, Select, Stepper, Switch, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, CheckBox, Icon, Select, Stepper, Switch, TextField } from '@umkmall/ui/primitives'
 import { createFileRoute, isRedirect, useRouter } from '@tanstack/react-router'
 import { listResource, saveResource, type PaymentMethod } from '../pelanggan/-api'
 import { useEffect, useRef, useState } from 'react'
@@ -21,6 +21,8 @@ import {
   REJECTED_NEXT_STEPS,
   type HelpContact,
   methodLabel,
+  isTestMethod,
+  TEST_METHOD_WARNING,
   modeLabel,
   providerLabel,
   safeHostedUrl,
@@ -353,6 +355,12 @@ function Methods({ account }: { account: MerchantAccount }) {
               <div className="min-w-0">
                 <p className="font-medium text-default-primary">{methodLabel(m.method)}</p>
                 <p className="text-sm text-default-secondary">{methodHint(m, account.status)}</p>
+                {isTestMethod(m.method) && (
+                  <p className="mt-1 flex items-start gap-1 text-sm text-default-warning">
+                    <Icon name="alert-circle" className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    {TEST_METHOD_WARNING}
+                  </p>
+                )}
               </div>
               {/* R7-a3-03: the name shows once, on the left; the switch keeps it as its accessible name only. */}
               <Switch

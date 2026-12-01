@@ -107,7 +107,7 @@ function StaffPage() {
                 subtitle={`Dibuat ${dateTime(s.createdAt)}`}
                 facts={[{ label: 'Peran', value: s.roles.map((r) => r.name).join(', ') || 'Tanpa peran' }]}
                 status={
-                  <Badge color={s.active ? 'success' : 'light'} size="small">
+                  <Badge color={s.active ? 'success' : 'light'}>
                     {s.active ? 'Aktif' : 'Nonaktif'}
                   </Badge>
                 }
@@ -143,7 +143,7 @@ function StaffPage() {
                   <TableCell className="font-medium">{s.name}</TableCell>
                   <TableCell>{s.roles.map((r) => r.name).join(', ') || 'Tanpa peran'}</TableCell>
                   <TableCell>
-                    <Badge color={s.active ? 'success' : 'light'} size="small">
+                    <Badge color={s.active ? 'success' : 'light'}>
                       {s.active ? 'Aktif' : 'Nonaktif'}
                     </Badge>
                   </TableCell>

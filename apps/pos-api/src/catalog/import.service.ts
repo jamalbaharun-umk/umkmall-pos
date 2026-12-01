@@ -258,6 +258,7 @@ export class ImportService {
         .where(
           and(
             eq(categories.tenantId, tenantId),
+            isNull(categories.deletedAt),
             inArray(
               sql<string>`lower(${categories.name})`,
               names.map((n) => n.toLowerCase()),

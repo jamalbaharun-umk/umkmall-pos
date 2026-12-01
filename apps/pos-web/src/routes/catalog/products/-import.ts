@@ -99,7 +99,7 @@ export function extrasText(
     r.tier ? `Grosir mulai ${r.tier.minQty.toLocaleString('id-ID')}: ${rupiah(r.tier.price)}` : '',
     r.expiresAt ? `Kedaluwarsa ${r.expiresAt.split('-').reverse().join('/')}` : '',
   ].filter(Boolean)
-  return parts.length ? parts.join(' · ') : '–'
+  return parts.length ? parts.join(' · ') : 'Tidak ada'
 }
 
 /** UMK-2177: one plain sentence each for the columns that were read and the ones that were ignored. */

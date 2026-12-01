@@ -69,7 +69,7 @@ function StoreCashPage() {
         {list.data.length === 0 ? (
           <Empty
             title="Belum ada entri kas"
-            hint="Kasbon tunai yang dibayar di luar shift akan muncul di sini."
+            hint="Kasbon tunai yang dibayar di luar jam kasir akan muncul di sini."
           />
         ) : (
           <>
@@ -123,7 +123,7 @@ function StoreCashPage() {
                           <Badge color={line.color}>{line.label}</Badge>
                         </TableCell>
                         <TableCell>{e.actorName}</TableCell>
-                        <TableCell>{e.correctionOf?.note ?? e.note ?? '–'}</TableCell>
+                        <TableCell>{e.correctionOf?.note ?? e.note ?? 'Tanpa catatan'}</TableCell>
                         <TableCell className="text-right tabular-nums">{line.amount}</TableCell>
                         <TableCell className="text-right">
                           <UndoButton e={e} onPick={setUndoing} />

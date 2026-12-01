@@ -92,13 +92,13 @@ export function refundGuidance(kind: MethodKind | null, total: number, rupiah: (
     case 'cash':
       return {
         needsShift: true,
-        text: `Uang tunai: ambil ${rupiah(total)} dari laci sekarang dan berikan ke pelanggan. Uangnya dicatat keluar dari shift yang sedang Anda buka, bukan shift saat struk dibuat.`,
+        text: `Uang tunai: ambil ${rupiah(total)} dari laci sekarang dan berikan ke pelanggan. Uangnya dicatat keluar dari sesi kasir yang sedang buka, bukan sesi kasir saat struk dibuat.`,
       }
     case 'debit':
     case 'wallet':
       return {
         needsShift: false,
-        text: `Uang non-tunai (debit, QRIS toko, transfer): transfer balik ${rupiah(total)} ke pelanggan sendiri. Laci tidak berubah dan tidak perlu shift buka.`,
+        text: `Uang non-tunai (debit, QRIS toko, transfer): transfer balik ${rupiah(total)} ke pelanggan sendiri. Laci tidak berubah dan tidak perlu kasir yang buka.`,
       }
     case 'online':
       return {
@@ -108,12 +108,12 @@ export function refundGuidance(kind: MethodKind | null, total: number, rupiah: (
     case 'credit':
       return {
         needsShift: false,
-        text: 'Sisa kasbon dihapus. Cicilan yang sudah masuk dicatat dikembalikan ke pelanggan: tunai dari laci shift yang sedang buka, selain tunai lewat transfer balik. Kasbon yang belum dibayar tidak mengembalikan uang.',
+        text: 'Sisa kasbon dihapus. Cicilan yang sudah masuk dicatat dikembalikan ke pelanggan: tunai dari laci kasir yang sedang buka, selain tunai lewat transfer balik. Kasbon yang belum dibayar tidak mengembalikan uang.',
       }
     default:
       return {
         needsShift: false,
-        text: 'Uang yang sudah dibayar dikembalikan sesuai cara bayarnya: tunai dari laci shift yang sedang buka, selain tunai lewat transfer balik.',
+        text: 'Uang yang sudah dibayar dikembalikan sesuai cara bayarnya: tunai dari laci kasir yang sedang buka, selain tunai lewat transfer balik.',
       }
   }
 }

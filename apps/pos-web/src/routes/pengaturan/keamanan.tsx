@@ -251,11 +251,11 @@ function PinForm({
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">PIN admin saya</h2>
           {locked ? (
-            <Badge color="danger" size="small">
+            <Badge color="danger">
               {locked}
             </Badge>
           ) : (
-            <Badge color={status.hasPin ? 'success' : 'warning'} size="small">
+            <Badge color={status.hasPin ? 'success' : 'warning'}>
               {status.hasPin ? 'Aktif' : 'Belum diatur'}
             </Badge>
           )}
@@ -383,11 +383,11 @@ function ApproverList({
                 </span>
                 <span className="flex flex-wrap items-center gap-2">
                   {locked ? (
-                    <Badge color="danger" size="small">
+                    <Badge color="danger">
                       {locked}
                     </Badge>
                   ) : (
-                    <Badge color={a.hasPin ? 'success' : 'light'} size="small">
+                    <Badge color={a.hasPin ? 'success' : 'light'}>
                       {a.hasPin ? 'Aktif' : 'Belum ada PIN'}
                     </Badge>
                   )}

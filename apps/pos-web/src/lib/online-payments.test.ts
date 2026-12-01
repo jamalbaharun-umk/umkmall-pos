@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { dismissError, errorDialogState, showError } from './feedback'
 import {
   helpWhatsAppUrl,
+  isTestMethod,
+  TEST_METHOD_WARNING,
   helpContact,
   helpLink,
   rejectedHelpText,
@@ -77,9 +79,9 @@ describe('labels', () => {
     expect(modeLabel('live')).toBe('Uang sungguhan')
     expect(providerLabel('xendit')).toBe('Xendit')
     expect(providerLabel('midtrans')).toBe('Midtrans')
-    expect(methodLabel('fake_qris')).toBe('QRIS dinamis')
-    expect(methodLabel('fake_va')).toBe('Nomor bayar lewat bank')
-    expect(methodLabel('fake_checkout')).toBe('Halaman bayar (uji coba)')
+    expect(methodLabel('fake_qris')).toBe('QRIS uji coba')
+    expect(methodLabel('fake_va')).toBe('Nomor bayar bank uji coba')
+    expect(methodLabel('fake_checkout')).toBe('Halaman bayar uji coba')
     expect(methodLabel('some_new_one')).toBe('some new one')
   })
   it('method hints follow the lock', () => {
@@ -183,5 +185,14 @@ describe('help contact (R7-a3-01)', () => {
     expect(rejectedHelpText({ ...account, statusReason: null, profile: { ...account.profile, businessName: null } })).toBe(
       'Halo, pengajuan Pembayaran Online di Xendit ditolak. Apa yang bisa saya lakukan?',
     )
+  })
+})
+
+describe('test methods of the fake gateway (owner, 1 Dec 2026)', () => {
+  it('are named and marked as testing only', () => {
+    expect(['fake_qris', 'fake_va', 'fake_checkout'].every(isTestMethod)).toBe(true)
+    expect(['qris', 'va', 'checkout', null, undefined].some(isTestMethod)).toBe(false)
+    expect(['fake_qris', 'fake_va', 'fake_checkout'].every((m) => methodLabel(m).endsWith('uji coba'))).toBe(true)
+    expect(TEST_METHOD_WARNING).toMatch(/uji coba saat pengembangan.*Tidak ada uang sungguhan/)
   })
 })

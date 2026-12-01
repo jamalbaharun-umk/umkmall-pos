@@ -28,7 +28,7 @@ export function KasbonSummary({ due, downPayment, credit }: { due: number; downP
           ) : credit.state === 'loading' ? (
             <Spinner label="Memuat utang pelanggan" />
           ) : (
-            '-'
+            'Belum bisa dimuat'
           )}
         </dd>
       </div>

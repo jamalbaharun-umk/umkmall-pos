@@ -19,8 +19,8 @@ describe('kasbon report wording (UMK-1964)', () => {
     expect(plain(shortDate('2026-11-14'))).toBe('14 Nov')
     expect(plain(shortDate('2026-12-01'))).toBe('1 Des')
     expect(plain(shortDate('2027-01-31'))).toBe('31 Jan')
-    expect(shortDate(null)).toBe('–')
-    expect(shortDate('14/11')).toBe('–')
+    expect(shortDate(null)).toBe('tanpa tanggal')
+    expect(shortDate('14/11')).toBe('tanpa tanggal')
   })
 
   it('summarises a customer as in the design', () => {

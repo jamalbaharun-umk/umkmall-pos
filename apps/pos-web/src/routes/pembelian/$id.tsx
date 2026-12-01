@@ -175,7 +175,7 @@ function OrderPage() {
       }
     >
       <div className="-mt-3 flex flex-wrap items-center gap-2 text-sm text-default-secondary">
-        <Badge color={badge.tone} size="small">
+        <Badge color={badge.tone}>
           {badge.label}
         </Badge>
         <span>{order.supplierName}</span>
@@ -248,7 +248,7 @@ function OrderPage() {
                   <TableRow key={h.key} className={h.voided ? 'text-default-secondary line-through' : ''}>
                     <TableCell className="whitespace-nowrap">{formatDate(h.at)}</TableCell>
                     <TableCell className="whitespace-nowrap">{h.kind}</TableCell>
-                    <TableCell>{h.detail || '–'}</TableCell>
+                    <TableCell>{h.detail || 'Tanpa keterangan'}</TableCell>
                     <TableCell className="text-right whitespace-nowrap">{signedRupiah(h.amount, rupiah, h.plus)}</TableCell>
                     <TableCell className="text-right">{undoOf(h)}</TableCell>
                   </TableRow>
@@ -275,7 +275,7 @@ function OrderPage() {
           <dt className="font-medium">Tanggal</dt>
           <dd>{formatDate(order.createdAt)}</dd>
           <dt className="font-medium">Metode pembayaran</dt>
-          <dd>{order.paymentMethod ?? '–'}</dd>
+          <dd>{order.paymentMethod ?? 'Belum dipilih'}</dd>
           {order.approvedAt && (
             <>
               <dt className="font-medium">Barang datang</dt>
@@ -304,8 +304,8 @@ function OrderPage() {
               facts={[
                 { label: 'Jumlah', value: qtyText(l) },
                 ...(approved ? [{ label: 'Dikembalikan', value: l.returnedQty }] : []),
-                { label: 'Harga beli', value: l.unitCost === undefined ? '–' : costText(l, rupiah) },
-                { label: 'Subtotal', value: l.unitCost === undefined ? '–' : rupiah(l.lineTotal ?? l.qty * l.unitCost) },
+                { label: 'Harga beli', value: l.unitCost === undefined ? 'Tersembunyi' : costText(l, rupiah) },
+                { label: 'Subtotal', value: l.unitCost === undefined ? 'Tersembunyi' : rupiah(l.lineTotal ?? l.qty * l.unitCost) },
                 ...(l.expiresAt ? [{ label: 'Kedaluwarsa', value: formatDay(l.expiresAt) }] : []),
               ]}
             />
@@ -338,11 +338,11 @@ function OrderPage() {
                 <TableCell className="text-right">{qtyText(l)}</TableCell>
                 {approved && <TableCell className="text-right">{l.returnedQty}</TableCell>}
                 <TableCell className="text-right max-sm:hidden">
-                  {l.unitCost === undefined ? '–' : costText(l, rupiah)}
+                  {l.unitCost === undefined ? 'Tersembunyi' : costText(l, rupiah)}
                 </TableCell>
-                <TableCell className="max-sm:hidden">{l.expiresAt ? formatDay(l.expiresAt) : '–'}</TableCell>
+                <TableCell className="max-sm:hidden">{l.expiresAt ? formatDay(l.expiresAt) : 'Tanpa'}</TableCell>
                 <TableCell className="text-right">
-                  {l.unitCost === undefined ? '–' : rupiah(l.lineTotal ?? l.qty * l.unitCost)}
+                  {l.unitCost === undefined ? 'Tersembunyi' : rupiah(l.lineTotal ?? l.qty * l.unitCost)}
                 </TableCell>
               </TableRow>
             ))}
@@ -351,7 +351,7 @@ function OrderPage() {
         </WideTable>
         <p className="flex justify-end gap-6 p-4 text-lg font-bold">
           <span>Total</span>
-          <span>{order.total === undefined ? '–' : rupiah(order.total)}</span>
+          <span>{order.total === undefined ? 'Tersembunyi' : rupiah(order.total)}</span>
         </p>
       </Card>
       {dialog}

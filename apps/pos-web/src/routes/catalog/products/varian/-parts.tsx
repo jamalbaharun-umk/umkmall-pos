@@ -104,7 +104,7 @@ export function VariantRowButton({
       <span className="min-w-0 truncate font-medium">
         {label}
         {inactive && (
-          <Badge color="light" size="small" className="ml-2">
+          <Badge color="light" className="ml-2">
             Nonaktif
           </Badge>
         )}

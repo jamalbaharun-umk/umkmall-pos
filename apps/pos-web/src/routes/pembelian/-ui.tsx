@@ -13,7 +13,7 @@ export const STATUS_OPTIONS = Object.entries(STATUS).map(([value, [label]]) => (
 export function StatusBadge({ status, count = false }: { status: keyof typeof STATUS; count?: boolean }) {
   const [label, color] = STATUS[status]
   return (
-    <Badge color={color} size="small">
+    <Badge color={color}>
       {(count && COUNT_LABEL[status]) || label}
     </Badge>
   )

@@ -45,7 +45,7 @@ import { restoreVoucher } from '../vouchers/vouchers.controller';
 import { type Approver, VoidPins } from './void-pin';
 import type { RefundRetryInput, VoidInput } from './void.schemas';
 
-const NO_SHIFT = 'Buka shift dulu untuk membatalkan struk tunai';
+const NO_SHIFT = 'Buka kasir dulu untuk membatalkan struk tunai';
 const ALREADY_VOID = 'Struk ini sudah dibatalkan';
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk pembatalan lain';
 // UMK-1991: only a receipt is voided. A sale awaiting payment is finished or cancelled by its payment.

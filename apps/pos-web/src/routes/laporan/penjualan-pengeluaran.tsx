@@ -196,7 +196,7 @@ function Detail({ r }: { r: TrendReport }) {
   return (
     <Panel>
       <h2 className="border-b border-default-primary p-4 font-semibold text-default-primary">Rincian per {TABLE_HEADINGS[r.scale].toLowerCase()}</h2>
-      <Table>
+      <Table density="comfortable">
         <TableHeader>
           <TableRow>
             <TableHead>{TABLE_HEADINGS[r.scale]}</TableHead>

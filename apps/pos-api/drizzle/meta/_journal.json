@@ -561,6 +561,13 @@
       "when": 1796089320027,
       "tag": "0079_kasir_receivables_manage",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796093800340,
+      "tag": "0080_category_soft_delete",
+      "breakpoints": true
     }
   ]
 }

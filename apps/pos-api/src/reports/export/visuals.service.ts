@@ -189,14 +189,14 @@ export class ReportVisualsService {
       {
         ...hbars(
           'pendapatan-shift',
-          'Uang masuk dari jualan per shift (10 terakhir)',
+          'Uang masuk dari jualan per sesi kasir (10 terakhir)',
           'rupiah',
           'Uang masuk dari jualan',
           latest.map((x) => ({
             label: `${x.cashier} · ${dayMonth(x.openedAt)}`,
             value: x.revenue,
           })),
-          'Shift',
+          'Sesi kasir',
         ),
         // A shift with no sales still has its row: the bars keep their order in time.
         categories: latest.map((x) => `${x.cashier} · ${dayMonth(x.openedAt)}`),
@@ -295,7 +295,7 @@ export class ReportVisualsService {
     const ageing: SegmentsVisual = {
       id: 'umur-piutang',
       kind: 'segments',
-      title: 'Piutang menurut umur',
+      title: 'Kasbon menurut umur',
       unit: 'rupiah',
       palette: 'sequential',
       categoryLabel: 'Umur',

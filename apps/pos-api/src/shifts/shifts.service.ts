@@ -312,7 +312,7 @@ export class ShiftsService {
           target: {
             type: 'shift',
             id: shift.id,
-            label: `Shift #${opened.number}`,
+            label: `Sesi kasir #${opened.number}`,
           },
           details: { shiftId: shift.id, openingCash },
         });
@@ -321,7 +321,7 @@ export class ShiftsService {
       return { ...withDifference(row), ...NO_CASH };
     } catch (e) {
       if (isUniqueViolation(e))
-        throw new ConflictException('Shift Anda masih terbuka');
+        throw new ConflictException('Sesi kasir Anda masih terbuka');
       throw e;
     }
   }
@@ -363,10 +363,10 @@ export class ShiftsService {
       if (shiftId !== undefined && shift?.id !== shiftId)
         throw new ConflictException({
           message:
-            'Shift ini sudah ditutup. Muat ulang untuk melihat shift yang terbuka sekarang.',
+            'Sesi kasir ini sudah ditutup. Muat ulang untuk melihat kasir yang buka sekarang.',
           code: SHIFT_CHANGED,
         });
-      if (!shift) throw new ConflictException('Tidak ada shift yang terbuka');
+      if (!shift) throw new ConflictException('Tidak ada kasir yang buka');
       // Owner decision (UMK-1991): a shift does not close while a sale of it awaits payment. Under the
       // shift's row lock, which a new sale also takes, so none appears after this check.
       // UMK-2038: a waiting sale has no receipt number yet; it is named by its hold number.
@@ -446,7 +446,11 @@ export class ShiftsService {
         .where(eq(shifts.id, shift.id));
       const row = await this.read(tx, s.tenantId, shift.id);
       await recordAudit(tx, s, 'shift_close', {
-        target: { type: 'shift', id: shift.id, label: `Shift #${row.number}` },
+        target: {
+          type: 'shift',
+          id: shift.id,
+          label: `Sesi kasir #${row.number}`,
+        },
         details: {
           shiftId: shift.id,
           openedAt: row.openedAt.toISOString(),
@@ -494,13 +498,13 @@ export class ShiftsService {
       if (shift?.id !== shiftId)
         throw new ConflictException({
           message:
-            'Shift ini sudah ditutup. Muat ulang untuk melihat shift yang terbuka sekarang.',
+            'Sesi kasir ini sudah ditutup. Muat ulang untuk melihat kasir yang buka sekarang.',
           code: SHIFT_CHANGED,
         });
       if (!shift.openedAutomatically)
         throw new ConflictException({
           message:
-            'Modal awal shift ini diisi sendiri saat membuka shift. Betulkan isi laci dengan Tambah modal atau uang keluar.',
+            'Modal awal sesi kasir ini diisi sendiri saat membuka kasir. Betulkan isi laci dengan Tambah modal atau uang keluar.',
           code: 'opening_not_automatic',
         });
       const changes =
@@ -524,7 +528,7 @@ export class ShiftsService {
           throw codedError(
             'OPENING_TOO_LOW',
             'openingCash',
-            `Modal awal minimal ${formatRupiah(-movements)}, karena uang itu sudah keluar dari laci di shift ini`,
+            `Modal awal minimal ${formatRupiah(-movements)}, karena uang itu sudah keluar dari laci di sesi kasir ini`,
             { minimum: -movements },
           );
       }
@@ -544,7 +548,7 @@ export class ShiftsService {
           target: {
             type: 'shift',
             id: shift.id,
-            label: `Shift #${read.number}`,
+            label: `Sesi kasir #${read.number}`,
           },
           details: {
             shiftId: shift.id,

@@ -360,7 +360,7 @@ export function VoidPaymentDialog({
           Pembayaran {payment ? rupiah(payment.amount) : ''} tetap tercatat di riwayat, lalu dibalik dengan catatan
           pembatalan. Sisa hutang bertambah lagi.
           {payment?.source === 'drawer' &&
-            ' Bila shift-nya masih buka, uang kembali ke laci itu; bila sudah ditutup, uang masuk kas toko.'}
+            ' Bila sesi kasirnya masih buka, uang kembali ke laci itu; bila sudah ditutup, uang masuk kas toko.'}
         </p>
         <TextField
           label="Alasan (wajib)"
@@ -663,7 +663,7 @@ export function VoidRefundDialog({
       title="Batalkan uang kembali?"
       body={`Uang ${refund ? rupiah(refund.amount) : ''} tetap tercatat di riwayat, lalu dibalik dengan catatan pembatalan.${
         refund?.destination === 'drawer'
-          ? ' Bila shift-nya masih buka, uang keluar lagi dari laci itu; bila sudah ditutup, uang keluar dari kas toko.'
+          ? ' Bila sesi kasirnya masih buka, uang keluar lagi dari laci itu; bila sudah ditutup, uang keluar dari kas toko.'
           : ' Uang keluar lagi dari kas toko.'
       }`}
       confirm="Batalkan uang kembali"

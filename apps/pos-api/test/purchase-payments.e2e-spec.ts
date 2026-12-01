@@ -535,7 +535,7 @@ describe('purchase payments and returns (UMK-1970)', () => {
       expect(noShift.body).toMatchObject({
         code: 'SHIFT_REQUIRED',
         message:
-          'Belum ada shift buka. Buka shift untuk membayar dari laci, atau pilih Di luar laci.',
+          'Belum ada kasir yang buka. Buka kasir untuk membayar dari laci, atau pilih Di luar laci.',
       });
       await openShift(s, 300_000);
       const low = await pay(s.auth, o.id, {
@@ -1671,7 +1671,7 @@ describe('purchase payments and returns (UMK-1970)', () => {
         const no = await voidRefund(who.auth, o.id, ids[0]).expect(403);
         expect(no.body).toMatchObject({ code: 'DRAWER_REFUND_NOT_YOURS' });
         expect(no.body.message).toMatch(
-          /kasir shift tempat uang itu masuk, admin, atau pemilik/,
+          /kasir yang memegang laci tempat uang itu masuk, admin, atau pemilik/,
         );
       }
       // Nothing changed: the refund is live and the drawer still holds it.

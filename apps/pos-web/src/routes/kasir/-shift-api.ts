@@ -11,7 +11,7 @@ export type ShiftPage = { data: ShiftRow[]; total: number }
 
 async function load<T>(path: string): Promise<T> {
   const res = await api(path)
-  if (!res.ok) throw new Error(res.status === 404 ? 'Shift tidak ditemukan.' : 'Gagal memuat data shift.')
+  if (!res.ok) throw new Error(res.status === 404 ? 'Sesi kasir tidak ditemukan.' : 'Gagal memuat data sesi kasir.')
   return (await res.json()) as T
 }
 

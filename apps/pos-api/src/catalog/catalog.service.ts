@@ -137,7 +137,7 @@ export class CatalogService {
         createdAt: categories.createdAt,
       })
       .from(categories)
-      .where(eq(categories.tenantId, tenantId))
+      .where(this.liveCategory(tenantId))
       .orderBy(asc(categories.name));
   }
 
@@ -162,7 +162,7 @@ export class CatalogService {
       const [row] = await this.db
         .update(categories)
         .set({ name, updatedAt: new Date() })
-        .where(and(eq(categories.tenantId, tenantId), eq(categories.id, id)))
+        .where(and(this.liveCategory(tenantId), eq(categories.id, id)))
         .returning({
           id: categories.id,
           name: categories.name,
@@ -175,32 +175,42 @@ export class CatalogService {
     }
   }
 
+  private liveCategory(tenantId: string) {
+    return and(eq(categories.tenantId, tenantId), isNull(categories.deletedAt));
+  }
+
+  /**
+   * A category with live products is refused with their count. One that only deleted products still point to (their
+   * sales history needs it) is marked deleted; an unused one is removed.
+   */
   async deleteCategory(tenantId: string, id: string) {
-    const [inUse] = await this.db
-      .select({ n: count() })
-      .from(products)
-      .where(and(eq(products.tenantId, tenantId), eq(products.categoryId, id)));
-    // Soft-deleted products still reference the category (sales history), so they count too.
-    if (inUse.n > 0)
-      throw new ConflictException({
-        message: `Kategori ini masih dipakai ${inUse.n} produk. Pindahkan produknya ke kategori lain dulu, baru kategori bisa dihapus.`,
-        code: 'category_in_use',
-      });
-    // A product created between the count and the delete trips the foreign key: same answer.
+    const live = () => this.liveProductsIn(tenantId, id);
+    const inUse = await live();
+    if (inUse > 0) throw categoryInUse(inUse);
     const [row] = await this.db
       .delete(categories)
-      .where(and(eq(categories.tenantId, tenantId), eq(categories.id, id)))
+      .where(and(this.liveCategory(tenantId), eq(categories.id, id)))
       .returning({ id: categories.id })
-      .catch((e: unknown) => {
-        if (pgError(e).code === '23503')
-          throw new ConflictException({
-            message:
-              'Kategori ini masih dipakai produk. Pindahkan produknya ke kategori lain dulu, baru kategori bisa dihapus.',
-            code: 'category_in_use',
-          });
-        throw e;
+      .catch(async (e: unknown) => {
+        if (pgError(e).code !== '23503') throw e;
+        // Referenced: by deleted products only, unless one was made since the count.
+        const now = await live();
+        if (now > 0) throw categoryInUse(now);
+        return this.db
+          .update(categories)
+          .set({ deletedAt: new Date(), updatedAt: new Date() })
+          .where(and(this.liveCategory(tenantId), eq(categories.id, id)))
+          .returning({ id: categories.id });
       });
     if (!row) throw new NotFoundException();
+  }
+
+  private async liveProductsIn(tenantId: string, categoryId: string) {
+    const [row] = await this.db
+      .select({ n: count() })
+      .from(products)
+      .where(and(this.live(tenantId), eq(products.categoryId, categoryId)));
+    return row.n;
   }
 
   // ---------- products ----------
@@ -499,7 +509,7 @@ export class CatalogService {
           .from(categories)
           .where(
             and(
-              eq(categories.tenantId, tenantId),
+              this.liveCategory(tenantId),
               sql`lower(${categories.name}) = lower(${name})`,
             ),
           )
@@ -751,7 +761,7 @@ export class CatalogService {
     const [row] = await this.db
       .select({ name: categories.name })
       .from(categories)
-      .where(and(eq(categories.tenantId, tenantId), eq(categories.id, id)));
+      .where(and(this.liveCategory(tenantId), eq(categories.id, id)));
     // 422, not 404: the category is a field of the payload, not the resource in the path.
     if (!row) throw fieldError('categoryId', 'Kategori tidak ditemukan');
     return row;
@@ -895,3 +905,9 @@ export class CatalogService {
     };
   }
 }
+
+const categoryInUse = (n: number) =>
+  new ConflictException({
+    message: `Kategori ini masih dipakai ${n} produk. Pindahkan produknya ke kategori lain dulu, baru kategori bisa dihapus.`,
+    code: 'category_in_use',
+  });

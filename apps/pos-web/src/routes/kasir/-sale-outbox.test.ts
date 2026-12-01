@@ -40,11 +40,11 @@ describe('sale outbox (UMK-2133 spike)', () => {
     const seen: string[] = []
     const r = await saleOutbox.flush(store, 'a1', async (i) => {
       seen.push(i.key)
-      return i.key === 'a' ? { ok: false, status: 409, error: 'Buka shift dulu' } : { ok: true }
+      return i.key === 'a' ? { ok: false, status: 409, error: 'Buka kasir dulu' } : { ok: true }
     })
     expect(seen).toEqual(['a', 'b'])
     expect(r.sent).toBe(1)
-    expect(r.left.map((i) => [i.key, i.error])).toEqual([['a', 'Buka shift dulu']])
+    expect(r.left.map((i) => [i.key, i.error])).toEqual([['a', 'Buka kasir dulu']])
     expect(saleOutbox.read(store, 'a2').map((i) => i.key)).toEqual(['other'])
   })
 

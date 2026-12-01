@@ -58,7 +58,7 @@ export const NAV: NavGroup[] = [
       { to: '/kasir', label: 'Kasir', icon: Zap, permission: 'sales.create' },
       { to: '/kasir/riwayat', label: 'Riwayat penjualan', icon: Banknote },
       // UMK-1963: the shift cash ledger and the store's cash outside every drawer.
-      { to: '/kasir/shift', label: 'Riwayat shift', icon: Clock, permission: 'sales.create' },
+      { to: '/kasir/shift', label: 'Riwayat kasir', icon: Clock, permission: 'sales.create' },
       { to: '/kasir/kas-laci', label: 'Kas laci', icon: Wallet, permission: 'sales.create' },
       { to: '/kas-toko', label: 'Kas toko', icon: PiggyBank, permission: 'reports.view', team: 'storeCash' },
       { to: '/kas-toko/setoran', label: 'Setoran penagih', icon: HandCoins, permission: 'reports.view', team: true },

@@ -227,7 +227,7 @@ function OpenShift({ last }: { last: LastClosing | null }) {
     lock.current = true
     setBusy(true)
     setError(undefined)
-    const r = await act(() => openShift({ data: amount }), 'Shift dibuka. Selamat berjualan!', 'membuka shift')
+    const r = await act(() => openShift({ data: amount }), 'Kasir dibuka. Selamat berjualan!', 'membuka kasir')
     lock.current = false
     setBusy(false)
     if (!r.ok) return setError(r.errors.openingCash ?? r.error)
@@ -911,7 +911,7 @@ function Register({
             {/* UMK-2172: a cashier hands the till over without closing the shift, or signs out. */}
             {cashier && <LeaveTillButton leave="kasir" hasCart={cart.length > 0} onHold={holdThisCart} />}
             <Button width="auto" asChild type="text" size="compact" color="danger" className="min-h-11">
-              <Link to="/kasir/tutup">{solo ? 'Tutup hari' : 'Tutup shift'}</Link>
+              <Link to="/kasir/tutup">{solo ? 'Tutup hari' : 'Tutup kasir'}</Link>
             </Button>
             {cashier && <LeaveTillButton leave="keluar" hasCart={cart.length > 0} onHold={holdThisCart} />}
           </div>
@@ -1932,7 +1932,7 @@ function PayDialog({
                   {isCredit
                     ? rupiah(Math.max(due - (Number.isNaN(paid) ? 0 : paid), 0))
                     : change === null
-                      ? '—'
+                      ? 'Belum diisi'
                       : change < 0
                         ? `Kurang ${rupiah(-change)}`
                         : rupiah(change)}

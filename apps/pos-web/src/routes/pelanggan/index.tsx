@@ -75,8 +75,8 @@ function MembersPage() {
       columns={[
         { label: 'Nama', cell: (m) => m.name },
         { label: 'Kode', cell: (m) => m.code },
-        { label: 'Telepon', cell: (m) => m.phone ?? '–' },
-        { label: 'Alamat', cell: (m) => m.address ?? '–' },
+        { label: 'Telepon', cell: (m) => m.phone ?? 'Belum diisi' },
+        { label: 'Alamat', cell: (m) => m.address ?? 'Belum diisi' },
         { label: 'Harga', cell: (m) => (m.wholesale ? 'Grosir' : 'Biasa') },
         { label: 'Batas utang', cell: (m) => (m.creditLimit == null ? 'Tanpa batas' : rupiah(m.creditLimit)), right: true },
       ]}

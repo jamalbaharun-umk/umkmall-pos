@@ -131,7 +131,7 @@ function OpnamePage() {
                 <TableCell className="font-medium">
                   {l.productName} <span className="text-default-secondary">({l.sku})</span>
                 </TableCell>
-                <TableCell>{l.reason ?? '–'}</TableCell>
+                <TableCell>{l.reason ?? 'Tanpa alasan'}</TableCell>
                 <TableCell className="text-right">{l.systemQty}</TableCell>
                 <TableCell className="text-right">{l.countedQty}</TableCell>
                 <TableCell

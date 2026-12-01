@@ -29,13 +29,14 @@ export const categories = pos
       name: text('name').notNull(),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
+      // Set when the store deletes a category that only deleted products still point to (their sales keep it).
+      deletedAt: timestamp('deleted_at', { withTimezone: true }),
     },
-    // Unique ignoring case ("Minuman" = "minuman").
+    // Unique ignoring case ("Minuman" = "minuman") among the live ones, so a deleted name can be made again.
     (t) => [
-      uniqueIndex('categories_tenant_name_uq').on(
-        t.tenantId,
-        sql`lower(${t.name})`,
-      ),
+      uniqueIndex('categories_tenant_name_uq')
+        .on(t.tenantId, sql`lower(${t.name})`)
+        .where(sql`${t.deletedAt} is null`),
     ],
   )
   .enableRLS();

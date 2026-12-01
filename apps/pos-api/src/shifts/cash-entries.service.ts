@@ -80,7 +80,7 @@ const requestHash = (i: CashEntryInput) =>
     .digest('hex');
 
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk catatan kas lain';
-const NO_SHIFT = 'Buka shift dulu untuk mencatat kas masuk atau keluar';
+const NO_SHIFT = 'Buka kasir dulu untuk mencatat kas masuk atau keluar';
 
 /**
  * Thrown inside the transaction when the key turns up after the drawer lock: rolls back everything the lock

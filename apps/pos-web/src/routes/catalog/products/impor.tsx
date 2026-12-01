@@ -163,17 +163,17 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
         {preview.rows.map((r) => (
           <MobileCard
             key={r.row}
-            title={r.name ? rowName(r) : '–'}
+            title={r.name ? rowName(r) : 'Tanpa nama'}
             subtitle={`Baris ${r.row} · ${r.category?.trim() || 'Lainnya'}`}
             facts={[
-              { label: 'Harga', value: r.sellingPrice === null ? '–' : rupiah(r.sellingPrice) },
+              { label: 'Harga', value: r.sellingPrice === null ? 'Kosong' : rupiah(r.sellingPrice) },
               { label: 'Modal', value: r.costPrice ? rupiah(r.costPrice) : 'Belum diisi' },
               { label: 'Stok', value: r.stock === null ? 'Tanpa stok' : r.stock.toLocaleString('id-ID') },
               ...(r.pack || r.tier || r.expiresAt ? [{ label: 'Satuan lain, grosir', value: extrasText(r, rupiah) }] : []),
             ]}
             status={
               r.status === 'ok' ? (
-                <Badge color="success" size="small">
+                <Badge color="success">
                   OK
                 </Badge>
               ) : (
@@ -201,16 +201,16 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
         {preview.rows.map((r) => (
           <TableRow key={r.row}>
             <TableCell className="text-right tabular-nums">{r.row}</TableCell>
-            <TableCell>{r.name ? rowName(r) : '–'}</TableCell>
+            <TableCell>{r.name ? rowName(r) : 'Tanpa nama'}</TableCell>
             {/* a1-07: everything that will be saved, so nothing surprises after Simpan. */}
             <TableCell>{r.category?.trim() || 'Lainnya'}</TableCell>
-            <TableCell className="text-right tabular-nums">{r.sellingPrice === null ? '–' : rupiah(r.sellingPrice)}</TableCell>
+            <TableCell className="text-right tabular-nums">{r.sellingPrice === null ? 'Kosong' : rupiah(r.sellingPrice)}</TableCell>
             <TableCell className="text-right tabular-nums">{r.costPrice ? rupiah(r.costPrice) : 'Belum diisi'}</TableCell>
             <TableCell className="text-right tabular-nums">{r.stock === null ? 'Tanpa stok' : r.stock.toLocaleString('id-ID')}</TableCell>
             <TableCell>{extrasText(r, rupiah)}</TableCell>
             <TableCell className="min-w-48 whitespace-normal">
               {r.status === 'ok' ? (
-                <Badge color="success" size="small">
+                <Badge color="success">
                   OK
                 </Badge>
               ) : (

@@ -63,6 +63,6 @@ describe('a6-16: the extras of a preview row', () => {
     ).toBe('Dus isi 24 Rp78.000 · Grosir mulai 12: Rp3.200 · Kedaluwarsa 31/12/2027')
   })
   it('shows a dash when the row has none', () => {
-    expect(extrasText({}, rp)).toBe('–')
+    expect(extrasText({}, rp)).toBe('Tidak ada')
   })
 })

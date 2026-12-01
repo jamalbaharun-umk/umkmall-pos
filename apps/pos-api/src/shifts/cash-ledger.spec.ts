@@ -70,7 +70,7 @@ describe('shift cash ledger: who may take cash out of a drawer', () => {
       recordShiftCashIfOpen(untouchable, agent, entry('out')),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
-      recordShiftCash(untouchable, agent, entry('out'), 'Buka shift dulu'),
+      recordShiftCash(untouchable, agent, entry('out'), 'Buka kasir dulu'),
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(
       recordShiftCashInShift(

@@ -57,7 +57,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', '
 /** `2026-11-14` → `14 Nov` (a store calendar date, no timezone shift), with a no-break space so it never wraps. */
 export function shortDate(d: string | null): string {
   const m = d ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(d) : null
-  if (!m) return '–'
+  if (!m) return 'tanpa tanggal'
   return `${Number(m[3])}\u00a0${MONTHS[Number(m[2]) - 1]}`
 }
 

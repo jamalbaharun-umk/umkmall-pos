@@ -101,8 +101,8 @@ function SuppliersPage() {
                 key={sup.id}
                 title={sup.name}
                 facts={[
-                  { label: 'Telepon', value: sup.phone ?? '–' },
-                  { label: 'Alamat', value: <span className="break-words">{sup.address ?? '–'}</span> },
+                  { label: 'Telepon', value: sup.phone ?? 'Belum diisi' },
+                  { label: 'Alamat', value: <span className="break-words">{sup.address ?? 'Belum diisi'}</span> },
                 ]}
                 actions={
                   canManage && (
@@ -133,8 +133,8 @@ function SuppliersPage() {
               {shown.map((sup) => (
                 <TableRow key={sup.id}>
                   <TableCell className="font-medium">{sup.name}</TableCell>
-                  <TableCell>{sup.phone ?? '–'}</TableCell>
-                  <TableCell className="max-w-xs truncate">{sup.address ?? '–'}</TableCell>
+                  <TableCell>{sup.phone ?? 'Belum diisi'}</TableCell>
+                  <TableCell className="max-w-xs truncate">{sup.address ?? 'Belum diisi'}</TableCell>
                   <TableCell className="text-right whitespace-nowrap">
                     {canManage && (
                       <>

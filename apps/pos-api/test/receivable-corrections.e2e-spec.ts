@@ -557,7 +557,7 @@ describe('koreksi pembayaran kasbon: a reversal plus a new payment (UMK-1971, de
       body(k, { amount: 3000 }, { pin: '000000' }),
     ).expect(422);
     expect(cashNoShift.body).toMatchObject({ code: 'SHIFT_REQUIRED' });
-    expect(cashNoShift.body.message).toMatch(/Buka shift dulu/);
+    expect(cashNoShift.body.message).toMatch(/Buka kasir dulu/);
     expect(await pinFailures(k)).toBe(0);
     // The store cash is empty: it cannot give the closed shift's cash back (never below zero, owner ruling
     // 2026-11-27). Then Rp5.000 is in it (seeded: how it got there is not this test's subject).

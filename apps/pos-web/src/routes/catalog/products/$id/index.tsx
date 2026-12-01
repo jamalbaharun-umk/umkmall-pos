@@ -46,7 +46,7 @@ function ViewProduct() {
       title={
         <span className="flex flex-wrap items-center gap-3">
           {product.name}
-          <Badge color={product.isActive ? 'success' : 'light'} size="small">
+          <Badge color={product.isActive ? 'success' : 'light'}>
             {product.isActive ? 'Aktif' : 'Nonaktif'}
           </Badge>
         </span>
@@ -131,24 +131,24 @@ function ViewProduct() {
               ))}
             </ul>
           ) : (
-            '–'
+            'Belum ada foto'
           )}
         </Detail>
         <Detail label="Nama">{product.name}</Detail>
         <Detail label="Kategori">{product.category.name}</Detail>
         <Detail label="SKU">{product.sku}</Detail>
-        <Detail label="Barcode">{product.barcodes.join(', ') || '–'}</Detail>
+        <Detail label="Barcode">{product.barcodes.join(', ') || 'Belum ada'}</Detail>
         <Detail label="Jenis">{TYPE_LABEL[product.type]}</Detail>
         <Detail label="Satuan">{product.unit}</Detail>
         <Detail label="Satuan lain">
           {product.units.length
             ? product.units.map((u) => `${u.name}: isi ${u.unitQty}, ${rupiah(u.price)}`).join('; ')
-            : '–'}
+            : 'Tidak ada'}
         </Detail>
         <Detail label="Harga grosir">
           {product.priceTiers.length
             ? product.priceTiers.map((t) => `mulai ${t.minQty} ${product.unit}: ${rupiah(t.price)}`).join('; ')
-            : '–'}
+            : 'Tidak ada'}
         </Detail>
       </Panel>
 
@@ -219,7 +219,7 @@ function ViewProduct() {
                           <span className="flex items-center gap-2">
                             {formatDay(b.expiresAt)}
                             {b.daysLeft !== null && b.daysLeft <= EXPIRY_SOON_DAYS && (
-                              <Badge color={b.daysLeft < 0 ? 'danger' : 'warning'} size="small">
+                              <Badge color={b.daysLeft < 0 ? 'danger' : 'warning'}>
                                 {expiryText(b.daysLeft)}
                               </Badge>
                             )}

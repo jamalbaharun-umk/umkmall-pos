@@ -128,11 +128,11 @@ export function cashEffect(
 export function cashNotice(effect: CashEffect): string | undefined {
   switch (effect.reversal) {
     case 'closedShift':
-      return 'Shift tertutup: uang dikembalikan lewat kas toko'
+      return 'Kasir sudah ditutup: uang dikembalikan lewat kas toko'
     case 'sameShift':
-      return 'Uang tunai pembayaran lama dikeluarkan dari laci shift tempat ia diterima (shift itu masih buka).'
+      return 'Uang tunai pembayaran lama dikeluarkan dari laci kasir tempat ia diterima (sesi kasir itu masih buka).'
     case 'collector':
-      return 'Pembayaran ini dikumpulkan penagih di luar shift. Uang yang dipegang penagih berkurang; uang yang sudah disetor tidak berubah.'
+      return 'Pembayaran ini dikumpulkan penagih di luar jam kasir. Uang yang dipegang penagih berkurang; uang yang sudah disetor tidak berubah.'
     case 'none':
       return undefined
   }

@@ -39,7 +39,7 @@ function ExpensePage() {
             <Row k="Kategori" v={e.categoryLabel} />
             <Row k="Sumber uang" v={sourceLabel(e.source)} />
             <Row k="Tanggal" v={dayLabel(e.date)} />
-            <Row k="Catatan" v={e.note || '–'} />
+            <Row k="Catatan" v={e.note || 'Tanpa catatan'} />
             <Row k="Dicatat oleh" v={`${e.actorName}, ${dateTime(e.createdAt)}`} />
           </dl>
           {e.exceedsDrawerCash && (
@@ -58,10 +58,10 @@ function ExpensePage() {
               {e.voidReason ? ` Alasan: ${e.voidReason}.` : ''}
               {e.source === 'drawer' &&
                 (e.cashReturnedTo === 'drawer'
-                  ? ' Uang dikembalikan ke hitungan laci shift itu.'
+                  ? ' Uang dikembalikan ke hitungan laci kasir itu.'
                   : e.cashReturnedTo === 'store_cash'
-                    ? ' Shift itu sudah ditutup, jadi uangnya dicatat masuk ke kas toko.'
-                    : ' Shift itu sudah ditutup, hitungannya tidak berubah.')}
+                    ? ' Sesi kasir itu sudah ditutup, jadi uangnya dicatat masuk ke kas toko.'
+                    : ' Sesi kasir itu sudah ditutup, hitungannya tidak berubah.')}
             </Alert>
           )}
           <ReceiptPhoto expense={e} />

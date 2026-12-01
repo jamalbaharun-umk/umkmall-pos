@@ -29,13 +29,13 @@ function ShiftsPage() {
   const navigate = useNavigate({ from: '/kasir/shift/' })
   const withCashier = showCashier(useSolo(), data.map(shiftCashier))
   return (
-    <Page title="Riwayat shift" crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Riwayat shift' }]}>
+    <Page title="Riwayat kasir" crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Riwayat kasir' }]}>
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {data.length === 0 ? (
-          <Empty title="Belum ada shift" hint="Shift muncul di sini setelah dibuka dari layar Kasir." />
+          <Empty title="Belum ada sesi kasir" hint="Sesi kasir muncul di sini setelah dibuka dari layar Kasir." />
         ) : (
           <>
-          <CardList label="Riwayat shift">
+          <CardList label="Riwayat kasir">
             {data.map((s) => (
               <MobileCard
                 key={s.id}
@@ -43,8 +43,8 @@ function ShiftsPage() {
                 subtitle={withCashier ? shiftCashier(s) : undefined}
                 to={{ to: '/kasir/shift/$id', params: { id: s.id } }}
                 facts={[
-                  { label: 'Harusnya ada', value: s.expectedCash === null ? '–' : rupiah(s.expectedCash) },
-                  { label: 'Uang di laci', value: s.countedCash === null ? '–' : rupiah(s.countedCash) },
+                  { label: 'Harusnya ada', value: s.expectedCash === null ? 'Belum dihitung' : rupiah(s.expectedCash) },
+                  { label: 'Uang di laci', value: s.countedCash === null ? 'Belum dihitung' : rupiah(s.countedCash) },
                 ]}
                 status={<DifferenceBadge s={s} />}
               />
@@ -75,8 +75,8 @@ function ShiftsPage() {
                   <TableCell className="text-right">{rupiah(s.openingCash)}</TableCell>
                   <TableCell className="text-right">{rupiah(s.cashIn)}</TableCell>
                   <TableCell className="text-right">{rupiah(s.cashOut)}</TableCell>
-                  <TableCell className="text-right">{s.expectedCash === null ? '–' : rupiah(s.expectedCash)}</TableCell>
-                  <TableCell className="text-right">{s.countedCash === null ? '–' : rupiah(s.countedCash)}</TableCell>
+                  <TableCell className="text-right">{s.expectedCash === null ? 'Belum dihitung' : rupiah(s.expectedCash)}</TableCell>
+                  <TableCell className="text-right">{s.countedCash === null ? 'Belum dihitung' : rupiah(s.countedCash)}</TableCell>
                   <TableCell>
                     <DifferenceBadge s={s} />
                   </TableCell>
