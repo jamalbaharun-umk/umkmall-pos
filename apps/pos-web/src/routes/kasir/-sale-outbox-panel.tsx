@@ -5,10 +5,11 @@ import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { rupiah } from '@/components/pos-page'
 import { useActorId } from '@/components/shell'
-import { notifySuccess } from '@/lib/feedback'
+import { notifySuccess, showError } from '@/lib/feedback'
+import { TextField } from '@umkmall/ui/primitives'
 import { deviceStore } from '@/lib/outbox'
 import { createSale } from './-api'
-import { saleOutbox, sentText, tempReceiptLabel, type QueuedSale } from './-sale-outbox'
+import { asCashSale, refusedForLimit, saleOutbox, sentText, tempReceiptLabel, withSmallerKasbon, type QueuedSale } from './-sale-outbox'
 
 export const SALE_OUTBOX_CHANGED = 'pos-sale-outbox-changed'
 
@@ -33,7 +34,13 @@ export function useSaleOutbox() {
       const sent: { localNumber: number; number: number | null }[] = []
       const r = await saleOutbox.flush(store, actorId, async (i) => {
         const res = await createSale({ data: { key: i.key, ...i.body } })
-        if (!res.ok) return { ok: false, status: res.status ?? 422, error: res.error }
+        if (!res.ok)
+          return {
+            ok: false,
+            status: res.status ?? 422,
+            error: res.error,
+            refusal: { code: res.code, ...(res.creditLimit ?? {}) },
+          }
         sent.push({ localNumber: i.localNumber, number: res.data.number ?? null })
         return { ok: true }
       })
@@ -62,7 +69,11 @@ export function useSaleOutbox() {
     }
   }, [flush])
 
-  const refresh = useCallback(() => setItems(saleOutbox.read(deviceStore(), actorId)), [actorId])
+  // Also tells the other readers on the screen (the header chip) that the list changed.
+  const refresh = useCallback(() => {
+    setItems(saleOutbox.read(deviceStore(), actorId))
+    window.dispatchEvent(new Event(SALE_OUTBOX_CHANGED))
+  }, [actorId])
   return { items, busy, flush, refresh, actorId }
 }
 
@@ -74,6 +85,24 @@ export function QueuedSalesBadge() {
     <Alert variant="info" size="small" role="status" className="print:hidden">
       {items.length} penjualan belum terkirim dari HP ini. Belum masuk ke angka di sini; masuk setelah terkirim.
     </Alert>
+  )
+}
+
+/** co-06: stays at the top of the till while sales wait on this device; a tap goes to the list. */
+export function QueuedSalesChip() {
+  const { items } = useSaleOutbox()
+  if (items.length === 0) return null
+  const refused = items.filter((i) => i.error).length
+  return (
+    <div className="sticky top-2 z-20 flex print:hidden">
+      <a
+        href="#antrean-offline"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-default-primary bg-white px-4 text-sm font-semibold text-default-primary shadow-sm"
+      >
+        {items.length} belum terkirim
+        {refused > 0 && <Badge color="danger">{refused} ditolak</Badge>}
+      </a>
+    </div>
   )
 }
 
@@ -95,6 +124,7 @@ export function QueuedSalesGuard({ outbox }: { outbox: ReturnType<typeof useSale
           {refused} penjualan ditolak dan belum tercatat. Buka halaman kasir untuk mencoba kirim lagi atau menghapusnya.
         </p>
       )}
+      <p className="mt-1">Tombol Tutup kasir aktif setelah semua terkirim atau dihapus.</p>
       <ActionRow align="start" className="mt-2">
         {refused > 0 && (
           <Link to="/kasir" className="inline-flex min-h-11 items-center font-semibold underline">
@@ -135,13 +165,131 @@ function TempReceipt({ item }: { item: QueuedSale }) {
   )
 }
 
-export function SaleOutboxPanel() {
+/**
+ * A refused queued kasbon is not a dead end (co-03): pay it in cash, shrink it to the customer's limit, or have the
+ * owner approve it with their PIN (typed now, sent once, never stored).
+ */
+function LimitWayOut({
+  item,
+  cashMethodId,
+  onChanged,
+}: {
+  item: QueuedSale
+  cashMethodId?: string
+  onChanged: () => void
+}) {
+  const actorId = useActorId()
+  const router = useRouter()
+  const [asking, setAsking] = useState(false)
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string>()
+
+  // Sends `sale` now. A new key is made for a changed request: the refused one never became a sale.
+  async function sendNow(sale: QueuedSale, ownerPin?: string) {
+    setBusy(true)
+    setProblem(undefined)
+    const store = deviceStore()
+    if (sale.key !== item.key) {
+      saleOutbox.remove(store, actorId, item.key)
+      saleOutbox.add(store, sale)
+    }
+    const res = await createSale({ data: { key: sale.key, ...sale.body, ...(ownerPin ? { ownerPin } : {}) } }).catch(
+      () => null,
+    )
+    setBusy(false)
+    if (!res) {
+      onChanged()
+      return setProblem('Belum ada sinyal. Penjualan tetap tersimpan di HP; coba lagi saat sinyal kembali.')
+    }
+    if (res.ok) {
+      saleOutbox.remove(store, actorId, sale.key)
+      notifySuccess(sentText([{ localNumber: sale.localNumber, number: res.data.number ?? null }]))
+      onChanged()
+      await router.invalidate()
+      return
+    }
+    onChanged()
+    if (res.status === 422 || res.status === 429) setProblem(res.errors?.pin ?? res.error)
+    else showError(res, { action: 'mengirim penjualan' })
+  }
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm text-default-secondary">
+        Pelanggan melewati batas kasbon. Panggil pemilik, atau pilih salah satu cara di bawah.
+      </p>
+      <ActionRow align="start">
+        {cashMethodId && (
+          <Button
+            type="outline"
+            color="light"
+            size="small"
+            width="auto"
+            disabled={busy}
+            onClick={() => void sendNow(asCashSale(item, cashMethodId, crypto.randomUUID()))}
+          >
+            Ubah jadi tunai
+          </Button>
+        )}
+        <Button
+          type="outline"
+          color="light"
+          size="small"
+          width="auto"
+          disabled={busy}
+          onClick={() => void sendNow(withSmallerKasbon(item, crypto.randomUUID()))}
+        >
+          Kurangi kasbon
+        </Button>
+        <Button type="outline" color="primary" size="small" width="auto" disabled={busy} onClick={() => setAsking((v) => !v)}>
+          Setujui dengan PIN pemilik
+        </Button>
+      </ActionRow>
+      {asking && (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (pin) void sendNow({ ...item, error: undefined, refusal: undefined }, pin)
+          }}
+        >
+          <TextField
+            label="PIN pemilik"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            size="small"
+          />
+          <ActionRow align="start">
+            <Button htmlType="submit" size="small" width="auto" isLoading={busy} disabled={!pin}>
+              Setujui dan kirim
+            </Button>
+          </ActionRow>
+        </form>
+      )}
+      {problem && (
+        <p role="alert" className="text-sm text-default-error">
+          {problem}
+        </p>
+      )}
+    </div>
+  )
+}
+
+export function SaleOutboxPanel({ cashMethodId }: { cashMethodId?: string }) {
   const { items, busy, flush, refresh, actorId } = useSaleOutbox()
   const [open, setOpen] = useState<string>()
   const [confirmDel, setConfirmDel] = useState<string>()
+  // Compact by default (360x640 with two sales queued must not fill the screen); a refused sale opens it itself.
+  const [expanded, setExpanded] = useState(false)
   if (items.length === 0) return null
+  const refusedCount = items.filter((i) => i.error).length
+  const showList = expanded || refusedCount > 0
   return (
-    <section aria-label="Penjualan belum terkirim">
+    <section aria-label="Penjualan belum terkirim" id="antrean-offline" className="scroll-mt-16">
       <Panel className="mb-4 flex flex-col gap-3 p-4">
         <div>
           <h2 className="font-semibold text-default-primary">Penjualan belum terkirim ({items.length})</h2>
@@ -149,6 +297,17 @@ export function SaleOutboxPanel() {
             Disimpan di HP ini saat tidak ada sinyal. Dikirim otomatis begitu sinyal kembali. Belum masuk ke laporan dan stok.
           </p>
         </div>
+        {!showList && (
+          <ActionRow align="start">
+            <Button type="outline" color="light" size="small" width="auto" onClick={() => setExpanded(true)}>
+              Lihat daftar
+            </Button>
+            <Button type="outline" color="primary" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
+              Kirim sekarang
+            </Button>
+          </ActionRow>
+        )}
+        {showList && (
         <ul className="divide-y divide-default-primary">
           {items.map((i) => (
             <li key={i.key} className="flex flex-col gap-2 py-2">
@@ -167,6 +326,7 @@ export function SaleOutboxPanel() {
                   {i.error}
                 </p>
               )}
+              {i.error && refusedForLimit(i) && <LimitWayOut item={i} cashMethodId={cashMethodId} onChanged={refresh} />}
               <ActionRow align="start">
                 {i.error && confirmDel === i.key && (
                   <p role="alert" className="w-full text-sm text-default-primary">
@@ -216,7 +376,8 @@ export function SaleOutboxPanel() {
             </li>
           ))}
         </ul>
-        {items.some((i) => !i.error) && (
+        )}
+        {showList && items.some((i) => !i.error) && (
           <ActionRow align="start">
             <Button type="outline" color="primary" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
               Kirim sekarang

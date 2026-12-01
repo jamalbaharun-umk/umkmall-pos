@@ -12,6 +12,8 @@ export type OutboxRecord = {
   savedAt: string
   /** pos-api refused it (not a lost signal): the owner decides, it is not sent again by itself. */
   error?: string
+  /** What pos-api said besides the words, kept with a refusal so the owner can be offered a way out (co-03). */
+  refusal?: { code?: string; limit?: number; owed?: number; amount?: number; maxAllowed?: number }
 }
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -26,7 +28,9 @@ export function deviceStore(): Store | null {
 }
 
 /** The answer of one send: sent, refused by pos-api (kept with its message), or no signal (stop for now). */
-export type SendResult = { ok: true } | { ok: false; status: number; error: string }
+export type SendResult =
+  | { ok: true }
+  | { ok: false; status: number; error: string; refusal?: OutboxRecord['refusal'] }
 
 export function createOutbox<T extends OutboxRecord>(storageKey: string, isValid: (x: unknown) => x is T) {
   const keep = (x: unknown): x is T =>
@@ -66,7 +70,7 @@ export function createOutbox<T extends OutboxRecord>(storageKey: string, isValid
   const clearError = (store: Store | null, actorId: string, key: string) =>
     void write(
       store,
-      readAll(store).map((i) => (i.key === key && i.actorId === actorId ? { ...i, error: undefined } : i)),
+      readAll(store).map((i) => (i.key === key && i.actorId === actorId ? { ...i, error: undefined, refusal: undefined } : i)),
     )
 
   /**
@@ -86,7 +90,7 @@ export function createOutbox<T extends OutboxRecord>(storageKey: string, isValid
       if (r.status === 0) break
       write(
         store,
-        readAll(store).map((i) => (i.key === item.key && i.actorId === actorId ? { ...i, error: r.error } : i)),
+        readAll(store).map((i) => (i.key === item.key && i.actorId === actorId ? { ...i, error: r.error, refusal: r.refusal } : i)),
       )
     }
     return { sent, left: read(store, actorId) }

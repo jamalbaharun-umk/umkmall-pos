@@ -227,14 +227,16 @@ export const soldWholesaleNote = (l: Pick<SoldLine, 'normalUnitPrice' | 'applied
 export const soldPriceNote = (l: Pick<SoldLine, 'normalUnitPrice' | 'appliedTier' | 'savings'> & { manualPrice?: boolean }) =>
   l.manualPrice ? `Harga manual (normal ${rp(l.normalUnitPrice)})` : soldWholesaleNote(l)
 
-export type QuoteState = 'idle' | 'loading' | 'error'
+/** `offline`: the quote got no answer at all (no signal). The cart is priced from the list; the server prices it on send. */
+export type QuoteState = 'idle' | 'loading' | 'error' | 'offline'
 
 /**
  * "Lanjut ke pembayaran" is allowed only with a priced cart: not empty, in stock, and the server quote neither
- * pending nor failed (the no-tier estimate can show a higher total than the server charges).
+ * pending nor failed (the no-tier estimate can show a higher total than the server charges). With no signal at all
+ * (`offline`) the cart goes on at list price: the sale can be kept on the phone and pos-api prices it when it is sent.
  */
 export const canProceedToPayment = (s: { cartSize: number; overCount: number; quoteState: QuoteState }) =>
-  s.cartSize > 0 && s.overCount === 0 && s.quoteState === 'idle'
+  s.cartSize > 0 && s.overCount === 0 && (s.quoteState === 'idle' || s.quoteState === 'offline')
 
 /** a2-12: the store day (WIB) of `now` moved back `back` days, as YYYY-MM-DD ("Hari ini", "Kemarin"). */
 export const storeDay = (back = 0, now = Date.now()) =>

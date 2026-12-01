@@ -31,6 +31,9 @@ const isQueuedSale = (x: unknown): x is QueuedSale =>
 
 export const saleOutbox = createOutbox<QueuedSale>('pos.sale-outbox.v1', isQueuedSale)
 
+/** co-05: said when a QR, VA or link sale gets no answer; "Terima tunai" follows it. */
+export const ONLINE_NEEDS_SIGNAL = 'QRIS butuh sinyal. Terima tunai?'
+
 /** Only cash, debit and kasbon wait for a signal; a method paid through a gateway needs it right now. */
 export const canQueueSale = (kind: string | undefined) => kind === 'cash' || kind === 'debit' || kind === 'credit'
 
@@ -68,4 +71,27 @@ export function sentText(sent: { localNumber: number; number: number | null }[])
   const named = sent.filter((s) => s.number !== null)
   if (named.length === 1) return `Struk ${tempReceiptLabel(named[0].localNumber)} sudah terkirim, sekarang Struk #${named[0].number}`
   return `${sent.length} penjualan yang tertunda sudah terkirim`
+}
+
+/** co-03: a kasbon pos-api refused for the customer's limit has three ways out; each makes a new request. */
+export const refusedForLimit = (i: QueuedSale) => i.refusal?.maxAllowed !== undefined && i.body.memberId !== undefined
+
+/** The kasbon part of a queued sale: what the customer still owes after the down payment. */
+export const kasbonRest = (i: Pick<QueuedSale, 'amount' | 'body'>) => Math.max(i.amount - (i.body.paid ?? 0), 0)
+
+/**
+ * "Ubah jadi tunai": the same goods paid in cash, rounded up to the next Rp100 like the till does. pos-api prices it
+ * again on arrival; a changed price refuses it with its words like any queued sale.
+ */
+export function asCashSale(i: QueuedSale, cashMethodId: string, key: string): QueuedSale {
+  const { dueDays: _due, ...body } = i.body
+  void _due
+  const due = Math.ceil(i.amount / 100) * 100
+  return { ...i, key, error: undefined, refusal: undefined, label: 'Tunai', body: { ...body, paymentMethodId: cashMethodId, paid: due } }
+}
+
+/** "Kurangi kasbon": a bigger down payment, so the kasbon fits what the customer may still owe (`maxAllowed`). */
+export function withSmallerKasbon(i: QueuedSale, key: string): QueuedSale {
+  const paid = Math.max(i.amount - (i.refusal?.maxAllowed ?? 0), 0)
+  return { ...i, key, error: undefined, refusal: undefined, body: { ...i.body, paid } }
 }
