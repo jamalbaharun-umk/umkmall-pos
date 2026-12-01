@@ -1,8 +1,9 @@
-import { useRouter } from '@tanstack/react-router'
+import { useRouter, useRouterState } from '@tanstack/react-router'
 import { Button } from '@umkmall/ui/primitives'
 import { ActionRow } from '@/components/action-row'
 import { useActorId } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
+import { offlineExtra } from '@/lib/offline-error'
 import { saleOutbox } from '@/routes/kasir/-sale-outbox'
 
 /**
@@ -11,12 +12,14 @@ import { saleOutbox } from '@/routes/kasir/-sale-outbox'
  */
 export function OfflineNotice({ onRetry }: { onRetry?: () => void } = {}) {
   const router = useRouter()
+  const extra = offlineExtra(useRouterState({ select: (s) => s.location.pathname }))
   const actorId = useActorId()
   const waiting = saleOutbox.read(deviceStore(), actorId).length
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center" role="status">
       <p className="text-lg font-semibold text-default-primary">Halaman ini butuh sinyal</p>
       <p className="text-sm text-default-secondary">Sambungkan ke internet, lalu coba lagi. Kasir tetap bisa dipakai tanpa sinyal.</p>
+      {extra && <p className="text-sm text-default-primary">{extra}</p>}
       {waiting > 0 && (
         <p className="text-sm text-default-primary">
           Masih ada {waiting} penjualan belum terkirim di HP ini. Tombol Tutup kasir aktif setelah semua terkirim atau dihapus.
