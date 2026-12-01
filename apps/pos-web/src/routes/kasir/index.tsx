@@ -36,6 +36,8 @@ import {
   type Product,
 } from './-api'
 import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
+import { ScrollCue } from '@/components/scroll-cue'
+import { SCROLL_TABS } from '@/lib/scroll-row'
 import { MoneyPreview, MoneyShortcuts } from '@/components/money-shortcuts'
 import { needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
@@ -720,9 +722,10 @@ function Register({
           )}
         </div>
         {categories.length > 1 && (
-          <div className="overflow-x-auto">
+          // R7-a2-02: tabs keep their width and a gap, scroll sideways, and fade at the edge while more follow.
+          <ScrollCue>
             <Tabs value={category} onValueChange={setCategory} size="xsmall">
-              <TabsList label="Kategori">
+              <TabsList label="Kategori" className={SCROLL_TABS}>
                 <TabsTrigger value={ALL}>Semua</TabsTrigger>
                 {categories.map(([id, name]) => (
                   <TabsTrigger key={id} value={id}>
@@ -731,7 +734,7 @@ function Register({
                 ))}
               </TabsList>
             </Tabs>
-          </div>
+          </ScrollCue>
         )}
         {soldOut && <ErrorText>{soldOut}</ErrorText>}
         {soldOut && soldOutProduce && canQuick && (

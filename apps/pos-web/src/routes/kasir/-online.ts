@@ -200,7 +200,7 @@ export function closedText(why: 'expired' | 'failed' | 'cancelled', own = true):
     default:
       return {
         title: 'Pembayaran dibatalkan',
-        body: 'Kode QR atau nomor bayar ditutup, pelanggan tidak bisa membayar lewat situ lagi. Stok dikembalikan.',
+        body: 'Pelanggan tidak bisa membayar lewat kode QR atau nomor bayar ini lagi. Stok sudah kembali.',
       }
   }
 }
