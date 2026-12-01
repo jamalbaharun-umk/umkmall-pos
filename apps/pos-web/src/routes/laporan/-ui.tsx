@@ -17,7 +17,7 @@ export function ReportLayout({ title, children, actions }: { title: string; chil
   return (
     <Page title={title} crumbs={[{ label: 'Laporan', to: '/laporan' }, { label: title }]} actions={actions}>
       <ScrollCue className="print:hidden">
-      <nav ref={row} aria-label="Laporan" className={`flex gap-1 rounded-xl bg-default-primary p-1 ${SCROLL_ROW}`}>
+      <nav ref={row} aria-label="Laporan" className={`flex gap-1 rounded-xl bg-default-primary p-1 ${SCROLL_ROW} sm:flex-wrap`}>
         <Link to="/laporan" activeOptions={{ exact: true }} className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Semua laporan
         </Link>

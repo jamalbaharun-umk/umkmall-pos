@@ -129,17 +129,19 @@ export function RecipeEditor({
       )}
 
       <Panel className="p-4 md:p-6">
-        <h2 className="mb-3 font-semibold text-default-primary">Bahan dan resep dasar</h2>
+        <h2 className="mb-3 font-semibold text-default-primary">{advanced ? 'Bahan dan resep dasar' : 'Bahan'}</h2>
         <ul ref={listRef} className="flex flex-col gap-4">
           {d.lines.map((l, i) => (
             <li key={l.key} className="flex flex-col gap-3 rounded-lg border border-default-secondary p-3 md:p-4">
-              <SegmentedControl
-                aria-label={`Jenis baris ${i + 1}`}
-                size="small"
-                options={KIND}
-                value={l.kind}
-                onChange={(kind) => setLine(l.key, { kind, refId: '', unit: undefined }, i)}
-              />
+              {advanced && (
+                <SegmentedControl
+                  aria-label={`Jenis baris ${i + 1}`}
+                  size="small"
+                  options={KIND}
+                  value={l.kind}
+                  onChange={(kind) => setLine(l.key, { kind, refId: '', unit: undefined }, i)}
+                />
+              )}
               <div className={`grid gap-3 ${advanced ? 'md:grid-cols-[minmax(0,2fr)_1fr_1fr]' : 'md:grid-cols-[minmax(0,2fr)_1fr]'}`}>
                 {l.kind === 'ingredient' ? (
                   <ProductSearchSelect
@@ -167,7 +169,7 @@ export function RecipeEditor({
                   />
                 )}
                 <TextField
-                  label={l.kind === 'ingredient' ? `Takaran${l.unit ? ` (${l.unit})` : ' (gram, ml, atau pcs)'}` : 'Takaran (porsi)'}
+                  label={l.kind === 'ingredient' ? `Dipakai berapa${l.unit ? ` (${l.unit})` : ' (gram, ml, atau pcs)'}` : 'Dipakai berapa (porsi)'}
                   inputMode="numeric"
                   value={l.quantity}
                   error={errors[`lines.${i}.quantity`]}
@@ -208,38 +210,45 @@ export function RecipeEditor({
             <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => addLine('ingredient')}>
               Tambah bahan
             </Button>
-            <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => addLine('sub_recipe')}>
-              Tambah resep dasar
-            </Button>
+            {advanced && (
+              <Button width="auto" type="outline" color="primary" disabled={busy} onClick={() => addLine('sub_recipe')}>
+                Tambah resep dasar
+              </Button>
+            )}
           </ActionRow>
         </div>
-        <p className="mt-3 text-sm text-default-secondary">Takaran dalam gram, ml, atau pcs. Resep dasar (misalnya sambal yang dipakai di menu lain) boleh dipakai sampai 3 lapis.</p>
+        <p className="mt-3 text-sm text-default-secondary">
+          Tulis berapa bahan dipakai untuk sekali masak, dalam gram, ml, atau pcs.
+          {advanced && ' Resep dasar (misalnya sambal yang dipakai di menu lain) boleh dipakai sampai 3 lapis.'}
+        </p>
       </Panel>
 
       <Panel className="p-4 md:p-6">
-        <h2 className="mb-3 font-semibold text-default-primary">Hasil sekali masak</h2>
+        <h2 className="mb-3 font-semibold text-default-primary">Sekali masak jadi berapa?</h2>
         <div className="grid gap-3 md:grid-cols-2">
-          <TextField label="Jadi berapa sekali masak" required inputMode="numeric" value={d.yieldQty} error={errors.yieldQty} onChange={(e) => set({ yieldQty: e.target.value }, 'yieldQty')} />
-          <TextField label="Disebut apa (porsi, gelas, bungkus)" value={d.yieldUnit} maxLength={20} error={errors.yieldUnit} onChange={(e) => set({ yieldUnit: e.target.value }, 'yieldUnit')} />
+          <TextField label="Jumlah" required inputMode="numeric" value={d.yieldQty} error={errors.yieldQty} onChange={(e) => set({ yieldQty: e.target.value }, 'yieldQty')} />
+          <TextField label="Satuan (porsi, gelas, bungkus)" value={d.yieldUnit} maxLength={20} error={errors.yieldUnit} onChange={(e) => set({ yieldUnit: e.target.value }, 'yieldUnit')} />
         </div>
         {/* a7-14: waste and labour are for owners who want them; the rest never sees the words. */}
         <div className="mt-3 flex flex-col gap-3">
           <Switch
-            label="Pengaturan lanjutan: bahan terbuang dan upah"
+            label="Pengaturan lanjutan: bahan terbuang, upah, resep dasar, catatan"
             checked={advanced}
             disabled={advanced && usesAdvanced(d)}
             onCheckedChange={setAdvanced}
           />
           {advanced && usesAdvanced(d) && (
-            <p className="text-sm text-default-secondary">Kosongkan bahan terbuang dan upah bila ingin menyembunyikannya lagi.</p>
+            <p className="text-sm text-default-secondary">Kosongkan isian lanjutan bila ingin menyembunyikannya lagi.</p>
           )}
           {advanced && (
             <TextField label="Upah sekali masak (Rp)" inputMode="numeric" value={d.laborCost} error={errors.laborCost} onChange={(e) => set({ laborCost: e.target.value }, 'laborCost')} />
           )}
         </div>
+        {advanced && (
         <div className="mt-3">
           <TextField label="Catatan" multiline rows={2} maxLength={500} value={d.note} error={errors.note} onChange={(e) => set({ note: e.target.value }, 'note')} />
         </div>
+        )}
       </Panel>
 
       <ErrorText>{formError}</ErrorText>

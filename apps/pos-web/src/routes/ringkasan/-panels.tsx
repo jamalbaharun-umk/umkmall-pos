@@ -367,7 +367,7 @@ export function StockOpnameSummary() {
             <BarChart
               boxed
               title="Selisih per produk"
-              description="Opname terakhir yang disetujui. Batang dari nol: ke kiri kurang, ke kanan lebih."
+              description="Hitungan terakhir yang disetujui. Batang abu-abu = stok kurang, batang biru = stok lebih."
               unit="count"
               orientation="horizontal"
               categories={d.lines.map((x) => clip(x.name))}

@@ -26,10 +26,12 @@ describe('button labels', () => {
     expect(actionRowClass()).toContain('[&>*]:h-11!')
   })
 
-  it('the report tab row is one scrolling line', () => {
+  it('the report tab row scrolls on a phone and wraps from sm, every label on one line (R8-01)', () => {
     const src = readFileSync(join(__dirname, '..', 'routes', 'laporan', '-ui.tsx'), 'utf8')
-    expect(src).toContain('${SCROLL_ROW}')
-    expect(src).not.toContain('flex-wrap')
+    expect(src).toContain('${SCROLL_ROW} sm:flex-wrap')
+    // A bare flex-wrap would wrap the phone's row too; only the sm step may.
+    expect(src.replace(/sm:flex-wrap/g, '')).not.toContain('flex-wrap')
     expect(SCROLL_ROW).toContain('overflow-x-auto')
+    expect(SCROLL_ROW).toContain('[&>*]:whitespace-nowrap')
   })
 })

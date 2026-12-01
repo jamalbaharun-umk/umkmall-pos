@@ -43,7 +43,7 @@ import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
 import { ScrollCue } from '@/components/scroll-cue'
 import { SCROLL_TABS } from '@/lib/scroll-row'
 import { MoneyPreview, MoneyShortcuts } from '@/components/money-shortcuts'
-import { needsExtraCheck } from '@/lib/money-out'
+import { MAX_OPENING_CASH, needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
 import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText } from './-kasbon'
@@ -217,6 +217,8 @@ function OpenShift({ last }: { last: LastClosing | null }) {
     const letters = moneyTextError(cash)
     if (letters) return setError(letters)
     const amount = cash.trim() ? moneyValue(cash) : 0
+    // R8-03: pos-api's cap for an opening amount, said before the round trip.
+    if (amount > MAX_OPENING_CASH) return setError('Uang awal di laci paling banyak Rp100.000.000. Periksa lagi angkanya.')
     if (needsExtraCheck(amount) && !bigOk) return setError('Jumlahnya besar. Centang "Jumlahnya sudah benar" dulu.')
     lock.current = true
     setBusy(true)

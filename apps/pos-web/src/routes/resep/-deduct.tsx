@@ -37,7 +37,7 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
     if (res.ok) {
       setMissing([])
       setOwnStock(null)
-      notifySuccess(enabled ? 'Bahan dipotong saat terjual' : 'Potong bahan dimatikan')
+      notifySuccess(enabled ? 'Stok bahan kini berkurang setiap terjual' : 'Stok bahan tidak lagi berkurang saat terjual')
       await router.invalidate()
       return
     }
@@ -45,12 +45,12 @@ export function DeductPanel({ recipe: r }: { recipe: Recipe }) {
     setMissing([])
     if ('onHand' in res) return setOwnStock(res.onHand)
     setOwnStock(null)
-    showError(res, enabled ? 'menyalakan potong bahan' : 'mematikan potong bahan')
+    showError(res, enabled ? 'menyalakan pengurangan stok bahan' : 'mematikan pengurangan stok bahan')
   }
 
   return (
     <Panel className="flex flex-col gap-3 p-4">
-      <Switch label="Potong bahan saat terjual" checked={r.deductOnSale} loading={busy} disabled={!ready || (empty && !r.deductOnSale)} onCheckedChange={(on) => void change(on)} />
+      <Switch label="Kurangi stok bahan setiap terjual" checked={r.deductOnSale} loading={busy} disabled={!ready || (empty && !r.deductOnSale)} onCheckedChange={(on) => void change(on)} />
       <p className="text-sm text-default-secondary">{deductHint(r)}</p>
       {ownStock !== null && (
         <Alert variant="warning" size="small" role="alert">

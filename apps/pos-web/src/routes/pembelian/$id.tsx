@@ -1,5 +1,6 @@
 import { costText, qtyText } from './-received'
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
 import { useState } from 'react'
 import { act, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
@@ -293,6 +294,24 @@ function OrderPage() {
         <Text as="h2" variant="h6" weight="bold" className="p-4">
           Stok
         </Text>
+        {/* R7: on a phone each line is a card (the table, with a per-dus quantity, ran past the right edge at 360 px). */}
+        <CardList label="Barang pembelian">
+          {order.lines.map((l) => (
+            <MobileCard
+              key={l.id}
+              title={l.productName}
+              subtitle={l.sku}
+              facts={[
+                { label: 'Jumlah', value: qtyText(l) },
+                ...(approved ? [{ label: 'Dikembalikan', value: l.returnedQty }] : []),
+                { label: 'Harga beli', value: l.unitCost === undefined ? '–' : costText(l, rupiah) },
+                { label: 'Subtotal', value: l.unitCost === undefined ? '–' : rupiah(l.lineTotal ?? l.qty * l.unitCost) },
+                ...(l.expiresAt ? [{ label: 'Kedaluwarsa', value: formatDay(l.expiresAt) }] : []),
+              ]}
+            />
+          ))}
+        </CardList>
+        <WideTable>
         <Table density="comfortable">
           <TableHeader>
             <TableRow>
@@ -329,6 +348,7 @@ function OrderPage() {
             ))}
           </TableBody>
         </Table>
+        </WideTable>
         <p className="flex justify-end gap-6 p-4 text-lg font-bold">
           <span>Total</span>
           <span>{order.total === undefined ? '–' : rupiah(order.total)}</span>

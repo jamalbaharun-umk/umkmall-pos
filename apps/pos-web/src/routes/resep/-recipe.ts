@@ -333,16 +333,21 @@ export const priceConfirm = (price: number, current: number) => `Harga jual menj
 
 /** UMK-2162: the line under "Potong bahan saat terjual", by its state. */
 export function deductHint(r: Pick<Recipe, 'deductOnSale' | 'lines'>): string {
-  if (r.deductOnSale) return 'Setiap penjualan memotong stok bahan resep ini, dari stok yang paling lama. Membatalkan penjualan mengembalikan bahannya.'
+  if (r.deductOnSale) return 'Setiap ada yang terjual, stok bahannya ikut berkurang (stok paling lama dulu). Penjualan dibatalkan, bahannya kembali.'
   if (r.lines.length === 0) return 'Tambahkan bahan ke resep dulu, lalu nyalakan.'
-  return 'Penjualan belum memotong stok bahan. Nyalakan agar stok bahan ikut berkurang setiap ada yang terjual.'
+  return 'Stok bahan belum ikut berkurang saat terjual. Nyalakan agar stok bahan berkurang setiap ada yang terjual.'
 }
 
 /**
- * a7-14: "Terbuang" per bahan and "Upah sekali masak" sit under "Pengaturan lanjutan", open from the start only when the
- * recipe already uses one of them (so nothing filled in is hidden).
+ * a7-14, R7 (P0692, P0906): "Terbuang" per bahan, "Upah sekali masak", a base recipe ("Resep dasar") as a line and the
+ * note sit under "Pengaturan lanjutan", so a first recipe is only bahan, berapa dipakai, and jadi berapa. It opens
+ * from the start only when the recipe already uses one of them (so nothing filled in is hidden).
  */
-export function usesAdvanced(d: Pick<RecipeDraft, 'laborCost' | 'lines'>): boolean {
+export function usesAdvanced(d: Pick<RecipeDraft, 'laborCost' | 'lines'> & { note?: string }): boolean {
   const filled = (v: string) => Number(v.replace(/\D/g, '') || '0') > 0
-  return filled(d.laborCost) || d.lines.some((l) => filled(l.wastePercent))
+  return (
+    filled(d.laborCost) ||
+    d.lines.some((l) => filled(l.wastePercent) || l.kind === 'sub_recipe') ||
+    Boolean(d.note?.trim())
+  )
 }

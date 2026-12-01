@@ -3,8 +3,8 @@ import { json, urlencoded } from 'express';
 
 /** A product photo sent to the MCP server as base64 (2 MB image ≈ 2.7 MB of text, plus the JSON-RPC envelope). */
 export const MCP_BODY_LIMIT = '3mb';
-/** UMK-2129: the product import's CSV text (400 000 characters, up to 4 bytes each in UTF-8, plus JSON escapes). */
-export const IMPORT_BODY_LIMIT = '2mb';
+/** UMK-2129: the product import's CSV text (1 600 000 characters, a6-16; mostly 1 byte each, plus JSON escapes). */
+export const IMPORT_BODY_LIMIT = '8mb';
 
 /**
  * Body parsing, set once here for the app and its tests (create the app with `bodyParser: false`): Nest's defaults
@@ -12,7 +12,7 @@ export const IMPORT_BODY_LIMIT = '2mb';
  */
 export function configureBody(app: NestExpressApplication): void {
   app.use('/mcp', json({ limit: MCP_BODY_LIMIT }));
-  // UMK-2129: a 500-row CSV import (the routes cap the text at IMPORT_MAX_CHARS).
+  // UMK-2129: a 2,000-row CSV import (a6-16) (the routes cap the text at IMPORT_MAX_CHARS).
   app.use('/catalog/products/import', json({ limit: IMPORT_BODY_LIMIT }));
   app.use(json({ limit: '100kb' }));
   app.use(urlencoded({ extended: true, limit: '100kb' }));
