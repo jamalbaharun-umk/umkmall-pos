@@ -89,7 +89,7 @@ export function HelperTill({
     let stale = false
     setQuoteState('loading')
     const t = setTimeout(() => {
-      quoteCart({ data: requestLines(cart) })
+      quoteCart({ data: { lines: requestLines(cart) } })
         .then((r) => {
           if (stale) return
           if (r.ok) setQuote({ sig, quote: r.data })

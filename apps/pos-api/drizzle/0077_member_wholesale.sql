@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."members" ADD COLUMN "wholesale" boolean DEFAULT false NOT NULL;

@@ -1,4 +1,5 @@
 import {
+  cheapestTier,
   nextTierFor,
   priceLines,
   pricingIssues,
@@ -180,5 +181,29 @@ describe('unit and wholesale pricing (UMK-1985)', () => {
     ).toEqual([
       'Harga 1 Dus (Rp84.001) lebih mahal dari 24 pcs dengan harga satuan (Rp84.000)',
     ]);
+  });
+
+  it('a6-18: a wholesale customer pays the cheapest tier on loose pcs at any quantity; a dus keeps its price', () => {
+    const priced = priceLines(
+      [
+        { productId: 'teh', qty: 1 },
+        { productId: 'teh', qty: 1, unit: 'Dus' },
+      ],
+      () => teh,
+      { wholesale: true },
+    );
+    expect(priced[0]).toMatchObject({
+      listPrice: 3200,
+      appliedTier: { minQty: 48, price: 3200 },
+      nextTier: null,
+    });
+    expect(priced[1]).toMatchObject({ listPrice: 78_000, appliedTier: null });
+    expect(cheapestTier([])).toBeNull();
+    const plain = { ...teh, tiers: [] };
+    expect(
+      priceLines([{ productId: 'x', qty: 1 }], () => plain, {
+        wholesale: true,
+      })[0],
+    ).toMatchObject({ listPrice: 3500, appliedTier: null });
   });
 });

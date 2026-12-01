@@ -7,7 +7,8 @@ export type Errors = Record<string, string>
 export type Field = {
   name: string
   label: string
-  type?: 'text' | 'number' | 'date' | 'phone'
+  /** `yesno`: a two-option select whose values are 'true' and 'false', sent as a boolean (a6-18). */
+  type?: 'text' | 'number' | 'date' | 'phone' | 'yesno'
   options?: { label: string; value: string }[]
   optional?: boolean
   placeholder?: string
@@ -79,6 +80,7 @@ export function toBody(fields: Field[], values: Values) {
       const raw = (values[f.name] ?? '').trim()
       if (f.type === 'number' && raw === '' && f.blankAs !== undefined) return [[f.name, f.blankAs]]
       if (f.type === 'number') return raw === '' ? (f.blankIsNull ? [[f.name, null]] : []) : [[f.name, parseRupiah(raw)]]
+      if (f.type === 'yesno') return [[f.name, raw === 'true']]
       return [[f.name, raw === '' && f.optional ? null : raw]]
     }),
   )

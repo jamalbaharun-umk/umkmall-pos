@@ -390,8 +390,11 @@ export const createSale = createServerFn({ method: 'POST' })
 
 /** The server's price of the cart (unit and wholesale tier), nothing written. Only pos-api prices a sale. */
 export const quoteCart = createServerFn({ method: 'POST' })
-  .validator((lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]) => lines)
-  .handler(({ data }) => send<Quote>('/sales/quote', { lines: data }))
+  .validator(
+    (d: { lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]; memberId?: string }) => d,
+  )
+  // a6-18: the customer is sent so a wholesale customer's prices come back.
+  .handler(({ data }) => send<Quote>('/sales/quote', { lines: data.lines, ...(data.memberId ? { memberId: data.memberId } : {}) }))
 
 /** The store's printed header (UMK-2147); `null` when the profile could not be read, so the page says so. */
 export type StoreHeaderData = {

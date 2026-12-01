@@ -162,6 +162,8 @@ export const QuoteInput = z
     discount: rupiah.optional(),
     voucherCode: z.string().trim().min(1).max(40).optional(),
     paymentMethodId: Uuid.optional(),
+    // a6-18: a wholesale customer's prices.
+    memberId: Uuid.optional(),
   })
   .strict();
 

@@ -533,6 +533,8 @@ export class CatalogService {
           and(
             eq(products.tenantId, tenantId),
             eq(products.sku, input.sku),
+            // The unique index covers live products only: a deleted one with the same SKU is never the clash.
+            isNull(products.deletedAt),
             selfId ? ne(products.id, selfId) : undefined,
           ),
         )
@@ -552,6 +554,7 @@ export class CatalogService {
           and(
             eq(productBarcodes.tenantId, tenantId),
             inArray(productBarcodes.code, input.barcodes),
+            isNull(products.deletedAt),
             selfId ? ne(productBarcodes.productId, selfId) : undefined,
           ),
         )

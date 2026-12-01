@@ -19,6 +19,8 @@ export type Member = {
   /** UMK-2167 (design 60): the most this customer may owe; null = no limit. */
   creditLimit?: number | null
   defaultDueDays?: number
+  /** a6-18: pays each product's lowest wholesale price. */
+  wholesale?: boolean
 }
 export type PaymentKind = 'cash' | 'debit' | 'credit' | 'wallet' | 'online'
 /** `gatewayMethod` (UMK-1991): payment-api's method of an `online` method (fake_qris, fake_va); null otherwise. */

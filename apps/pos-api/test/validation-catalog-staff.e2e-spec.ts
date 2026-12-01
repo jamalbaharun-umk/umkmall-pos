@@ -227,6 +227,38 @@ describe('validation: catalog, staff, roles, error filter', () => {
       );
     });
 
+    it('a clash names the live product, never a deleted one with the same SKU (a6-11)', async () => {
+      const cat = await category();
+      const gone = await post('/catalog/products', {
+        categoryId: cat.id,
+        name: 'Kopi Lama',
+        sku: 'KOPI-LAMA',
+        sellingPrice: 8000,
+      }).expect(201);
+      await http()
+        .delete(`/catalog/products/${gone.body.id}`)
+        .set('Authorization', a.auth)
+        .expect(204);
+      // A deleted product frees its SKU; the next live owner of it is the one named.
+      await post('/catalog/products', {
+        categoryId: cat.id,
+        name: 'Kopi Baru',
+        sku: 'KOPI-LAMA',
+        sellingPrice: 8000,
+      }).expect(201);
+      await refused(
+        post('/catalog/products', {
+          categoryId: cat.id,
+          name: 'Kopi Ketiga',
+          sku: 'KOPI-LAMA',
+          sellingPrice: 8000,
+        }),
+        409,
+        'sku',
+        'SKU sudah dipakai Kopi Baru',
+      );
+    });
+
     it('a category still in use says how many products and what to do (a6-11)', async () => {
       const cat = await category();
       for (const name of ['Gula', 'Garam'])
