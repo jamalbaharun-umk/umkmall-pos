@@ -128,6 +128,42 @@ export const searchStockProducts = createServerFn()
   .validator((d: { q: string }) => ({ q: String(d.q ?? '') }))
   .handler(({ data }) => stockProducts(data.q))
 
+/** a6-08: every stocked product of a category (or of the store), name order, with its stock, for a count list. */
+export const loadCountList = createServerFn()
+  .validator((d: { categoryId?: string }) => ({ categoryId: d.categoryId || undefined }))
+  .handler(async ({ data }) => {
+    type Row = { id: string; name: string; sku: string; unit: string; stock: number | null }
+    const out: Row[] = []
+    for (let page = 1; page <= COUNT_LIST_PAGES; page++) {
+      const qs = new URLSearchParams({ use: 'stock', sort: 'name', perPage: '100', page: String(page) })
+      if (data.categoryId) qs.set('categoryId', data.categoryId)
+      const res = await load<{ data: Row[]; total: number }>(`/catalog/products?${qs}`)
+      out.push(...res.data.map((p) => ({ id: p.id, name: p.name, sku: p.sku, unit: p.unit, stock: p.stock ?? null })))
+      if (out.length >= res.total || res.data.length === 0) break
+    }
+    return out
+  })
+/** At most 1,000 products in one count list; a bigger store counts by category. */
+const COUNT_LIST_PAGES = 10
+
+/** a6-08: the stocked product with this exact barcode or SKU, for a scan on the count list. */
+export const findCountProduct = createServerFn()
+  .validator((code: string) => String(code ?? '').trim().slice(0, 64))
+  .handler(async ({ data }) => {
+    if (!data) return null
+    type Row = { id: string; name: string; sku: string; unit: string; stock: number | null }
+    for (const key of ['barcode', 'sku']) {
+      const res = await load<{ data: Row[] }>(`/catalog/products?use=stock&perPage=1&${key}=${enc(data)}`)
+      const p = res.data[0]
+      if (p) return { id: p.id, name: p.name, sku: p.sku, unit: p.unit, stock: p.stock ?? null }
+    }
+    return null
+  })
+
+export const loadCountCategories = createServerFn().handler(
+  async () => (await load<{ data: { id: string; name: string }[] }>('/catalog/categories')).data,
+)
+
 export const loadSuppliers = createServerFn().handler(async () => (await load<{ data: Supplier[] }>('/suppliers')).data)
 
 export const saveSupplier = createServerFn({ method: 'POST' })

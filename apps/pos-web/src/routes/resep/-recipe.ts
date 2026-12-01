@@ -337,3 +337,12 @@ export function deductHint(r: Pick<Recipe, 'deductOnSale' | 'lines'>): string {
   if (r.lines.length === 0) return 'Tambahkan bahan ke resep dulu, lalu nyalakan.'
   return 'Penjualan belum memotong stok bahan. Nyalakan agar stok bahan ikut berkurang setiap ada yang terjual.'
 }
+
+/**
+ * a7-14: "Terbuang" per bahan and "Upah sekali masak" sit under "Pengaturan lanjutan", open from the start only when the
+ * recipe already uses one of them (so nothing filled in is hidden).
+ */
+export function usesAdvanced(d: Pick<RecipeDraft, 'laborCost' | 'lines'>): boolean {
+  const filled = (v: string) => Number(v.replace(/\D/g, '') || '0') > 0
+  return filled(d.laborCost) || d.lines.some((l) => filled(l.wastePercent))
+}

@@ -51,6 +51,8 @@ export type Product = {
   /** UMK-2162: the recipe deducts its ingredients on sale; `stock` is then the portions they make (`asTillProduct`). */
   deductsIngredients?: boolean
   makeable?: number | null
+  /** a7-02: stock made ahead in Produksi from a recipe. */
+  madeInProduction?: boolean
   // UMK-2163: a variant; the till shows its group as one tile with a size and colour picker.
   variantGroupId?: string | null
   variantGroupName?: string | null

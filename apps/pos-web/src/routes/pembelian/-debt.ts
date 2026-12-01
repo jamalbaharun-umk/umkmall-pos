@@ -34,7 +34,7 @@ export type Tone = 'warning' | 'success' | 'danger' | 'primary' | 'light'
 
 /** The badge of a purchase: its payment status once approved (late wins), else the document status. */
 export function statusBadge(o: Debtish): { label: string; tone: Tone } {
-  if (o.status === 'draft') return { label: 'Draf', tone: 'warning' }
+  if (o.status === 'draft') return { label: 'Belum datang', tone: 'warning' }
   if (o.status === 'cancelled') return { label: 'Dibatalkan', tone: 'light' }
   if ((o.overdueDays ?? 0) > 0) return { label: `Terlambat ${o.overdueDays} hari`, tone: 'danger' }
   if (o.paymentStatus === 'lunas') return { label: 'Lunas', tone: 'success' }
@@ -128,7 +128,7 @@ export function returnPreview(lines: ReturnLine[], qty: Record<string, number>, 
     total,
     overBatch,
     remainingAfter: Math.max(0, remaining - total),
-    /** Above the debt: money the supplier has to give back (recorded with "Terima uang retur"). */
+    /** Above the debt: money the supplier has to give back (recorded with "Terima uang kembali"). */
     refundDue: Math.max(0, total - remaining),
   }
 }
@@ -146,7 +146,7 @@ export function returnSummary(
     `Sisa hutang jadi ${fmt(preview.remainingAfter)}.`,
   ]
   if (preview.refundDue > 0)
-    parts.push(`${fmt(preview.refundDue)} harus dikembalikan pemasok; catat lewat Terima uang retur.`)
+    parts.push(`${fmt(preview.refundDue)} harus dikembalikan pemasok; catat lewat Terima uang kembali.`)
   return parts.join(' ')
 }
 
@@ -205,7 +205,7 @@ export function refusalTodo(
   const other = context === 'refund' ? 'Kas toko' : 'Di luar laci'
   switch (code) {
     case 'PURCHASE_OVERPAY':
-      return extra.remaining ? `Isi paling banyak ${fmt(extra.remaining)}.` : 'Pembelian ini sudah lunas. Retur tetap bisa dicatat.'
+      return extra.remaining ? `Isi paling banyak ${fmt(extra.remaining)}.` : 'Pembelian ini sudah lunas. Barang yang dikembalikan tetap bisa dicatat.'
     case 'SHIFT_REQUIRED':
       return context === 'purchase' ? 'Buka shift dulu, pilih Di luar laci, atau Bayar nanti.' : `Buka shift dulu, atau pilih ${other}.`
     case 'DRAWER_INSUFFICIENT':
@@ -366,7 +366,7 @@ export function historyRows(
     rows.push({
       key: `r-${r.id}`,
       at: r.createdAt,
-      kind: 'Retur',
+      kind: 'Barang dikembalikan',
       detail: [what, r.reasonLabel, r.note, refundText]
         .filter(Boolean)
         .join(' · '),
@@ -378,7 +378,7 @@ export function historyRows(
       rows.push({
         key: `rr-${r.id}`,
         at: r.reversedAt,
-        kind: 'Retur dibatalkan',
+        kind: 'Pengembalian dibatalkan',
         detail: [r.reverseReason, 'barang kembali ke stok'].filter(Boolean).join(' · '),
         amount: r.total,
         plus: true,
@@ -389,7 +389,7 @@ export function historyRows(
     rows.push({
       key: `f-${f.id}`,
       at: f.createdAt,
-      kind: 'Uang retur diterima',
+      kind: 'Uang kembali diterima',
       detail: [place, f.note].filter(Boolean).join(' · '),
       amount: f.amount,
       plus: true, // money came in: +Rp, so it reads apart from its cancellation
@@ -400,7 +400,7 @@ export function historyRows(
       rows.push({
         key: `fv-${f.id}`,
         at: f.voidedAt,
-        kind: 'Uang retur dibatalkan',
+        kind: 'Uang kembali dibatalkan',
         detail: [f.voidReason, f.drawerReversed === true ? 'uang keluar dari laci' : 'uang keluar dari kas toko']
           .filter(Boolean)
           .join(' · '),
@@ -431,8 +431,8 @@ export function returnDebtText(
   const lowered = Math.max(0, returned - (o.credit ?? 0))
   const parts = [
     lowered > 0
-      ? `Retur mengurangi hutang ${fmt(lowered)}.`
-      : `Retur ${fmt(returned)}: hutang sudah lunas, jadi tidak ada hutang yang berkurang.`,
+      ? `Barang dikembalikan mengurangi hutang ${fmt(lowered)}.`
+      : `Pengembalian ${fmt(returned)}: hutang sudah lunas, jadi tidak ada hutang yang berkurang.`,
   ]
   if ((o.refundDue ?? 0) > 0) parts.push(`Pemasok masih harus mengembalikan ${fmt(o.refundDue ?? 0)}.`)
   if ((o.refunded ?? 0) > 0) parts.push(`Sudah diterima kembali ${fmt(o.refunded ?? 0)}.`)

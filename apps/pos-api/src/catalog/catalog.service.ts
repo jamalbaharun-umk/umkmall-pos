@@ -182,7 +182,10 @@ export class CatalogService {
       .where(and(eq(products.tenantId, tenantId), eq(products.categoryId, id)));
     // Soft-deleted products still reference the category (sales history), so they count too.
     if (inUse.n > 0)
-      throw new ConflictException('Kategori masih dipakai produk');
+      throw new ConflictException({
+        message: `Kategori ini masih dipakai ${inUse.n} produk. Pindahkan produknya ke kategori lain dulu, baru kategori bisa dihapus.`,
+        code: 'category_in_use',
+      });
     // A product created between the count and the delete trips the foreign key: same answer.
     const [row] = await this.db
       .delete(categories)
@@ -190,7 +193,11 @@ export class CatalogService {
       .returning({ id: categories.id })
       .catch((e: unknown) => {
         if (pgError(e).code === '23503')
-          throw new ConflictException('Kategori masih dipakai produk');
+          throw new ConflictException({
+            message:
+              'Kategori ini masih dipakai produk. Pindahkan produknya ke kategori lain dulu, baru kategori bisa dihapus.',
+            code: 'category_in_use',
+          });
         throw e;
       });
     if (!row) throw new NotFoundException();
@@ -258,7 +265,7 @@ export class CatalogService {
         .from(products)
         .where(countsWhere),
     ]);
-    const [codes, pricing, onHand, makeable] = await Promise.all([
+    const [codes, pricing, onHand, makeable, produced] = await Promise.all([
       this.barcodesOf(rows.map((r) => r.id)),
       loadPricing(
         this.db,
@@ -273,6 +280,10 @@ export class CatalogService {
         tenantId,
         rows.map((r) => r.id),
       ),
+      this.recipeStock.produced(
+        tenantId,
+        rows.map((r) => r.id),
+      ),
     ]);
     return {
       data: rows.map((r) => ({
@@ -283,6 +294,8 @@ export class CatalogService {
         // 0 = "Bahan kurang"), or null while no ingredient has stock yet ("Stok bahan belum diisi").
         deductsIngredients: makeable.has(r.id),
         makeable: makeable.get(r.id) ?? null,
+        // a7-02: its stock is made in Produksi from a recipe.
+        madeInProduction: produced.has(r.id),
       })),
       page: q.page,
       perPage: q.perPage,
@@ -455,6 +468,7 @@ export class CatalogService {
           conflictOf(e) === CONFLICTS.products_tenant_sku_uq
         )
           continue;
+        await this.throwNamedConflict(tenantId, e, input);
         rethrow(e);
       }
     }
@@ -498,6 +512,57 @@ export class CatalogService {
       .onConflictDoNothing()
       .returning({ id: categories.id });
     return row?.id ?? (await find());
+  }
+
+  /**
+   * a6-11: a SKU or barcode another product already has is answered with that product's name, so the owner knows
+   * which one to open ("SKU sudah dipakai Teh Botol"). Anything else falls through to `rethrow`.
+   */
+  private async throwNamedConflict(
+    tenantId: string,
+    e: unknown,
+    input: { sku?: string; barcodes?: string[] },
+    selfId?: string,
+  ): Promise<void> {
+    const hit = conflictOf(e);
+    if (hit === CONFLICTS.products_tenant_sku_uq && input.sku) {
+      const [other] = await this.db
+        .select({ name: products.name })
+        .from(products)
+        .where(
+          and(
+            eq(products.tenantId, tenantId),
+            eq(products.sku, input.sku),
+            selfId ? ne(products.id, selfId) : undefined,
+          ),
+        )
+        .limit(1);
+      if (other)
+        throw fieldError('sku', `SKU sudah dipakai ${other.name}`, 409);
+    }
+    if (
+      hit === CONFLICTS.product_barcodes_tenant_code_uq &&
+      input.barcodes?.length
+    ) {
+      const [other] = await this.db
+        .select({ code: productBarcodes.code, name: products.name })
+        .from(productBarcodes)
+        .innerJoin(products, eq(products.id, productBarcodes.productId))
+        .where(
+          and(
+            eq(productBarcodes.tenantId, tenantId),
+            inArray(productBarcodes.code, input.barcodes),
+            selfId ? ne(productBarcodes.productId, selfId) : undefined,
+          ),
+        )
+        .limit(1);
+      if (other)
+        throw fieldError(
+          'barcodes',
+          `Barcode ${other.code} sudah dipakai ${other.name}`,
+          409,
+        );
+    }
   }
 
   async updateProduct(tenantId: string, id: string, input: ProductUpdate) {
@@ -550,6 +615,7 @@ export class CatalogService {
         return merged;
       });
     } catch (e) {
+      await this.throwNamedConflict(tenantId, e, input, id);
       rethrow(e);
     }
     return {

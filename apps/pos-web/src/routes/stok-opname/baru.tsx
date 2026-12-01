@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   Icon,
+  Select,
   Table,
   TableBody,
   TableCell,
@@ -14,6 +15,7 @@ import {
   TextField,
 } from '@umkmall/ui'
 import { useState, type FormEvent, useRef } from 'react'
+import { notifySuccess, showError } from '@/lib/feedback'
 import {
   act,
   check,
@@ -28,26 +30,32 @@ import {
 } from '@/components/pos-page'
 import { clearKeys } from '../../lib/form-checks'
 import { useCan } from '@/components/shell'
-import { createOpname, loadOpnameForm } from '../pembelian/-api'
+import { createOpname, findCountProduct, loadCountCategories, loadCountList, loadOpnameForm } from '../pembelian/-api'
+import { blankLine, countedLines, fillLines, lineOf, skippedCount, systemText, type CountProduct } from './-count'
 import { type OpnameLine as Line, validateOpname } from '../pembelian/-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
 
 // Lakasir's create stock opname plus its items (product, counted qty, reason) on one screen.
 export const Route = createFileRoute('/stok-opname/baru')({
-  loader: () => loadOpnameForm(),
+  loader: async () => ({ ...(await loadOpnameForm()), categories: await loadCountCategories() }),
   component: NewOpnamePage,
   pendingComponent: Pending,
   errorComponent: LoadError,
 })
 
-const blank = (): Line => ({ productId: '', countedQty: '', reason: '' })
+const ALL = 'all'
 
 function NewOpnamePage() {
-  const { products, productTotal } = Route.useLoaderData()
+  const { products, productTotal, categories } = Route.useLoaderData()
   const navigate = useNavigate()
   const [note, setNote] = useState('')
-  const [lines, setLines] = useState<Line[]>([blank()])
+  const [lines, setLines] = useState<Line[]>([blankLine()])
+  // a6-08: products put on the list by "Isi daftar" or a scan, with the stock the POS holds for them.
+  const [known, setKnown] = useState<ReadonlyMap<string, CountProduct>>(new Map())
+  const [fillFrom, setFillFrom] = useState(ALL)
+  const [filling, setFilling] = useState(false)
+  const [code, setCode] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -90,12 +98,61 @@ function NewOpnamePage() {
     setErrors((e) => clearKeys(e, [...Object.keys(patch).map((k) => `lines.${i}.${k}`), 'lines']))
   }
 
+  const remember = (list: readonly CountProduct[]) =>
+    setKnown((m) => {
+      const next = new Map(m)
+      for (const p of list) next.set(p.id, p)
+      return next
+    })
+  const focusCount = (i: number) => setTimeout(() => document.getElementById(`count-${i}`)?.focus(), 0)
+
+  async function fill() {
+    if (filling) return
+    setFilling(true)
+    try {
+      const list = await loadCountList({ data: { categoryId: fillFrom === ALL ? undefined : fillFrom } })
+      remember(list)
+      setLines((ls) => fillLines(ls, list))
+      setErrors({})
+      notifySuccess(list.length ? `${list.length} produk masuk daftar hitung` : 'Tidak ada produk berstok di pilihan ini')
+    } catch (err) {
+      showError(err, 'mengisi daftar hitung')
+    } finally {
+      setFilling(false)
+    }
+  }
+
+  // A scanner types the code and Enter: the product's line gets the cursor, or a new line is added for it.
+  async function scan() {
+    const typed = code.trim()
+    if (!typed) return
+    try {
+      const p = await findCountProduct({ data: typed })
+      if (!p) return showError({ status: 404, error: `Kode ${typed} tidak cocok dengan produk berstok.` }, { action: 'mencari produk', title: 'Produk tidak ditemukan' })
+      remember([p])
+      setCode('')
+      const at = lineOf(lines, p.id)
+      if (at >= 0) return focusCount(at)
+      const next = fillLines(lines, [p])
+      setLines(next)
+      focusCount(next.length - 1)
+    } catch (err) {
+      showError(err, 'mencari produk')
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (lock.current) return
+    // a6-08: a listed product left blank was not counted; it is skipped, not an error.
     const local = validateOpname(lines)
+    lines.forEach((l, i) => {
+      if (l.productId && !l.countedQty.trim() && !l.reason.trim()) delete local[`lines.${i}.countedQty`]
+    })
+    const toSave = countedLines(lines)
+    if (toSave.length === 0) local.lines = 'Isi jumlah hitung paling tidak satu produk.'
     setErrors(local)
-    if (Object.keys(local).length) return setError('Periksa kembali isian yang ditandai.')
+    if (Object.keys(local).length) return setError(local.lines ?? 'Periksa kembali isian yang ditandai.')
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -104,14 +161,14 @@ function NewOpnamePage() {
         createOpname({
           data: {
             note: note.trim() || null,
-            lines: lines.map((l) => ({
+            lines: toSave.map((l) => ({
               productId: l.productId,
               countedQty: Number(l.countedQty.trim()),
               reason: l.reason.trim() || null,
             })),
           },
         }),
-      'Opname disimpan sebagai draf',
+      'Hitung stok disimpan, tinggal disetujui',
       'menyimpan hitung stok',
     )
     lock.current = false
@@ -126,7 +183,7 @@ function NewOpnamePage() {
   return (
     <Page crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Buat' }]} title="Hitung stok baru">
       <Alert variant="info" treatment="accent">
-        Jumlah yang Anda hitung menggantikan stok saat opname disetujui; penjualan sebelum itu ikut terhitung.
+        Jumlah yang Anda hitung menggantikan stok saat hasil hitung disetujui; penjualan sebelum itu ikut terhitung.
       </Alert>
       <form onSubmit={submit} noValidate className="space-y-6">
         <Card variant="outlined" padding="large">
@@ -141,12 +198,46 @@ function NewOpnamePage() {
             placeholder="Misal: hitung akhir bulan, rak depan"
           />
         </Card>
+        <Card variant="outlined" padding="large">
+          <div className="flex flex-col gap-4">
+            <Text as="h2" variant="h6" weight="bold">
+              Isi daftar sekaligus
+            </Text>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+              <Select
+                label="Produk yang dihitung"
+                options={[{ value: ALL, label: 'Semua produk berstok' }, ...categories.map((c) => ({ value: c.id, label: `Kategori ${c.name}` }))]}
+                value={fillFrom}
+                onValueChange={setFillFrom}
+              />
+              <Button width="auto" type="outline" className="min-h-11" isLoading={filling} onClick={fill}>
+                Isi daftar
+              </Button>
+            </div>
+            <TextField
+              label="Scan atau ketik barcode / SKU"
+              leadingAdornment={<Icon name="search" size="sm" />}
+              placeholder="Lalu tekan Enter"
+              value={code}
+              maxLength={64}
+              onChange={(e) => setCode(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                void scan()
+              }}
+            />
+            <p className="text-sm text-default-secondary">
+              Jumlah yang dikosongkan berarti produk itu tidak dihitung: stoknya tidak berubah.
+            </p>
+          </div>
+        </Card>
         <Card variant="outlined" padding="none">
           <div className="flex items-center justify-between p-4">
             <Text as="h2" variant="h6" weight="bold">
               Hasil hitung
             </Text>
-            <Button width="auto" size="small" type="outline" className="min-h-11" onClick={() => setLines((ls) => [...ls, blank()])}>
+            <Button width="auto" size="small" type="outline" className="min-h-11" onClick={() => setLines((ls) => [...ls, blankLine()])}>
               <Icon name="plus" size="sm" /> Tambah produk
             </Button>
           </div>
@@ -155,7 +246,7 @@ function NewOpnamePage() {
             <TableHeader className="max-sm:hidden">
               <TableRow>
                 <TableHead>{req('Produk')}</TableHead>
-                <TableHead className="w-32">{req('Jumlah dihitung')}</TableHead>
+                <TableHead className="w-40">Jumlah dihitung</TableHead>
                 <TableHead>Alasan</TableHead>
                 <TableHead className="w-12" />
               </TableRow>
@@ -169,6 +260,7 @@ function NewOpnamePage() {
                       label={`Produk baris ${i + 1}`}
                       error={errors[`lines.${i}.productId`]}
                       initial={products}
+                      known={[...known.values()].map((p) => ({ id: p.id, name: p.name, sku: p.sku, costPrice: 0 }))}
                       value={l.productId}
                       onPick={(p) => set(i, { productId: p.id })}
                     />
@@ -176,14 +268,18 @@ function NewOpnamePage() {
                   <TableCell className="max-sm:col-span-full max-sm:block">
                     <span className="mb-1 block text-xs text-default-secondary sm:hidden">Jumlah dihitung</span>
                     <TextField
+                      id={`count-${i}`}
                       aria-label={`Jumlah dihitung baris ${i + 1}`}
                       size="small"
                       inputMode="numeric"
-                      required
+                      placeholder="Kosong = lewati"
                       error={errors[`lines.${i}.countedQty`]}
                       value={l.countedQty}
                       onChange={(e) => set(i, { countedQty: e.target.value })}
                     />
+                    {systemText(known.get(l.productId)) && (
+                      <span className="mt-1 block text-xs text-default-secondary">{systemText(known.get(l.productId))}</span>
+                    )}
                   </TableCell>
                   <TableCell className="max-sm:block">
                     <span className="mb-1 block text-xs text-default-secondary sm:hidden">Alasan</span>
@@ -218,13 +314,18 @@ function NewOpnamePage() {
             </TableBody>
           </Table>
         </Card>
+        {skippedCount(lines) > 0 && (
+          <p className="text-sm text-default-secondary">
+            {skippedCount(lines)} produk belum diisi jumlahnya dan dilewati saat disimpan.
+          </p>
+        )}
         <ErrorText>{error}</ErrorText>
         <ActionRow>
           <Button width="auto" asChild type="outline" color="light" disabled={busy}>
             <Link to="/stok-opname">Batal</Link>
           </Button>
           <Button width="auto" htmlType="submit" isLoading={busy}>
-            Simpan sebagai draf
+            Simpan hasil hitung
           </Button>
         </ActionRow>
       </form>

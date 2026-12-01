@@ -69,6 +69,25 @@ export class RecipeStock {
     return new Map(rows.map((r) => [r.productId, r.id]));
   }
 
+  /**
+   * a7-02: products whose recipe is made ahead in Produksi (not deducted on sale): an empty one at the till is "Belum
+   * ada stok jadi. Catat di Produksi", not "buy more at Pembelian".
+   */
+  async produced(tenantId: string, productIds: string[]): Promise<Set<string>> {
+    if (!productIds.length) return new Set();
+    const rows = await this.db
+      .select({ productId: recipes.productId })
+      .from(recipes)
+      .where(
+        and(
+          eq(recipes.tenantId, tenantId),
+          inArray(recipes.productId, productIds),
+          eq(recipes.deductOnSale, false),
+        ),
+      );
+    return new Set(rows.map((r) => r.productId));
+  }
+
   /** Name, unit and whether each ingredient is drawn: a stocked type that has ever had a batch. */
   async ingredients(db: Db | Tx, tenantId: string, ids: string[]) {
     const out = new Map<string, RecipeIngredient>();

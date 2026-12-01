@@ -30,8 +30,8 @@ import {
 import { StatusBadge } from './-ui'
 
 // Lakasir's View purchasing: details, stock lines and the status actions (approve raises stock), plus the debt to the
-// supplier (UMK-1970, design feature 29): total, paid, remaining, the history, "Bayar pemasok", "Retur barang" and
-// "Terima uang retur"; a payment or a refund is voided and a return undone from its history row.
+// supplier (UMK-1970, design feature 29): total, paid, remaining, the history, "Bayar pemasok", "Kembalikan ke pemasok" and
+// "Terima uang kembali"; a payment or a refund is voided and a return undone from its history row.
 export const Route = createFileRoute('/pembelian/$id')({
   loader: ({ params }) => loadOrderPage({ data: params.id }),
   component: OrderPage,
@@ -41,10 +41,10 @@ export const Route = createFileRoute('/pembelian/$id')({
 
 const ASK = {
   approve: [
-    'Setujui pembelian?',
+    'Barang sudah datang?',
     'Stok barang langsung bertambah dan pembelian tidak bisa diubah lagi, kecuali jatuh temponya.',
-    'Setujui',
-    'Pembelian disetujui, stok bertambah',
+    'Ya, tambah stok',
+    'Barang masuk, stok bertambah',
   ],
   cancel: [
     'Batalkan pembelian?',
@@ -52,7 +52,7 @@ const ASK = {
     'Batalkan pembelian',
     'Pembelian dibatalkan',
   ],
-  delete: ['Hapus draf?', 'Draf pembelian ini dihapus permanen.', 'Hapus', 'Draf pembelian dihapus'],
+  delete: ['Hapus pembelian ini?', 'Barangnya belum datang, jadi catatan ini dihapus permanen tanpa mengubah stok.', 'Hapus', 'Pembelian dihapus'],
 } as const
 
 function Figure({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
@@ -121,7 +121,7 @@ function OrderPage() {
           : () => setVoidingRefund(refundById.get(id) ?? null)
     return (
       <Button type="text" size="compact" width="auto" color="danger" onClick={open}>
-        {type === 'return' ? 'Batalkan retur' : 'Batalkan'}
+        {type === 'return' ? 'Batalkan pengembalian' : 'Batalkan'}
       </Button>
     )
   }
@@ -138,7 +138,7 @@ function OrderPage() {
           {order.status === 'draft' && canManage && (
             <>
               <Button width="auto" color="danger" type="ghost" onClick={() => run('delete')}>
-                Hapus draf
+                Hapus
               </Button>
               <Button width="auto" asChild type="outline" color="light">
                 <Link to="/pembelian/$id/ubah" params={{ id: order.id }}>
@@ -149,18 +149,18 @@ function OrderPage() {
                 Batalkan
               </Button>
               <Button width="auto" onClick={() => run('approve')}>
-                Setujui, tambah stok
+                Barang datang, tambah stok
               </Button>
             </>
           )}
           {approved && canManage && seesMoney && (
             <>
               <Button width="auto" type="outline" color="light" onClick={() => setReturning(true)}>
-                Retur barang
+                Kembalikan ke pemasok
               </Button>
               {refundDue > 0 && (
                 <Button width="auto" type="outline" color="light" onClick={() => setRefunding(true)}>
-                  Terima uang retur
+                  Terima uang kembali
                 </Button>
               )}
               {remaining > 0 && (
@@ -203,7 +203,7 @@ function OrderPage() {
           )}
           {remaining === 0 && (
             <p className="mt-3 text-sm text-default-secondary">
-              Pembelian lunas tidak bisa dibayar lagi; retur tetap bisa dicatat.
+              Pembelian lunas tidak bisa dibayar lagi; barang yang dikembalikan tetap bisa dicatat.
             </p>
           )}
         </Card>
@@ -257,8 +257,8 @@ function OrderPage() {
           </div>
           <p className="border-t border-default-primary px-4 py-3 text-sm text-default-secondary">
             {payments.length === 0 && 'Pembayaran belum ada. '}
-            {returns.length === 0 && 'Retur belum ada. '}
-            Pembayaran, retur dan uang retur tidak bisa diubah; yang salah dibatalkan dengan catatan pembalik.
+            {returns.length === 0 && 'Belum ada barang yang dikembalikan. '}
+            Pembayaran, barang dikembalikan dan uang kembali tidak bisa diubah; yang salah dibatalkan dengan catatan pembalik.
           </p>
         </Card>
       )}
@@ -277,7 +277,7 @@ function OrderPage() {
           <dd>{order.paymentMethod ?? '–'}</dd>
           {order.approvedAt && (
             <>
-              <dt className="font-medium">Disetujui</dt>
+              <dt className="font-medium">Barang datang</dt>
               <dd>{formatDate(order.approvedAt)}</dd>
             </>
           )}
@@ -299,7 +299,7 @@ function OrderPage() {
               <TableHead>Produk</TableHead>
               <TableHead className="max-sm:hidden">SKU</TableHead>
               <TableHead className="text-right">Jumlah</TableHead>
-              {approved && <TableHead className="text-right">Diretur</TableHead>}
+              {approved && <TableHead className="text-right">Dikembalikan</TableHead>}
               <TableHead className="text-right max-sm:hidden">Harga beli</TableHead>
               <TableHead className="max-sm:hidden">Kedaluwarsa</TableHead>
               <TableHead className="text-right">Subtotal</TableHead>

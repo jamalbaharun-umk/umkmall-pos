@@ -17,6 +17,8 @@ export type FailureLike = {
   offline?: boolean
   /** What to do next, for a 400/422 whose problem is not a marked field (replaces "Perbaiki isian yang ditandai merah"). */
   todo?: string
+  /** pos-api's per-field messages; a 409 that names a field is fixed there, not by reloading. */
+  errors?: Record<string, string>
 }
 
 export type PrimaryAction = 'retry' | 'reload' | 'signin' | 'none'
@@ -324,6 +326,21 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
         primary: 'reload',
       }
     case 409:
+      // a6-11: a refusal that says what to change is fixed by changing it, never by reloading the page.
+      if (f.code === 'category_in_use')
+        return {
+          what: text ?? 'Kategori ini masih dipakai produk.',
+          todo: 'Buka Produk, ganti kategori produk-produk itu, lalu hapus kategori ini lagi.',
+          code: 'CATEGORY_IN_USE',
+          primary: 'none',
+        }
+      if (f.errors && Object.keys(f.errors).length)
+        return {
+          what: text ?? 'Isian ini sudah dipakai data lain.',
+          todo: f.todo ?? 'Ganti isian yang ditandai merah, lalu simpan lagi.',
+          code: '409',
+          primary: 'none',
+        }
       return {
         what: text ?? 'Aksi ini bentrok dengan data yang sudah ada atau sudah diubah.',
         todo: 'Muat ulang halaman, periksa datanya, lalu ulangi bila perlu.',

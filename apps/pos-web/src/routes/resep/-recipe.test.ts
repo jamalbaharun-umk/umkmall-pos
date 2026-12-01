@@ -27,6 +27,7 @@ import {
   packText,
   validateDraft,
   validateManualCost,
+  usesAdvanced,
 } from './-recipe'
 
 const line = (over: Partial<RecipeLine> = {}): RecipeLine => ({
@@ -276,5 +277,15 @@ describe('stockText and packText (final persona round)', () => {
   it('prices the pack the ingredient is bought in', () => {
     expect(packText({ pack: { name: 'Rak', qty: 30, amount: 75000 }, unit: 'PCS' })).toBe('Rp75.000 per Rak (isi 30 PCS)')
     expect(packText({ pack: null, unit: 'PCS' })).toBeNull()
+  })
+})
+
+describe('advanced settings (a7-14)', () => {
+  it('open from the start only when waste or labour is already filled', () => {
+    const d = emptyDraft()
+    expect(usesAdvanced(d)).toBe(false)
+    expect(usesAdvanced({ ...d, laborCost: '15.000' })).toBe(true)
+    expect(usesAdvanced({ ...d, lines: [{ ...d.lines[0], wastePercent: '5' }] })).toBe(true)
+    expect(usesAdvanced({ ...d, lines: [{ ...d.lines[0], wastePercent: '0' }] })).toBe(false)
   })
 })

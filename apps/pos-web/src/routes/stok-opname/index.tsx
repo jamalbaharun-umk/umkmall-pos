@@ -29,7 +29,7 @@ export const Route = createFileRoute('/stok-opname/')({
 const ALL = 'semua'
 const STATUSES = [
   { value: ALL, label: 'Semua' },
-  { value: 'draft', label: 'Draf' },
+  { value: 'draft', label: 'Belum disetujui' },
   { value: 'approved', label: 'Disetujui' },
 ]
 
@@ -111,7 +111,7 @@ function OpnamesPage() {
                   <TableCell className="font-medium">{formatDate(o.createdAt)}</TableCell>
                   <TableCell className="max-w-md truncate">{o.note ?? '–'}</TableCell>
                   <TableCell>
-                    <StatusBadge status={o.status} />
+                    <StatusBadge status={o.status} count />
                   </TableCell>
                 </TableRow>
               ))}

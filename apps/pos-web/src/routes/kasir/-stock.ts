@@ -25,7 +25,14 @@ export function overStock<L extends StockLine>(lines: L[]): L[] {
 export const filterLabel = (name: string, n: number | undefined) => (n === undefined ? name : `${name} (${n})`)
 
 /** UMK-2162: what a product needs for the till's stock hint. A recipe that deducts on sale sells from its ingredients. */
-export type TillStock = { stock: number | null; lowStockThreshold: number; deductsIngredients?: boolean; makeable?: number | null }
+export type TillStock = {
+  stock: number | null
+  lowStockThreshold: number
+  deductsIngredients?: boolean
+  makeable?: number | null
+  /** a7-02: its stock is cooked ahead from a recipe and recorded in Produksi. */
+  madeInProduction?: boolean
+}
 
 /**
  * A product whose recipe deducts on sale has no stock of its own: its till stock is the portions its ingredients make
@@ -46,16 +53,19 @@ export function stockLabel(p: TillStock): StockLabel {
     if (state === 'out') return { text: 'Bahan kurang', badge: 'light' }
     return state === 'low' ? { text: `Bisa dibuat ${p.stock}`, badge: 'warning' } : { text: `Bisa dibuat ${p.stock}` }
   }
-  if (state === 'out') return { text: 'Habis', badge: 'danger' }
+  // a7-02: a cooked item with nothing recorded yet is not "bought out": it is made in Produksi.
+  if (state === 'out') return p.madeInProduction ? { text: 'Belum ada stok jadi', badge: 'danger' } : { text: 'Habis', badge: 'danger' }
   if (state === 'low') return { text: `Sisa ${p.stock}`, badge: 'warning' }
   return { text: state === 'enough' ? `Stok ${p.stock}` : 'Tanpa stok' }
 }
 
 /** Why tapping an empty product added nothing. */
-export const soldOutMessage = (p: { name: string; deductsIngredients?: boolean }) =>
+export const soldOutMessage = (p: { name: string; deductsIngredients?: boolean; madeInProduction?: boolean }) =>
   p.deductsIngredients
     ? `Bahan ${p.name} kurang. Tambah stok bahannya di Pembelian.`
-    : `${p.name} habis. Perbarui stok di Pembelian atau Hitung stok.`
+    : p.madeInProduction
+      ? `${p.name} belum ada stok jadi. Catat hasil masaknya di Produksi.`
+      : `${p.name} habis. Perbarui stok di Pembelian atau Hitung stok.`
 
 /** The cart's hint when a line asks for more than the stock, or more portions than the ingredients make. */
 export const overStockMessage = (l: { stock: number | null | undefined; deductsIngredients?: boolean }) =>

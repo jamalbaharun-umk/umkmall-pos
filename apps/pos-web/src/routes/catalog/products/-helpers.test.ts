@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { belowCostText, clearRowErrors, costPerUnit, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
+import { belowCostText, clearRowErrors, costPerUnit, hasSellingPrice, hiddenSellingPrice, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
 
 describe('unit rows', () => {
   it('accepts the design example (dus of 24 at Rp78.000)', () => {
@@ -139,5 +139,15 @@ describe('cost help (a6-12, a6-20)', () => {
     expect(costPerUnit(10_000, 3)).toBe(3_333)
     expect(costPerUnit(10_000, 0)).toBeNull()
     expect(costPerUnit(0, 12)).toBeNull()
+  })
+})
+
+describe('ingredient price (a7-16)', () => {
+  it('an ingredient has no selling price to fill in; the hidden one is its cost, at least Rp1', () => {
+    expect(hasSellingPrice('ingredient')).toBe(false)
+    for (const t of ['product', 'service', 'non_stock']) expect(hasSellingPrice(t)).toBe(true)
+    expect(hiddenSellingPrice(0)).toBe(1)
+    expect(hiddenSellingPrice(1250)).toBe(1250)
+    expect(belowCostText(1250, hiddenSellingPrice(1250), 'gram')).toBeNull()
   })
 })

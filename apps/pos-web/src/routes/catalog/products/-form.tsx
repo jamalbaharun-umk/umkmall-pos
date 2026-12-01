@@ -30,6 +30,8 @@ import {
   blankTier,
   blankUnit,
   clearRowErrors,
+  hasSellingPrice,
+  hiddenSellingPrice,
   tierErrors,
   tierRowsOf,
   tiersToInput,
@@ -127,7 +129,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     setForm((f) => ({ ...f, [k]: v }))
     setErrors(({ [k]: _gone, ...rest }) => rest)
   }
-  const belowCost = belowCostText(Number(moneyPlain(form.costPrice) || '0'), Number(moneyPlain(form.sellingPrice) || '0'), form.unit)
+  const belowCost = !hasSellingPrice(form.type) ? null : belowCostText(Number(moneyPlain(form.costPrice) || '0'), Number(moneyPlain(form.sellingPrice) || '0'), form.unit)
   const verb = product ? 'menyimpan produk' : 'membuat produk'
   const fail = (failure: FailureLike | string) => {
     const f = typeof failure === 'string' ? { error: failure } : failure
@@ -139,18 +141,18 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     e.preventDefault()
     if (busy) return
     setError(undefined)
+    const priced = hasSellingPrice(form.type)
+    const costPrice = Number(moneyPlain(form.costPrice) || '0')
+    const checked = priced ? form : { ...form, sellingPrice: String(hiddenSellingPrice(costPrice)) }
     const found = {
-      ...productErrors(form, Boolean(product)),
+      ...productErrors(checked, Boolean(product)),
       ...unitErrors(form.units, form.unit || 'PCS'),
-      ...tierErrors(form.priceTiers, form.sellingPrice),
+      ...(priced ? tierErrors(form.priceTiers, form.sellingPrice) : {}),
     }
     setErrors(found)
-    if (Object.keys(found).length) {
-      focusFirstInvalid()
-      return showError({ status: 422, error: firstFieldMessage(found, FIELD_ORDER, FIELD_LABELS) ?? 'Beberapa isian belum benar.' }, verb)
-    }
-    const costPrice = Number(moneyPlain(form.costPrice) || '0')
-    const sellingPrice = Number(moneyPlain(form.sellingPrice))
+    // L7-05 (design 50): a field the person can fix is said under that field and the page goes to it; no dialog.
+    if (Object.keys(found).length) return focusFirstInvalid()
+    const sellingPrice = Number(moneyPlain(checked.sellingPrice))
     const input: ProductInput = {
       categoryId: form.categoryId,
       name: form.name.trim(),
@@ -163,7 +165,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       lowStockThreshold: Number(plainNumber(form.lowStockThreshold) || '5'),
       barcodes: form.barcodes.map((b) => b.trim()).filter(Boolean),
       units: unitsToInput(form.units),
-      priceTiers: tiersToInput(form.priceTiers),
+      priceTiers: priced ? tiersToInput(form.priceTiers) : [],
     }
     setBusy(true)
     try {
@@ -172,9 +174,10 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         const placed = placeErrors({ error: saved.error, errors: saved.errors }, FIELDS)
         setErrors(placed.byField)
         if (placed.formError) setError(placed.formError)
-        const field = firstFieldMessage(placed.byField, FIELD_ORDER, FIELD_LABELS)
-        if (field) focusFirstInvalid()
-        showError(field ? { ...saved, error: field } : saved, verb)
+        // L7-05: the server's field messages (SKU or barcode of another product, a6-11) go under their fields only.
+        if (firstFieldMessage(placed.byField, FIELD_ORDER, FIELD_LABELS) && !placed.formError && !placed.byField.type)
+          return focusFirstInvalid()
+        showError(saved, verb)
         return
       }
       const id = product?.id ?? saved.id
@@ -463,24 +466,31 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           <p className="text-sm text-default-secondary">Modal = harga beli per {form.unit.trim() || 'satuan'}.</p>
           <PackCostHelper unit={form.unit} onUse={(n) => set('costPrice', formatMoneyInput(String(n)))} />
         </div>
-        <div className="flex flex-col gap-2">
-          <TextField
-            label="Harga jual"
-            prefix="Rp"
-            inputMode="text"
-            value={form.sellingPrice}
-            onChange={(e) => set('sellingPrice', formatMoneyInput(e.target.value, form.sellingPrice))}
-            placeholder="5000"
-            required
-            error={errors.sellingPrice ?? moneyTextError(form.sellingPrice)}
-          />
-          <MoneyPreview value={form.sellingPrice} />
-          {belowCost && (
-            <Alert variant="warning" size="small" role="status">
-              {belowCost}
-            </Alert>
-          )}
-        </div>
+        {hasSellingPrice(form.type) ? (
+          <div className="flex flex-col gap-2">
+            <TextField
+              label="Harga jual"
+              prefix="Rp"
+              inputMode="text"
+              value={form.sellingPrice}
+              onChange={(e) => set('sellingPrice', formatMoneyInput(e.target.value, form.sellingPrice))}
+              placeholder="5000"
+              required
+              error={errors.sellingPrice ?? moneyTextError(form.sellingPrice)}
+            />
+            <MoneyPreview value={form.sellingPrice} />
+            {belowCost && (
+              <Alert variant="warning" size="small" role="status">
+                {belowCost}
+              </Alert>
+            )}
+          </div>
+        ) : (
+          // a7-16: an ingredient is used in recipes, not sold, so it has no selling price to fill in.
+          <p className="self-center text-sm text-default-secondary">
+            Bahan baku tidak dijual di kasir, jadi tidak perlu harga jual. Isi harga modalnya saja.
+          </p>
+        )}
 
         <div className="flex flex-col gap-2">
           <Select
@@ -510,15 +520,17 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           setErrors((all) => clearRowErrors(all, 'units', i))
         }}
       />
-      <TiersEditor
-        baseUnit={form.unit}
-        rows={form.priceTiers}
-        errors={errors}
-        onChange={(rows, i) => {
-          set('priceTiers', rows)
-          setErrors((all) => clearRowErrors(all, 'priceTiers', i))
-        }}
-      />
+      {hasSellingPrice(form.type) && (
+        <TiersEditor
+          baseUnit={form.unit}
+          rows={form.priceTiers}
+          errors={errors}
+          onChange={(rows, i) => {
+            set('priceTiers', rows)
+            setErrors((all) => clearRowErrors(all, 'priceTiers', i))
+          }}
+        />
+      )}
 
       {error && <Alert variant="danger">{error}</Alert>}
 

@@ -146,3 +146,10 @@ export const TYPE_HELP: Record<string, string> = {
   service: 'Jasa, misalnya potong rambut. Tanpa stok.',
   non_stock: 'Dijual di kasir tanpa menghitung stok.',
 }
+
+/**
+ * a7-16: an ingredient is never sold at the till, so its form has no "Harga jual" and no wholesale tiers. pos-api still
+ * wants a price above 0: the hidden price is the cost (at least Rp1), which raises no "below cost" warning.
+ */
+export const hasSellingPrice = (type: string): boolean => type !== 'ingredient'
+export const hiddenSellingPrice = (costPrice: number): number => Math.max(Math.round(costPrice), 1)

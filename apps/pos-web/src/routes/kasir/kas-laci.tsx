@@ -66,7 +66,7 @@ function CashDrawerPage() {
         color="danger"
         width="auto"
         className="whitespace-nowrap"
-        aria-label={`Batalkan uang retur pemasok ${rupiah(e.amount)}`}
+        aria-label={`Batalkan uang kembali dari pemasok ${rupiah(e.amount)}`}
         onClick={() => setVoiding({ id: e.refId!, amount: e.amount })}
       >
         Batalkan
