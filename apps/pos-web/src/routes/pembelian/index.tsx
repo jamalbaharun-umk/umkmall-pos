@@ -17,6 +17,7 @@ import { useState } from 'react'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
 import { type DebtSummary, loadOrders, type OrderSummary } from './-api'
+import { QueuedPurchases } from './-outbox-panel'
 import { dueText, matchesPayFilter, noMatchText, orderCode, PAY_FILTERS, type PayFilter, shortDay, statusBadge } from './-debt'
 import { inDays, STATUS_OPTIONS } from './-ui'
 
@@ -100,6 +101,7 @@ function OrdersPage() {
         )
       }
     >
+      <QueuedPurchases />
       {summary && orders.length > 0 && <SummaryCards summary={summary} onLate={() => setPay('terlambat')} />}
       <Card variant="outlined" padding="none">
         <div className="flex flex-col gap-3 p-4">
