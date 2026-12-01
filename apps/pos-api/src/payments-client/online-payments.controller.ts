@@ -14,7 +14,19 @@ import { parseBody } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
 import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
-import { PaymentApiError, PaymentsClient } from './payments.client';
+import {
+  PaymentApiError,
+  PaymentsClient,
+  type MerchantAccount,
+} from './payments.client';
+import { PaymentSync } from './payment-sync.service';
+
+/**
+ * The local fake gateway's methods (`fake_qris`, `fake_va`, `fake_checkout`) are for testing during development:
+ * no real money moves. Outside NODE_ENV development or test (`PaymentSync.onlineEnabled`) they are left out of
+ * every answer and cannot be switched, whatever payment-api lists.
+ */
+export const isTestMethod = (method: string) => method.startsWith('fake_');
 
 const optional = (max: number) =>
   z
@@ -89,7 +101,24 @@ const UNAVAILABLE = 'Layanan pembayaran sedang tidak bisa dihubungi, coba lagi';
  */
 @Controller('online-payments')
 export class OnlinePaymentsController {
-  constructor(private readonly client: PaymentsClient) {}
+  constructor(
+    private readonly client: PaymentsClient,
+    private readonly payments: PaymentSync,
+  ) {}
+
+  /** One account from payment-api, with the test methods left out as in `shown`. */
+  private async one(call: () => Promise<MerchantAccount>) {
+    return this.shown([await this.ask(call)])[0];
+  }
+
+  /** The accounts with the test methods left out, unless this environment may use them. */
+  private shown(accounts: MerchantAccount[]): MerchantAccount[] {
+    if (this.payments.onlineEnabled) return accounts;
+    return accounts.map((a) => ({
+      ...a,
+      methods: a.methods.filter((m) => !isTestMethod(m.method)),
+    }));
+  }
 
   /** What the cashier may offer now: the methods of an active account that are switched on. */
   @Get('methods')
@@ -99,7 +128,7 @@ export class OnlinePaymentsController {
     const { accounts } = await this.ask(() =>
       this.client.merchantAccounts(s.tenantId),
     );
-    const chargeable = accounts.flatMap((a) =>
+    const chargeable = this.shown(accounts).flatMap((a) =>
       a.methods.filter((m) => m.chargeable),
     );
     return {
@@ -122,7 +151,7 @@ export class OnlinePaymentsController {
     const { mode, accounts } = await this.ask(() =>
       this.client.merchantAccounts(s.tenantId),
     );
-    return { enabled: true, mode, accounts };
+    return { enabled: true, mode, accounts: this.shown(accounts) };
   }
 
   @Put(':provider/draft')
@@ -133,7 +162,7 @@ export class OnlinePaymentsController {
     @Body() body: unknown,
   ) {
     const draft = parseBody(Draft, body ?? {});
-    return this.ask(() =>
+    return this.one(() =>
       this.client.saveMerchantDraft(s.tenantId, parseName(provider), draft),
     );
   }
@@ -147,7 +176,7 @@ export class OnlinePaymentsController {
     @Body() body: unknown,
   ) {
     parseBody(Submit, body ?? {});
-    return this.ask(() =>
+    return this.one(() =>
       this.client.submitMerchant(s.tenantId, parseName(provider), {
         actorRef: s.actorId,
       }),
@@ -170,21 +199,23 @@ export class OnlinePaymentsController {
   @HttpCode(200)
   @RequirePermission('payments.manage')
   sync(@CurrentSession() s: PosSession, @Param('provider') provider: string) {
-    return this.ask(() =>
+    return this.one(() =>
       this.client.syncMerchant(s.tenantId, parseName(provider)),
     );
   }
 
   @Put(':provider/methods/:method')
   @RequirePermission('payments.manage')
-  setMethod(
+  async setMethod(
     @CurrentSession() s: PosSession,
     @Param('provider') provider: string,
     @Param('method') method: string,
     @Body() body: unknown,
   ) {
     const { enabled } = parseBody(Toggle, body ?? {});
-    return this.ask(() =>
+    if (isTestMethod(method) && !this.payments.onlineEnabled)
+      throw new NotFoundException();
+    return this.one(() =>
       this.client.setMerchantMethod(
         s.tenantId,
         parseName(provider),

@@ -502,7 +502,7 @@ describe('"Buat QR baru" (UMK-2042)', () => {
     expect(renewLabel(pay({ method: 'fake_va', checkout: { bank: 'FAKE', vaNumber: '1' } }))).toBe('Buat nomor VA baru')
     expect(renewLabel(pay({ method: 'fake_checkout', checkout: { paymentUrl: 'https://x.invalid/p/1' } }))).toBe('Buat link baru')
     expect(renewLabel(pay({ method: 'fake_checkout', checkout: null }))).toBe('Buat link baru')
-    expect(gatewayLabel('fake_checkout')).toBe('Link pembayaran')
+    expect(gatewayLabel('fake_checkout')).toBe('Halaman bayar uji coba')
   })
 
   it('a renew without an answer says to check first; one that moved says to press again', () => {
