@@ -228,6 +228,8 @@ export class CatalogService {
     if (q.use === 'sale') filters.push(ne(products.type, 'ingredient'));
     if (q.use === 'stock')
       filters.push(inArray(products.type, [...STOCKED_TYPES]));
+    if (q.use === 'purchase')
+      filters.push(inArray(products.type, [...STOCKED_TYPES, 'non_stock']));
     if (q.barcode)
       filters.push(
         sql`exists (select 1 from ${productBarcodes} b where b.product_id = ${products.id} and b.code = ${q.barcode})`,

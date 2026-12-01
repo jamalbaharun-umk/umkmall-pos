@@ -9,7 +9,7 @@ import { saleOutbox } from '@/routes/kasir/-sale-outbox'
  * r8-02: what a screen that needs signal shows when there is none: Indonesian words, a way back to the till and, when
  * sales still wait on this device, the reason "Tutup kasir" is not reachable yet (r8 close guard).
  */
-export function OfflineNotice() {
+export function OfflineNotice({ onRetry }: { onRetry?: () => void } = {}) {
   const router = useRouter()
   const actorId = useActorId()
   const waiting = saleOutbox.read(deviceStore(), actorId).length
@@ -23,7 +23,7 @@ export function OfflineNotice() {
         </p>
       )}
       <ActionRow className="sm:justify-center">
-        <Button type="outline" color="light" width="auto" onClick={() => void router.invalidate()}>
+        <Button type="outline" color="light" width="auto" onClick={() => (onRetry ? onRetry() : void router.invalidate())}>
           Coba lagi
         </Button>
         {/* A plain link on purpose: a full page load is served from the offline copy, a client navigation would run the till's loader and fail again. */}

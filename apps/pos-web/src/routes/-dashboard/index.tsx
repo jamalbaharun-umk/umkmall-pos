@@ -1,5 +1,7 @@
-import { SegmentedControl } from '@umkmall/ui/primitives'
-import { useCallback, useRef, useState } from 'react'
+import { Alert, SegmentedControl } from '@umkmall/ui/primitives'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { OfflineNotice } from '@/components/offline-notice'
+import { looksOffline } from '@/lib/offline-error'
 import { ScrollCue } from '@/components/scroll-cue'
 import { showError, type FailureLike } from '@/lib/feedback'
 import { SCROLL_ROW } from '@/lib/scroll-row'
@@ -32,8 +34,26 @@ export function DashboardWidgets() {
   const versionRef = useRef(0)
   versionRef.current = version
   const reloadAll = useCallback(() => setVersion((v) => v + 1), [])
+  // R9 a8-02: no signal is not an error of the dashboard. Reads say so plainly (never the save-style sheet), the last
+  // figures stay, and every card asks again when the signal returns.
+  const [offline, setOffline] = useState(false)
+  useEffect(() => {
+    const down = () => setOffline(true)
+    const up = () => {
+      setOffline(false)
+      reloadAll()
+    }
+    if (!navigator.onLine) down()
+    window.addEventListener('offline', down)
+    window.addEventListener('online', up)
+    return () => {
+      window.removeEventListener('offline', down)
+      window.removeEventListener('online', up)
+    }
+  }, [reloadAll])
   const fail = useCallback(
     (failure: FailureLike, action: string) => {
+      if ((failure as { offline?: boolean }).offline || looksOffline(null)) return setOffline(true)
       if (shownFor.current === versionRef.current) return
       shownFor.current = versionRef.current
       showError(failure, {
@@ -46,15 +66,24 @@ export function DashboardWidgets() {
   )
   const ctx: WidgetContext = { version, fail }
   const overview = useOverview(ctx, period)
+  // Nothing to show yet and no signal: the same screen as every page that needs signal.
+  if (offline && overview[0].status !== 'ready') return <OfflineNotice onRetry={reloadAll} />
   return (
-    <div className="flex flex-col gap-4">
+    // R9 a8-01: columns follow the width the dashboard has, not the screen's, so a tablet with the side menu open
+    // (about 480 px of content at 800) gets one column instead of two squeezed ones.
+    <div className="@container flex flex-col gap-4">
+      {offline && (
+        <Alert variant="warning" size="small" role="status">
+          Tidak ada sinyal. Angka terakhir ditampilkan dan dimuat ulang sendiri saat sinyal kembali.
+        </Alert>
+      )}
       <div data-guide="dashboard-period">
         <ScrollCue>
           <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
         </ScrollCue>
       </div>
       <Headline overview={overview} period={period} ctx={ctx} />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
         <TrendCard overview={overview} period={period} />
         <HourlyCard ctx={ctx} />
         <PaymentCard ctx={ctx} />

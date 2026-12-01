@@ -8,6 +8,8 @@ export type PickerProduct = {
   costPrice: number
   /** UMK-2162: its recipe deducts the ingredients on sale, so stock bought for the product itself is never sold. */
   deductsIngredients?: boolean
+  /** R9 a6-01: made without starting stock (`non_stock`). A purchase may buy it; receiving it starts its stock counting. */
+  untracked?: boolean
 }
 export type PickerOption = { value: string; label: string; hint: string }
 
@@ -18,11 +20,17 @@ export const PICKER_DEBOUNCE_MS = 250
 /** The search term as pos-api receives it: trimmed, at most 100 characters (its `q` limit). */
 export const normalizeQuery = (raw: string): string => raw.trim().slice(0, 100)
 
-/** pos-api path for one page of stock-tracked products (products and ingredients) matching `raw` (empty: the first page). */
-export function searchPath(raw: string): string {
+/**
+ * Which products a picker lists: `stock` = stock-tracked products and ingredients (stock opname); `purchase` = those plus
+ * products made without stock (R9 a6-01), so a new product can be bought.
+ */
+export type PickerUse = 'stock' | 'purchase'
+
+/** pos-api path for one page of the products a picker lists, matching `raw` (empty: the first page). */
+export function searchPath(raw: string, use: PickerUse = 'stock'): string {
   const q = normalizeQuery(raw)
   const params = new URLSearchParams({
-    use: 'stock',
+    use,
     perPage: String(PICKER_PAGE_SIZE),
   })
   if (q) params.set('q', q)
@@ -35,7 +43,7 @@ export function searchPath(raw: string): string {
  */
 export function pickerOptions(results: readonly PickerProduct[], picked: PickerProduct | undefined): PickerOption[] {
   const rows = picked && !results.some((p) => p.id === picked.id) ? [picked, ...results] : results
-  return rows.map((p) => ({ value: p.id, label: p.name, hint: p.sku }))
+  return rows.map((p) => ({ value: p.id, label: p.name, hint: p.untracked ? `${p.sku} · Belum memakai stok` : p.sku }))
 }
 
 /** Remember every product a search returned, so a pick can read its cost later. Returns a new map. */
@@ -63,6 +71,18 @@ export const RECIPE_STOCK_WARNING =
 export function trackRecipeSold(ids: ReadonlySet<string>, picked: Pick<PickerProduct, 'id' | 'deductsIngredients'>): Set<string> {
   const next = new Set(ids)
   if (picked.deductsIngredients) next.add(picked.id)
+  else next.delete(picked.id)
+  return next
+}
+
+/** R9 a6-01: under a purchase line for a product made without stock. Said before saving, so the change is no surprise. */
+export const UNTRACKED_PURCHASE_NOTE =
+  'Produk ini belum memakai stok. Saat barangnya diterima, stoknya mulai dihitung dari jumlah yang dibeli.'
+
+/** The ids of picked products made without stock, after one more pick (a new Set; the old one is kept). */
+export function trackUntracked(ids: ReadonlySet<string>, picked: Pick<PickerProduct, 'id' | 'untracked'>): Set<string> {
+  const next = new Set(ids)
+  if (picked.untracked) next.add(picked.id)
   else next.delete(picked.id)
   return next
 }

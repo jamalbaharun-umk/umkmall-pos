@@ -160,6 +160,47 @@ export async function assertStockProducts(
   }
 }
 
+/**
+ * R9 a6-01: a product made without starting stock is `non_stock`; the owner can still buy it. A purchase line may name
+ * one (never a service or a deleted product), and receiving the purchase turns its stock counting on
+ * (`startTracking`). UMKMall's agent never changes an existing product, so its stock-in keeps the stocked types only.
+ */
+async function assertPurchasable(tx: Tx, tenantId: string, ids: string[]) {
+  const found = await tx
+    .select({ id: products.id })
+    .from(products)
+    .where(
+      and(
+        eq(products.tenantId, tenantId),
+        inArray(products.id, ids),
+        isNull(products.deletedAt),
+        inArray(products.type, [...STOCKED_TYPES, 'non_stock']),
+      ),
+    );
+  if (found.length !== new Set(ids).size) {
+    const ok = new Set(found.map((f) => f.id));
+    throw fieldError(
+      `lines.${ids.findIndex((id) => !ok.has(id))}.productId`,
+      'Produk tidak ditemukan atau tidak bisa dibeli',
+    );
+  }
+}
+
+/** Receiving goods for a `non_stock` product starts counting its stock: it becomes a stocked `product`. */
+async function startTracking(tx: Tx, tenantId: string, ids: string[]) {
+  if (!ids.length) return;
+  await tx
+    .update(products)
+    .set({ type: 'product', updatedAt: new Date() })
+    .where(
+      and(
+        eq(products.tenantId, tenantId),
+        inArray(products.id, ids),
+        eq(products.type, 'non_stock'),
+      ),
+    );
+}
+
 @Injectable()
 export class PurchasingService {
   constructor(
@@ -336,10 +377,14 @@ export class PurchasingService {
       .digest('hex');
     const { tenantId, actorId } = actor;
     const id = await this.db.transaction(async (tx) => {
-      const id = await this.insertOrder(tx, tenantId, actorId, input, {
-        key,
-        requestHash,
-      });
+      const id = await this.insertOrder(
+        tx,
+        tenantId,
+        actorId,
+        input,
+        { key, requestHash },
+        { untracked: false },
+      );
       const wasDraft = await this.receiveOrder(tx, tenantId, actorId, id);
       // UMK-2171: goods UMKMall's agent booked in show in Log aktivitas (once: a replay receives nothing).
       if (wasDraft && actor.kind === 'agent')
@@ -395,6 +440,7 @@ export class PurchasingService {
     actorId: string,
     input: z.infer<typeof OrderCreate>,
     idem?: { key: string; requestHash: string },
+    opts: { untracked: boolean } = { untracked: true },
   ): Promise<string> {
     await this.assertSupplier(tx, tenantId, input.supplierId);
     // The next number of this store, one creation at a time (released at commit). It also serializes two
@@ -444,7 +490,7 @@ export class PurchasingService {
         }),
       })
       .returning({ id: purchaseOrders.id });
-    await this.writeLines(tx, tenantId, order.id, input.lines);
+    await this.writeLines(tx, tenantId, order.id, input.lines, opts.untracked);
     return order.id;
   }
 
@@ -478,7 +524,7 @@ export class PurchasingService {
         await tx
           .delete(purchaseOrderLines)
           .where(eq(purchaseOrderLines.orderId, id));
-        await this.writeLines(tx, tenantId, id, input.lines);
+        await this.writeLines(tx, tenantId, id, input.lines, true);
       }
     });
     return this.get(tenantId, id);
@@ -519,6 +565,11 @@ export class PurchasingService {
       .from(purchaseOrderLines)
       .where(eq(purchaseOrderLines.orderId, id))
       .orderBy(purchaseOrderLines.productId);
+    await startTracking(
+      tx,
+      tenantId,
+      lines.map((l) => l.productId),
+    );
     for (const l of lines)
       await this.stock.receive(tx, {
         tenantId,
@@ -595,12 +646,11 @@ export class PurchasingService {
     tenantId: string,
     orderId: string,
     lines: LineInput[],
+    untracked: boolean,
   ) {
-    await assertStockProducts(
-      tx,
-      tenantId,
-      lines.map((l) => l.productId),
-    );
+    const ids = lines.map((l) => l.productId);
+    if (untracked) await assertPurchasable(tx, tenantId, ids);
+    else await assertStockProducts(tx, tenantId, ids);
     for (const [i, l] of lines.entries())
       await this.stock.assertNotExpired(
         tx,

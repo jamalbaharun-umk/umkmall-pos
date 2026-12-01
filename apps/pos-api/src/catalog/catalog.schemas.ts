@@ -172,8 +172,9 @@ export const ProductQuery = z.object({
   // UMK-1967: line pickers list stock-tracked products only.
   type: z.enum(PRODUCT_TYPES).optional(),
   // UMK-2125: `sale` = every type but `ingredient` (the till grid); `stock` = the stocked types (purchase and
-  // stock-opname pickers: products and ingredients).
-  use: z.enum(['sale', 'stock']).optional(),
+  // stock-opname pickers: products and ingredients); `purchase` = the stocked types plus `non_stock` (R9 a6-01: a
+  // product made without starting stock can be bought, and receiving it starts its stock counting).
+  use: z.enum(['sale', 'stock', 'purchase']).optional(),
   // UMK-1966: only tracked products that are running low (0 < on-hand <= threshold) or out (on-hand 0).
   // a6-06: `expiring` = a batch still holding stock expires within EXPIRING_DAYS (or already has).
   stock: z.enum(['low', 'out', 'expiring']).optional(),

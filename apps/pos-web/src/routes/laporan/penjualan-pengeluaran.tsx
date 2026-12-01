@@ -19,8 +19,7 @@ import {
 import { ActionRow } from '@/components/action-row'
 import { Empty, Panel } from '@/components/page'
 import { ReportVisual } from '@/components/report-visual'
-import { ScrollCue } from '@/components/scroll-cue'
-import { SCROLL_ROW } from '@/lib/scroll-row'
+import { EVEN_ROW } from '@/lib/scroll-row'
 import { downloadPdf } from './-pdf-download'
 import {
   asDate,
@@ -91,15 +90,13 @@ function TrendPage() {
     <ReportLayout title={TITLE}>
       <Panel>
         <div className="flex flex-col gap-3 p-4">
-          <ScrollCue>
           <SegmentedControl
             aria-label="Skala"
-            className={`max-w-md ${SCROLL_ROW}`}
+            className={`max-w-md ${EVEN_ROW}`}
             options={SCALES}
             value={r.scale}
             onChange={(scale) => go({ scale, to: undefined })}
           />
-          </ScrollCue>
           <div className="flex items-center justify-between gap-2">
             <Button
               type="outline"
@@ -128,15 +125,14 @@ function TrendPage() {
               <Icon name="chevron-right" className="size-5" aria-hidden />
             </Button>
           </div>
-          <ScrollCue>
+          {/* R9 a8-06: three short options share the width, so "Keduanya" is never cut off behind a scroll at 360. */}
           <SegmentedControl
             aria-label="Yang ditampilkan"
-            className={`max-w-md ${SCROLL_ROW}`}
+            className={`max-w-md ${EVEN_ROW}`}
             options={METRICS}
             value={search.metric}
             onChange={(metric) => go({ metric })}
           />
-          </ScrollCue>
         </div>
       </Panel>
       {empty ? (

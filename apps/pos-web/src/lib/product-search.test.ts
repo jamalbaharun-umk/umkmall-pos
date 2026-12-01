@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   RECIPE_STOCK_WARNING,
   trackRecipeSold,
+  trackUntracked,
+  UNTRACKED_PURCHASE_NOTE,
   latestOnly,
   normalizeQuery,
   PICKER_PAGE_SIZE,
@@ -82,5 +84,21 @@ describe('RECIPE_STOCK_WARNING', () => {
     expect(RECIPE_STOCK_WARNING).toContain('Hapus baris ini')
     expect(RECIPE_STOCK_WARNING).toContain('"Kurangi stok bahan setiap terjual"')
     expect(RECIPE_STOCK_WARNING).not.toMatch(/tidak terpakai|tetap bisa/)
+  })
+})
+
+describe('products made without stock in a purchase (R9 a6-01)', () => {
+  it('the purchase picker asks for them, the stock opname picker does not', () => {
+    expect(searchPath('', 'purchase')).toBe(`/catalog/products?use=purchase&perPage=${PICKER_PAGE_SIZE}`)
+    expect(searchPath('')).toContain('use=stock')
+  })
+
+  it('marks them in the list and tracks the picked ones', () => {
+    const minyak = { ...p('m', 'Minyak Goreng 2L', 'MG2'), untracked: true }
+    expect(pickerOptions([minyak, p('a')], undefined).map((o) => o.hint)).toEqual(['MG2 · Belum memakai stok', 'SKU-a'])
+    const ids = trackUntracked(new Set(), minyak)
+    expect([...ids]).toEqual(['m'])
+    expect([...trackUntracked(ids, { id: 'm' })]).toEqual([])
+    expect(UNTRACKED_PURCHASE_NOTE).toContain('stoknya mulai dihitung')
   })
 })

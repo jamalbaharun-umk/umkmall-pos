@@ -1,7 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
-import { searchPath } from '@/lib/product-search'
+import { searchPath, type PickerUse } from '@/lib/product-search'
 import type { Payment, PaymentStatus, PaySource, Refund, RefundDestination, Return } from './-debt'
 import type { BuyUnit, Drawer, lineBody, ProductUnits } from './-received'
 
@@ -74,7 +74,7 @@ export type Opname = OpnameSummary & {
     reason: string | null
   }[]
 }
-export type StockProduct = { id: string; name: string; sku: string; costPrice: number; deductsIngredients?: boolean }
+export type StockProduct = { id: string; name: string; sku: string; costPrice: number; deductsIngredients?: boolean; untracked?: boolean }
 export type Result = { ok: true; id?: string } | { ok: false; error: string; errors?: Record<string, string>; status?: number }
 
 const ERRORS: Record<number, string> = {
@@ -111,22 +111,30 @@ const enc = encodeURIComponent
 
 // Stock-tracked products for the line pickers: one searched page (name, SKU or barcode), never the whole catalogue.
 type ProductPage = { data: StockProduct[]; total: number }
-async function stockProducts(q = ''): Promise<ProductPage> {
-  const page = await load<ProductPage>(searchPath(q))
+type ProductRow = StockProduct & { type?: string }
+async function stockProducts(q = '', use: PickerUse = 'stock'): Promise<ProductPage> {
+  const page = await load<{ data: ProductRow[]; total: number }>(searchPath(q, use))
   return {
-    data: page.data.map((p) => ({ id: p.id, name: p.name, sku: p.sku, costPrice: p.costPrice, ...(p.deductsIngredients ? { deductsIngredients: true } : {}) })),
+    data: page.data.map((p) => ({
+      id: p.id,
+      name: p.name,
+      sku: p.sku,
+      costPrice: p.costPrice,
+      ...(p.deductsIngredients ? { deductsIngredients: true } : {}),
+      ...(p.type === 'non_stock' ? { untracked: true } : {}),
+    })),
     total: page.total,
   }
 }
 
-async function productsForForm() {
-  const page = await stockProducts()
+async function productsForForm(use: PickerUse = 'stock') {
+  const page = await stockProducts('', use)
   return { products: page.data, productTotal: page.total }
 }
 
 export const searchStockProducts = createServerFn()
-  .validator((d: { q: string }) => ({ q: String(d.q ?? '') }))
-  .handler(({ data }) => stockProducts(data.q))
+  .validator((d: { q: string; use?: PickerUse }) => ({ q: String(d.q ?? ''), use: d.use === 'purchase' ? ('purchase' as const) : ('stock' as const) }))
+  .handler(({ data }) => stockProducts(data.q, data.use))
 
 /** a6-08: every stocked product of a category (or of the store), name order, with its stock, for a count list. */
 export const loadCountList = createServerFn()
@@ -195,7 +203,7 @@ async function drawerState(): Promise<Drawer> {
 export const loadOrderForm = createServerFn().handler(async () => {
   const [suppliers, products, drawer] = await Promise.all([
     load<{ data: Supplier[] }>('/suppliers'),
-    productsForForm(),
+    productsForForm('purchase'),
     drawerState(),
   ])
   return { suppliers: suppliers.data, ...products, drawer }

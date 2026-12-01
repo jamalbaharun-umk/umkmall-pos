@@ -111,11 +111,11 @@ function ImportProducts() {
         <Panel className="flex flex-col gap-4 p-4 md:p-6">
           <Upload
             label="Berkas"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx,.xls"
             filled={state.step !== 'pick'}
             busy={state.step === 'reading'}
             onFilesChange={(files) => files[0] && void read(files[0])}
-            helperText="CSV dari Excel, Moka, atau Majoo. Kolom wajib: Nama dan Harga jual."
+            helperText="CSV dari Excel, Moka, atau Majoo. Berkas Excel (.xlsx) disimpan dulu sebagai CSV: di Excel pilih Simpan sebagai, lalu CSV. Kolom wajib: Nama dan Harga jual."
             browseLabel="Pilih"
             error={fileError}
           >

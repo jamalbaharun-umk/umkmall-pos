@@ -1,3 +1,4 @@
+import { OfflineSaveNote } from '@/components/offline-save-note'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
@@ -403,7 +404,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           emptyMessage="Kategori tidak ditemukan"
           error={errors.categoryId}
         />
-        <Link to="/catalog/categories" className="-mt-2 self-start text-sm font-semibold text-default-brand hover:underline">
+        <Link to="/catalog/categories" className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-semibold text-default-brand hover:underline">
           Buat kategori
         </Link>
 
@@ -533,6 +534,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       )}
 
       {error && <Alert variant="danger">{error}</Alert>}
+      <OfflineSaveNote what={product ? 'Perubahan produk' : 'Produk baru'} />
 
       <ActionRow>
         <Button asChild type="outline" color="light" size="small" width="auto">
