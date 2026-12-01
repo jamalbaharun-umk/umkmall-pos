@@ -76,3 +76,11 @@ export function newIngredientErrors(name: string, unit: string): FieldErrors {
     unit: !unit.trim() ? 'Pilih satuan' : undefined,
   })
 }
+
+/**
+ * PR 209 review: whether a new ingredient got its exact package price. No price asked counts as saved; a price call
+ * that failed (refused, or no answer) leaves only the rounded cost per unit, and the row says so.
+ */
+export function priceSavedOf(priced: null | { ok: boolean; res?: { ok: boolean } }): boolean {
+  return priced === null || (priced.ok && priced.res?.ok === true)
+}

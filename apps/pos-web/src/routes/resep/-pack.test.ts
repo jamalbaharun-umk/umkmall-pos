@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newIngredientErrors, packBaseQty, packBody, packUnitOf, packUnitsFor, perBaseText, validatePack } from './-pack'
+import { newIngredientErrors, packBaseQty, priceSavedOf, packBody, packUnitOf, packUnitsFor, perBaseText, validatePack } from './-pack'
 
 const units = packUnitsFor('gram')
 const kg = units.find((u) => u.value === 'kg')!
@@ -58,5 +58,13 @@ describe('counted ingredients (R8 a7)', () => {
     expect(perBaseText('60.000', '30', butir, 'butir')).toBe('= Rp2.000 per butir')
     expect(perBaseText('110.000', '40', packUnitsFor('bungkus')[0], 'bungkus')).toBe('= Rp2.750 per bungkus')
     expect(validatePack('60.000', '0,5', butir, 'butir').perQty).toBe('Isi kemasan harus bilangan bulat lebih dari 0')
+  })
+})
+
+describe('priceSavedOf (PR 209 review)', () => {
+  it('flags a new ingredient whose exact price call failed', () => {
+    expect(priceSavedOf(null)).toBe(true)
+    expect(priceSavedOf({ ok: true, res: { ok: true } })).toBe(true)
+    expect(priceSavedOf({ ok: false })).toBe(false)
   })
 })

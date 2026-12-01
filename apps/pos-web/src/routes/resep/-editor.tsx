@@ -54,6 +54,8 @@ export function RecipeEditor({
   // R8 a7: the row that asked for a new ingredient, and the ingredients made here (the pickers know them at once).
   const [adding, setAdding] = useState<{ key: string; i: number } | null>(null)
   const [created, setCreated] = useState<PickerProduct[]>([])
+  // PR 209 review: new ingredients whose exact package price did not save, so their row says so.
+  const [inexact, setInexact] = useState<ReadonlySet<string>>(new Set())
   // Names of what the saved lines already use, so a picker shows them before any search.
   const known: PickerProduct[] = [
     ...(recipe?.lines ?? []).flatMap((l) =>
@@ -163,9 +165,16 @@ export function RecipeEditor({
                     error={errors[`lines.${i}.ingredientId`]}
                     onPick={(p) => setLine(l.key, { refId: p.id, unit: p.unit }, i)}
                     footer={
-                      <Button width="auto" size="small" type="text" color="primary" className="self-start" disabled={busy} onClick={() => setAdding({ key: l.key, i })}>
-                        <Icon name="plus" className="size-4" aria-hidden /> Tambah bahan baru
-                      </Button>
+                      <>
+                        {inexact.has(l.refId) && (
+                          <p className="text-sm text-default-warning" role="status">
+                            Harga bahan ini belum tepat. Atur harganya lagi di halaman resep setelah disimpan.
+                          </p>
+                        )}
+                        <Button width="auto" size="small" type="text" color="primary" className="self-start" disabled={busy} onClick={() => setAdding({ key: l.key, i })}>
+                          <Icon name="plus" className="size-4" aria-hidden /> Tambah bahan baru
+                        </Button>
+                      </>
                     }
                   />
                 ) : (
@@ -278,8 +287,9 @@ export function RecipeEditor({
     <NewIngredientDialog
       open={adding !== null}
       onClose={() => setAdding(null)}
-      onCreated={(p) => {
+      onCreated={(p, priceSaved) => {
         setCreated((c) => [...c, p])
+        if (!priceSaved) setInexact((x) => new Set(x).add(p.id))
         if (adding) setLine(adding.key, { refId: p.id, unit: p.unit }, adding.i)
         setAdding(null)
       }}
