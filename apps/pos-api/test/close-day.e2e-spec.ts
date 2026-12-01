@@ -85,6 +85,14 @@ describe('Tutup hari: the owner takes cash at the close (UMK-2122)', () => {
     return { ...s, productId, sell };
   }
 
+  it('refuses a counted drawer above Rp100 juta (a typo of extra zeros), 422', async () => {
+    const s = await shop();
+    await s.sell().expect(201);
+    const res = await close(s.auth, { countedCash: 100_000_001 }, 422);
+    expect(JSON.stringify(res.body)).toContain('Rp100.000.000');
+    expect((await current(s.auth)).shift).not.toBeNull();
+  });
+
   it('shows the shift profit without tax, and the take lowers the next automatic opening', async () => {
     const s = await shop();
     await s.sell().expect(201);

@@ -186,7 +186,7 @@ export function CashCorrectionDialog({
           <>
             <ApproverStatus approvers={approvers} anyApprover={anyApprover} reload={reload} />
             <p className="text-sm text-default-secondary">
-              Koreksi shift yang sudah tutup disetujui admin lain atau pemilik dengan PIN-nya sendiri. Pemilik boleh
+              Koreksi sesi kasir yang sudah tutup disetujui admin lain atau pemilik dengan PIN-nya sendiri. Pemilik boleh
               menyetujui koreksinya sendiri.
             </p>
             <ApproverPinFields
