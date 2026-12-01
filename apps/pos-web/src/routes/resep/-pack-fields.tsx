@@ -45,7 +45,7 @@ export function PackPriceFields({
           label={units.length > 1 ? 'Isi kemasan' : `Isi kemasan (${draft.unit.label})`}
           required={required}
           inputMode="decimal"
-          placeholder={draft.unit.factor > 1 ? '1' : '1000'}
+          placeholder={draft.unit.factor > 1 ? '1' : units.length > 1 ? '1000' : '30'}
           value={draft.qty}
           error={errors.perQty}
           onChange={(e) => onChange({ ...draft, qty: e.target.value })}
@@ -59,6 +59,11 @@ export function PackPriceFields({
           />
         )}
       </div>
+      {units.length === 1 && (
+        <p className="text-sm text-default-secondary">
+          Tulis berapa {draft.unit.label} dalam satu kemasan yang Anda beli, misalnya satu rak telur berisi 30.
+        </p>
+      )}
       <p className="text-sm font-medium text-default-primary" aria-live="polite">
         {check ?? `Isi harga dan isi kemasan, lalu harga per ${baseUnit.trim() || 'satuan'} tampil di sini.`}
       </p>

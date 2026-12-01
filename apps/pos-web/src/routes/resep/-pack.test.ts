@@ -50,3 +50,13 @@ describe('newIngredientErrors (R8 a7)', () => {
     expect(newIngredientErrors('Tepung', 'gram')).toEqual({})
   })
 })
+
+describe('counted ingredients (R8 a7)', () => {
+  it('prices eggs per butir and noodles per bungkus from the package they come in', () => {
+    const butir = packUnitsFor('butir')[0]
+    expect(packBody('60.000', '30', butir)).toEqual({ cost: 60000, perQty: 30 })
+    expect(perBaseText('60.000', '30', butir, 'butir')).toBe('= Rp2.000 per butir')
+    expect(perBaseText('110.000', '40', packUnitsFor('bungkus')[0], 'bungkus')).toBe('= Rp2.750 per bungkus')
+    expect(validatePack('60.000', '0,5', butir, 'butir').perQty).toBe('Isi kemasan harus bilangan bulat lebih dari 0')
+  })
+})

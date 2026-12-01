@@ -6,7 +6,8 @@ import { createIngredient, type PickerProduct, setIngredientCost } from './-api'
 import { newIngredientErrors, packBody, packUnitsFor, validatePack } from './-pack'
 import { type PackDraft, PackPriceFields } from './-pack-fields'
 
-const UNITS = ['gram', 'ml', 'butir', 'pcs', 'lembar', 'ikat', 'bungkus'].map((u) => ({ value: u, label: u }))
+// Weighed, measured, or counted per piece (eggs per butir, noodles per bungkus): a counted one is priced per piece.
+const UNITS = ['gram', 'ml', 'butir', 'pcs', 'pak', 'bungkus', 'lembar', 'ikat'].map((u) => ({ value: u, label: u }))
 
 /**
  * R8 a7 (P0906): an ingredient missing from the list is made here, without leaving the recipe. Its price is optional
