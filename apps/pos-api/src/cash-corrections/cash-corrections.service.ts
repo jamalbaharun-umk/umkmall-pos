@@ -219,7 +219,7 @@ export class CashCorrectionsService {
         throw codedError(
           'APPROVAL_REQUIRED',
           'approverId',
-          'Koreksi shift yang sudah tutup perlu PIN admin lain atau pemilik',
+          'Koreksi sesi kasir yang sudah tutup perlu PIN admin lain atau pemilik',
         );
       if (isSelfApproval(s, input.approverId))
         throw codedError(
@@ -384,7 +384,7 @@ export class CashCorrectionsService {
     if (t.shiftOpen)
       throw conflict(
         'SHIFT_OPEN',
-        'Shift entri ini masih buka. Batalkan entrinya, lalu catat ulang jumlah yang benar.',
+        'Sesi kasir entri ini masih buka. Batalkan entrinya, lalu catat ulang jumlah yang benar.',
       );
     const corrected = input.amount ?? 0;
     if (corrected === t.amount)
@@ -587,7 +587,7 @@ export class CashCorrectionsService {
 const shiftClosed = () =>
   conflict(
     'SHIFT_CLOSED',
-    'Shift entri ini sudah ditutup. Pakai Koreksi agar laporan shift itu tetap utuh.',
+    'Sesi kasir entri ini sudah ditutup. Pakai Koreksi agar laporan sesi kasir itu tetap utuh.',
   );
 const alreadyCorrected = () =>
   conflict(

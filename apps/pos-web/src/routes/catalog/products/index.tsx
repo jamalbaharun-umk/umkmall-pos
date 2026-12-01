@@ -190,7 +190,7 @@ function ProductsPage() {
             {page.costMissingCount !== undefined && (page.costMissingCount > 0 || search.cost) && (
               // UMK-2130: products sold without a cost make profit look complete when it is not.
               <Chip
-                size="small"
+                size="medium"
                 state={search.cost ? 'active' : 'default'}
                 aria-pressed={Boolean(search.cost)}
                 onClick={() =>
@@ -235,8 +235,8 @@ function ProductsPage() {
                 ]}
                 status={
                   <>
-                    {!p.isActive && <Badge color="light" size="small">Nonaktif</Badge>}
-                    {showCost && p.costPrice === 0 && <Badge color="warning" size="small">Modal belum diisi</Badge>}
+                    {!p.isActive && <Badge color="light">Nonaktif</Badge>}
+                    {showCost && p.costPrice === 0 && <Badge color="warning">Modal belum diisi</Badge>}
                   </>
                 }
               />
@@ -285,7 +285,7 @@ function ProductsPage() {
                   {showCost && (
                     <TableCell className="text-right tabular-nums">
                       {p.costPrice === 0 ? (
-                        <Badge color="warning" size="small">
+                        <Badge color="warning">
                           Modal belum diisi
                         </Badge>
                       ) : (
@@ -299,7 +299,7 @@ function ProductsPage() {
                   )}
                   <TableCell>{TYPE_LABEL[p.type]}</TableCell>
                   <TableCell>
-                    <Badge color={p.isActive ? 'success' : 'light'} size="small">
+                    <Badge color={p.isActive ? 'success' : 'light'}>
                       {p.isActive ? 'Aktif' : 'Nonaktif'}
                     </Badge>
                   </TableCell>
@@ -387,16 +387,16 @@ function StockCell({ stock, threshold }: { stock: number | null | undefined; thr
   const state = stockState(stock, threshold)
   if (state === 'out')
     return (
-      <Badge color="danger" size="small">
+      <Badge color="danger">
         Habis
       </Badge>
     )
   // L6-02: the word, not the colour alone.
   if (state === 'low')
     return (
-      <Badge color="warning" size="small">
+      <Badge color="warning">
         {stock} · menipis
       </Badge>
     )
-  return <>{state === 'enough' ? stock : '–'}</>
+  return <>{state === 'enough' ? stock : 'Tanpa stok'}</>
 }

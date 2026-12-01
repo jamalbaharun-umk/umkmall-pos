@@ -275,6 +275,50 @@ describe('validation: catalog, staff, roles, error filter', () => {
       expect(res.body.message).toMatch(/2 produk.*Pindahkan/);
     });
 
+    it('deletes an empty category, and one only deleted products point to; its name can be made again', async () => {
+      const del = (id: string) =>
+        http().delete(`/catalog/categories/${id}`).set('Authorization', a.auth);
+      const listed = async () =>
+        (
+          (
+            await http()
+              .get('/catalog/categories')
+              .set('Authorization', a.auth)
+              .expect(200)
+          ).body as { data: { id: string; name: string }[] }
+        ).data;
+      const empty = await category();
+      await del(empty.id).expect(204);
+
+      const name = `Roti ${Math.random()}`;
+      const cat = await category(name);
+      const made = await post('/catalog/products', {
+        categoryId: cat.id,
+        name: 'Roti tawar',
+        sellingPrice: 12000,
+      }).expect(201);
+      await http()
+        .delete(`/catalog/products/${(made.body as { id: string }).id}`)
+        .set('Authorization', a.auth)
+        .expect(204);
+      await del(cat.id).expect(204);
+      expect((await listed()).map((c) => c.id)).not.toContain(cat.id);
+      // Gone for every write: a second delete, a rename and a new product all miss it.
+      await del(cat.id).expect(404);
+      await http()
+        .patch(`/catalog/categories/${cat.id}`)
+        .set('Authorization', a.auth)
+        .send({ name: 'Lain' })
+        .expect(404);
+      await post('/catalog/products', {
+        categoryId: cat.id,
+        name: 'Roti keju',
+        sellingPrice: 12000,
+      }).expect(422);
+      const again = await category(name);
+      expect(again.id).not.toBe(cat.id);
+    });
+
     it('hides the cost price from a cashier without catalog, report or purchasing rights', async () => {
       const cat = await category();
       const made = await post('/catalog/products', {

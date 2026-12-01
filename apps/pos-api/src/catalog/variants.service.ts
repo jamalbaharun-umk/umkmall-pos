@@ -129,6 +129,7 @@ export class VariantsService {
       .where(
         and(
           eq(categories.tenantId, tenantId),
+          isNull(categories.deletedAt),
           eq(categories.id, input.categoryId),
         ),
       );

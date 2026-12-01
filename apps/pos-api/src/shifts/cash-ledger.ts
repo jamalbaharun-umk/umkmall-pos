@@ -220,7 +220,7 @@ async function autoOpenShift(tx: Tx, s: PosSession, trigger: string) {
       created.id,
     );
     await recordAudit(tx, s, 'shift_open', {
-      target: { type: 'shift', id: created.id, label: `Shift #${number}` },
+      target: { type: 'shift', id: created.id, label: `Sesi kasir #${number}` },
       details: {
         shiftId: created.id,
         openingCash,
@@ -269,7 +269,7 @@ export async function lockShiftForCash(
       throw codedError(
         'SHIFT_NOT_YOURS',
         'shiftId',
-        'Uang hanya bisa dicatat di shift Anda sendiri',
+        'Uang hanya bisa dicatat di sesi kasir Anda sendiri',
       );
     return own;
   }
@@ -288,7 +288,7 @@ export async function lockShiftForCash(
     throw codedError(
       'SHIFT_NOT_YOURS',
       'shiftId',
-      'Shift ini sudah ditutup atau tidak ditemukan',
+      'Sesi kasir ini sudah ditutup atau tidak ditemukan',
     );
   return shift;
 }

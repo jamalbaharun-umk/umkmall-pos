@@ -128,7 +128,7 @@ function Summary({ report }: { report: KasbonReport }) {
   return (
     <section aria-label="Ringkasan kasbon" className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Tile label="Total piutang" value={s.totalRest} />
+        <Tile label="Total kasbon" value={s.totalRest} />
         <Tile label="Jatuh tempo" value={s.dueRest} tone={s.dueRest > 0 ? 'error' : undefined} />
         <Tile label="Dibayar bulan ini" value={s.paidThisMonth} />
         <Tile label="Dipegang penagih" value={s.collectorHeld} />
@@ -198,7 +198,7 @@ function CustomerList({ rows }: { rows: KasbonCustomer[] }) {
         ))}
       </ul>
       <div className="hidden md:block">
-        <Table>
+        <Table density="comfortable">
           <TableHeader>
             <TableRow>
               <TableHead>Pelanggan</TableHead>

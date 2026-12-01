@@ -111,7 +111,7 @@ function StoreModeCard() {
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-semibold">Status toko</h2>
-          <Badge color={solo.active ? 'primary' : 'light'} size="small">
+          <Badge color={solo.active ? 'primary' : 'light'}>
             {solo.active ? 'Sendiri' : 'Dengan staf'}
           </Badge>
         </div>

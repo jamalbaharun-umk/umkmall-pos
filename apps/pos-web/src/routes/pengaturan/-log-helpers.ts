@@ -6,7 +6,7 @@ export const GROUPS = [
   { value: 'all', label: 'Semua' },
   { value: 'money', label: 'Uang' },
   { value: 'access', label: 'Akses' },
-  { value: 'shift', label: 'Shift' },
+  { value: 'shift', label: 'Sesi kasir' },
   // UMK-2171 (design 64): what UMKMall's assistant did.
   { value: 'agent', label: 'Asisten' },
 ] as const
@@ -77,8 +77,8 @@ const ACTIONS: Record<string, string> = {
   purchase_refund: 'Terima uang kembali dari pemasok',
   purchase_refund_void: 'Batalkan uang kembali dari pemasok',
   purchase_return_undo: 'Batalkan barang dikembalikan ke pemasok',
-  shift_open: 'Buka shift',
-  shift_close: 'Tutup shift',
+  shift_open: 'Buka kasir',
+  shift_close: 'Tutup kasir',
   shift_opening_correct: 'Modal awal dibetulkan',
   // UMK-2124 "Serahkan ke pembantu".
   helper_start: 'Serahkan ke pembantu',
@@ -269,10 +269,10 @@ export function detailText(row: Pick<LogRow, 'event' | 'details'>, permissionLab
 
 /** Where a purchase's supplier cash went: the drawer, the store cash, or outside both. */
 function purchaseCashPlace(d: LogRow['details']): string | null {
-  if (d.drawerReversed === true) return 'laci shift'
+  if (d.drawerReversed === true) return 'laci kasir'
   if (d.drawerReversed === false) return 'kas toko'
   const via = text(d.destination) ?? text(d.source)
-  return via === 'drawer' ? 'laci shift' : via === 'store_cash' ? 'kas toko' : via === 'outside' ? 'di luar laci' : null
+  return via === 'drawer' ? 'laci kasir' : via === 'store_cash' ? 'kas toko' : via === 'outside' ? 'di luar laci' : null
 }
 
 /** Date and time in the store's timezone: "26 Nov 10.12". An unknown timezone falls back to Jakarta. */

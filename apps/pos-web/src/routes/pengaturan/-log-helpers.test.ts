@@ -51,7 +51,7 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(actorLabel({ id: 'g', kind: 'agent', name: null })).toBe('Asisten UMKMall')
     expect(actorLabel({ id: 'h', kind: 'helper', name: null })).toBe('Pembantu')
     expect(actorLabel({ id: 'x', kind: 'cashier', name: null })).toBe('Staf yang sudah dihapus')
-    expect(actionLabel('shift_close')).toBe('Tutup shift')
+    expect(actionLabel('shift_close')).toBe('Tutup kasir')
     expect(actionLabel('whatever')).toBe('Aksi lain')
     expect(actionLabel('production_run')).toBe('Produksi dicatat')
     expect(actionLabel('shift_opening_correct')).toBe('Modal awal dibetulkan')
@@ -165,7 +165,7 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(actionLabel('purchase_refund_void')).toBe('Batalkan uang kembali dari pemasok')
     expect(actionLabel('purchase_payment_void')).toBe('Batalkan bayar pemasok')
     expect(actionLabel('purchase_return_undo')).toBe('Batalkan barang dikembalikan ke pemasok')
-    expect(detailText(row({ event: 'purchase_refund', details: { amount: 20000, destination: 'drawer' } }))).toBe('Rp20.000 · laci shift')
+    expect(detailText(row({ event: 'purchase_refund', details: { amount: 20000, destination: 'drawer' } }))).toBe('Rp20.000 · laci kasir')
     expect(detailText(row({ event: 'purchase_refund', details: { amount: 5000, destination: 'store_cash' } }))).toBe('Rp5.000 · kas toko')
     expect(detailText(row({ event: 'purchase_refund_void', details: { amount: 7000, destination: 'drawer', drawerReversed: false } }))).toBe(
       'Rp7.000 · kas toko',

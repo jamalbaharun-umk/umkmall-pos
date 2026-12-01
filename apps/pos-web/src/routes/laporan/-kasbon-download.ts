@@ -19,6 +19,6 @@ export async function downloadKasbonCsv(params: { filter: KasbonFilter; memberId
   const a = Object.assign(document.createElement('a'), { href: url, download: 'laporan-kasbon.csv' })
   a.click()
   URL.revokeObjectURL(url)
-  notifySuccess('File CSV piutang siap diunduh')
+  notifySuccess('File CSV kasbon siap diunduh')
   return true
 }

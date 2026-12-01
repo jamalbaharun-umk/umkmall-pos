@@ -88,7 +88,7 @@ function ReviewPage() {
                   <p className="font-medium text-default-primary">
                     {f.saleNumber !== null ? `Struk #${f.saleNumber}` : 'Penjualan'} · {reasonLabel(f.reasonCode)}
                   </p>
-                  <p className="text-xs text-default-secondary">{f.requestedAt ? formatDate(f.requestedAt) : '-'}</p>
+                  <p className="text-xs text-default-secondary">{f.requestedAt ? formatDate(f.requestedAt) : 'Tanpa tanggal'}</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-semibold whitespace-nowrap tabular-nums">{rupiah(f.amount)}</span>
@@ -144,7 +144,7 @@ function ReviewPage() {
                       <SaleRef r={r} />
                     </div>
                     <p className="text-xs text-default-secondary">
-                      {r.receivedAt ? formatDate(r.receivedAt) : '-'} · {receiptTodo(r)}
+                      {r.receivedAt ? formatDate(r.receivedAt) : 'Tanpa tanggal'} · {receiptTodo(r)}
                     </p>
                   </li>
                 )
@@ -167,7 +167,7 @@ function ReviewPage() {
                     const st = refundLabel(r)
                     return (
                       <TableRow key={r.id}>
-                        <TableCell>{r.receivedAt ? formatDate(r.receivedAt) : '-'}</TableCell>
+                        <TableCell>{r.receivedAt ? formatDate(r.receivedAt) : 'Tanpa tanggal'}</TableCell>
                         <TableCell>{kindLabel(r.kind)}</TableCell>
                         <TableCell>
                           <SaleRef r={r} />

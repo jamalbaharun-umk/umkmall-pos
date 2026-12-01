@@ -140,7 +140,7 @@ describe('staff audit log (UMK-1969, design 32)', () => {
       target_type: 'shift',
       target_id: opened.body.id,
     });
-    expect(open.target_label).toMatch(/^Shift #\d+$/);
+    expect(open.target_label).toMatch(/^Sesi kasir #\d+$/);
     expect(open.details).toEqual({
       shiftId: opened.body.id,
       openingCash: 100_000,

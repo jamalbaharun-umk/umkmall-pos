@@ -72,15 +72,23 @@ const PROVIDERS: Record<string, string> = { xendit: 'Xendit', fake: 'Layanan lat
 export const providerLabel = (provider: string) =>
   PROVIDERS[provider] ?? (provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : 'Layanan pembayaran')
 
+// The fake gateway's methods say "uji coba" in their name: no real money moves (owner, 1 Dec 2026).
 const METHODS: Record<string, string> = {
-  fake_qris: 'QRIS dinamis',
+  fake_qris: 'QRIS uji coba',
   qris: 'QRIS dinamis',
-  fake_va: 'Nomor bayar lewat bank',
+  fake_va: 'Nomor bayar bank uji coba',
   va: 'Nomor bayar lewat bank',
-  fake_checkout: 'Halaman bayar (uji coba)',
-  checkout: 'Checkout',
+  fake_checkout: 'Halaman bayar uji coba',
+  checkout: 'Halaman bayar',
 }
 export const methodLabel = (method: string) => METHODS[method] ?? method.replace(/_/g, ' ')
+
+/**
+ * A method of the local fake gateway: only for testing during development. pos-api leaves them out and refuses them
+ * outside NODE_ENV development or test, so the screens show them only where they work.
+ */
+export const isTestMethod = (method: string | null | undefined) => typeof method === 'string' && method.startsWith('fake_')
+export const TEST_METHOD_WARNING = 'Hanya untuk uji coba saat pengembangan. Tidak ada uang sungguhan yang masuk.'
 
 /**
  * a3-07: the three steps of the screen, Daftar, Verifikasi, Nyalakan, with the one the owner is on. A refused or

@@ -20,7 +20,7 @@ export const Route = createFileRoute('/produksi/')({
 function Difference({ r }: { r: RunSummary }) {
   if (r.yieldDifference === 0) return <span className="text-default-secondary">0</span>
   return (
-    <Badge color={r.yieldDifference < 0 ? 'warning' : 'success'} size="small">
+    <Badge color={r.yieldDifference < 0 ? 'warning' : 'success'}>
       {signedText(r.yieldDifference)}
     </Badge>
   )

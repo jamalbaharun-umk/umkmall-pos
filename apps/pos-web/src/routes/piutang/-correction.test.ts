@@ -86,7 +86,7 @@ describe('koreksi kasbon helpers (UMK-1971)', () => {
     const open = { hasOpenShift: true, canOpenShift: true }
     const closed = cashEffect(cash, { amount: 3000, isCash: true }, open)
     expect(closed).toEqual({ reversal: 'closedShift', newNeedsShift: false })
-    expect(cashNotice(closed)).toBe('Shift tertutup: uang dikembalikan lewat kas toko')
+    expect(cashNotice(closed)).toBe('Kasir sudah ditutup: uang dikembalikan lewat kas toko')
     // Without an open shift the reversal still goes (owner ruling 2026-11-26); only a new CASH payment needs one.
     const none = cashEffect(cash, null, { hasOpenShift: false, canOpenShift: true })
     expect(none).toEqual({ reversal: 'closedShift', newNeedsShift: false })

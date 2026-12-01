@@ -69,7 +69,7 @@ function TemplateScreen() {
               label: t.name,
               description: t.description,
               badge: (
-                <Badge color="light" size="small">
+                <Badge color="light">
                   {t.productCount} produk
                 </Badge>
               ),

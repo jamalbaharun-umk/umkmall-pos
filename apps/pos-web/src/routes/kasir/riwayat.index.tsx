@@ -186,7 +186,7 @@ function HistoryPage() {
                   to={{ to: '/kasir/riwayat/$id', params: { id: s.id } }}
                   facts={[
                     { label: 'Total akhir', value: rupiah(s.total) },
-                    { label: 'Metode', value: s.methodName ?? '—' },
+                    { label: 'Metode', value: s.methodName ?? 'Belum dipilih' },
                   ]}
                   status={<StateBadge row={s} />}
                 />
@@ -233,7 +233,7 @@ function HistoryPage() {
                     <TableCell className="font-medium">#{s.number}</TableCell>
                     {withCashier && <TableCell>{s.cashier}</TableCell>}
                     <TableCell>{formatDate(s.paidAt ?? s.createdAt)}</TableCell>
-                    <TableCell>{s.methodName ?? '—'}</TableCell>
+                    <TableCell>{s.methodName ?? 'Belum dipilih'}</TableCell>
                     <TableCell>
                       <StateBadge row={s} />
                     </TableCell>

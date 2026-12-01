@@ -971,7 +971,7 @@ describe('UMKMall agent: session and MCP tools', () => {
         idempotencyKey: 'sale-noshift-1',
         confirm: true,
       });
-      expect(closed.error).toMatch(/Belum ada shift yang dibuka/);
+      expect(closed.error).toMatch(/Belum ada sesi kasir yang dibuka/);
 
       await openShift(store.auth);
       const preview = await call(client, 'record_sale', {
@@ -1287,7 +1287,7 @@ describe('UMKMall agent: session and MCP tools', () => {
         idempotencyKey: 'kasbon-pay-2',
         confirm: true,
       });
-      expect(over.error).toMatch(/melebihi sisa piutang/);
+      expect(over.error).toMatch(/melebihi sisa kasbon/);
     });
 
     it('adds a supplier and lists suppliers and payment methods', async () => {
@@ -1977,7 +1977,7 @@ describe('UMKMall agent: session and MCP tools', () => {
         amount: 20000,
         idempotencyKey: 'prev-pay-0001',
       });
-      expect(over.error).toMatch(/melebihi sisa piutang/);
+      expect(over.error).toMatch(/melebihi sisa kasbon/);
       const blank = await call(client, 'create_supplier', {
         name: '  ',
         idempotencyKey: 'prev-supp-0001',

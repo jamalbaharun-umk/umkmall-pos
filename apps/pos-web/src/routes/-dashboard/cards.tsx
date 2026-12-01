@@ -404,7 +404,7 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
                   {formatDay(r.expiresAt)} · {r.qty} {r.unit.toLowerCase()}
                 </p>
               </div>
-              <Badge color={r.expired ? 'danger' : 'warning'} size="small" className="shrink-0 whitespace-nowrap">
+              <Badge color={r.expired ? 'danger' : 'warning'} className="shrink-0 whitespace-nowrap">
                 {expiryText(r.daysLeft)}
               </Badge>
             </li>
@@ -416,7 +416,7 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
 }
 
 export function AgingCard({ ctx }: { ctx: WidgetContext }) {
-  const [state, reload] = useWidget(ctx, 'memuat umur piutang', () => loadAging())
+  const [state, reload] = useWidget(ctx, 'memuat umur kasbon', () => loadAging())
   if (state.status === 'hidden') return null
   const d = state.status === 'ready' ? state.data : null
   const empty = d !== null && d.total === 0
@@ -429,11 +429,11 @@ export function AgingCard({ ctx }: { ctx: WidgetContext }) {
       }
     >
       <SegmentedBar
-        title="Piutang menurut umur"
+        title="Kasbon menurut umur"
         state={stateOf(state, empty)}
         onRetry={reload}
         errorText={FAILED}
-        emptyText="Tidak ada piutang yang belum dibayar."
+        emptyText="Tidak ada kasbon yang belum dibayar."
         palette="sequential"
         parts={(d?.buckets ?? []).map((b) => ({
           label: b.label,

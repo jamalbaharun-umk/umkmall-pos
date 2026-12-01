@@ -125,7 +125,7 @@ export class HelperService {
         if (!shift)
           throw new ConflictException({
             message:
-              'Buka shift dulu, lalu serahkan kasir ke pembantu. Penjualan pembantu masuk ke shift Anda.',
+              'Buka kasir dulu, lalu serahkan kasir ke pembantu. Penjualan pembantu masuk ke sesi kasir Anda.',
             code: SHIFT_REQUIRED_FOR_HELPER,
           });
         const [created] = await tx

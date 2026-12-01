@@ -10,7 +10,7 @@ import { createCashier } from './support/staff';
 // owner's shift inside the action's transaction, with the cash counted at the store's last close.
 
 const OWNER_PIN = '135790';
-const NO_SHIFT_SALE = 'Buka shift dulu sebelum berjualan';
+const NO_SHIFT_SALE = 'Buka kasir dulu sebelum berjualan';
 
 describe('solo-owner mode: the first cash action opens the shift (UMK-2120)', () => {
   let app: INestApplication;
@@ -286,7 +286,7 @@ describe('solo-owner mode: the first cash action opens the shift (UMK-2120)', ()
       }).expect(422);
       expect(expense.body).toMatchObject({
         code: 'SHIFT_REQUIRED',
-        message: 'Buka shift dulu untuk mencatat pengeluaran dari laci',
+        message: 'Buka kasir dulu untuk mencatat pengeluaran dari laci',
       });
       expect(await shiftRows(s.tenantId)).toEqual([]);
       expect(await autoAudits(s.tenantId)).toEqual([]);

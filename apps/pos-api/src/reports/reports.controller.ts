@@ -192,7 +192,7 @@ export class ReportsController {
           [
             ['Dibayar langsung', t.settledSales],
             ['Dijual kasbon (belum dibayar)', t.creditSales],
-            ['Piutang dibayar (uang masuk)', t.receivablePaid],
+            ['Kasbon dibayar (uang masuk)', t.receivablePaid],
           ] as const
         ).map(([label, v]) => [
           label,
@@ -302,7 +302,7 @@ export class ReportsController {
 
   @Get('shifts/csv')
   @Header('Content-Type', CSV)
-  @Header('Content-Disposition', 'attachment; filename="laporan-shift.csv"')
+  @Header('Content-Disposition', 'attachment; filename="laporan-kasir.csv"')
   async shiftsCsv(@CurrentSession() s: PosSession, @Query() q: unknown) {
     const r = await this.reports.shifts(s.tenantId, parse(DateRange, q));
     const t = r.totals;
@@ -317,7 +317,7 @@ export class ReportsController {
         'Untung dari jualan',
         'Pembulatan',
         'Kas awal',
-        'Pembayaran piutang',
+        'Pembayaran kasbon',
         'Kas masuk',
         'Kas keluar',
         'Harusnya ada',

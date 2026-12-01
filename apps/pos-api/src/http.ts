@@ -3,8 +3,9 @@ import { json, urlencoded } from 'express';
 
 /** A product photo sent to the MCP server as base64 (2 MB image ≈ 2.7 MB of text, plus the JSON-RPC envelope). */
 export const MCP_BODY_LIMIT = '3mb';
-/** UMK-2129: the product import's CSV text (1 600 000 characters, a6-16; mostly 1 byte each, plus JSON escapes). */
-export const IMPORT_BODY_LIMIT = '8mb';
+/** UMK-2129: the product import's CSV text (1 600 000 characters, a6-16; mostly 1 byte each, plus JSON escapes). Kept
+ * near that size: the body is parsed before the session guard. */
+export const IMPORT_BODY_LIMIT = '4mb';
 
 /**
  * Body parsing, set once here for the app and its tests (create the app with `bodyParser: false`): Nest's defaults

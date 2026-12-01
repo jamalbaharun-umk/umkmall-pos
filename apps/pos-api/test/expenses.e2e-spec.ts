@@ -266,7 +266,7 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         source: 'drawer',
       }).expect(422);
       expect(none.body.message).toBe(
-        'Buka shift dulu untuk mencatat pengeluaran dari laci',
+        'Buka kasir dulu untuk mencatat pengeluaran dari laci',
       );
       await open(s.auth);
       const dated = await spend(s.auth, {

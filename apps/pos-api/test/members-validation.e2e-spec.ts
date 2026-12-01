@@ -454,14 +454,14 @@ describe('U7 validation: status and field message per refusal', () => {
         paymentMethodId: 'Pilihan tidak valid',
       });
       await refused(pay(rid, { amount: 1000, paymentMethodId: kasbon }), 422, {
-        paymentMethodId: 'Piutang tidak dapat dibayar dengan kasbon',
+        paymentMethodId: 'Kasbon tidak dapat dibayar dengan kasbon',
       });
       await refused(pay(rid, { amount: 6001 }), 422, {
-        amount: 'Pembayaran melebihi sisa piutang (Rp6.000)',
+        amount: 'Pembayaran melebihi sisa kasbon (Rp6.000)',
       });
       await pay(rid, { amount: 6000 }).expect(201);
       await refused(pay(rid, { amount: 1 }), 422, {
-        amount: 'Piutang sudah lunas',
+        amount: 'Kasbon sudah lunas',
       });
       await refused(
         http().get('/receivables?status=lunas').set('Authorization', auth),

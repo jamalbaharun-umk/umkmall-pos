@@ -374,7 +374,7 @@ describe('report PDFs and visuals', () => {
           [
             'Laporan kasir',
             'Pemilik',
-            'Uang masuk dari jualan per shift',
+            'Uang masuk dari jualan per sesi kasir',
             'Rp44.300',
           ],
         ],
@@ -398,7 +398,7 @@ describe('report PDFs and visuals', () => {
           '/reports/pdf/receivables',
           [
             'Laporan kasbon',
-            'Total piutang',
+            'Total kasbon',
             'Belum ada kasbon yang belum lunas.',
           ],
         ],

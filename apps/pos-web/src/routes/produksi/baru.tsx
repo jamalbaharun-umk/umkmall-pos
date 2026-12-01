@@ -321,11 +321,11 @@ function PlanView({
 
 function Enough({ i }: { i: Plan['ingredients'][number] }) {
   return i.enough ? (
-    <Badge color="success" size="small">
+    <Badge color="success">
       Cukup
     </Badge>
   ) : (
-    <Badge color="danger" size="small">
+    <Badge color="danger">
       Kurang {quantityText(shortBy(i), i.unit)}
     </Badge>
   )

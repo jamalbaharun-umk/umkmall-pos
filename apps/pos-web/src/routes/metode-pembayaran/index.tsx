@@ -49,8 +49,9 @@ function MethodsPage() {
       emptyHint="Tunai selalu tersedia. Tambahkan debit, QRIS toko, kasbon atau pembayaran online."
       toolbar={
         <Alert variant="info" size="small">
-          Metode online (QRIS dinamis, nomor bayar) ditambahkan sendiri saat dinyalakan di Pembayaran Online. Saat ini
-          hanya uji coba; uang sungguhan belum diizinkan.
+          Metode online (QRIS dinamis, nomor bayar) ditambahkan sendiri saat dinyalakan di Pembayaran Online. Yang
+          bernama "uji coba" hanya untuk pengembangan: tidak ada uang sungguhan yang masuk, dan tidak tersedia di toko
+          yang sudah berjalan.
         </Alert>
       }
       // Tunai is the store's fixed cash method.

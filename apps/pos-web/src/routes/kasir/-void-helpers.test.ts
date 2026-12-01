@@ -198,10 +198,10 @@ describe('refund of an online sale, UMK-1991', () => {
 })
 
 describe('a refusal that is not about a field or the PIN', () => {
-  const noShift = voidFailure(422, { message: 'Buka shift dulu sebelum membatalkan struk tunai.' })
+  const noShift = voidFailure(422, { message: 'Buka kasir dulu sebelum membatalkan struk tunai.' })
   it('does not point at red fields and keeps the PIN', () => {
     const f = failureOf(noShift)
-    expect(f.error).toMatch(/Buka shift/)
+    expect(f.error).toMatch(/Buka kasir/)
     expect(f.todo).toBeTruthy()
     expect(keepsPin(noShift)).toBe(true)
   })

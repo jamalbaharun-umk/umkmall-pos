@@ -114,7 +114,7 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
       },
     ],
     totals: [
-      { key: 'shifts', label: 'Jumlah shift', as: 'int' },
+      { key: 'shifts', label: 'Jumlah sesi kasir', as: 'int' },
       { key: 'salesCount', label: 'Jumlah transaksi', as: 'int' },
       { key: 'revenue', label: 'Uang masuk dari jualan', as: 'rp' },
       { key: 'cost', label: 'Harga beli barang', as: 'rp' },

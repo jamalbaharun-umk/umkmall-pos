@@ -143,7 +143,7 @@ export function differenceText(t: CorrectionTarget, corrected: number): string |
   if (corrected === t.amount) return undefined
   const d = Math.abs(t.amount - corrected)
   if (corrected === 0) return `Entri ${rupiah(t.amount)} dibatalkan seluruhnya lewat kas toko.`
-  return `Selisih ${rupiah(d)} dicatat hari ini di kas toko. Laporan shift yang sudah ditutup tidak berubah.`
+  return `Selisih ${rupiah(d)} dicatat hari ini di kas toko. Laporan kasir yang sudah ditutup tidak berubah.`
 }
 
 export type CorrectionForm = {
@@ -203,7 +203,7 @@ export const SHIFT_CLOSED = 'SHIFT_CLOSED'
 
 /** What to do for each code pos-api answers here (the dialog's "Yang bisa dilakukan"). */
 const TODO: Record<string, string> = {
-  SHIFT_CLOSED: 'Shift entri ini sudah ditutup. Tekan Koreksi untuk mencatat jumlah yang benar lewat kas toko.',
+  SHIFT_CLOSED: 'Sesi kasir entri ini sudah ditutup. Tekan Koreksi untuk mencatat jumlah yang benar lewat kas toko.',
   SHIFT_OPEN: 'Batalkan entri ini, lalu catat ulang jumlah yang benar di Kas laci.',
   ALREADY_CORRECTED: 'Muat ulang daftar; entri ini sudah punya koreksi.',
   OWNER_PIN_REQUIRED: 'Minta pemilik mengetik PIN-nya, lalu simpan lagi.',

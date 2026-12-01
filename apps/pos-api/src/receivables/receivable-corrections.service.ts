@@ -103,7 +103,7 @@ const replacementKey = (key: string) => `${key}.n`;
 
 const KEY_REUSED = 'Kunci ini sudah dipakai untuk transaksi lain';
 export const CORRECTION_SELF_APPROVAL = 'CORRECTION_SELF_APPROVAL';
-const NO_SHIFT_CASH = 'Buka shift dulu sebelum menerima pembayaran tunai';
+const NO_SHIFT_CASH = 'Buka kasir dulu sebelum menerima pembayaran tunai';
 
 const rp = receivablePayments;
 
@@ -323,7 +323,7 @@ export class ReceivableCorrectionsService {
       throw codedError(
         'AMOUNT_EXCEEDS_REST',
         'replacement.amount',
-        `Pembayaran melebihi sisa piutang (${formatRupiah(restAfterReversal)})`,
+        `Pembayaran melebihi sisa kasbon (${formatRupiah(restAfterReversal)})`,
       );
     const method = next
       ? await this.receivables.method(

@@ -111,7 +111,7 @@ const readsWithWrite = (suits: string, manualPath: string): Registry => ({
 const routeKey = (key: string) =>
   `agent-${createHash('sha256').update(key).digest('hex').slice(0, 40)}`;
 const NO_SHIFT =
-  'Belum ada shift yang dibuka. Tanyakan ke pemilik apakah shift perlu dibuka (open_shift) dan berapa modal awalnya.';
+  'Belum ada sesi kasir yang dibuka. Tanyakan ke pemilik apakah sesi kasir perlu dibuka (open_shift) dan berapa modal awalnya.';
 const NO_ONLINE =
   'Metode pembayaran online belum bisa dipakai lewat agent. Pilih tunai, debit, QRIS toko atau kasbon.';
 
@@ -1072,7 +1072,7 @@ export function buildAgentServer(
           if (!cur.ok) return refused(cur.message);
           const open = (cur.data as { shift: unknown }).shift;
           return open
-            ? refused('Shift sudah terbuka; tidak perlu dibuka lagi.')
+            ? refused('Sesi kasir sudah terbuka; tidak perlu dibuka lagi.')
             : ok({ preview: true, wouldOpen: { openingCash: a.openingCash } });
         },
         () => create('/shifts/open', { openingCash: a.openingCash }),
@@ -1356,7 +1356,7 @@ export function buildAgentServer(
           )
             return refused('amount harus bilangan bulat rupiah lebih dari 0.');
           if (typeof left === 'number' && a.amount > left)
-            return refused(`Pembayaran melebihi sisa piutang (Rp${left}).`);
+            return refused(`Pembayaran melebihi sisa kasbon (Rp${left}).`);
           return ok({
             preview: true,
             receivableId: id,
