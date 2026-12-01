@@ -419,9 +419,10 @@ function CashierPanel({
               className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-default-secondary ${picked === p.id ? 'bg-default-secondary' : ''}`}
             >
               <span className="min-w-0">
-                <span className="block truncate font-medium text-default-primary">{p.name}</span>
+                {/* R10 a8-05: a long cashier name wraps instead of being cut at 360 px. */}
+                <span className="block font-medium text-default-primary [overflow-wrap:anywhere]">{p.name}</span>
                 <span className="text-sm text-default-secondary">
-                  {p.shifts} shift{p.counted < p.shifts ? `, ${p.shifts - p.counted} belum dihitung` : ''}
+                  {p.shifts} sesi kasir{p.counted < p.shifts ? `, ${p.shifts - p.counted} belum dihitung` : ''}
                 </span>
               </span>
               <DiffBadges short={p.short} over={p.over} uncounted={p.shifts - p.counted} />

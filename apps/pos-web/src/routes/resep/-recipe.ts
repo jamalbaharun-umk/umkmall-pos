@@ -359,7 +359,7 @@ export const PRODUCTION_CLOSED_TEXT =
 
 /** R9 a7-03: what the one-step "Nolkan stok produk dan nyalakan" does, said before it runs. */
 export const zeroStockConfirm = (product: string, onHand: number) =>
-  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Susut stok di laporan untung rugi. Setelah itu, setiap ada yang terjual, bahannya yang berkurang.`
+  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Barang hilang dan rusak di laporan untung rugi. Setelah itu, setiap ada yang terjual, bahannya yang berkurang.`
 
 
 /**

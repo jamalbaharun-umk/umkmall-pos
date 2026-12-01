@@ -29,8 +29,24 @@ export function OfflineSaveNote({ what }: { what: string }) {
   const online = useOnline()
   if (online) return null
   return (
-    <Alert variant="warning" size="small" role="status">
-      {offlineSaveText(what)}
-    </Alert>
+    <div id={NOTE_ID} tabIndex={-1} className="outline-none">
+      <Alert variant="warning" size="small" role="status">
+        {offlineSaveText(what)}
+      </Alert>
+    </div>
   )
+}
+
+const NOTE_ID = 'offline-save-note'
+
+/**
+ * R10 a6-02: pressing Simpan with no signal sends nothing and raises nothing new: the one note above the buttons is
+ * brought into view and focused, so a screen reader reads it again. True when the save must stop here.
+ */
+export function stopWhenOffline(): boolean {
+  if (typeof navigator === 'undefined' || navigator.onLine) return false
+  const note = document.getElementById(NOTE_ID)
+  note?.scrollIntoView({ block: 'center' })
+  note?.focus()
+  return true
 }

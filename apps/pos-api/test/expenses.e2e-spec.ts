@@ -1736,9 +1736,9 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         taxIncluded: false,
         labels: {
           revenue: 'Hasil jualan (tanpa pajak)',
-          cost: 'Modal barang terjual',
+          cost: 'Harga beli barang yang terjual',
           grossProfit: 'Untung dari jualan (tanpa pajak)',
-          shrinkage: 'Susut stok (selisih hitung stok dan barang dibuang)',
+          shrinkage: 'Barang hilang dan rusak',
           expenses: 'Pengeluaran',
           netProfit: 'Untung setelah biaya toko (tanpa pajak)',
           tax: 'Pajak (titipan, di luar hasil jualan)',
@@ -1920,9 +1920,9 @@ describe('expense log and profit and loss (UMK-1984)', () => {
       expect(pl.text.split('\r\n')).toEqual([
         `Keterangan,${day()} s.d. ${day()},${day(-1)} s.d. ${day(-1)}`,
         'Hasil jualan (tanpa pajak),37250,5000',
-        'Modal barang terjual,20700,3000',
+        'Harga beli barang yang terjual,20700,3000',
         'Untung dari jualan (tanpa pajak),16550,2000',
-        'Susut stok (selisih hitung stok dan barang dibuang),0,0',
+        'Barang hilang dan rusak,0,0',
         'Pengeluaran,17100,1000',
         'Untung setelah biaya toko (tanpa pajak),-550,1000',
         'Pajak (titipan, di luar hasil jualan),2225,500',

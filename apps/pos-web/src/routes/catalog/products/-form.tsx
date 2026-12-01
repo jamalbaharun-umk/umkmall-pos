@@ -1,4 +1,4 @@
-import { OfflineSaveNote } from '@/components/offline-save-note'
+import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
@@ -153,6 +153,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     setErrors(found)
     // L7-05 (design 50): a field the person can fix is said under that field and the page goes to it; no dialog.
     if (Object.keys(found).length) return focusFirstInvalid()
+    if (stopWhenOffline()) return
     const sellingPrice = Number(moneyPlain(checked.sellingPrice))
     const input: ProductInput = {
       categoryId: form.categoryId,
@@ -214,8 +215,9 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         setForm(blank)
         setFiles([])
       } else await navigate({ to: '/catalog/products/$id', params: { id } })
-    } catch {
-      fail({ error: GENERIC_ERROR, status: 0 })
+    } catch (err) {
+      // One message: the error sheet says what happened (no signal, or the server out of reach); no line under it too.
+      showError(err, verb)
     } finally {
       setBusy(false)
     }

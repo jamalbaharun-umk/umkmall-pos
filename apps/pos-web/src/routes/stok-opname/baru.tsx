@@ -1,3 +1,4 @@
+import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   Alert,
@@ -153,6 +154,7 @@ function NewOpnamePage() {
     if (toSave.length === 0) local.lines = 'Isi jumlah hitung paling tidak satu produk.'
     setErrors(local)
     if (Object.keys(local).length) return setError(local.lines ?? 'Periksa kembali isian yang ditandai.')
+    if (stopWhenOffline()) return
     lock.current = true
     setBusy(true)
     setError(undefined)
@@ -241,9 +243,10 @@ function NewOpnamePage() {
               <Icon name="plus" size="sm" /> Tambah produk
             </Button>
           </div>
-          {/* In-place product picker: the scroller must not clip its list (a portalled list closes on a real click). */}
-          <Table density="comfortable" containerClassName="overflow-visible" className="max-sm:block">
-            <TableHeader className="max-sm:hidden">
+          {/* In-place product picker: the scroller must not clip its list (a portalled list closes on a real click).
+              R10 a6-01: the row stacks below 1024 px, so a tablet with the side menu open keeps the Alasan field wide. */}
+          <Table density="comfortable" containerClassName="overflow-visible" className="max-lg:block">
+            <TableHeader className="max-lg:hidden">
               <TableRow>
                 <TableHead>{req('Produk')}</TableHead>
                 <TableHead className="w-40">Jumlah dihitung</TableHead>
@@ -251,11 +254,11 @@ function NewOpnamePage() {
                 <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
-            <TableBody className="max-sm:block">
+            <TableBody className="max-lg:block">
               {lines.map((l, i) => (
-                <TableRow key={i} className="max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-end max-sm:gap-x-3">
-                  <TableCell className="sm:min-w-56 max-sm:col-span-full max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Produk</span>
+                <TableRow key={i} className="max-lg:grid max-lg:grid-cols-[1fr_auto] max-lg:items-end max-lg:gap-x-3">
+                  <TableCell className="lg:min-w-56 max-lg:col-span-full max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Produk</span>
                     <ProductPicker
                       label={`Produk baris ${i + 1}`}
                       error={errors[`lines.${i}.productId`]}
@@ -265,8 +268,8 @@ function NewOpnamePage() {
                       onPick={(p) => set(i, { productId: p.id })}
                     />
                   </TableCell>
-                  <TableCell className="max-sm:col-span-full max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Jumlah dihitung</span>
+                  <TableCell className="max-lg:col-span-full max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Jumlah dihitung</span>
                     <TextField
                       id={`count-${i}`}
                       aria-label={`Jumlah dihitung baris ${i + 1}`}
@@ -281,8 +284,8 @@ function NewOpnamePage() {
                       <span className="mt-1 block text-xs text-default-secondary">{systemText(known.get(l.productId))}</span>
                     )}
                   </TableCell>
-                  <TableCell className="max-sm:block">
-                    <span className="mb-1 block text-xs text-default-secondary sm:hidden">Alasan</span>
+                  <TableCell className="max-lg:block">
+                    <span className="mb-1 block text-xs text-default-secondary lg:hidden">Alasan</span>
                     <TextField
                       aria-label={`Alasan baris ${i + 1}`}
                       size="small"
@@ -293,7 +296,7 @@ function NewOpnamePage() {
                       maxLength={200}
                     />
                   </TableCell>
-                  <TableCell className="max-sm:block">
+                  <TableCell className="max-lg:block">
                     <Button
                       iconOnly
                       aria-label={`Hapus baris ${i + 1}`}
@@ -320,6 +323,7 @@ function NewOpnamePage() {
           </p>
         )}
         <ErrorText>{error}</ErrorText>
+        <OfflineSaveNote what="Hitung stok" />
         <ActionRow>
           <Button width="auto" asChild type="outline" color="light" disabled={busy}>
             <Link to="/stok-opname">Batal</Link>
