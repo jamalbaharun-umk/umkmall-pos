@@ -21,6 +21,7 @@ import { saveProduct, type ProductInput } from '../catalog/-api'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
+import { refreshTillCopy } from '@/lib/offline-shell'
 import { canQueueSale, nextLocalNumber, queuedSale, saleOutbox } from './-sale-outbox'
 import { SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
@@ -186,6 +187,7 @@ function CashierPage() {
   const { menunggu, pembantu } = Route.useSearch()
   const helper = useIsHelper()
   const owner = useIsOwner()
+  useEffect(refreshTillCopy, []) // off-till-08: keep this device's offline copy of the till current
   // UMK-2124: a helper session gets the sales-only till, whatever the shift (pos-api refuses a sale without one).
   if (helper) return <HelperTill hasShift={shift !== null} products={products} taxBps={taxBps} methods={methods} qris={qris} />
   return (

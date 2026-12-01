@@ -106,7 +106,8 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     const r = await getGuideProgress().catch(() => ({ ok: false as const }))
     loading.current = false
     if (r.ok) setProgress(new Map(r.data.map((p) => [p.key, p.status])))
-    else showError({ code: 'GUIDE_PROGRESS_FAILED' }, { action: 'memuat panduan' }, describeLoadFailure)
+    // off-till-08: a till opened with no signal (the offline shell) says nothing; the load runs again when online.
+    else if (navigator.onLine) showError({ code: 'GUIDE_PROGRESS_FAILED' }, { action: 'memuat panduan' }, describeLoadFailure)
   }, [helper])
   useEffect(() => {
     if (enabled) void load()
