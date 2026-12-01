@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEDUCT_MODES,
-  deductModeName,
+  DEDUCT_CHOICES,
+  DEDUCT_QUESTION,
+  deductChoiceOf,
+  deductText,
+  PRODUCTION_CLOSED_TEXT,
   zeroStockConfirm,
-  deductHint,
   applyBlocker,
   alertDetail,
   alertsFooter,
@@ -258,14 +260,6 @@ describe('suggested price panel', () => {
   })
 })
 
-describe('deductHint (UMK-2162)', () => {
-  it('says what the switch does in each state', () => {
-    expect(deductHint({ deductOnSale: true, lines: [line()] })).toContain('stok bahannya ikut berkurang')
-    expect(deductHint({ deductOnSale: false, lines: [] })).toBe('Tambahkan bahan ke resep dulu, lalu nyalakan.')
-    expect(deductHint({ deductOnSale: false, lines: [line()] })).toContain('belum ikut berkurang')
-  })
-})
-
 describe('stockText and packText (final persona round)', () => {
   it('says the stock in the ingredient unit, or that it ran out', () => {
     expect(stockText({ stock: 6, unit: 'PCS' })).toBe('Stok 6 PCS')
@@ -302,11 +296,19 @@ describe('productCostHint (R9 a7-02)', () => {
   })
 })
 
-describe('the two stock modes at the switch (R9 a7-03, a7-04)', () => {
-  it('names the current mode in the words the switch explains', () => {
-    expect(DEDUCT_MODES.map((m) => m.name)).toEqual(['Produksi dulu', 'Jual langsung dari bahan'])
-    expect(deductModeName(false)).toBe('Produksi dulu')
-    expect(deductModeName(true)).toBe('Jual langsung dari bahan')
+describe('when ingredient stock goes down, asked plainly (R10 a7-01)', () => {
+  it('asks one question with two short answers and explains the chosen one', () => {
+    expect(DEDUCT_QUESTION).toBe('Stok bahan berkurang kapan?')
+    expect(DEDUCT_CHOICES.map((c) => c.label)).toEqual(['Saat masak', 'Saat terjual'])
+    expect(deductChoiceOf(false)).toBe('masak')
+    expect(deductChoiceOf(true)).toBe('terjual')
+    expect(deductText(false)).toContain('Produksi')
+    expect(deductText(true)).toContain('Tidak perlu catat Produksi')
+    for (const t of [...DEDUCT_CHOICES.map((c) => c.text), PRODUCTION_CLOSED_TEXT]) expect(t).not.toMatch(/—|Produksi dulu|Jual langsung/)
+  })
+  it('says why Produksi is closed and how to open it', () => {
+    expect(PRODUCTION_CLOSED_TEXT).toContain('bahannya sudah berkurang setiap ada yang terjual')
+    expect(PRODUCTION_CLOSED_TEXT).toContain('"Saat masak"')
   })
   it('says what zeroing the product stock does before it is done', () => {
     const t = zeroStockConfirm('Kopi susu', 1200)

@@ -1,4 +1,8 @@
-import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note'
+import { OfflineSaveNote, stopWhenOffline, useOnline } from '@/components/offline-save-note'
+import { useActorId } from '@/components/shell'
+import { deviceStore } from '@/lib/outbox'
+import { OFFLINE_PURCHASE_NOTE, PURCHASE_OUTBOX_CHANGED, purchaseOutbox, SAVED_PURCHASE_TEXT } from './-outbox'
+import { QueuedPurchases } from './-outbox-panel'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -104,6 +108,8 @@ export function OrderForm({
   const [pay, setPay] = useState(() => defaultPay(loadedDrawer))
   const [saving, setSaving] = useState(false)
   const key = useAttemptKey([supplierId, paymentMethod, note, dueDate, lines, pay])
+  const actorId = useActorId()
+  const online = useOnline()
 
   async function fetchUnits(productId: string): Promise<ProductUnits | undefined> {
     if (unitsOf[productId]) return unitsOf[productId]
@@ -204,25 +210,41 @@ export function OrderForm({
   }
 
   /** "Simpan pembelian": written, received and, when Lunas, paid in full in one step (feature 61). */
+  function keepOnPhone(body: Record<string, unknown>): boolean {
+    const supplierName = suppliers.find((x) => x.id === supplierId)?.name ?? 'Pemasok'
+    const kept = purchaseOutbox.add(deviceStore(), { key, actorId, body, supplierName, total, savedAt: new Date().toISOString() })
+    if (!kept) return false
+    window.dispatchEvent(new Event(PURCHASE_OUTBOX_CHANGED))
+    notifySuccess(SAVED_PURCHASE_TEXT)
+    // Stay here: without signal the purchase list cannot load. The form starts over for the next purchase.
+    setStep('lines')
+    setNote('')
+    setDueDate('')
+    setLines([{ productId: '', qty: '1', unitCost: '', expiresAt: '' }])
+    setErrors({})
+    return true
+  }
+
   async function saveAll() {
     // No offline stop here: "Simpan, barang masuk" is the step the purchase outbox (PR 230) queues without signal.
     if (lock.current || needsShift(pay, drawer)) return
     lock.current = true
     setSaving(true)
+    const body = {
+      supplierId,
+      paymentMethod,
+      note: note.trim() || null,
+      dueDate: pay.lunas ? null : dueDate || null,
+      lines: lines.map(lineBody),
+      payment: pay.lunas ? { source: pay.source } : null,
+    }
     try {
-      const res = await saveReceived({
-        data: {
-          key,
-          body: {
-            supplierId,
-            paymentMethod,
-            note: note.trim() || null,
-            dueDate: pay.lunas ? null : dueDate || null,
-            lines: lines.map(lineBody),
-            payment: pay.lunas ? { source: pay.source } : null,
-          },
-        },
-      })
+      // A call that never left the phone throws: that is no signal too, like an answer of status 0.
+      const res = await saveReceived({ data: { key, body } }).catch(
+        (): Awaited<ReturnType<typeof saveReceived>> => ({ ok: false, status: 0, error: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }),
+      )
+      // R10 a7-02: no signal. The purchase waits on this phone under the same key and is sent when the signal is back.
+      if (!res.ok && res.status === 0 && keepOnPhone(body)) return
       if (!res.ok) {
         setErrors(res.errors ?? {})
         if (res.errors && Object.keys(res.errors).some((k) => k === 'supplierId' || k.startsWith('lines'))) setStep('lines')
@@ -275,6 +297,8 @@ export function OrderForm({
   return (
     <Page crumbs={crumbs} title={title}>
       <form onSubmit={submit} noValidate className="space-y-6">
+        {/* R10 a7-02: purchases kept on this phone without signal, at the top where the owner looks after saving. */}
+        {!order && <QueuedPurchases />}
         <SupplierDialog
           open={addingSupplier}
           onClose={() => setAddingSupplier(false)}
@@ -535,7 +559,15 @@ export function OrderForm({
           </div>
         </Card>
         <ErrorText>{error}</ErrorText>
-        <OfflineSaveNote what="Pembelian" />
+        {order ? (
+          <OfflineSaveNote what="Perubahan pembelian" />
+        ) : (
+          !online && (
+            <Alert variant="warning" size="small" role="status">
+              {OFFLINE_PURCHASE_NOTE}
+            </Alert>
+          )
+        )}
         {order ? (
           <ActionRow>
             <Button width="auto" asChild type="outline" color="light" disabled={busy}>

@@ -33,6 +33,7 @@ import {
   marginPercent,
   percentText,
   productCostHint,
+  PRODUCTION_CLOSED_TEXT,
   priceConfirm,
   type Recipe,
   type RecipeLine,
@@ -158,7 +159,7 @@ function RecipePage() {
 
       {refusal && (
         <Alert variant="info" size="small" role="status">
-          Produksi belum bisa dicatat dari resep ini. {refusal.message}.
+          {refusal.code === 'RECIPE_DEDUCTS_ON_SALE' ? PRODUCTION_CLOSED_TEXT : `Produksi belum bisa dicatat dari resep ini. ${refusal.message}.`}
         </Alert>
       )}
 

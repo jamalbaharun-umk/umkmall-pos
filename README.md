@@ -157,7 +157,7 @@ of 40, the owner recorded the real result, and the cost per bun came from what a
    in one step. The till then shows **Bisa dibuat N**, and refuses a sale the ingredients cannot cover. Cancelling the
    sale puts the ingredients back.
 
-<p><img src="docs/screenshots/clean/04-resep-potong-bahan-desktop.png" alt="Recipe page with Potong bahan saat terjual switched on" width="64%" /> <img src="docs/screenshots/clean/04-kasir-bisa-dibuat-hp.png" alt="Bisa dibuat 25 on a till tile on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/04-resep-potong-bahan-desktop.png" alt="Recipe page with stock deduction on every sale switched on" width="64%" /> <img src="docs/screenshots/clean/04-kasir-bisa-dibuat-hp.png" alt="Bisa dibuat 25 on a till tile on a phone" width="28%" /></p>
 
 A product page has **Resep** and **Produksi** shortcuts.
 
@@ -905,7 +905,7 @@ Shortcuts for the days when one person does everything.
   **Terbaca** under the field shows what was understood, and an amount that could mean two things, such as "20,000",
   is refused instead of guessed.
 
-<p><img src="docs/screenshots/clean/08-kasir-keranjang-ditahan-desktop.png" alt="Held carts T14 and T15 at the till" width="64%" /> <img src="docs/screenshots/clean/09-ganti-kasir-hp.png" alt="Ganti kasir asks to hold the cart first" width="28%" /></p>
+<p><img src="docs/screenshots/clean/08-kasir-keranjang-ditahan-desktop.png" alt="Two held carts at the till" width="64%" /> <img src="docs/screenshots/clean/09-ganti-kasir-hp.png" alt="Ganti kasir asks to hold the cart first" width="28%" /></p>
 <p><img src="docs/screenshots/clean/11-uang-terbaca-rb-desktop.png" alt="A money field reading 20rb" width="64%" /> <img src="docs/screenshots/clean/11-uang-terbaca-rb-hp.png" alt="Terbaca under a money field on a phone" width="28%" /></p>
 
 ### 31. Credit limits and cash mistakes
@@ -1006,8 +1006,9 @@ Shortcuts for the days when one person does everything.
 <p><img src="docs/screenshots/clean/16-kasir-tombol-bayar-melayang-hp.png" alt="The pay bar stays at the bottom of the till on a phone" width="28%" /></p>
 
 <p><img src="docs/screenshots/clean/19-kasir-kode-edc-hp.png" alt="A Debit BCA sale with Kode persetujuan EDC filled in" width="28%" /> <img src="docs/screenshots/clean/17-kasir-tanpa-sinyal-hp.png" alt="No signal: Simpan tanpa sinyal" width="28%" /> <img src="docs/screenshots/clean/17-struk-sementara-hp.png" alt="Temporary receipt T-1 in Penjualan belum terkirim" width="28%" /></p>
-<p><img src="docs/screenshots/clean/17-antrean-2-penjualan-desktop.png" alt="Dashboard: 2 penjualan belum terkirim dari HP ini" width="48%" /> <img src="docs/screenshots/clean/18-antrean-mengirim-desktop.png" alt="Kirim sekarang while the queue is sending" width="48%" /></p>
+<p><img src="docs/screenshots/clean/17-antrean-2-penjualan-hp.png" alt="Dashboard: 2 penjualan belum terkirim dari HP ini" width="28%" /> <img src="docs/screenshots/clean/18-antrean-mengirim-desktop.png" alt="Kirim sekarang while the queue is sending" width="48%" /></p>
 <p><img src="docs/screenshots/clean/18-antrean-terkirim-desktop.png" alt="2 penjualan yang tertunda sudah terkirim" width="48%" /></p>
+<p><img src="docs/screenshots/clean/24-cicilan-tanpa-sinyal-hp.png" alt="A kasbon instalment waiting for signal: Pembayaran belum terkirim" width="28%" /> <img src="docs/screenshots/clean/25-halaman-butuh-sinyal-hp.png" alt="Halaman ini butuh sinyal, with what to do next" width="28%" /></p>
 
 ### 36. Stock that leaves without a sale
 
