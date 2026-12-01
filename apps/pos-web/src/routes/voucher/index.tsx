@@ -62,7 +62,7 @@ export const Route = createFileRoute('/voucher/')({
           blankAs: UNLIMITED_KUOTA,
           shownAs: (v) => (isUnlimitedKuota(Number(v)) ? '' : String(v)),
           placeholder: 'Tanpa batas',
-          hint: 'Berapa kali voucher boleh dipakai. Kosongkan kalau tanpa batas.',
+          hint: 'Kosong berarti tanpa batas.',
         },
         { name: 'startDate', label: 'Mulai', type: 'date', initial: storeDay(0) },
         {
@@ -70,7 +70,7 @@ export const Route = createFileRoute('/voucher/')({
           label: 'Berakhir',
           type: 'date',
           initial: storeDay(30),
-          hint: 'Terakhir bisa dipakai di tanggal ini.',
+          hint: 'Hari terakhir berlaku.',
           check: (v, all) =>
             all.startDate && v < all.startDate
               ? 'Tanggal berakhir harus sama dengan atau setelah tanggal mulai'
