@@ -51,3 +51,22 @@ Do not edit any other component here. A needed change goes to the monorepo first
   render in place inside a table whose container is `overflow-visible`; guarded by
   `apps/pos-web/src/routes/pembelian/-no-portal.test.ts`). Fix belongs in the monorepo's `packages/ui`, then this
   copy is refreshed.
+
+## Local change: 44 px tap targets (owner exception 2026-12-01)
+
+The owner allowed two edits to existing files so every control on a POS screen is at least 44 px (antislop audit):
+
+- `src/primitives/sidebar-classes.ts`: `SIDEBAR_TOGGLE` is `h-11 w-11` (was `h-8 w-8`).
+- `src/primitives/field-classes.ts`: `BOX_SIZE.small` adds `min-h-11` (TextField, DateTimeInput and Select small were
+  40 to 42 px).
+
+**A later re-vendor keeps both**, or the guard `apps/pos-web/src/styles/tap-target.guard.test.ts` turns red.
+
+## Local change: chart status badge contrast (owner exception 2026-12-01)
+
+The owner allowed one edit inside `src/primitives/Charts/theme.tsx` (antislop audit, WCAG AA):
+
+- `--ds-chart-status-warn` is `var(--yellow-y600)` (5.3:1 on white; y500 was below 4.5:1).
+- `.ds-chart-badge` text is `0.75rem` (12 px).
+
+Guarded by `apps/pos-web/src/styles/contrast.guard.test.ts` ("chart status badges").

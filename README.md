@@ -373,6 +373,16 @@ Go to **http://localhost:3101** and press **Masuk (pengembangan)**. Your store s
 [the story below](#-how-to-use-a-day-at-warung-berkah) to fill it. The WhatsApp sign-in and UMKMall agent need extra settings
 (`UMKMALL_API_URL`, `POS_AGENT_SERVICE_KEY`); all of them are listed in [.env.example](.env.example).
 
+### Before going live
+
+Set these in every deployed environment, not only locally (names and defaults in [.env.example](.env.example)):
+
+- `NODE_ENV=production` on pos-api and pos-web. It turns off the dev sign-in and the test payment methods ("... uji coba").
+- `POS_HELP_WHATSAPP` on pos-web: the help number (08... or 62...). Pembayaran Online shows it as a WhatsApp button and as
+  text, so an owner whose application was refused has someone to contact.
+- `POS_HELP_URL` on pos-web: an https help page, used only when `POS_HELP_WHATSAPP` is unset. With neither set, the help
+  button opens UMKMall's home page, which helps nobody.
+
 ### Next time
 
 Run `npm run db:up`, then step 5. After pulling new code, repeat `npm install` and step 4 first. Stop the services with

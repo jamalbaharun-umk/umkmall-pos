@@ -78,7 +78,7 @@ const LIGHT = `
   --ds-chart-track: var(--neutral-n30);
   --ds-chart-surface: var(--neutral-n0);
   --ds-chart-status-bad: var(--red-r450);
-  --ds-chart-status-warn: var(--yellow-y500);
+  --ds-chart-status-warn: var(--yellow-y600);
   --ds-chart-status-ok: var(--green-g400);`;
 
 const DARK = `
@@ -164,7 +164,7 @@ export const CHART_CSS = `
 .ds-chart-meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;font-size:0.8125rem}
 .ds-chart-meter-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .ds-chart-meter-val{flex:none;font-size:0.75rem;color:rgb(var(--ds-chart-axis))}
-.ds-chart-badge{flex:none;font-size:0.6875rem;font-weight:700;padding:0 0.5rem;border-radius:999px;border:1px solid currentColor}
+.ds-chart-badge{flex:none;font-size:0.75rem;font-weight:700;padding:0 0.5rem;border-radius:999px;border:1px solid currentColor}
 .ds-chart-meters{display:flex;flex-direction:column;gap:0.875rem;margin:0;padding:0;list-style:none}
 .ds-chart-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 `;

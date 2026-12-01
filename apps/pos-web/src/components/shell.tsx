@@ -204,7 +204,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                 trigger={
                   <button
                     type="button"
-                    className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 hover:bg-hover-neutral"
+                    className="flex min-h-11 items-center gap-2 rounded-full py-1 pr-3 pl-1 hover:bg-hover-neutral"
                   >
                     <span className="flex size-8 items-center justify-center rounded-full bg-weak-brand font-semibold text-default-brand">
                       {actor.slice(0, 1).toUpperCase()}

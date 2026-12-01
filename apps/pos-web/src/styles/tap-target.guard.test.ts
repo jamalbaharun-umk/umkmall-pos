@@ -24,4 +24,14 @@ describe('tap targets in app.css', () => {
   it('gives an icon-only Button a 44 px minimum width', () => {
     expect(blockOf(':is([class~="p-2.5"]')).toMatch(/min-width:\s*44px/)
   })
+  it('keeps the two packages/ui changes the owner allowed: the sidebar toggle and the small field box (POS-COPY.md)', () => {
+    const ui = (f: string) => readFileSync(join(__dirname, '../../../../packages/ui/src/primitives', f), 'utf8')
+    expect(ui('sidebar-classes.ts')).toMatch(/SIDEBAR_TOGGLE = `flex h-11 w-11 /)
+    expect(ui('field-classes.ts')).toMatch(/small: 'min-h-11 gap-ds-3xs px-ds-md py-ds-xs/)
+  })
+  it('gives the pager its 44 x 44 squares', () => {
+    const block = blockOf('nav[aria-label="Navigasi halaman"]')
+    expect(block).toMatch(/min-width:\s*44px/)
+    expect(block).toMatch(/min-height:\s*44px/)
+  })
 })

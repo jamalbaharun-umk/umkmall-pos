@@ -31,7 +31,8 @@ describe('dashboard widget wording', () => {
   })
 
   it('says yesterday in full beside the same-time figure, never a part-day Rp0 as "Kemarin"', () => {
-    expect(previousLine('today', 2016920, 0)).toBe('Kemarin seluruhnya: Rp2.016.920 · kemarin sampai jam ini: Rp0')
+    expect(previousLine('today', 2016920, 0)).toBe('Kemarin seluruhnya: Rp2.016.920 · belum ada penjualan kemarin sampai jam ini')
+    expect(previousLine('today', 2016920, 150000)).toBe('Kemarin seluruhnya: Rp2.016.920 · kemarin sampai jam ini: Rp150.000')
     expect(previousLine('today', 500, 500)).toBe('Kemarin: Rp500')
   })
 

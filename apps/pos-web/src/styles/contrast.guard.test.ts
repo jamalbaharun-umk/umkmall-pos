@@ -13,11 +13,13 @@ const WHITE = [255, 255, 255]
 const PAGE = [246, 246, 246]
 const SUCCESS_BADGE = [236, 253, 247]
 const WARNING_BADGE = [255, 248, 230]
+const BRAND_TINT = [240, 247, 255]
 
 const INKS: Record<string, number[][]> = {
   '--text-default-secondary': [WHITE, PAGE],
   '--text-default-success': [WHITE, PAGE, SUCCESS_BADGE],
   '--text-default-warning': [WHITE, PAGE, WARNING_BADGE],
+  '--text-default-brand': [WHITE, PAGE, BRAND_TINT],
   // a fill under white text (the success toast): the same test with the colours swapped
   '--surface-default-success': [WHITE],
 }
@@ -48,4 +50,25 @@ describe('text inks meet AA contrast', () => {
       for (const bg of backgrounds) expect(ratio(color, bg), `${name} on rgb(${bg})`).toBeGreaterThanOrEqual(4.5)
     })
   }
+})
+
+describe('chart status badges (dashboard "Menipis", "Habis") meet AA contrast', () => {
+  const theme = readFileSync(join(__dirname, '../../../../packages/ui/src/primitives/Charts/theme.tsx'), 'utf8')
+  const tokens = readFileSync(join(__dirname, '../../../../packages/ui/tokens.css'), 'utf8')
+  const token = (name: string) => {
+    const m = tokens.match(new RegExp(`--${name}:\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)`))
+    expect(m, `${name} is a token`).not.toBeNull()
+    return m!.slice(1, 4).map(Number)
+  }
+  for (const status of ['warn', 'bad']) {
+    it(`--ds-chart-status-${status} in the light theme`, () => {
+      // The first definition is the light theme's; the dark one follows it.
+      const m = theme.match(new RegExp(`--ds-chart-status-${status}:\\s*var\\(--([a-z0-9-]+)\\)`))
+      expect(m).not.toBeNull()
+      expect(ratio(token(m![1]), WHITE)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+  it('badge text is 12 px', () => {
+    expect(theme).toMatch(/\.ds-chart-badge\{[^}]*font-size:0\.75rem/)
+  })
 })

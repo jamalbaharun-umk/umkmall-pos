@@ -84,8 +84,8 @@ export const SIDEBAR_DRAWER_STATE = {
   closed: '-translate-x-full pointer-events-none shadow-none',
 } as const;
 
-/** The collapse control on the rail. */
-export const SIDEBAR_TOGGLE = `flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-transparent text-default-secondary transition-colors hover:bg-hover-neutral hover:text-default-primary ${FOCUS_RING.control}`;
+/** The collapse control on the rail. POS copy: 44 px, not 32 (owner exception 2026-12-01, a tap target). */
+export const SIDEBAR_TOGGLE = `flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-transparent text-default-secondary transition-colors hover:bg-hover-neutral hover:text-default-primary ${FOCUS_RING.control}`;
 
 /** A slot wrapper. The list slot is the one that scrolls; the other two are fixed ends. */
 export const SIDEBAR_SLOT = 'flex min-h-0 flex-col p-3';

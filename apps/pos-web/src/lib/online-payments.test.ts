@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dismissError, errorDialogState, showError } from './feedback'
 import {
   helpWhatsAppUrl,
+  helpNumberText,
   isTestMethod,
   TEST_METHOD_WARNING,
   helpContact,
@@ -194,5 +195,12 @@ describe('test methods of the fake gateway (owner, 1 Dec 2026)', () => {
     expect(['qris', 'va', 'checkout', null, undefined].some(isTestMethod)).toBe(false)
     expect(['fake_qris', 'fake_va', 'fake_checkout'].every((m) => methodLabel(m).endsWith('uji coba'))).toBe(true)
     expect(TEST_METHOD_WARNING).toMatch(/uji coba saat pengembangan.*Tidak ada uang sungguhan/)
+  })
+})
+
+describe('helpNumberText (R8 r8-o-04)', () => {
+  it('writes the help number as an owner reads it out', () => {
+    expect(helpNumberText('6281234567890')).toBe('0812-3456-7890')
+    expect(helpNumberText('628123456789')).toBe('0812-3456-789')
   })
 })

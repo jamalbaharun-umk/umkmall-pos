@@ -149,6 +149,15 @@ function httpsUrl(raw: string | undefined): string | null {
   }
 }
 
+/**
+ * R8 r8-o-04: the help number as the owner writes it, "0812-3456-7890", so it can be read out or dialled when the
+ * link does not open WhatsApp.
+ */
+export function helpNumberText(intl: string): string {
+  const local = intl.startsWith('62') ? `0${intl.slice(2)}` : intl
+  return local.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3')
+}
+
 /** The help button: WhatsApp with the message filled in when a number is set, else the help page. */
 export function helpLink(help: HelpContact, text: string): { href: string; label: string } {
   return help.whatsapp
