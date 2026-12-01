@@ -20,7 +20,7 @@ export function VariantTile({ tile, count, onOpen }: { tile: Extract<Tile, { kin
         <span className="text-xs text-default-secondary">{tile.category.name}</span>
         <span className="text-xs text-default-secondary">
           {out ? (
-            <Badge color="danger" size="small">
+            <Badge color="danger">
               Habis
             </Badge>
           ) : (
@@ -31,7 +31,7 @@ export function VariantTile({ tile, count, onOpen }: { tile: Extract<Tile, { kin
           <span className="inline-flex size-8 items-center justify-center rounded-lg bg-default-brand text-default-invert">
             <Icon name="plus" size="sm" />
           </span>
-          {count > 0 && <Badge size="small">{count}</Badge>}
+          {count > 0 && <Badge>{count}</Badge>}
         </span>
       </button>
     </li>

@@ -37,7 +37,7 @@ export function CollectorHome({ rows, held }: { rows: ReceivableSummary[]; held:
                     Penjualan #{r.saleNumber} · jatuh tempo {formatDay(r.dueDate)}
                   </span>
                   {r.overdueDays > 0 && (
-                    <Badge color="danger" size="small">
+                    <Badge color="danger">
                       Terlambat {r.overdueDays} hari
                     </Badge>
                   )}

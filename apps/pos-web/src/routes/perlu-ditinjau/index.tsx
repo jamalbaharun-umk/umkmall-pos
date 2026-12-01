@@ -138,7 +138,7 @@ function ReviewPage() {
                       <span className="font-semibold whitespace-nowrap tabular-nums">{rupiah(r.amount)}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <Badge color={BADGE[st.tone]} size="small">
+                      <Badge color={BADGE[st.tone]}>
                         {st.text}
                       </Badge>
                       <SaleRef r={r} />
@@ -173,7 +173,7 @@ function ReviewPage() {
                           <SaleRef r={r} />
                         </TableCell>
                         <TableCell>
-                          <Badge color={BADGE[st.tone]} size="small">
+                          <Badge color={BADGE[st.tone]}>
                             {st.text}
                           </Badge>
                         </TableCell>
