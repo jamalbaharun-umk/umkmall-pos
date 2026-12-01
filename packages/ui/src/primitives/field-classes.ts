@@ -20,10 +20,11 @@ export const BOX_BASE =
 /**
  * FIGMA'S `Field Input` (127:1459), measured: Large h48 / r12 / padding 12·16 / 16·24 type; Small h40 /
  * r8 / padding 10·16 / 14·20 type. DateTimeInput and Select read this table too, so they move with it.
+ * POS copy: Small is at least 44 px tall (`min-h-11`, owner exception 2026-12-01, a tap target).
  */
 export const BOX_SIZE = {
   large: 'gap-ds-2xs px-ds-md py-ds-sm text-ds-paragraph-desktop rounded-ds-lg',
-  small: 'gap-ds-3xs px-ds-md py-ds-xs text-ds-paragraph-mobile rounded-ds-md',
+  small: 'min-h-11 gap-ds-3xs px-ds-md py-ds-xs text-ds-paragraph-mobile rounded-ds-md',
 } as const;
 
 /** `TextField`'s third rung, kept OUT of `BOX_SIZE` because `DateTimeInput` and `Select` share that table and have no such size. */

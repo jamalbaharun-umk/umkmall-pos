@@ -13,11 +13,13 @@ const WHITE = [255, 255, 255]
 const PAGE = [246, 246, 246]
 const SUCCESS_BADGE = [236, 253, 247]
 const WARNING_BADGE = [255, 248, 230]
+const BRAND_TINT = [240, 247, 255]
 
 const INKS: Record<string, number[][]> = {
   '--text-default-secondary': [WHITE, PAGE],
   '--text-default-success': [WHITE, PAGE, SUCCESS_BADGE],
   '--text-default-warning': [WHITE, PAGE, WARNING_BADGE],
+  '--text-default-brand': [WHITE, PAGE, BRAND_TINT],
   // a fill under white text (the success toast): the same test with the colours swapped
   '--surface-default-success': [WHITE],
 }

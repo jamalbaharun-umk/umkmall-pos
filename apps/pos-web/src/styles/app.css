@@ -331,6 +331,8 @@ html, body {
   --text-default-warning: 150 95 5;
   /* the success toast and banners carry white text: #0ea06e under it is 3.4:1 */
   --surface-default-success: 8 118 96;
+  /* brand blue as text (links, "? Panduan", the active menu item): #0074e7 is 4.2:1 on the page, this is 5.1:1 */
+  --text-default-brand: 0 103 206;
 }
 
 /*
