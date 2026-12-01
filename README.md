@@ -229,6 +229,7 @@ built.
 | Cash, debit, static QRIS, **Kasbon** | Take money the way the customer pays | ✅ POS tool `list_payment_methods` |
 | Receipts: print and **Kirim struk WhatsApp** | Paper or a WhatsApp message | 💡 Link the receipt to a UMKMall shop page |
 | Void with admin PIN and reason | Mistakes are corrected openly | The agent cannot void, by design |
+| Selling without signal (**Simpan tanpa sinyal**) for cash, debit and kasbon | The signal drops at the market; the sale is kept on the phone with a temporary receipt **T-1** and sent by itself when the signal returns, never twice | 💡 Not an agent tool; agent sales need a connection |
 | **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Tahan T3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
 | Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
@@ -950,7 +951,13 @@ Shortcuts for the days when one person does everything.
   cart keeps its voucher; waiting sales read **Menunggu M3**, held carts **Tahan T3**, and a paid one **Struk #7 (tadi
   M3)**.
 
-<!-- Screenshots to add: the debit pay step with "Kode persetujuan EDC" (phone), a "Harga grosir" receipt (phone),
+- No signal at the till: a cash, debit or kasbon sale that gets no answer can be kept on the device with **Simpan tanpa
+  sinyal**. Its temporary receipt reads **T-1 · Menunggu sinyal**, and it is sent by itself when the signal returns,
+  under the same key, so it is never recorded twice. **N penjualan belum terkirim** shows on the till and the
+  dashboard, and the shift cannot close until they are sent (**Kirim sekarang**). QRIS and bank payments always need a
+  connection.
+
+<!-- Screenshots to add: "Simpan tanpa sinyal" and a T-1 receipt (phone), the debit pay step with "Kode persetujuan EDC" (phone), a "Harga grosir" receipt (phone),
      Riwayat search (desktop). -->
 
 ### 36. Stock that leaves without a sale
@@ -1034,7 +1041,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | 💳 Real QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🖨 Thermal printer receipts | Print straight from the counter |
 | 👤 Invite an admin with their own UMKMall account | Share the work safely |
-| 📶 Offline cashier and 🛍 online store stock sync *(being explored)* | Keep selling without signal (expenses already work offline); one stock for shop and online |
+| 🛍 Online store stock sync *(being explored)* | One stock for the shop and the online store |
 | 🌐 Launch on `pos.umkmall.id` | Use it with no installation |
 
 Also noted for later: multiple outlets, restaurant tables and label printing.
