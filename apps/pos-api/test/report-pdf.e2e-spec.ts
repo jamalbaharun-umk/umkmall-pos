@@ -371,7 +371,12 @@ describe('report PDFs and visuals', () => {
         ],
         [
           '/reports/pdf/shifts?' + range(),
-          ['Laporan kasir', 'Pemilik', 'Pendapatan per shift', 'Rp44.300'],
+          [
+            'Laporan kasir',
+            'Pemilik',
+            'Uang masuk dari jualan per shift',
+            'Rp44.300',
+          ],
         ],
         [
           '/reports/pdf/purchasing?' + range(),

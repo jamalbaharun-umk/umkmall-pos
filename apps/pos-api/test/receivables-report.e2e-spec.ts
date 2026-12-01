@@ -293,8 +293,10 @@ describe('kasbon report (UMK-1964)', () => {
       s.auth,
       `/reports/sales/csv?from=${today()}&to=${today()}`,
     ).expect(200);
-    expect(csv.text).toContain('Pendapatan lunas,,,,,,,4000,,\r\n');
-    expect(csv.text).toContain('Pendapatan kasbon,,,,,,,32500,,\r\n');
+    expect(csv.text).toContain('Dibayar langsung,,,,,,,4000,,\r\n');
+    expect(csv.text).toContain(
+      'Dijual kasbon (belum dibayar),,,,,,,32500,,\r\n',
+    );
     expect(csv.text).toContain('Piutang dibayar (uang masuk),,,,,,,7500,,\r\n');
   });
 

@@ -39,7 +39,7 @@ describe('CSV format (UMK-2182)', () => {
     const raw = (res.body as Buffer).toString('utf8');
     expect(raw.charCodeAt(0)).toBe(0xfeff);
     expect(raw.split('\r\n')[0]).toBe(
-      '﻿Kasir;Buka;Tutup;Transaksi;Pendapatan;Modal;Untung dari jualan;Pembulatan;Kas awal;Pembayaran piutang;Kas masuk;Kas keluar;Harusnya ada;Uang di laci;Uang kurang/lebih',
+      '﻿Kasir;Buka;Tutup;Transaksi;Uang masuk dari jualan;Harga beli barang;Untung dari jualan;Pembulatan;Kas awal;Pembayaran piutang;Kas masuk;Kas keluar;Harusnya ada;Uang di laci;Uang kurang/lebih',
     );
   });
 });

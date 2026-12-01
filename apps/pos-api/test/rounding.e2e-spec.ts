@@ -572,11 +572,13 @@ describe('cash rounding to the next Rp100 (UMK-1993)', () => {
         revenue: 2 * TOTAL,
         rounding: ROUNDING,
       });
-      expect(before.salesCsv).toContain(`Pendapatan,,,,,,,${2 * TOTAL},,,`);
+      expect(before.salesCsv).toContain(
+        `Uang masuk dari jualan,,,,,,,${2 * TOTAL},,,`,
+      );
       expect(before.salesCsv).toContain(`Pembulatan,,,,,,,${ROUNDING},,,`);
       expect(before.productsCsv).toContain(`Pembulatan,,,${ROUNDING},,`);
       expect(before.shiftsCsv[0]).toBe(
-        'Kasir,Buka,Tutup,Transaksi,Pendapatan,Modal,Untung dari jualan,Pembulatan,Kas awal,Pembayaran piutang,Kas masuk,Kas keluar,Harusnya ada,Uang di laci,Uang kurang/lebih',
+        'Kasir,Buka,Tutup,Transaksi,Uang masuk dari jualan,Harga beli barang,Untung dari jualan,Pembulatan,Kas awal,Pembayaran piutang,Kas masuk,Kas keluar,Harusnya ada,Uang di laci,Uang kurang/lebih',
       );
       expect(before.shiftsCsv[1].split(',').slice(3, 8)).toEqual(
         [2, two.revenue, two.cost, two.grossProfit, ROUNDING].map(String),

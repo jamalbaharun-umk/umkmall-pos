@@ -59,7 +59,7 @@ describe('Laporan kasir columns (UMK-2088)', () => {
     expect(labels.netSales).toBe('Total penjualan')
     expect(labels.orderDiscount).toBe('Diskon pesanan')
     expect(labels.grossSales).toBeUndefined()
-    expect(REPORTS.penjualan.totals.find((t) => t.key === 'grossSales')?.label).toBe('Penjualan kotor')
+    expect(REPORTS.penjualan.totals.find((t) => t.key === 'grossSales')?.label).toBe('Total sebelum diskon')
   })
 })
 
