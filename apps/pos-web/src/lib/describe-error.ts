@@ -131,13 +131,13 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
     primary: 'none',
   },
   use_void: {
-    what: 'Pembayaran tunai tidak bisa direfund.',
-    todo: 'Gunakan Void (Batalkan transaksi).',
+    what: 'Transaksi ini dibayar di toko, uangnya dikembalikan dari laci atau lewat transfer.',
+    todo: 'Muat ulang, lalu tekan Batalkan transaksi lagi.',
     primary: 'reload',
   },
   use_refund: {
-    what: 'Pembayaran online tidak bisa di-void.',
-    todo: 'Gunakan Refund struk.',
+    what: 'Transaksi ini dibayar online, uangnya dikembalikan lewat bank.',
+    todo: 'Muat ulang, lalu tekan Batalkan transaksi lagi.',
     primary: 'reload',
   },
   not_refund_failed: {

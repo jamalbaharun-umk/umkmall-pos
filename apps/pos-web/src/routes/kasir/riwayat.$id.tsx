@@ -42,7 +42,7 @@ function SalePage() {
         <>
           {r.status === 'completed' && canStart && (
             <Button width="auto" type="outline" color="danger" onClick={() => setVoiding(true)}>
-              {online ? 'Refund struk' : 'Batalkan transaksi'}
+              Batalkan transaksi
             </Button>
           )}
           <Button width="auto" asChild type="outline" color="light">

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  receiptShareLink,
   statementMessage,
   dayMonth,
   normalizePhone,
@@ -220,5 +221,13 @@ describe('statementMessage', () => {
         'Total sisa Rp40.000. Terima kasih.',
       ].join('\n'),
     )
+  })
+})
+
+describe('receiptShareLink (R7-a2-04)', () => {
+  it('opens the customer chat when the number is usable, else lets WhatsApp ask', () => {
+    expect(receiptShareLink('Struk #7', '0812-3456-7890')).toBe('https://wa.me/6281234567890?text=Struk%20%237')
+    expect(receiptShareLink('Struk #7', null)).toBe('https://wa.me/?text=Struk%20%237')
+    expect(receiptShareLink('Struk #7', '12')).toBe('https://wa.me/?text=Struk%20%237')
   })
 })

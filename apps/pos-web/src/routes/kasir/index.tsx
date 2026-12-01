@@ -975,8 +975,9 @@ function Register({
                 )
               })}
               {!canDiscount && (
-                <li className="px-1 text-xs text-default-secondary">
-                  Anda belum punya izin memberi diskon. Minta admin atau pemilik.
+                <li className="flex flex-wrap items-center justify-between gap-x-3 px-1 text-xs text-default-secondary">
+                  <span>Anda belum punya izin memberi diskon.</span>
+                  {cashier && <LeaveTillButton leave="persetujuan" hasCart={cart.length > 0} onHold={holdThisCart} />}
                 </li>
               )}
               {hints.map((h) => (
