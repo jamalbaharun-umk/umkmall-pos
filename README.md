@@ -11,7 +11,7 @@
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-339933)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-[Why](#-why-umkmall-pos) · [UMKMall ecosystem](#-a-tool-of-the-umkmall-ecosystem) · [**Recipes and HPP**](#-star-feature-ingredients-recipes-and-production) · [All features](#-features) · [Install](#-installation) · [How to use](#-how-to-use-a-day-at-warung-berkah) · [Coming soon](#-coming-soon) · [Contributing](#-contributing)
+[Why](#-why-umkmall-pos) · [UMKMall ecosystem](#-a-tool-of-the-umkmall-ecosystem) · [**Recipes and HPP**](#-star-feature-ingredients-recipes-and-production) · [Strengths](#-why-shops-can-rely-on-it) · [All features](#-features) · [Install](#-installation) · [How to use](#-how-to-use-a-day-at-toko-sari-makmur) · [Coming soon](#-coming-soon) · [Contributing](#-contributing)
 
 <img src="docs/screenshots/83-kasir.png" alt="Cashier screen on a desktop" width="68%" />
 <img src="docs/screenshots/21-hp-qris-menunggu.png" alt="Dynamic QRIS payment on a phone" width="21%" />
@@ -34,7 +34,7 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 
 | Your question | The answer |
 |---|---|
-| Where did the money go? | Every shift is opened with a count and closed with a count, and the difference is shown |
+| Where did the money go? | Every cashier session is opened with a count and closed with a count, and the difference is shown |
 | Who still owes me? | Every *kasbon* has a name, a balance and a due date |
 | What must I restock? | Stock moves with each sale and purchase, with a running-low filter |
 | Did I make money today? | Sales minus cost of goods minus expenses, on one page |
@@ -45,6 +45,20 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 > **Project status:** in active development, not yet deployed to production. Online payments work only with a built-in
 > test gateway, so no real money moves through them.
 
+## 💪 Why shops can rely on it
+
+| Strength | In practice |
+|---|---|
+| **Keeps selling without signal** | Cash, debit and kasbon sales, kasbon instalments and expenses wait on the phone and send themselves later, once each |
+| **Built for the counter** | One tap for exact cash, a pay button that stays on screen, USB or camera barcode scan, held carts, change of cashier |
+| **Money you can trace** | Integer rupiah, server-computed prices, a count at open and close with a reason for any difference, corrections as new lines instead of erasing |
+| **Real cost, not a guess** | Recipes with sub-recipes, waste and labour, buying per kg, ons, liter or dus, and a warning when a recipe cost rises |
+| **Kind to older owners** | Indonesian plain words, **20rb** and **1,5jt** typing with **Terbaca** under the field, guides per screen, **Teks besar** |
+| **Phone first, desktop ready** | Wide lists become cards on a phone; reports show charts and export CSV and PDF |
+| **Staff without sharing the owner login** | Own PIN, roles, paired devices, a selling-only helper till, an activity log |
+| **Private by design** | One store per UMKMall account, row-level security, offline copies kept per person and cleared at sign-out, test payment methods hidden in production |
+| **Part of UMKMall** | The same figures feed UMKMall's tools through the POS MCP server, with preview-first writes and an off switch |
+
 ## 🧩 A tool of the UMKMall ecosystem
 
 UMKMall POS is not a separate product. It is **one of UMKMall's tools**, like the HPP calculator or the finance
@@ -54,7 +68,7 @@ rest of UMKMall needs from a shop:
 | UMKMall needs… | UMKMall POS is… |
 |---|---|
 | Real sales, stock and customers | **The store's database**: products, units and prices, stock batches at cost, customers, suppliers |
-| Money it can trust | **The store's ledger**: every sale, shift, drawer movement, kasbon, expense and refund, in integer rupiah, append-only where money moves |
+| Money it can trust | **The store's ledger**: every sale, cashier session, drawer movement, kasbon, expense and refund, in integer rupiah, append-only where money moves |
 | A place to put its results | **The place results land**: an HPP calculated in UMKMall becomes POS products with cost and selling price |
 | Facts for its journeys and tools | **The source of figures**: actual margins per product, profit and loss, purchases, all readable by UMKMall's agent |
 
@@ -66,7 +80,7 @@ How it fits:
 - **UMKMall's agent can work the POS for the owner** over MCP ([docs/agent-integration.md](docs/agent-integration.md)):
   it reads the catalog, stock, sales, margins, profit and loss, the money ledger and recipe costs, and, with the
   owner's write consent, creates products and recipes, imports HPP results, adds product photos, receives stock, opens
-  a shift when asked and records sales, members, kasbon payments and suppliers. Every write previews first and runs
+  a cashier session when asked and records sales, members, kasbon payments and suppliers. Every write previews first and runs
   once. It never changes an existing product's price, voids a receipt, takes cash out of a drawer or touches store
   settings, and the owner can switch it off (through the POS API; there is no screen for it yet). **The POS side is built; connecting UMKMall's own agent to it is still
   planned.**
@@ -88,14 +102,14 @@ Many food sellers know their selling price by heart and their real cost only by 
 | What you get | What it means |
 |---|---|
 | **Bahan baku** | Ingredients are products of type ingredient, with their own unit (gram, ml, pcs), stock and cost from your latest purchase, or a manual cost before the first one |
-| **Biaya per porsi** | True ingredient cost of one portion, including waste (**Susut**) and packaging |
-| **HPP lengkap** | The same plus labour per batch. Fixed costs such as rent stay in expenses, so they are not counted twice |
+| **Biaya per porsi** | True ingredient cost of one portion, including waste (**Terbuang**) and packaging |
+| **Modal 1 porsi** | The same plus labour per batch. Fixed costs such as rent stay in expenses, so they are not counted twice |
 | **Sub-resep** | A sambal or sauce made once and used in many menus, up to 3 levels deep |
 | **Margin and Harga usulan** | Your margin now, and the price that reaches your target margin, rounded up to Rp100 |
-| **Pakai harga modal** | One button saves the recipe cost as the product's cost, so profit reports use it. Selling prices never change by themselves |
+| **Samakan modal produk** | One button saves the recipe cost as the product's cost, so profit reports use it. Selling prices never change by themselves |
 | **Biaya resep naik** | A dashboard card when your purchases push a recipe's cost up |
 | **Produksi** | Record a batch: ingredients leave stock oldest first, finished goods enter with their actual cost, and a short plan tells you what is missing (**Pakai n batch**) |
-| **Potong bahan saat terjual** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
+| **Jual langsung dari bahan** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
 
 ### Three shops, three stories
 
@@ -127,20 +141,21 @@ of 40, the owner recorded the real result, and the cost per bun came from what a
 
 ### How to do it
 
-1. **Add ingredients.** **Produk** → **Tambah produk**, set **Jenis** to **Bahan baku** and a usage unit (gram, ml, pcs).
-2. **Give them a cost** by buying them in **Pembelian**. Before the first purchase, set **Harga bahan manual** from
-   the recipe page.
-3. **Create the recipe.** **Resep** → **Resep baru**: pick the product, add ingredients and sub-recipes with quantity
-   (**Takaran**) and waste, set the batch result, unit and labour, then **Simpan resep**.
-4. **Read the result.** Open the recipe for cost per portion, margin and cost composition. Press **Pakai harga modal**
-   to use that cost in reports.
-5. **Record production** (for products that keep stock): **Produksi** → **Produksi baru**, choose the recipe and the
-   number of batches, type the real result (**Hasil sebenarnya**) and press **Catat produksi**. Menus made to order,
-   such as fried rice, keep no stock, so they need no production record.
-6. **Let sales use up the ingredients** (for menus made to order): on the recipe page turn on **Potong bahan saat
-   terjual**. It turns on once every ingredient has stock. From then on the till tile says **Bisa dibuat N**, or
-   **Bahan kurang** when an ingredient runs out, and a sale that needs more than the stock opens **Stok bahan tidak
-   cukup**, for example "Telur tinggal 3 pcs, penjualan ini butuh 4 pcs". Cancelling the sale puts the ingredients back.
+1. **Add ingredients.** **Produk** → **Tambah produk**, set **Jenis** to **Bahan baku** and a usage unit (gram, ml, pcs),
+   or add one from the recipe form with **Tambah bahan baru**.
+2. **Give them a cost** by buying them in **Pembelian**, per kg, ons or liter if that is how you buy. Before the first
+   purchase, set **Harga bahan manual** from the recipe page.
+3. **Create the recipe.** **Resep** → **Resep baru**: pick the product, add ingredients with the amount used, set how
+   many portions one cooking gives, then **Simpan resep**. Waste, labour, base recipes and notes are under
+   **Pengaturan lanjutan**.
+4. **Read the result.** Open the recipe for **Modal 1 porsi**, the margin and the cost composition. Press **Samakan
+   modal produk** to use that cost in reports.
+5. **Record production** (**Produksi dulu**): **Produksi** → **Produksi baru**, choose the recipe and the number of
+   batches, type the real result (**Hasil sebenarnya**) and press **Catat produksi**.
+6. **Or let sales use up the ingredients** (**Jual langsung dari bahan**): switch on **Kurangi stok bahan setiap
+   terjual** on the recipe page. If the product still has finished stock, **Nolkan stok produk dan nyalakan** does both
+   in one step. The till then shows **Bisa dibuat N**, and refuses a sale the ingredients cannot cover. Cancelling the
+   sale puts the ingredients back.
 
 <p><img src="docs/screenshots/clean/04-resep-potong-bahan-desktop.png" alt="Recipe page with Potong bahan saat terjual switched on" width="64%" /> <img src="docs/screenshots/clean/04-kasir-bisa-dibuat-hp.png" alt="Bisa dibuat 25 on a till tile on a phone" width="28%" /></p>
 
@@ -204,9 +219,9 @@ built.
 | Device names unique per store, one open code per phone, **HP ini sudah terpasang** for a store without staff | Two phones are never both called "Kasir 1"; a paired phone of a solo owner opens with **Masuk sebagai pemilik** | 💡 Manage devices from UMKMall |
 | Warning when a cashier is still signed in on another device | Two tills, one drawer: the sign-in toast names the other phone, nothing is blocked | 💡 Show live devices in UMKMall |
 | Receipt footer and paper width (58 or 80 mm) on the store profile | The receipt ends with "Barang yang sudah dibeli tidak dapat ditukar" and fits the store's printer | ✅ POS tool `business_context` reads the profile |
-| Owner-alone mode | A one-person warung skips staff menus and shift opening | ✅ POS tools `current_shift`, `record_sale` |
+| Owner-alone mode | A one-person warung skips staff menus and the opening step | ✅ POS tools `current_shift`, `record_sale` |
 | Hand over to a helper (**Serahkan ke pembantu**) | A relative sells for an hour; no cost, profit or void access | 💡 Show helper sales in UMKMall's daily summary |
-| **Ganti kasir** at the till | The morning cashier hands the till to the evening one; the shift stays open and a half-done cart is held first | 💡 Show who sold when in UMKMall |
+| **Ganti kasir** at the till | The morning cashier hands the till to the evening one; the cashier stays open and a half-done cart is held first | 💡 Show who sold when in UMKMall |
 | **Asisten UMKMall** switch (**Pengaturan** → **Asisten UMKMall**) | The owner turns the assistant off with one button and sees what it did today | ✅ Every agent sale, stock-in, new product and kasbon payment lands in **Log aktivitas** under **Asisten** |
 | Activity log (**Log aktivitas**) | See who cancelled, discounted or took drawer cash | ✅ POS tool `agent_activity` lists what the agent did |
 
@@ -230,6 +245,8 @@ built.
 | Receipts: print and **Kirim struk WhatsApp** | Paper or a WhatsApp message | 💡 Link the receipt to a UMKMall shop page |
 | Void with admin PIN and reason | Mistakes are corrected openly | The agent cannot void, by design |
 | Selling without signal (**Simpan tanpa sinyal**) for cash, debit and kasbon | The signal drops at the market; the sale is kept on the phone with a temporary receipt **T-1** and sent by itself when the signal returns, never twice | 💡 Not an agent tool; agent sales need a connection |
+| **Kasbon** instalments without signal | Bu Rina pays Rp20.000 while the network is down; it shows **Pembayaran belum terkirim** and is sent later | 💡 Not an agent tool |
+| Offline customer list, **Halaman ini butuh sinyal** | The till says its customer list comes from the phone; screens that need a connection say so and what to do | 💡 Not an agent tool |
 | **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
 | Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
@@ -239,15 +256,15 @@ built.
 
 | Feature | At your shop | With UMKMall |
 |---|---|---|
-| Shifts, drawer in and out, **Kas laci** | Know where tonight's money went | ✅ POS tools `open_shift` (only when asked), `ledger_entries` |
+| Cashier sessions, drawer in and out, **Kas laci** | Know where tonight's money went | ✅ POS tools `open_shift` (only when asked), `ledger_entries` |
 | Money fields read **20rb** and **1,5jt** | Type the amount the way you say it; **Terbaca: Rp20.000** shows under the field | 💡 The same reader in UMKMall's forms |
-| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open shift the owner's PIN is needed above Rp100.000; a closed shift's correction always needs a second person's PIN | The agent cannot correct cash, by design |
+| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open session the owner's PIN is needed above Rp100.000; a closed session's correction always needs a second person's PIN | The agent cannot correct cash, by design |
 | **Tutup hari** | One screen: count the drawer, take your share, leave the float | 💡 A daily summary in UMKMall |
 | Reason for a drawer difference at close, last close shown when opening | A Rp20.000 shortfall is written down as "kembalian salah", not argued about tomorrow | 💡 Show differences in UMKMall's daily summary |
 | **Kas toko** and collector deposits | Cash collected on the road is tracked until handed in | ✅ Money movements in `ledger_entries` |
-| Receivables (**Piutang**), instalments, corrections | Ibu Rina's balance and due date | ✅ POS tools `list_receivables`, `record_receivable_payment` |
+| Receivables (**Kasbon pelanggan**), instalments, corrections | Ibu Rina's balance and due date | ✅ POS tools `list_receivables`, `record_receivable_payment` |
 | Kasbon limit (**Batas utang**) and default due days (**Jatuh tempo bawaan**) per customer | Pak Joko may owe up to Rp200.000; past it the till asks for the owner's PIN or a smaller kasbon | 💡 Warn the owner in UMKMall about customers near their limit |
-| **Laporan kasbon** (debts by age) and **Kirim pengingat** by WhatsApp on **Piutang** | Remind late payers politely | 💡 Cashflow planning in UMKMall |
+| **Laporan kasbon** (debts by age) and **Kirim pengingat** by WhatsApp on **Kasbon pelanggan** | Remind late payers politely | 💡 Cashflow planning in UMKMall |
 | Editable WhatsApp reminder and kasbon statement by WhatsApp | The owner writes the reminder in her own words and sends the customer the full list of what is owed | 💡 Cashflow planning in UMKMall |
 | Collector list most overdue first, **Uang di penagih, belum disetor** | The collector starts with the oldest debt; the owner sees cash still on the road | ✅ Money movements in `ledger_entries` |
 | Expenses (**Pengeluaran**) | Electricity and wages stop hiding | ✅ Read through `ledger_entries` into Catatan Keuangan |
@@ -265,10 +282,12 @@ built.
 | Product list sort, **Segera kedaluwarsa** filter, 25/50/100 per page | The dashboard's expiry card opens the products to sell first | ✅ POS tool `search_products` |
 | Selling below cost allowed with a warning | A clearance sale is saved; the form says it sells at a loss | The agent still refuses a price below cost |
 | A refused save names the clash ("SKU sudah dipakai Kopi Susu") | The owner knows which product to change, with no "reload" advice | The agent never changes an existing product, by design |
+| Buy ingredients per **kg**, **ons** or **liter** | "5 kg at Rp15.000" is stored as 5.000 gram with the right cost per gram | ✅ Costs reach the agent through `hpp_product_data` |
+| Recipe kept when the signal drops | A half-typed recipe is saved on the device and sent when the connection returns | 💡 Not an agent tool |
 | Suppliers | Know who sells what | ✅ POS tools `list_suppliers`, `create_supplier` |
 | Purchases, due dates, supplier payments and returns | Keep supplier debts visible | ✅ POS tools `stock_in`, `purchasing_report` |
 | Buy per dus, paid at once, new supplier in the form | Type "2 dus at Rp110.000" as on the invoice; it is stocked as 80 pcs and paid from the drawer in the same step | ✅ `stock_in` records the stock; it never pays, paying stays with the owner |
-| Stock count (**Stok opname**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
+| Stock count (**Hitung stok**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
 | **Hitung stok** filled from a category, scan to find a line | Count the drinks shelf only; blank lines are skipped, a counted 0 is saved | 💡 Count drafts prepared by the agent |
 | [Ingredients, recipes, production](#-star-feature-ingredients-recipes-and-production) | True cost per portion | ✅ POS tools `hpp_product_data`, `create_recipe` |
 | **Potong bahan saat terjual** (ingredients leave stock when a menu sells) | Selling a fried rice takes one egg off the egg stock; the tile shows **Bisa dibuat 12** | ✅ A sale through `record_sale` draws the ingredients the same way |
@@ -294,7 +313,7 @@ built.
 - Desktop and phone layouts; every action ends in a success message or a clear error dialog.
 
 <p><img src="docs/screenshots/clean/14-kartu-produk-hp.png" alt="Products as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-piutang-hp.png" alt="Kasbon as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-pelanggan-hp.png" alt="Customers as phone cards" width="24%" /></p>
-<img src="docs/screenshots/clean/14-kartu-riwayat-shift-desktop.png" alt="Shift history as a desktop table" width="80%" />
+<img src="docs/screenshots/clean/14-kartu-riwayat-shift-desktop.png" alt="Cashier history as a desktop table" width="80%" />
 
 ## 🚀 Installation
 
@@ -370,7 +389,7 @@ NODE_ENV=development POS_API_URL=http://localhost:3000 POS_DEV_USER_ID=<user id>
 ### Step 6: open the shop
 
 Go to **http://localhost:3101** and press **Masuk (pengembangan)**. Your store starts empty; follow
-[the story below](#-how-to-use-a-day-at-warung-berkah) to fill it. The WhatsApp sign-in and UMKMall agent need extra settings
+[the story below](#-how-to-use-a-day-at-toko-sari-makmur) to fill it. The WhatsApp sign-in and UMKMall agent need extra settings
 (`UMKMALL_API_URL`, `POS_AGENT_SERVICE_KEY`); all of them are listed in [.env.example](.env.example).
 
 ### Before going live
@@ -421,7 +440,7 @@ for the admin, `222222` for the cashier.
 
 ---
 
-## 📖 How to use: a day at Warung Berkah
+## 📖 How to use: a day at Toko Sari Makmur
 
 *An illustrative story with a demo shop. The people are made up; the screens and numbers come from the real app.*
 
@@ -432,12 +451,12 @@ neighbour who loves to say *"kasbon dulu ya"*.
 |---|---|
 | [🌅 Chapter 1 · Moving in](#-chapter-1--moving-in) | [Sign in as the owner](#1-sign-in-as-the-owner) · [Set up your store](#2-set-up-your-store) · [Pair a cashier device](#3-pair-a-cashier-device) · [Add staff](#4-add-staff) · [Roles and permissions](#5-roles-and-permissions) |
 | [📦 Chapter 2 · Filling the shelves](#-chapter-2--filling-the-shelves) | [Products and categories](#6-products-and-categories) · [Suppliers and purchases](#7-suppliers-and-purchases) · [Payment methods](#8-payment-methods) · [Vouchers and customers](#9-vouchers-and-customers) |
-| [🛒 Chapter 3 · The shop is open](#-chapter-3--the-shop-is-open) | [Sign in as a cashier](#10-sign-in-as-a-cashier) · [Open a shift](#11-open-a-shift) · [Make a sale](#12-make-a-sale) · [Dynamic QRIS and virtual account](#13-dynamic-qris-and-virtual-account) · [Vouchers, customers and kasbon](#14-vouchers-customers-and-kasbon) · [Sales history, void and refund](#15-sales-history-void-and-refund) · [Cash in and out of the drawer](#16-cash-in-and-out-of-the-drawer) |
-| [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the shift](#17-close-the-shift) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dashboard and reports](#20-dashboard-and-reports) |
+| [🛒 Chapter 3 · The shop is open](#-chapter-3--the-shop-is-open) | [Sign in as a cashier](#10-sign-in-as-a-cashier) · [Open the cashier](#11-open-the-cashier) · [Make a sale](#12-make-a-sale) · [Dynamic QRIS and virtual account](#13-dynamic-qris-and-virtual-account) · [Vouchers, customers and kasbon](#14-vouchers-customers-and-kasbon) · [Sales history, void and refund](#15-sales-history-void-and-refund) · [Cash in and out of the drawer](#16-cash-in-and-out-of-the-drawer) |
+| [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the cashier](#17-close-the-cashier) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dashboard and reports](#20-dashboard-and-reports) |
 | [📆 Chapter 5 · The weeks after](#-chapter-5--the-weeks-after) | [Collect kasbon (receivables)](#21-collect-kasbon-receivables) · [Store cash and collector deposits](#22-store-cash-and-collector-deposits) · [Turn on online payments](#23-turn-on-online-payments) |
 | [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) |
 
-Recipes and production have [their own section](#-star-feature-ingredients-recipes-and-production). Chapter 6 and the recipe section use a second demo day, so their numbers differ from chapters 1 to 5.
+Recipes and production have [their own section](#-star-feature-ingredients-recipes-and-production). Screenshots come from a made-up demo store, Toko Sari Makmur; a few were taken on a second demo day, so not every number matches from chapter to chapter.
 
 ## 🌅 Chapter 1 · Moving in
 
@@ -445,7 +464,7 @@ Before the first customer, the shop owner teaches the system who they are.
 
 ### 1. Sign in as the owner
 
-> Bu Ani owns *Warung Berkah*. She does not want another password to forget, so she walks in with the UMKMall account she already has.
+> Bu Ani owns *Toko Sari Makmur*. She does not want another password to forget, so she walks in with the UMKMall account she already has.
 
 1. Open the POS address.
 2. Type the WhatsApp number of your UMKMall account (**Nomor WhatsApp**), press **Kirim kode** and enter the code you
@@ -477,12 +496,12 @@ On a local machine, use **Masuk (pengembangan)** instead.
 Cashiers can use their PIN only on a device the owner has paired.
 
 1. On the **cashier's phone or tablet**, open `/kasir/masuk`. It shows a 6-digit code, valid for 10 minutes and usable once.
-2. On the **owner's** screen, open **Staf → Perangkat** and press **Hubungkan perangkat**.
-3. Type the code, give the device a name (**Nama perangkat**), and confirm.
-4. The phone moves on by itself. Pair only devices you asked for yourself.
+2. On the **owner's** screen, open **Perangkat** and press **Pasang perangkat kasir**.
+3. Type the code, give the device a name (**Nama perangkat**), and press **Pasang**.
+4. The phone moves on by itself. Pair only a code you asked for yourself.
 
-Using one browser for both? On **Staf → Perangkat**, fill the name under **Jadikan browser ini perangkat kasir** and
-press **Hubungkan**.
+A computer with no cashier phone can become the till: on the same screen open **Lainnya** and use **Pakai komputer ini
+sebagai kasir**.
 
 To remove a lost device press **Cabut**; to sign a cashier out press **Keluarkan**.
 
@@ -540,8 +559,9 @@ movements.
 1. Open **Pemasok**, press **Pemasok baru** and save the supplier.
 2. Open **Pembelian**, press **Pembelian baru**, choose the supplier, add products with quantity (**Jumlah**) and buying
    price (**Harga beli**).
-3. Press **Simpan sebagai draf**. A draft can still be edited or deleted.
-4. Open it and press **Setujui dan tambah stok**, then **Setujui**. Stock increases and the purchase is locked.
+3. Goods still on the way: press **Simpan, barang belum datang**. It can still be edited or deleted. Goods already
+   here: **Lanjut ke pembayaran** saves, stocks and pays in one go ([chapter 32](#32-buying-per-dus-paid-at-once)).
+4. When a waiting purchase arrives, open it and press **Barang datang, tambah stok**.
 
 <img src="docs/screenshots/26-pemasok.png" alt="Suppliers" width="48%" /> <img src="docs/screenshots/27-pembelian-baru.png" alt="New purchase" width="48%" />
 
@@ -551,8 +571,9 @@ movements.
 
 > Customers pay in different ways. Cash, debit, the QRIS sticker, or *"write it down first, Bu"*.
 
-Open **Metode pembayaran** and press **Tambah metode pembayaran**. Choose the type: cash, debit, **Kasbon (kredit)**,
-**Dompet digital** (your static QRIS) or **Online (QRIS / VA / link)**.
+Open **Metode pembayaran** and press **Tambah metode pembayaran**. Choose the type: cash, debit, **Kasbon (kredit)** or
+**QRIS toko (statis)**. Online methods are not added here: they appear by themselves when you switch them on in
+[Pembayaran Online](#23-turn-on-online-payments).
 
 <img src="docs/screenshots/23-metode-pembayaran.png" alt="Payment methods" width="48%" /> <img src="docs/screenshots/20-metode-online.png" alt="Online method" width="48%" />
 
@@ -583,24 +604,23 @@ session lasts 12 hours.
 
 <p><img src="docs/screenshots/08-hp-pilih-kasir.png" alt="Choose cashier" width="24%" /> <img src="docs/screenshots/09-hp-pin.png" alt="Enter PIN" width="24%" /></p>
 
-### 11. Open a shift
+### 11. Open the cashier
 
 > He counts Rp200.000 in the drawer and writes it down. Tonight that number protects him: nobody can say the money was short from the start.
 
-Selling needs an open shift.
+Selling needs an open cashier session.
 
-**Owner alone (no staff):** the owner of a store with no active staff member does not have to open a shift. The first
-cash action of the day (a sale, a cash kasbon instalment, an expense from the drawer, a cash void or any drawer cash
-movement) opens it, with the cash counted at the last close as its opening cash (Rp0 before the first close). Cash
-the owner takes home is recorded as **Kas keluar · Diambil pemilik** before closing, so the count is what stays in the
-drawer. The audit log marks such a shift as opened automatically. As soon as the store has one active staff member,
-everyone opens their shift by hand again.
+**Owner alone (no staff):** the owner of a store with no active staff member does not have to open the cashier. The
+first cash action of the day (a sale, a cash kasbon instalment, an expense or a void from the drawer, any drawer cash
+movement) opens it with the cash counted at the last close (Rp0 before the first close). Money the owner takes home is
+recorded as **Diambil pemilik**, and the activity log marks the session as opened automatically. Once the store has an
+active staff member, everyone opens by hand.
 
 1. Open **Kasir**.
-2. Count the money in the drawer and type it in **Uang awal di laci**.
-3. Press **Buka shift**.
+2. Count the money in the drawer and type it in **Uang di laci sekarang** (0 if empty).
+3. Press **Buka kasir**.
 
-<img src="docs/screenshots/10-hp-buka-shift.png" alt="Open shift" width="24%" />
+<img src="docs/screenshots/10-hp-buka-shift.png" alt="Open the cashier" width="24%" />
 
 ### 12. Make a sale
 
@@ -610,7 +630,7 @@ everyone opens their shift by hand again.
 2. Press **+** to add an item. Change the quantity in the order list, or remove it with the bin button.
 3. Optional: **Pilih pelanggan**, **Tambah catatan**, **Diskon** and **Pakai voucher**.
 4. Press **Lanjut ke pembayaran** and choose the method.
-5. For cash, type **Uang diterima**, use a quick amount, or press **Uang pas**. Cash totals are rounded up to the
+5. For cash, type **Uang diterima**, use a quick amount, or leave it empty and press **Bayar uang pas**. Cash totals are rounded up to the
    next Rp100 (**Pembulatan**).
 6. Press **Bayar**. The change (**Kembalian**) is shown.
 7. Press **Cetak struk** to open the receipt, print it, then **Transaksi baru**.
@@ -632,7 +652,7 @@ On a desktop the order and payment sit beside the product grid:
 
 ### 13. Dynamic QRIS and virtual account
 
-> An office worker wants coffee and chicken noodles and has no cash. The phone shows a QR for exactly Rp27.000 and tells Budi when the money is in, with no screenshot to squint at.
+> Two office workers want coffee and chicken noodles and have no cash. The phone shows a QR for exactly Rp60.000 and tells Budi when the money is in, with no screenshot to squint at.
 
 Available once [online payments](#23-turn-on-online-payments) are active. **Today this works only with the local test
 gateway; no real money can be taken.**
@@ -640,7 +660,7 @@ gateway; no real money can be taken.**
 1. Add the items, press **Lanjut ke pembayaran**, choose the online method and press **Tampilkan kode QR**
    (a virtual account shows a number instead).
 2. The customer scans and pays. The status is checked every 3 seconds. Keep the screen open.
-3. When paid you see **Pembayaran diterima**. Press **Penjualan baru** or **Cetak struk**.
+3. When paid you see **Pembayaran dicatat**. Press **Transaksi baru** or **Cetak struk**.
 
 While waiting you can press **Cek status pembayaran**, **Ganti ke tunai** (switch to cash) or **Batalkan pembayaran**.
 Stock and voucher are held until the sale is paid or cancelled. Waiting sales are listed under **Menunggu** at the top
@@ -650,14 +670,15 @@ of the cashier screen.
 
 ### 14. Vouchers, customers and kasbon
 
-> Ibu Rina needs a 5 kg sack of rice. The voucher makes it Rp67.500, she pays Rp20.000 today, and the other Rp47.500 is recorded as kasbon, not on a torn page of a notebook.
+> Ibu Rina needs a 5 kg sack of rice. The voucher makes it Rp67.500 and today she takes it on kasbon. The till shows
+> that her total debt becomes Rp115.000 before anyone presses save, so nothing surprises anybody.
 
 1. Press **Pilih pelanggan** and pick the customer.
 2. Press **Pakai voucher**, type the code and press **Pakai**.
-3. For store credit, choose the **Kasbon** method (a customer is required). Type the down payment, which may be 0, and
-   press **Simpan kasbon**. The rest becomes a receivable due in 14 days.
+3. For store credit, choose the **Kasbon** method (a customer is required). Type **Bayar di muka**, which may be empty,
+   and press **Simpan kasbon**. The rest is due in 14 days unless you change it.
 
-<p><img src="docs/screenshots/24-hp-pelanggan-voucher.png" alt="Customer and voucher" width="28%" /> <img src="docs/screenshots/25-hp-kasbon.png" alt="Kasbon" width="28%" /></p>
+<p><img src="docs/screenshots/25-hp-kasbon.png" alt="Kasbon with voucher and total debt" width="28%" /></p>
 
 ### 15. Sales history, void and refund
 
@@ -668,7 +689,7 @@ of the cashier screen.
 3. To cancel a cash, debit, QRIS Toko or kasbon sale, press **Batalkan transaksi**. Choose a reason (**Alasan**), the
    approving admin (**Admin yang menyetujui**) and let that admin type their **PIN admin**. A void is always for the
    whole receipt: stock and voucher return, and the receipt stays with a VOID mark. Cash goes back out of your open
-   drawer, so open a shift first.
+   drawer, so open the cashier first.
 4. A paid online sale is **refunded** instead (**Refund struk**), in full and once. The money returns when the gateway
    confirms; if it fails, the owner can retry or mark it **Dikembalikan manual** after returning the money by hand.
 
@@ -690,28 +711,28 @@ the drawer is reduced there.
 
 The last customer leaves. Now the question every owner asks: *where did the money go?*
 
-### 17. Close the shift
+### 17. Close the cashier
 
-> Budi counts Rp300.000. The system expected Rp298.000 and says so: Rp2.000 over. No guessing, no arguing.
+> Budi counts Rp280.000. The system expected Rp278.000 and says so: Rp2.000 over. The next evening Dewi is Rp20.000
+> short, and the screen asks her why before it closes.
 
-1. On the cashier screen press **Tutup shift**.
-2. Count the drawer and type it in **Uang yang dihitung**. The app shows the expected amount and the difference
-   (more or less).
-3. Press **Tutup shift** and confirm. A closed shift cannot be reopened. Sales still waiting for payment must be
-   settled first.
-4. Past shifts are under **Riwayat shift**; press **Lihat** for the details.
+1. On the cashier screen press **Tutup kasir**.
+2. Count the drawer and type it in **Uang yang dihitung**. The expected amount and the difference appear after you type.
+3. If the count differs, pick **Kenapa uangnya tidak pas?** Then press **Tutup kasir** and confirm. A closed session
+   cannot be reopened. Sales waiting for payment or not yet sent must be settled first.
+4. Past sessions are under **Riwayat kasir**; press **Lihat** for the details.
 
-<p><img src="docs/screenshots/43-hp-tutup-shift.png" alt="Close shift" width="24%" /> <img src="docs/screenshots/44-hp-shift-ditutup.png" alt="Shift closed" width="24%" /></p>
-<img src="docs/screenshots/52-detail-shift.png" alt="Shift detail" width="66%" />
+<p><img src="docs/screenshots/43-hp-tutup-shift.png" alt="Closing with a shortfall asks for a reason" width="24%" /> <img src="docs/screenshots/44-hp-shift-ditutup.png" alt="Cashier closed" width="24%" /></p>
+<img src="docs/screenshots/52-detail-shift.png" alt="Cashier session detail" width="66%" />
 
 ### 18. Stock count
 
 > Sari finds one broken packet of crackers. The system said 5, the shelf says 4, and the reason is written beside it.
 
-1. Open **Stok opname** and press **Stok opname baru**.
+1. Open **Hitung stok** and press **Hitung stok baru**.
 2. Pick each product, type the counted quantity (**Jumlah dihitung**) and the reason (**Alasan**).
-3. Press **Simpan sebagai draf** and check the differences (**Selisih**).
-4. Press **Setujui dan sesuaikan stok**. The system stock is set to what you counted.
+3. Press **Simpan hasil hitung** and check the differences (**Selisih**).
+4. Press **Setujui dan ubah stok**. The system stock is set to what you counted.
 
 <img src="docs/screenshots/29-stok-opname.png" alt="Stock count form" width="48%" /> <img src="docs/screenshots/30-stok-opname-draf.png" alt="Stock count draft" width="48%" />
 
@@ -727,7 +748,8 @@ The last customer leaves. Now the question every owner asks: *where did the mone
 
 ### 20. Dashboard and reports
 
-> Bu Ani opens the report: Rp122.500 revenue, Rp32.500 gross profit, and after the electricity, Rp17.500 in the red for the day. Not a happy number, but a true one.
+> Bu Ani opens the report: Rp254.500 came in from sales, Rp109.937 of it is profit from selling, and after the
+> Rp50.000 electricity bill Rp59.937 is left.
 
 - **Dashboard:** revenue, transactions and gross profit for **Hari ini**, **Minggu ini**, **Bulan ini** or **Tahun ini**.
 - **Laporan:** sales, products, cashiers, purchases. Pick the dates, press **Tampilkan**, then **Cetak** or
@@ -746,8 +768,8 @@ A shop is not one day. Money comes back, and new ways to be paid open up.
 
 > Ibu Rina comes to pay part of her balance. Sari finds it in seconds, with the due date beside it.
 
-1. Open **Piutang**. You see what is still unpaid and when it is due.
-2. Press **Bayar** on a row, then **Tambah pembayaran**.
+1. Open **Kasbon pelanggan**. You see what is still unpaid and when it is due.
+2. Press **Bayar** on a row, or open it and press **Terima pembayaran**.
 3. Enter the amount received and the method, and save. Paying in instalments is fine.
 
 <img src="docs/screenshots/37-piutang.png" alt="Receivables" width="48%" /> <img src="docs/screenshots/38-bayar-piutang.png" alt="Receivable detail" width="48%" />
@@ -756,15 +778,15 @@ A shop is not one day. Money comes back, and new ways to be paid open up.
 
 > A helper who only collects debts picks up cash on the way home. The system remembers the money is in their hands until someone receives it.
 
-Kasbon cash needs an open shift for anyone who can sell (holds the permission to create sales, as every owner and cashier
-does): the app tells them to open a shift instead of holding the cash, and the cash goes into that shift's drawer. Only
+Kasbon cash needs an open cashier session for anyone who can sell (holds the permission to create sales, as every owner and cashier
+does): the app tells them to open the cashier instead of holding the cash, and the cash goes into that session's drawer. Only
 collector-only staff, whose role does **not** include selling (for example a role with just receivables management),
-take kasbon instalments without a shift. That cash is held by that person (**Dipegang penagih**). Debit and wallet
-instalments never need a shift.
+take kasbon instalments without opening the cashier. That cash is held by that person (**Dipegang penagih**). Debit and wallet
+instalments never need an open session.
 
 1. Open **Kas toko** to see the store cash balance and who is holding money.
 2. When the collector hands it over, another person presses **Terima setoran**, enters the amount and saves. Collectors
-   cannot record their own deposit. If the app asks, open a shift first so the money enters your drawer.
+   cannot record their own deposit. If the app asks, open the cashier first so the money enters your drawer.
 3. **Setoran penagih** lists past deposits: who handed over and who received.
 
 <img src="docs/screenshots/50-kas-toko.png" alt="Store cash" width="66%" />
@@ -778,10 +800,10 @@ Owner only. **Currently available with the local test gateway only.**
 1. Open **Pembayaran Online**.
 2. Fill the business type and name, responsible email and phone, accept the terms, and press **Ajukan** (or **Simpan
    draf**).
-3. Press **Lanjutkan verifikasi** and finish on the gateway's own page. Identity documents and bank accounts are
+3. Press **Lanjutkan pengisian data** and finish on the gateway's own page. Identity documents and bank accounts are
    entered there, never in the POS.
-4. When the status is verified, switch on the methods you want; the status becomes **Aktif**.
-5. Add a matching [payment method](#8-payment-methods).
+4. When the status is **Lolos verifikasi**, switch on the methods you want; the status becomes **Aktif** and each
+   method appears in [Metode pembayaran](#8-payment-methods) by itself.
 
 Locally, approve the account with `.local-qa/fakepg.sh akun-setujui` (or `POST /dev/fake-gateway/account/approve`) and
 press **Cek status**.
@@ -812,7 +834,7 @@ Shortcuts for the days when one person does everything.
 
 > Bu Ani runs the stall alone on Monday and steps out for an hour.
 
-- Without staff, the shift opens by itself at the first cash action.
+- Without staff, the cashier opens by itself at the first cash action.
 - **Serahkan ke pembantu** parks your session behind your owner PIN and leaves a selling-only till: cash, debit or
   static QRIS, no discounts, no costs, no cancelling.
 - **Tutup hari**: count the drawer, see today's sales and profit, choose how much you take home, and close.
@@ -828,16 +850,16 @@ Shortcuts for the days when one person does everything.
 - **Beri diskon** discounts one item. A staff discount above 30% needs an approver's PIN.
 - After paying, **Kirim struk WhatsApp** sends the receipt through WhatsApp.
 
-<p><img src="docs/screenshots/89-diskon-item.png" alt="Item discount" width="32%" /> <img src="docs/screenshots/90-produk-cepat.png" alt="Quick product" width="32%" /> <img src="docs/screenshots/85-struk-whatsapp.png" alt="Receipt with WhatsApp button" width="32%" /></p>
+<p><img src="docs/screenshots/89-diskon-item.png" alt="Item discount" width="32%" /> <img src="docs/screenshots/90-produk-cepat.png" alt="Quick product" width="32%" /> <img src="docs/screenshots/clean/21-struk-kepala-catatan-kaki-hp.png" alt="Receipt with store header, footer and WhatsApp button" width="32%" /></p>
 
 ### 27. Money follow-up
 
 > Supplier bills and kasbon both have dates. Sari keeps an eye on both.
 
-- **Pembelian** shows what you owe suppliers. Open a purchase for **Bayar pemasok**, **Retur barang** or a new due date.
+- **Pembelian** shows what you owe suppliers. Open a purchase for **Bayar pemasok**, **Kembalikan ke pemasok** or a new due date.
 - Enter an expiry date on purchase lines to get **Segera kedaluwarsa** warnings.
 - A wrong kasbon payment is corrected by a reversing line (with approval), never erased.
-- **Laporan kasbon** lists debts by age. On **Piutang**, **Kirim pengingat** opens a WhatsApp reminder.
+- **Laporan kasbon** lists debts by age. On **Kasbon pelanggan**, **Kirim pengingat** opens a WhatsApp reminder.
 
 <p><img src="docs/screenshots/82-pembelian-detail.png" alt="Purchase detail" width="48%" /> <img src="docs/screenshots/72-laporan-kasbon.png" alt="Kasbon report" width="48%" /></p>
 
@@ -845,13 +867,15 @@ Shortcuts for the days when one person does everything.
 
 > At night Bu Ani checks the shape of the week, not only the total.
 
+<img src="docs/screenshots/clean/22-terlaris-nama-panjang-hp.png" alt="Best sellers of the week with full product names" width="28%" />
+
 - The **Dashboard** charts sales by day and hour, payment mix, best sellers, low stock, expiry and debts.
 - **Penjualan dan pengeluaran** compares income and costs per day, month or year; reports export to CSV or PDF.
 - Set a daily sales target in **Pengaturan**.
 - **Log aktivitas** records sensitive actions; **Panduan** replays the guides and enlarges text.
 
 <p><img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-desktop.png" alt="Dashboard with profit after store costs" width="64%" /> <img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-hp.png" alt="Dashboard on a phone" width="28%" /></p>
-<p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/78-panduan.png" alt="Guides" width="48%" /></p>
+<p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/clean/23-panduan-desktop.png" alt="Guides" width="48%" /></p>
 
 ### 29. Sizes and colours
 
@@ -875,7 +899,7 @@ Shortcuts for the days when one person does everything.
 
 - **Tahan keranjang** puts the cart aside without taking stock. **Keranjang ditahan (n)** lists held carts on this or
   any other device of the store; open one to finish the sale. A held cart lasts until the end of the next day.
-- **Ganti kasir** in the till header hands the till to the next cashier, who signs in with their own PIN. The shift
+- **Ganti kasir** in the till header hands the till to the next cashier, who signs in with their own PIN. The session
   stays open. With items in the cart the till asks to hold them first (**Tahan dan ganti kasir**).
 - Every money field reads amounts the way people say them: **20rb** is Rp20.000 and **1,5jt** is Rp1.500.000.
   **Terbaca** under the field shows what was understood, and an amount that could mean two things, such as "20,000",
@@ -892,9 +916,9 @@ Shortcuts for the days when one person does everything.
   the till the **Kasbon** tab shows the new kasbon, the total debt it makes and the due date. Past the limit the sheet
   becomes **Melewati batas utang**: the owner's PIN lets it through, or the cashier lowers the kasbon to what is still
   allowed. A customer who still owes cannot be deleted.
-- In **Kas laci**, **Kas toko** or a shift's detail, a wrong entry of an open shift gets **Batalkan entri**: a reversing
-  line in the same shift. An entry of a closed shift gets **Koreksi entri**: the difference goes through store cash
-  today and the closed shift keeps its totals. Both need a reason. **Batalkan entri** needs the owner's PIN above
+- In **Kas laci**, **Kas toko** or a session's detail, a wrong entry of an open session gets **Batalkan entri**: a reversing
+  line in the same session. An entry of a closed session gets **Koreksi entri**: the difference goes through store cash
+  today and the closed session keeps its totals. Both need a reason. **Batalkan entri** needs the owner's PIN above
   Rp100.000. **Koreksi entri** always needs a second person to approve with their own PIN: another admin or the owner,
   never the person asking. The owner may approve their own correction.
 
@@ -912,7 +936,7 @@ Shortcuts for the days when one person does everything.
    When the price does not divide evenly, the cost per pcs is rounded up and marked **dibulatkan**; the purchase total
    stays the invoice's.
 3. **Lanjut ke pembayaran**: **Lunas** or **Bayar nanti**, and **Dibayar dari** (**Laci kasir** by default). With no
-   open shift the step offers **Buka shift** or **Bayar di luar laci**.
+   open session the step offers **Buka kasir** or **Bayar di luar laci**.
 4. **Simpan pembelian** stocks the goods and records the payment in one step. A draft can still be kept for later.
 
 <p><img src="docs/screenshots/clean/06-pembelian-per-dus-desktop.png" alt="Purchase bought per dus" width="64%" /> <img src="docs/screenshots/clean/06-pembelian-bayar-hp.png" alt="Bayar pemasok on a phone" width="28%" /></p>
@@ -952,7 +976,7 @@ Shortcuts for the days when one person does everything.
 
 <p><img src="docs/screenshots/clean/20-isi-harga-satu-harga-kategori-desktop.png" alt="Isi harga: one price for every Kue basah" width="64%" /> <img src="docs/screenshots/clean/20-isi-harga-satu-harga-kategori-hp.png" alt="Isi harga on a phone" width="28%" /></p>
 
-<!-- Still to add: a receipt with its footer on 80 mm paper. -->
+<p><img src="docs/screenshots/clean/21-struk-kepala-catatan-kaki-desktop.png" alt="Receipt with store header and footer line" width="64%" /></p>
 
 ### 35. A smoother till
 
@@ -972,8 +996,11 @@ Shortcuts for the days when one person does everything.
 - No signal at the till: a cash, debit or kasbon sale that gets no answer can be kept on the device with **Simpan tanpa
   sinyal**. Its temporary receipt reads **T-1 · Menunggu sinyal**, and it is sent by itself when the signal returns,
   under the same key, so it is never recorded twice. **N penjualan belum terkirim** shows on the till and the
-  dashboard, and the shift cannot close until they are sent (**Kirim sekarang**). QRIS and bank payments always need a
+  dashboard, and the cashier cannot close until they are sent (**Kirim sekarang**). QRIS and bank payments always need a
   connection.
+- A kasbon instalment taken without signal waits too (**Pembayaran belum terkirim**, with **Hapus**). **Kas laci** and
+  **Tutup kasir** show **Halaman ini butuh sinyal** and say what to do, and the customer list notes that it comes from
+  the phone.
 
 <p><img src="docs/screenshots/clean/15-pelanggan-grosir-desktop.png" alt="Customer Warung Bu Siti with Harga grosir terendah" width="64%" /> <img src="docs/screenshots/clean/15-kasir-harga-grosir-hp.png" alt="12 bottles at the wholesale price, hemat Rp9.600" width="28%" /></p>
 <p><img src="docs/screenshots/clean/16-kasir-tombol-bayar-melayang-hp.png" alt="The pay bar stays at the bottom of the till on a phone" width="28%" /></p>
@@ -981,8 +1008,6 @@ Shortcuts for the days when one person does everything.
 <p><img src="docs/screenshots/clean/19-kasir-kode-edc-hp.png" alt="A Debit BCA sale with Kode persetujuan EDC filled in" width="28%" /> <img src="docs/screenshots/clean/17-kasir-tanpa-sinyal-hp.png" alt="No signal: Simpan tanpa sinyal" width="28%" /> <img src="docs/screenshots/clean/17-struk-sementara-hp.png" alt="Temporary receipt T-1 in Penjualan belum terkirim" width="28%" /></p>
 <p><img src="docs/screenshots/clean/17-antrean-2-penjualan-desktop.png" alt="Dashboard: 2 penjualan belum terkirim dari HP ini" width="48%" /> <img src="docs/screenshots/clean/18-antrean-mengirim-desktop.png" alt="Kirim sekarang while the queue is sending" width="48%" /></p>
 <p><img src="docs/screenshots/clean/18-antrean-terkirim-desktop.png" alt="2 penjualan yang tertunda sudah terkirim" width="48%" /></p>
-
-<!-- Still to add: Riwayat search (desktop). -->
 
 ### 36. Stock that leaves without a sale
 
@@ -1000,8 +1025,7 @@ Shortcuts for the days when one person does everything.
 - A refused save says which product is in the way, such as "SKU sudah dipakai Kopi Susu", next to the field.
 - A cooked menu with no stock made yet reads **Belum ada stok jadi** at the till, and the owner gets **Buka Produksi**.
 
-<!-- Screenshots to add: the "Kurangi stok" dialog (phone), the product list filtered to "Segera kedaluwarsa"
-     (desktop), "Hitung stok" filled from a category (desktop). -->
+<img src="docs/screenshots/29-stok-opname.png" alt="Hitung stok filled with system stock beside each line" width="64%" />
 
 ### 37. Expenses from the market
 
@@ -1013,25 +1037,23 @@ Shortcuts for the days when one person does everything.
 - Without signal, the expense is kept on the phone and the form says so. **Belum terkirim** on **Pengeluaran** sends it
   when the signal returns, oldest first.
 - The receipt photo (nota) is attached to the expense, made smaller by the phone first.
-- **Uangnya diambil dari laci kasir?** answers **Ya, dari laci** by default while a shift is open, and shows how much
+- **Uangnya diambil dari laci kasir?** answers **Ya, dari laci** by default while the cashier is open, and shows how much
   the drawer goes down.
 
-<!-- Screenshots to add: the expense form with "Belanja pasar/bahan" and a nota photo (phone), the "Belum terkirim"
-     panel (phone). -->
+<img src="docs/screenshots/34-pengeluaran.png" alt="Expense form with Belanja pasar/bahan and nota photo" width="64%" />
 
 ### 38. Closing the drawer and chasing kasbon
 
 > The drawer is Rp20.000 short tonight, and Pak Joko is three weeks late.
 
-- **Tutup kasir** asks why the count differs, from a short list or in a note. The shift detail keeps the reason.
+- **Tutup kasir** asks why the count differs, from a short list or in a note. The session detail keeps the reason.
   **Buka kasir** shows the last close and fills it in with one tap.
 - **Penagihan** lists the most overdue kasbon first, with the sale number, the due date and **Terlambat n hari**.
 - **Kirim pengingat** opens a message the owner can edit, with the WhatsApp number and optional payment details. The
   customer report sends the whole kasbon statement by WhatsApp.
-- **Piutang** shows **Uang di penagih, belum disetor** while a collector still holds cash.
+- **Kasbon pelanggan** shows **Uang di penagih, belum disetor** while a collector still holds cash.
 
-<!-- Screenshots to add: "Tutup kasir" asking for the difference reason (phone), Penagihan sorted by lateness
-     (phone). -->
+<img src="docs/screenshots/43-hp-tutup-shift.png" alt="Tutup kasir asks why the count differs" width="28%" />
 
 ### 39. Reports in plain words
 
@@ -1046,8 +1068,7 @@ Shortcuts for the days when one person does everything.
   (**Naik 5% dibanding Selasa lalu**), and shows profit after store costs this month.
 - **Laporan penjualan** can show one cashier at a time. CSV files open straight in Excel.
 
-<!-- Screenshots to add: Untung rugi on "Hari ini" with the cost note (desktop and phone), the dashboard hero with the
-     weekday comparison (phone). -->
+<p><img src="docs/screenshots/49-untung-rugi.png" alt="Untung rugi today with the cost note" width="64%" /> <img src="docs/screenshots/02-dashboard.png" alt="Dashboard with profit after store costs" width="64%" /></p>
 
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
