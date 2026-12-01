@@ -789,7 +789,7 @@ Shortcuts for the days when one person does everything.
 2. **Mulai dari template**: choose the business type (food stall, grocery, café, bakery, fashion, stationery, services),
    then fill in your prices.
 3. **Mulai dari HPP**: start from one recipe or an HPP import from UMKMall.
-4. **Pindahkan data**: upload a CSV from Excel, Moka or Majoo (**Nama** and **Harga jual** are required, at most 500
+4. **Pindahkan data**: upload a CSV from Excel, Moka or Majoo (**Nama** and **Harga jual** are required, at most 2,000
    rows). A preview shows errors, and existing products are never overwritten. Rows with the same name and an
    **Ukuran** or **Warna** become one product with variants; every size and colour pair needs its own row.
 
@@ -840,7 +840,6 @@ Shortcuts for the days when one person does everything.
 - **Log aktivitas** records sensitive actions; **Panduan** replays the guides and enlarges text.
 
 <p><img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-desktop.png" alt="Dashboard with profit after store costs" width="64%" /> <img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-hp.png" alt="Dashboard on a phone" width="28%" /></p>
-<p><img src="docs/screenshots/73-penjualan-pengeluaran.png" alt="Sales and expenses" width="48%" /></p>
 <p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/78-panduan.png" alt="Guides" width="48%" /></p>
 
 ### 29. Sizes and colours
@@ -1037,6 +1036,17 @@ Shortcuts for the days when one person does everything.
 who still owes. [Install it](#-installation) and open your own *warung*.
 
 ---
+
+## 📝 Release notes
+
+**1 December 2026: CSV files**
+
+- Report CSV files now use a semicolon between cells and start with a UTF-8 byte order mark, so Excel set to
+  Indonesian opens them in columns with the right letters. A script that read the old comma files must split on `;`
+  and skip the mark.
+- The product import takes up to 2,000 rows and reads new optional columns: **Satuan lain**, **Isi**,
+  **Harga satuan lain**, **Min grosir**, **Harga grosir** and **Kedaluwarsa**. Old files with only the earlier
+  columns import as before, separated by `;`, `,` or a tab.
 
 ## 🔭 Coming soon
 
