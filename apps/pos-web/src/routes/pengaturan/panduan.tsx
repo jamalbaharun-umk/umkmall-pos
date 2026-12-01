@@ -1,5 +1,5 @@
 import { Badge, Button, Switch } from '@umkmall/ui/primitives'
-import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { useGuides } from '@/components/guide'
@@ -8,6 +8,7 @@ import { requireSession } from '@/lib/session-gate'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { GUIDES } from '@/guides'
 import { seenText } from './-guides'
+import { FIRST_STEPS } from './-first-steps'
 
 export const Route = createFileRoute('/pengaturan/panduan')({
   loader: () => requireSession(),
@@ -45,6 +46,28 @@ function GuideCenter() {
 
   return (
     <Page title="Panduan" crumbs={[{ label: 'Pengaturan', to: '/pengaturan' }, { label: 'Panduan' }]}>
+      <Panel className="flex flex-col gap-3 p-4 md:p-6">
+        <p className="font-semibold text-default-primary">Mulai dari nol, 4 langkah</p>
+        <ol className="flex flex-col gap-3">
+          {FIRST_STEPS.map((step, i) => (
+            <li key={step.to} className="flex gap-3">
+              <span
+                aria-hidden
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-weak-brand font-semibold text-default-brand"
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0 text-sm">
+                <p className="font-semibold text-default-primary">{step.title}</p>
+                <p className="text-default-secondary">{step.text}</p>
+                <Link to={step.to} className="inline-flex min-h-11 items-center font-medium text-default-brand underline">
+                  {step.link}
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Panel>
       <Panel className="flex flex-col gap-4 p-4 md:p-6">
         <div>
           <p className="font-semibold text-default-primary">Panduan Anda</p>

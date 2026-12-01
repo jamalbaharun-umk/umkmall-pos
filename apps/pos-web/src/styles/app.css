@@ -361,6 +361,18 @@ nav[aria-label="Navigasi halaman"] :is(button, a)[class*="inline-flex"][class*="
 }
 
 
+/* The password field's show/hide eye is a bare 20 px icon in the library: give it a 44 x 44 hit area, pulled back
+   into the field's padding so the box does not grow (R9-a9-05). */
+button[aria-label="Tampilkan kata sandi"],
+button[aria-label="Sembunyikan kata sandi"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px -12px -12px 0;
+}
+
 /*
  * Meter lists (dashboard "Stok menipis"): a long product or variant name wraps in full instead of being cut, so
  * "Celana Chino Putih S" and "... Putih XL" stay apart at 360 px (R8 r8-o-05) and a long variant name is read whole on
