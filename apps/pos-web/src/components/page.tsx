@@ -34,7 +34,7 @@ export function Page({
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <Icon name="chevron-right" className="size-4" aria-hidden />}
                 {c.to ? (
-                  <Link to={c.to} params={c.params} className="hover:text-default-primary">
+                  <Link to={c.to} params={c.params} className="inline-flex min-h-11 items-center hover:text-default-primary">
                     {c.label}
                   </Link>
                 ) : (

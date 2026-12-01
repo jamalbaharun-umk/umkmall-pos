@@ -353,3 +353,25 @@ button[class*="inline-flex"][class*="rounded-ds-full"][class~="border"]:not([cla
   align-items: center;
   justify-content: center;
 }
+
+/* The pager's squares (36 or 32 px in the library) and its previous/next buttons: 44 x 44 (R8 r8-o-08). */
+nav[aria-label="Navigasi halaman"] :is(button, a)[class*="inline-flex"][class*="shrink-0"] {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+
+/*
+ * Meter lists (dashboard "Stok menipis"): a long product or variant name wraps to two lines instead of being cut, so
+ * "Celana Chino Putih S" and "... Putih XL" stay apart at 360 px (R8 r8-o-05); the status badge is 12 px, not 11.
+ */
+.ds-chart-meter-head .ds-chart-meter-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ds-chart-meter-head .ds-chart-badge {
+  font-size: 0.75rem;
+}

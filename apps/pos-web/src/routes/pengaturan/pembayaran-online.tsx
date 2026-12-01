@@ -17,6 +17,7 @@ import {
   draftOf,
   methodHint,
   helpLink,
+  helpNumberText,
   rejectedHelpText,
   REJECTED_NEXT_STEPS,
   type HelpContact,
@@ -96,13 +97,17 @@ function OnlinePaymentsPage() {
       ) : (
         accounts.map((a) => <AccountView key={a.provider} account={a} help={help} />)
       )}
-      {/* R7-a3-01: always a way to reach help: WhatsApp when the number is set, else the help page. */}
-      <p className="text-sm text-default-secondary">
-        Bingung di salah satu langkah?{' '}
-        <a href={helpUrl ?? help.page} target="_blank" rel="noopener noreferrer" className="font-semibold text-default-brand underline">
-          {helpUrl ? 'Tanya bantuan lewat WhatsApp' : 'Buka halaman bantuan UMKMall'}
-        </a>
-      </p>
+      {/* R7-a3-01: always a way to reach help: WhatsApp when the number is set, else the help page. R8 r8-o-04: a
+          rejected account has its own help button, so this line is not repeated under it. */}
+      {!accounts.some((a) => a.status === 'rejected') && (
+        <p className="text-sm text-default-secondary">
+          Bingung di salah satu langkah?{' '}
+          <a href={helpUrl ?? help.page} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-default-brand underline">
+            {helpUrl ? 'Tanya bantuan lewat WhatsApp' : 'Buka halaman bantuan UMKMall'}
+          </a>
+          {help.whatsapp && <span> ({helpNumberText(help.whatsapp)})</span>}
+        </p>
+      )}
     </Page>
   )
 }
@@ -237,6 +242,11 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
               <li key={step}>{step}</li>
             ))}
           </ol>
+          {help.whatsapp && (
+            <p className="text-sm text-default-primary">
+              Nomor WhatsApp bantuan UMKMall: <span className="font-semibold">{helpNumberText(help.whatsapp)}</span>
+            </p>
+          )}
           <p className="text-xs text-default-secondary">
             Pengajuan ini tidak bisa diajukan ulang dari POS.
             {account.lastSyncedAt ? ` Terakhir dicek ${dateTime(account.lastSyncedAt)}.` : ''}

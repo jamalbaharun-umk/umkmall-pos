@@ -97,9 +97,12 @@ export const noCountComparison = (previousCount: number): string | undefined =>
 export function previousLine(period: Period, full: number, sofar: number): string {
   const name = periodInfo(period).previous
   const cap = name.charAt(0).toUpperCase() + name.slice(1)
-  return full === sofar
-    ? `${cap}: ${formatRupiah(full)}`
-    : `${cap} seluruhnya: ${formatRupiah(full)} · ${periodInfo(period).sameSpan}: ${formatRupiah(sofar)}`
+  if (full === sofar) return `${cap}: ${formatRupiah(full)}`
+  // R8 r8-o-10: "kemarin sampai jam ini: Rp0" beside the full day read as "zero or two million?".
+  const span = periodInfo(period).sameSpan
+  return sofar === 0
+    ? `${cap} seluruhnya: ${formatRupiah(full)} · belum ada penjualan ${span}`
+    : `${cap} seluruhnya: ${formatRupiah(full)} · ${span}: ${formatRupiah(sofar)}`
 }
 
 /** Money tile values; the dashboard writes full rupiah in a figure and short rupiah only on an axis or a title. */

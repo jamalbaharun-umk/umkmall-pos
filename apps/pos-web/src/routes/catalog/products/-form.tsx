@@ -589,7 +589,7 @@ function UnitsEditor({
       {rows.map((r, i) => {
         const hint = unitHint(r, baseUnit, sellingPrice)
         return (
-          <fieldset key={i} className="grid gap-3 rounded-lg border border-border-light p-4 md:grid-cols-3">
+          <fieldset key={i} className="grid gap-3 rounded-lg border border-border-light p-4 lg:grid-cols-3">
             <legend className="px-1 text-sm font-medium text-default-primary">Satuan {i + 1}</legend>
             <TextField
               label="Nama satuan"
@@ -620,7 +620,7 @@ function UnitsEditor({
               error={errors[`units.${i}.price`] ?? moneyTextError(r.price)}
             />
             <MoneyPreview value={r.price} />
-            <div className="flex items-center justify-between gap-2 md:col-span-3">
+            <div className="flex items-center justify-between gap-2 lg:col-span-3">
               <span className="text-xs text-default-secondary">{hint}</span>
               <Button
                 type="text"
