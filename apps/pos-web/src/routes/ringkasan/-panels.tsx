@@ -86,7 +86,9 @@ export function useSummary<K extends SummaryKind>(kind: K, quiet = false): { loa
 
 const rp = (n: number) => formatRupiah(n)
 const pcs = (n: number) => `${n.toLocaleString('id-ID')} pcs`
-const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-4 md:grid-cols-2">{children}</div>
+// R8 r8-o-09: two charts side by side only from xl. At tablet width (800 px with the sidebar) half a row cut the
+// legend's method names and dropped days from the 7-day axis.
+const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-4 xl:grid-cols-2">{children}</div>
 // R7-a2-01: a tile is never narrower than its rupiah value (11rem); tiles wrap to the next row instead of spilling.
 const Tiles = ({ children }: { children: ReactNode }) => (
   <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3 [&>*]:min-w-0">{children}</div>

@@ -20,7 +20,7 @@ export function monthName(month: string): string {
 export const allZero = (values: number[]): boolean => values.every((v) => v <= 0)
 
 /** A bar's label: the full voucher name is long, so a phone gets it cut with an ellipsis. */
-export const clip = (text: string, max = 22): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
+export const clip = (text: string, max = 44): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
 /** The share of a quota used, 0 to 100 (whole numbers; a quota of 0 is full). */
 export const usedPercent = (used: number, quota: number): number =>
