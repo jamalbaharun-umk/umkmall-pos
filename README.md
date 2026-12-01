@@ -192,12 +192,18 @@ built.
 |---|---|---|
 | Owner sign-in by WhatsApp code | No new password for Bu Ani | ✅ Built into the POS: UMKMall checks the code, one account is one store |
 | Owner PIN set or reset by WhatsApp code (**Pengaturan** → **Keamanan**) | A forgotten PIN comes back with a code on the owner's own phone, not a new sign-in | ✅ The code comes from UMKMall's WhatsApp sign-in |
+| Owner PIN asked the first time it is needed | Sign-in has no PIN step; the first void, large discount or helper handover asks for the WhatsApp code, then the PIN, and carries on | ✅ The code comes from UMKMall's WhatsApp sign-in |
+| First product with no category, empty **Stok awal** sells as **Tanpa stok** | A new store adds its first product in one form; nothing is blocked by an empty stock field | ✅ POS tool `create_product` |
+| **Isi harga** per category (**Pakai untuk yang kosong**) | Every drink of a template gets Rp5.000 in one tap; prices already typed stay | 💡 Suggest prices from UMKMall's HPP |
 | Setup paths (**Mulai**): business templates, HPP, CSV import | A new coffee stall starts with 22 ready products instead of a blank list | ✅ POS tool `import_hpp_products` for HPP results |
 | Setup checklist (**Kelengkapan toko**) | Shows what is left: owner PIN, tax, first sale | 💡 Show the same progress in UMKMall |
 | Step-by-step guides (**Panduan**) and **Teks besar** | An older owner learns each screen, with larger text | 💡 Link the guides from UMKMall help |
 | Store profile, logo, static QRIS, tax, timezone | Receipts and reports carry the shop's identity | ✅ POS tool `business_context` |
 | Staff with PINs, roles and permissions | Each receipt has a name; helpers see only what they need | 💡 Invite staff with their own UMKMall account |
 | Paired cashier devices (6-digit code) | A staff phone sells without the owner's login | 💡 Manage devices from UMKMall |
+| Device names unique per store, one open code per phone, **HP ini sudah terpasang** for a store without staff | Two phones are never both called "Kasir 1"; a paired phone of a solo owner opens with **Masuk sebagai pemilik** | 💡 Manage devices from UMKMall |
+| Warning when a cashier is still signed in on another device | Two tills, one drawer: the sign-in toast names the other phone, nothing is blocked | 💡 Show live devices in UMKMall |
+| Receipt footer and paper width (58 or 80 mm) on the store profile | The receipt ends with "Barang yang sudah dibeli tidak dapat ditukar" and fits the store's printer | ✅ POS tool `business_context` reads the profile |
 | Owner-alone mode | A one-person warung skips staff menus and shift opening | ✅ POS tools `current_shift`, `record_sale` |
 | Hand over to a helper (**Serahkan ke pembantu**) | A relative sells for an hour; no cost, profit or void access | 💡 Show helper sales in UMKMall's daily summary |
 | **Ganti kasir** at the till | The morning cashier hands the till to the evening one; the shift stays open and a half-done cart is held first | 💡 Show who sold when in UMKMall |
@@ -209,6 +215,10 @@ built.
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | Cashier screen on desktop and phone | Sell a plate of rice in a few taps | ✅ POS tool `record_sale`: "record two iced teas, cash" |
+| **Bayar uang pas** and quick-cash chips | A 3-item cash sale with the exact money is 5 taps | ✅ `record_sale` pays the server's amount due |
+| Keyboard barcode scanner with no field focused | A USB scanner works the moment the till opens; a code scanned twice in 1.5 s counts once | 💡 Not an agent tool |
+| **Harga grosir** customer | A building contractor or reseller pays the lowest wholesale price at any quantity; a dus keeps its fixed price | ✅ `record_sale` with the customer prices the same way |
+| EDC approval code on a card sale (**Kode persetujuan EDC**, optional) | A disputed card payment is matched with the bank's statement by the code on the receipt | 💡 Match card payments in Catatan Keuangan |
 | Sizes and colours as one tile | A clothing shop shows one *Kaos Polos* tile; the cashier picks Hitam M in the picker | 💡 Variants are not an agent tool yet |
 | **Tahan keranjang** (hold a cart) | A customer runs back for her wallet; the cashier serves the next one and opens the cart again later | 💡 Not an agent tool |
 | Camera barcode scan | A phone replaces a barcode scanner | 💡 Reuse scanned codes in UMKMall labels |
@@ -219,6 +229,8 @@ built.
 | Cash, debit, static QRIS, **Kasbon** | Take money the way the customer pays | ✅ POS tool `list_payment_methods` |
 | Receipts: print and **Kirim struk WhatsApp** | Paper or a WhatsApp message | 💡 Link the receipt to a UMKMall shop page |
 | Void with admin PIN and reason | Mistakes are corrected openly | The agent cannot void, by design |
+| **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
+| Hold numbers **Menunggu M3** and **Tahan T3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
 | Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
 | **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
 
@@ -230,11 +242,15 @@ built.
 | Money fields read **20rb** and **1,5jt** | Type the amount the way you say it; **Terbaca: Rp20.000** shows under the field | 💡 The same reader in UMKMall's forms |
 | **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open shift the owner's PIN is needed above Rp100.000; a closed shift's correction always needs a second person's PIN | The agent cannot correct cash, by design |
 | **Tutup hari** | One screen: count the drawer, take your share, leave the float | 💡 A daily summary in UMKMall |
+| Reason for a drawer difference at close, last close shown when opening | A Rp20.000 shortfall is written down as "kembalian salah", not argued about tomorrow | 💡 Show differences in UMKMall's daily summary |
 | **Kas toko** and collector deposits | Cash collected on the road is tracked until handed in | ✅ Money movements in `ledger_entries` |
 | Receivables (**Piutang**), instalments, corrections | Ibu Rina's balance and due date | ✅ POS tools `list_receivables`, `record_receivable_payment` |
 | Kasbon limit (**Batas utang**) and default due days (**Jatuh tempo bawaan**) per customer | Pak Joko may owe up to Rp200.000; past it the till asks for the owner's PIN or a smaller kasbon | 💡 Warn the owner in UMKMall about customers near their limit |
 | **Laporan kasbon** (debts by age) and **Kirim pengingat** by WhatsApp on **Piutang** | Remind late payers politely | 💡 Cashflow planning in UMKMall |
+| Editable WhatsApp reminder and kasbon statement by WhatsApp | The owner writes the reminder in her own words and sends the customer the full list of what is owed | 💡 Cashflow planning in UMKMall |
+| Collector list most overdue first, **Uang di penagih, belum disetor** | The collector starts with the oldest debt; the owner sees cash still on the road | ✅ Money movements in `ledger_entries` |
 | Expenses (**Pengeluaran**) | Electricity and wages stop hiding | ✅ Read through `ledger_entries` into Catatan Keuangan |
+| Expenses without signal, receipt photo, own categories, **Belanja pasar/bahan** | Market shopping is noted on the phone at the market and sent when the signal comes back; the nota photo stays with it | ✅ Read through `ledger_entries`; the photo stays in the POS |
 
 ### Stock, buying and cost
 
@@ -244,12 +260,18 @@ built.
 | **Produk varian**: one product in sizes and colours, each with its own price and stock | *Kaos Polos* in S, M, L × Hitam, Putih is 6 products made in one form | 💡 Variants are not an agent tool yet |
 | CSV import (Excel, Moka, Majoo), with **Ukuran** and **Warna** columns for variants | Move an old product list in one go | 💡 Import a UMKMall catalog the same way |
 | Low stock and expiry warnings | Restock the oil, sell the bread first | ✅ POS tool `get_product_stock` |
+| **Kurangi stok** (broken, lost, expired, used by the shop) | Two cracked eggs leave the stock with a reason; their cost shows in Untung rugi | 💡 Not an agent tool |
+| Product list sort, **Segera kedaluwarsa** filter, 25/50/100 per page | The dashboard's expiry card opens the products to sell first | ✅ POS tool `search_products` |
+| Selling below cost allowed with a warning | A clearance sale is saved; the form says it sells at a loss | The agent still refuses a price below cost |
+| A refused save names the clash ("SKU sudah dipakai Kopi Susu") | The owner knows which product to change, with no "reload" advice | The agent never changes an existing product, by design |
 | Suppliers | Know who sells what | ✅ POS tools `list_suppliers`, `create_supplier` |
 | Purchases, due dates, supplier payments and returns | Keep supplier debts visible | ✅ POS tools `stock_in`, `purchasing_report` |
 | Buy per dus, paid at once, new supplier in the form | Type "2 dus at Rp110.000" as on the invoice; it is stocked as 80 pcs and paid from the drawer in the same step | ✅ `stock_in` records the stock; it never pays, paying stays with the owner |
 | Stock count (**Stok opname**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
+| **Hitung stok** filled from a category, scan to find a line | Count the drinks shelf only; blank lines are skipped, a counted 0 is saved | 💡 Count drafts prepared by the agent |
 | [Ingredients, recipes, production](#-star-feature-ingredients-recipes-and-production) | True cost per portion | ✅ POS tools `hpp_product_data`, `create_recipe` |
 | **Potong bahan saat terjual** (ingredients leave stock when a menu sells) | Selling a fried rice takes one egg off the egg stock; the tile shows **Bisa dibuat 12** | ✅ A sale through `record_sale` draws the ingredients the same way |
+| Cooked menu with no stock points to **Produksi** | A bread tile reads **Belum ada stok jadi**; the owner gets **Buka Produksi** | ✅ POS tool `hpp_product_data` |
 
 ### Seeing the business
 
@@ -258,6 +280,10 @@ built.
 | Dashboard with charts, best sellers, daily target | See today in one glance | ✅ POS tool `store_summary` |
 | Sales, product, cashier, purchase reports, CSV and PDF | Send the month to a bookkeeper | ✅ POS tools `sales_report`, `product_report` |
 | Profit and loss, sales against expenses | Is the shop really earning? | ✅ POS tools `profit_loss`, `product_margins` |
+| Plain words in every report, CSV and PDF | "Uang masuk dari jualan", "Harga beli barang", "Paling laku" instead of accounting terms | ✅ The same figures through `sales_report` and `profit_loss` |
+| One day's profit explained | On **Hari ini** the profit from selling comes first; a salary paid today no longer looks like a losing day | ✅ `profit_loss` gives both figures |
+| Dashboard: yesterday in full, **Naik 5% dibanding Selasa lalu**, profit after store costs | Compare a Tuesday with last Tuesday, not with a quiet Sunday | ✅ POS tool `store_summary` |
+| **Laporan penjualan** per cashier (**Semua kasir** chips) | See what the evening cashier sold | ✅ POS tool `sales_report` |
 | Usage events (optional PostHog, no personal data) | No work for the shop | 💡 Measure adoption across UMKMall |
 
 ### Safety and every screen
@@ -889,6 +915,109 @@ Shortcuts for the days when one person does everything.
 
 <p><img src="docs/screenshots/asisten/pengaturan-desktop.png" alt="Asisten UMKMall settings" width="64%" /> <img src="docs/screenshots/pin-whatsapp/kode-hp.png" alt="WhatsApp code for the owner PIN on a phone" width="28%" /></p>
 
+### 34. A first day without fuss
+
+> Pak Darto opens his store account at night and wants to sell tomorrow morning.
+
+- Sign-in asks for no PIN. The first time the owner PIN is needed (a void, a discount above 30% or
+  **Serahkan ke pembantu**), the screen shows **Perlu PIN pemilik**: a WhatsApp code, then the new PIN, then the screen
+  carries on. A cashier is told the owner has to do it.
+- The first product can be saved before any category exists; it goes into **Umum**. Leaving **Stok awal** empty makes
+  it **Tanpa stok**, so it sells at once. Typing a number, 0 included, keeps the stock counted.
+- After a template, **Isi harga** takes one price for a whole category with **Pakai untuk yang kosong**. Prices
+  already typed stay.
+- The store address may wait. **Pengaturan** → **Profil toko** holds an optional line for the bottom of the receipt
+  (**Tulisan di bawah struk**) and the receipt paper width (58 mm or 80 mm).
+- After adding staff, the staff list offers **Pasang HP kasir**. A paired phone of a store without staff opens with
+  **Masuk sebagai pemilik**. When a cashier signs in while still signed in on another phone, the toast names that
+  phone.
+
+<!-- Screenshots to add from a clean demo store: "Perlu PIN pemilik" in the void dialog (phone), "Isi harga" with
+     "Pakai untuk yang kosong" (desktop), a receipt with its footer on 80 mm paper. -->
+
+### 35. A smoother till
+
+> Saturday again. A contractor buys 2 sacks of cement, a card customer waits, and Budi scans a whole basket.
+
+- With cash and an empty amount field, the button reads **Bayar uang pas** and records the exact money. Quick-cash
+  chips sit in one sliding row.
+- A USB barcode scanner works even when no field is selected. A code scanned twice within 1.5 seconds counts once.
+- In **Pelanggan**, a customer marked **Harga grosir** pays each product's lowest wholesale price at any quantity. A dus
+  keeps its own price, and the receipt shows **Harga grosir** with what it saved.
+- For a card, the till asks the cashier to wait for **DISETUJUI** on the EDC machine first, and offers **Kode
+  persetujuan EDC (boleh kosong)**. The code is printed on the receipt and shown in **Riwayat**.
+- **Riwayat** finds a sale by its receipt number or the customer's name, with **Hari ini** and **Kemarin** chips. A held
+  cart keeps its voucher; waiting sales read **Menunggu M3**, held carts **Tahan T3**, and a paid one **Struk #7 (tadi
+  M3)**.
+
+<!-- Screenshots to add: the debit pay step with "Kode persetujuan EDC" (phone), a "Harga grosir" receipt (phone),
+     Riwayat search (desktop). -->
+
+### 36. Stock that leaves without a sale
+
+> Ten eggs cracked on the way, and three loaves of bread are nearly out of date.
+
+- On a product's page, **Kurangi stok** takes the amount and a reason: **Rusak**, **Hilang**, **Kedaluwarsa** or
+  **Dipakai sendiri**. The oldest batch goes first, the stock history names the reason, and the cost shows in
+  **Untung rugi** with the stock-count difference.
+- The dashboard card **Segera kedaluwarsa** opens the product list filtered to stock ending within 30 days. The list
+  sorts by newest, name, stock or price, and shows 25, 50 or 100 a page.
+- **Hitung stok** fills its lines from one category or from every stocked product, with the system stock beside each.
+  A scanned barcode finds its line. Blank lines are skipped on save; a counted 0 is saved.
+- A product priced below its cost is saved with a warning, for a clearance sale. **Beli per dus?** on the product form
+  works out the cost per piece from the pack price.
+- A refused save says which product is in the way, such as "SKU sudah dipakai Kopi Susu", next to the field.
+- A cooked menu with no stock made yet reads **Belum ada stok jadi** at the till, and the owner gets **Buka Produksi**.
+
+<!-- Screenshots to add: the "Kurangi stok" dialog (phone), the product list filtered to "Segera kedaluwarsa"
+     (desktop), "Hitung stok" filled from a category (desktop). -->
+
+### 37. Expenses from the market
+
+> Bu Ani buys chillies and gas at the market, where her phone has no signal.
+
+- **Belanja pasar/bahan** is the first category. Goods kept in stock still go through **Pembelian**; the form says so.
+- **Gas & BBM** and **Kemasan** are categories too. **Lainnya** takes the shop's own name, such as "Sumbangan RT", which
+  then comes back as a chip and gets its own row in the totals.
+- Without signal, the expense is kept on the phone and the form says so. **Belum terkirim** on **Pengeluaran** sends it
+  when the signal returns, oldest first.
+- The receipt photo (nota) is attached to the expense, made smaller by the phone first.
+- **Uangnya diambil dari laci kasir?** answers **Ya, dari laci** by default while a shift is open, and shows how much
+  the drawer goes down.
+
+<!-- Screenshots to add: the expense form with "Belanja pasar/bahan" and a nota photo (phone), the "Belum terkirim"
+     panel (phone). -->
+
+### 38. Closing the drawer and chasing kasbon
+
+> The drawer is Rp20.000 short tonight, and Pak Joko is three weeks late.
+
+- **Tutup kasir** asks why the count differs, from a short list or in a note. The shift detail keeps the reason.
+  **Buka kasir** shows the last close and fills it in with one tap.
+- **Penagihan** lists the most overdue kasbon first, with the sale number, the due date and **Terlambat n hari**.
+- **Kirim pengingat** opens a message the owner can edit, with the WhatsApp number and optional payment details. The
+  customer report sends the whole kasbon statement by WhatsApp.
+- **Piutang** shows **Uang di penagih, belum disetor** while a collector still holds cash.
+
+<!-- Screenshots to add: "Tutup kasir" asking for the difference reason (phone), Penagihan sorted by lateness
+     (phone). -->
+
+### 39. Reports in plain words
+
+> Bu Ani is not an accountant, and the report should not need one.
+
+- Every report, CSV and PDF uses the same everyday labels: **Uang masuk dari jualan**, **Harga beli barang**, **Total
+  sebelum diskon**, **Dibayar langsung**, **Dijual kasbon (belum dibayar)** and **Paling laku**.
+- On **Hari ini**, **Untung rugi** first shows **Untung dari jualan hari ini**, then the profit after today's store
+  costs. A note explains that monthly costs such as wages, rent or electricity are booked in full on the day they are
+  paid; **Bulan ini** gives the fair picture.
+- The dashboard shows yesterday in full beside the same-time figure, compares today with the same weekday last week
+  (**Naik 5% dibanding Selasa lalu**), and shows profit after store costs this month.
+- **Laporan penjualan** can show one cashier at a time. CSV files open straight in Excel.
+
+<!-- Screenshots to add: Untung rugi on "Hari ini" with the cost note (desktop and phone), the dashboard hero with the
+     weekday comparison (phone). -->
+
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
 
@@ -905,7 +1034,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | 💳 Real QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🖨 Thermal printer receipts | Print straight from the counter |
 | 👤 Invite an admin with their own UMKMall account | Share the work safely |
-| 📶 Offline cashier and 🛍 online store stock sync *(being explored)* | Keep selling without signal; one stock for shop and online |
+| 📶 Offline cashier and 🛍 online store stock sync *(being explored)* | Keep selling without signal (expenses already work offline); one stock for shop and online |
 | 🌐 Launch on `pos.umkmall.id` | Use it with no installation |
 
 Also noted for later: multiple outlets, restaurant tables and label printing.
