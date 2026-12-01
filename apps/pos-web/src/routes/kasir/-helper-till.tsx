@@ -149,7 +149,7 @@ export function HelperTill({
           <Card>
             <Empty
               title="Kasir belum dibuka"
-              hint="Penjualan pembantu masuk ke shift pemilik. Kembali ke pemilik untuk membuka shift."
+              hint="Penjualan pembantu masuk ke sesi kasir pemilik. Kembali ke pemilik untuk membuka sesi kasir."
             />
           </Card>
         ) : products.length === 0 ? (

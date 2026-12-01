@@ -43,9 +43,13 @@ const openingCash = cash.refine((v) => v <= MAX_OPENING_CASH, {
 const OpenInput = z.object({ openingCash }).strict();
 // UMK-2122: `ownerTakes`, the cash the owner takes from the counted drawer at "Tutup hari" (owner only), and
 // `shiftId`, the shift the screen counted (required with a take): a close of another shift answers 409.
+// R9: the counted drawer is bounded like the screen bounds it, so a typo of extra zeros is refused here too.
+const countedCash = cash.refine((v) => v <= MAX_OPENING_CASH, {
+  message: 'Uang di laci paling banyak Rp100.000.000. Periksa lagi angkanya.',
+});
 const CloseInput = z
   .object({
-    countedCash: cash,
+    countedCash,
     ownerTakes: cash.optional(),
     shiftId: z.string().uuid('Sesi kasir tidak dikenal').optional(),
     // Why the count differs from the expected cash; `other` needs a note.

@@ -124,7 +124,7 @@ function ReviewPage() {
         {items.length === 0 ? (
           <Empty
             title={filter === 'tinjau' ? 'Tidak ada yang perlu ditinjau' : 'Belum ada pembayaran di daftar ini'}
-            hint="Pembayaran yang masuk setelah tagihan ditutup, pembayaran ganda, atau jumlah yang tidak cocok muncul di sini. Gateway mengembalikannya otomatis."
+            hint="Pembayaran yang masuk setelah tagihan ditutup, pembayaran ganda, atau jumlah yang tidak cocok muncul di sini. Layanan pembayaran mengembalikannya otomatis."
           />
         ) : (
           <>
