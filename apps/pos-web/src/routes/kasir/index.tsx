@@ -585,7 +585,7 @@ function Register({
           setQuoteState(r.ok ? 'idle' : r.status === 0 ? 'offline' : 'error')
         })
         // A rejected call is a lost connection (a sign-in redirect is thrown through by the server function itself).
-        .catch(() => !stale && setQuoteState('offline'))
+        .catch(() => !stale && setQuoteState(navigator.onLine ? 'error' : 'offline'))
     }, 250)
     return () => {
       stale = true

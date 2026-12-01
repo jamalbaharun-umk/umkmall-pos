@@ -9,7 +9,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { TextField } from '@umkmall/ui/primitives'
 import { deviceStore } from '@/lib/outbox'
 import { createSale } from './-api'
-import { asCashSale, refusedForLimit, saleOutbox, sentText, tempReceiptLabel, withSmallerKasbon, type QueuedSale } from './-sale-outbox'
+import { asCashSale, kasbonRest, refusedForLimit, saleOutbox, sentText, tempReceiptLabel, withSmallerKasbon, type QueuedSale } from './-sale-outbox'
 
 export const SALE_OUTBOX_CHANGED = 'pos-sale-outbox-changed'
 
@@ -184,6 +184,8 @@ function LimitWayOut({
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string>()
+  const smaller = withSmallerKasbon(item, item.key)
+  const extraCash = (smaller.body.paid ?? 0) - (item.body.paid ?? 0)
 
   // Sends `sale` now. A new key is made for a changed request: the refused one never became a sale.
   async function sendNow(sale: QueuedSale, ownerPin?: string) {
@@ -219,6 +221,11 @@ function LimitWayOut({
       <p className="text-sm text-default-secondary">
         Pelanggan melewati batas kasbon. Panggil pemilik, atau pilih salah satu cara di bawah.
       </p>
+      {extraCash > 0 && (
+        <p className="text-sm font-semibold text-default-primary">
+          Kurangi kasbon: tagih tunai {rupiah(extraCash)} lagi, kasbon jadi {rupiah(kasbonRest(smaller))}.
+        </p>
+      )}
       <ActionRow align="start">
         {cashMethodId && (
           <Button
