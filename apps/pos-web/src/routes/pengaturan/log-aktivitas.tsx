@@ -228,7 +228,7 @@ function LogScreen() {
                         <TableCell>{actorLabel(r.actor)}</TableCell>
                         <TableCell>
                           {r.group ? (
-                            <Badge color={GROUP_TONE[r.group]} size="small">
+                            <Badge color={GROUP_TONE[r.group]}>
                               {actionLabel(r.event)}
                             </Badge>
                           ) : (

@@ -332,3 +332,22 @@ html, body {
   /* the success toast and banners carry white text: #0ea06e under it is 3.4:1 */
   --surface-default-success: 8 118 96;
 }
+
+/*
+ * Tap targets (designer 2026-12-01, antislop): every button is at least 44 px tall, the small steps included, and an
+ * icon-only one is 44 x 44. Covers the Button (all steps but `compact`, the table-row and keypad control), the Chip
+ * and the SegmentedControl's segments. packages/ui is not edited here, so this keys on their base classes.
+ */
+:is(button, a)[class*="inline-flex"][class*="rounded-full"][class*="duration-150"]:not([class~="py-ds-3xs"], [class~="p-ds-3xs"]),
+button[class*="inline-flex"][class*="rounded-ds-full"][class~="border"]:not([class~="py-ds-3xs"]),
+[role="radiogroup"] > button[role="radio"] {
+  min-height: 44px;
+}
+:is(button, a)[class*="inline-flex"][class*="rounded-full"][class*="duration-150"]:is([class~="p-2.5"], [class~="p-3"], [class~="p-1.5"]) {
+  min-width: 44px;
+}
+[role="radiogroup"] > button[role="radio"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

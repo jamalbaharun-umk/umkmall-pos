@@ -175,7 +175,7 @@ function OrderPage() {
       }
     >
       <div className="-mt-3 flex flex-wrap items-center gap-2 text-sm text-default-secondary">
-        <Badge color={badge.tone} size="small">
+        <Badge color={badge.tone}>
           {badge.label}
         </Badge>
         <span>{order.supplierName}</span>

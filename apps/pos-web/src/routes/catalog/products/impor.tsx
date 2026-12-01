@@ -173,7 +173,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
             ]}
             status={
               r.status === 'ok' ? (
-                <Badge color="success" size="small">
+                <Badge color="success">
                   OK
                 </Badge>
               ) : (
@@ -210,7 +210,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
             <TableCell>{extrasText(r, rupiah)}</TableCell>
             <TableCell className="min-w-48 whitespace-normal">
               {r.status === 'ok' ? (
-                <Badge color="success" size="small">
+                <Badge color="success">
                   OK
                 </Badge>
               ) : (

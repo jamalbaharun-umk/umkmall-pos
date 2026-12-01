@@ -230,7 +230,7 @@ function LineFlags({ l }: { l: RecipeLine }) {
   return (
     <>
       {flagsOf(l).map((f) => (
-        <Badge key={f} color={f === 'deleted' ? 'danger' : 'warning'} size="small">
+        <Badge key={f} color={f === 'deleted' ? 'danger' : 'warning'}>
           {FLAG_TEXT[f]}
         </Badge>
       ))}
@@ -279,7 +279,7 @@ function LinesTable({ r, onSetCost }: { r: Recipe; onSetCost: (l: RecipeLine) =>
                   <span className="flex flex-wrap items-center gap-2">
                     {nameOf(l)}
                     {l.kind === 'sub_recipe' && (
-                      <Badge color="light" size="small">
+                      <Badge color="light">
                         Resep dasar
                       </Badge>
                     )}

@@ -21,7 +21,7 @@ function Flags({ r }: { r: RecipeSummary }) {
   return (
     <span className="flex flex-wrap gap-1">
       {flags.map((f) => (
-        <Badge key={f} color={f === 'deleted' ? 'danger' : 'warning'} size="small">
+        <Badge key={f} color={f === 'deleted' ? 'danger' : 'warning'}>
           {FLAG_TEXT[f]}
         </Badge>
       ))}

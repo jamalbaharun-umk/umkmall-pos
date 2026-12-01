@@ -404,7 +404,7 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
                   {formatDay(r.expiresAt)} · {r.qty} {r.unit.toLowerCase()}
                 </p>
               </div>
-              <Badge color={r.expired ? 'danger' : 'warning'} size="small" className="shrink-0 whitespace-nowrap">
+              <Badge color={r.expired ? 'danger' : 'warning'} className="shrink-0 whitespace-nowrap">
                 {expiryText(r.daysLeft)}
               </Badge>
             </li>

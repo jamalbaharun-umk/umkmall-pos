@@ -166,7 +166,7 @@ function DevicesPage() {
                 title={d.id === thisDeviceId ? `${d.name} (perangkat ini)` : d.name}
                 facts={[{ label: 'Terhubung', value: dateTime(d.createdAt) }]}
                 status={
-                  <Badge color={d.revokedAt ? 'light' : 'success'} size="small">
+                  <Badge color={d.revokedAt ? 'light' : 'success'}>
                     {d.revokedAt ? `Dicabut ${dateTime(d.revokedAt)}` : 'Aktif'}
                   </Badge>
                 }
@@ -200,7 +200,7 @@ function DevicesPage() {
                     {d.id === thisDeviceId && <span className="ml-2 text-default-brand">(perangkat ini)</span>}
                   </TableCell>
                   <TableCell>
-                    <Badge color={d.revokedAt ? 'light' : 'success'} size="small">
+                    <Badge color={d.revokedAt ? 'light' : 'success'}>
                       {d.revokedAt ? `Dicabut ${dateTime(d.revokedAt)}` : 'Aktif'}
                     </Badge>
                   </TableCell>

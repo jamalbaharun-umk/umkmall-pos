@@ -60,7 +60,7 @@ function GuideCenter() {
             <li key={g.key} className="flex items-center justify-between gap-3 py-3">
               <span className="min-w-0 text-default-primary">{g.title}</span>
               <span className="flex shrink-0 items-center gap-2">
-                <Badge color={progress.has(g.key) ? 'success' : 'light'} size="small">
+                <Badge color={progress.has(g.key) ? 'success' : 'light'}>
                   {progress.has(g.key) ? 'Sudah' : 'Belum'}
                 </Badge>
                 <Button

@@ -34,7 +34,7 @@ const ALL = 'semua'
 function OrderBadge({ o }: { o: OrderSummary }) {
   const b = statusBadge(o)
   return (
-    <Badge color={b.tone} size="small">
+    <Badge color={b.tone}>
       {b.label}
     </Badge>
   )

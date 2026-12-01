@@ -366,7 +366,7 @@ const cashierKey = (r: Record<string, string | number | null>) =>
 /** A drawer difference with its word, never colour alone: "Pas", "Kurang Rp500", "Lebih Rp500". */
 function DiffBadge({ value }: { value: number }) {
   return (
-    <Badge color={value === 0 ? 'success' : value < 0 ? 'danger' : 'warning'} size="small">
+    <Badge color={value === 0 ? 'success' : value < 0 ? 'danger' : 'warning'}>
       {cashDiff(value)}
     </Badge>
   )
@@ -377,7 +377,7 @@ function DiffBadges({ short, over, uncounted = 0 }: { short: number; over: numbe
   // "Pas" is said only when every shift is counted (L8-04); an open shift has no difference yet.
   if (short === 0 && over === 0)
     return uncounted > 0 ? (
-      <Badge color="light" size="small">
+      <Badge color="light">
         Belum dihitung
       </Badge>
     ) : (
@@ -466,7 +466,7 @@ function ReportCards({ def, rows }: { def: ReportDef; rows: Report['rows'] }) {
                 (typeof r[l.badge.key] === 'number' ? (
                   <DiffBadge value={r[l.badge.key] as number} />
                 ) : (
-                  <Badge color="light" size="small">
+                  <Badge color="light">
                     Belum dihitung
                   </Badge>
                 ))}
