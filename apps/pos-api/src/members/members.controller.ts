@@ -90,6 +90,9 @@ const QuickMemberInput = z
 
 const MemberQuery = z.object({ q: z.string().trim().max(60).optional() });
 const MemberListQuery = MemberQuery.extend(Paging);
+const SnapshotQuery = z.object({
+  after: z.string().uuid('Penanda halaman tidak sah').optional(),
+});
 
 const columns = {
   id: members.id,
@@ -109,6 +112,10 @@ const live = (tenantId: string, id?: string) =>
     isNull(members.deletedAt),
     id ? eq(members.id, id) : undefined,
   );
+
+/** The offline snapshot: the newest customers kept even without a limit or a balance, and the page size. */
+export const RECENT_CUSTOMERS = 40;
+const SNAPSHOT_PAGE = 100;
 
 const escapeLike = (q: string) => q.replace(/[\\%_]/g, (c) => `\\${c}`);
 
@@ -159,6 +166,67 @@ export class MembersService {
       )
       .orderBy(asc(members.name))
       .limit(20);
+  }
+
+  /**
+   * What a till keeps on the phone for the offline kasbon check: every customer who has a limit or an open balance,
+   * and the newest `RECENT_CUSTOMERS`, with the same amounts as `credit()`. Name, code and amounts only (no phone or
+   * address). Keyset-paged by id: `next` is the cursor of the following page, or null.
+   */
+  async offlineSnapshot(tenantId: string, after?: string) {
+    const today = storeToday(tenantId);
+    const rows = await this.db.execute<{
+      id: string;
+      name: string;
+      code: string;
+      credit_limit: string | null;
+      default_due_days: number;
+      owed: string;
+      overdue_days: number | null;
+    }>(sql`
+      select m.id, m.name, m.code, m.credit_limit, m.default_due_days,
+             coalesce(o.owed, 0) as owed,
+             (${today} - o.oldest_due)::int as overdue_days
+      from ${members} m
+      left join (
+        select member_id, sum(rest) as owed, min(due_date) as oldest_due
+        from ${receivables}
+        where tenant_id = ${tenantId} and rest > 0
+        group by member_id
+      ) o on o.member_id = m.id
+      where m.tenant_id = ${tenantId}
+        and m.deleted_at is null
+        ${after ? sql`and m.id > ${after}` : sql``}
+        and (
+          m.credit_limit is not null
+          or coalesce(o.owed, 0) > 0
+          or m.id in (
+            select r.id from ${members} r
+            where r.tenant_id = ${tenantId} and r.deleted_at is null
+            order by r.created_at desc, r.id desc
+            limit ${RECENT_CUSTOMERS}
+          )
+        )
+      order by m.id
+      limit ${SNAPSHOT_PAGE + 1}
+    `);
+    const page = [...rows].slice(0, SNAPSHOT_PAGE);
+    const data = page.map((r) => {
+      const owed = Number(r.owed);
+      return {
+        id: r.id,
+        name: r.name,
+        code: r.code,
+        owed,
+        overdueDays: owed > 0 ? Math.max(0, r.overdue_days ?? 0) : 0,
+        creditLimit: r.credit_limit === null ? null : Number(r.credit_limit),
+        defaultDueDays: r.default_due_days,
+      };
+    });
+    return {
+      data,
+      next: rows.length > SNAPSHOT_PAGE ? page[page.length - 1].id : null,
+    };
   }
 
   /**
@@ -431,6 +499,17 @@ export class MembersController {
   async picker(@CurrentSession() s: PosSession, @Query() query: unknown) {
     const { q } = validate(MemberQuery, query);
     return { data: await this.members.pick(s.tenantId, q) };
+  }
+
+  /** The till keeps this on the phone for the offline kasbon check; amounts only, never phone or address. */
+  @Get('offline-snapshot')
+  @RequirePermission('sales.create')
+  async offlineSnapshot(
+    @CurrentSession() s: PosSession,
+    @Query() query: unknown,
+  ) {
+    const { after } = validate(SnapshotQuery, query);
+    return this.members.offlineSnapshot(s.tenantId, after);
   }
 
   /** The till's "Tambah pelanggan baru": adds only, answers the picker's fields, never lists or changes anyone. */

@@ -18,6 +18,9 @@ export type QueuedSale = OutboxRecord & {
   localNumber: number
   /** The lines for the temporary receipt: name and quantity as rung up (prices come from pos-api when sent). */
   lines: { name: string; qty: number }[]
+  /** r8-05: the cash the customer handed over and the change, shown on the temporary receipt. */
+  received?: number
+  change?: number
 }
 
 const isQueuedSale = (x: unknown): x is QueuedSale =>
@@ -34,6 +37,9 @@ export const saleOutbox = createOutbox<QueuedSale>('pos.sale-outbox.v1', isQueue
 /** co-05: said when a QR, VA or link sale gets no answer; "Terima tunai" follows it. */
 export const ONLINE_NEEDS_SIGNAL = 'QRIS butuh sinyal. Terima tunai?'
 
+/** r8-04: a kasbon past the limit that was kept with "PIN saat terkirim": it waits for the owner, it is not sent first. */
+export const PIN_LATER_TEXT = 'Kasbon melewati batas utang. Menunggu PIN pemilik: ketik PIN di bawah untuk mengirim.'
+
 /** Only cash, debit and kasbon wait for a signal; a method paid through a gateway needs it right now. */
 export const canQueueSale = (kind: string | undefined) => kind === 'cash' || kind === 'debit' || kind === 'credit'
 
@@ -43,7 +49,7 @@ export function queuedSale(
   actorId: string,
   label: string,
   amount: number,
-  extra: { localNumber: number; lines: QueuedSale['lines'] },
+  extra: { localNumber: number; lines: QueuedSale['lines']; received?: number; change?: number },
   now = new Date(),
 ): QueuedSale {
   const { key, ownerPin: _pin, ...body } = input
@@ -95,3 +101,9 @@ export function withSmallerKasbon(i: QueuedSale, key: string): QueuedSale {
   const paid = Math.max(i.amount - (i.refusal?.maxAllowed ?? 0), 0)
   return { ...i, key, error: undefined, refusal: undefined, body: { ...i.body, paid } }
 }
+
+/** r8-06: said when "Kirim sekarang" finds no signal, so the button never looks dead. */
+export const NO_SIGNAL_YET = 'Belum ada sinyal. Penjualan tetap tersimpan di HP dan dicoba lagi otomatis.'
+
+/** What a pressed "Kirim sekarang" says after the run: nothing when something went through or nothing waits. */
+export const manualFlushNote = (sent: number, waiting: number) => (sent === 0 && waiting > 0 ? NO_SIGNAL_YET : null)

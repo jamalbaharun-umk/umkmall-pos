@@ -376,3 +376,8 @@ nav[aria-label="Navigasi halaman"] :is(button, a)[class*="inline-flex"][class*="
   overflow: visible;
   overflow-wrap: anywhere;
 }
+
+/* r8-07: the "n belum terkirim" chip stays out of the way while a sheet or dialog is open. */
+body:has([role='dialog']) .queued-chip {
+  display: none;
+}

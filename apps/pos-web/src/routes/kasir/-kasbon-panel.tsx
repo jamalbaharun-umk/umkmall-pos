@@ -3,13 +3,14 @@ import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'
 import type { CreditLimitRefusal, MemberCredit } from './-api'
+import { asOfText } from './-credit-cache'
 import { debtWarning, newKasbon } from './-kasbon'
 import { pinDigits } from './-void-helpers'
 
 // Design 60 screens 1 and 3 (UMK-2166/2167): the kasbon summary that sits above the fields, and "Melewati batas
 // utang", where the owner's PIN lets the kasbon through.
 
-export type CreditState = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'ready'; credit: MemberCredit; cached?: boolean }
+export type CreditState = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'ready'; credit: MemberCredit; cached?: boolean; asOf?: string }
 
 /** "Kasbon baru" and "Total utang jadi", first in the sheet so the Simpan button never covers them. */
 export function KasbonSummary({ due, downPayment, credit }: { due: number; downPayment: number; credit: CreditState }) {
@@ -53,10 +54,16 @@ export function DebtNotice({ credit, onRetry }: { credit: CreditState; onRetry: 
       </Alert>
     )
   const text = credit.state === 'ready' ? debtWarning(credit.credit, rupiah) : null
-  return text ? (
-    <Alert variant="warning" size="small">
-      {text}
-    </Alert>
+  const asOf = credit.state === 'ready' && credit.cached ? asOfText(credit.asOf) : null
+  return text || asOf ? (
+    <>
+      {text && (
+        <Alert variant="warning" size="small">
+          {text}
+        </Alert>
+      )}
+      {asOf && <p className="text-xs text-default-secondary">{asOf}</p>}
+    </>
   ) : null
 }
 
@@ -70,6 +77,7 @@ export function LimitScreen({
   onApprove,
   onShrink,
   onBack,
+  onCash,
 }: {
   memberName: string
   refusal: CreditLimitRefusal
@@ -80,6 +88,8 @@ export function LimitScreen({
   onApprove: (pin: string) => void
   onShrink: () => void
   onBack: () => void
+  /** r8-04: "Ubah jadi tunai" from the first screen, when the store has a cash method. */
+  onCash?: () => void
 }) {
   const [pin, setPin] = useState('')
   const [localError, setLocalError] = useState<string>()
@@ -140,6 +150,11 @@ export function LimitScreen({
       />
       )}
       <ActionRow>
+        {onCash && (
+          <Button width="auto" type="outline" color="light" disabled={busy} onClick={onCash}>
+            Ubah jadi tunai
+          </Button>
+        )}
         {refusal.maxAllowed > 0 ? (
           <Button width="auto" type="outline" color="light" disabled={busy} onClick={onShrink}>
             Kasbon maks {rupiah(refusal.maxAllowed)}

@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { Alert, Badge, Button } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, toast } from '@umkmall/ui/primitives'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
@@ -9,7 +9,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { TextField } from '@umkmall/ui/primitives'
 import { deviceStore } from '@/lib/outbox'
 import { createSale } from './-api'
-import { asCashSale, kasbonRest, refusedForLimit, saleOutbox, sentText, tempReceiptLabel, withSmallerKasbon, type QueuedSale } from './-sale-outbox'
+import { asCashSale, kasbonRest, manualFlushNote, PIN_LATER_TEXT, refusedForLimit, saleOutbox, sentText, tempReceiptLabel, withSmallerKasbon, type QueuedSale } from './-sale-outbox'
 
 export const SALE_OUTBOX_CHANGED = 'pos-sale-outbox-changed'
 
@@ -25,7 +25,7 @@ export function useSaleOutbox() {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
 
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (manual = false) => {
     const store = deviceStore()
     if (running.current || saleOutbox.read(store, actorId).length === 0) return setItems(saleOutbox.read(store, actorId))
     running.current = true
@@ -45,6 +45,8 @@ export function useSaleOutbox() {
         return { ok: true }
       })
       setItems(r.left)
+      const note = manual ? manualFlushNote(r.sent, r.left.filter((i) => !i.error).length) : null
+      if (note) toast(note, { variant: 'info', id: 'pos-no-signal' })
       if (r.sent > 0) {
         notifySuccess(sentText(sent))
         await router.invalidate()
@@ -94,7 +96,7 @@ export function QueuedSalesChip() {
   if (items.length === 0) return null
   const refused = items.filter((i) => i.error).length
   return (
-    <div className="sticky top-2 z-20 flex print:hidden">
+    <div className="queued-chip sticky top-2 z-20 flex print:hidden">
       <a
         href="#antrean-offline"
         className="inline-flex min-h-11 items-center gap-2 rounded-full border border-default-primary bg-white px-4 text-sm font-semibold text-default-primary shadow-sm"
@@ -132,7 +134,7 @@ export function QueuedSalesGuard({ outbox }: { outbox: ReturnType<typeof useSale
           </Link>
         )}
         {waiting > 0 && (
-          <Button type="outline" color="light" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
+          <Button type="outline" color="light" size="small" width="auto" isLoading={busy} onClick={() => void flush(true)}>
             Kirim sekarang
           </Button>
         )}
@@ -158,6 +160,24 @@ function TempReceipt({ item }: { item: QueuedSale }) {
         <span>Harus dibayar ({item.label})</span>
         <span>{rupiah(item.amount)}</span>
       </p>
+      {item.received !== undefined && (
+        <>
+          <p className="flex justify-between">
+            <span>Uang diterima</span>
+            <span>{rupiah(item.received)}</span>
+          </p>
+          <p className="flex justify-between">
+            <span>Kembalian</span>
+            <span>{rupiah(item.change ?? 0)}</span>
+          </p>
+        </>
+      )}
+      {item.received === undefined && (item.body.paid ?? 0) > 0 && (
+        <p className="flex justify-between">
+          <span>Bayar di muka</span>
+          <span>{rupiah(item.body.paid ?? 0)}</span>
+        </p>
+      )}
       <p className="mt-1 text-xs text-default-secondary">
         Harga akhir dihitung ulang oleh server saat terkirim.
       </p>
@@ -180,7 +200,7 @@ function LimitWayOut({
 }) {
   const actorId = useActorId()
   const router = useRouter()
-  const [asking, setAsking] = useState(false)
+  const [asking, setAsking] = useState(item.error === PIN_LATER_TEXT)
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string>()
@@ -297,11 +317,14 @@ export function SaleOutboxPanel({ cashMethodId }: { cashMethodId?: string }) {
   const showList = expanded || refusedCount > 0
   return (
     <section aria-label="Penjualan belum terkirim" id="antrean-offline" className="scroll-mt-16">
-      <Panel className="mb-4 flex flex-col gap-3 p-4">
+      <Panel className={`mb-4 flex flex-col gap-2 ${showList ? 'p-4' : 'p-3'}`}>
         <div>
           <h2 className="font-semibold text-default-primary">Penjualan belum terkirim ({items.length})</h2>
+          {/* off-till-09: one line while collapsed, so the product grid stays on a short screen. */}
           <p className="text-sm text-default-secondary">
-            Disimpan di HP ini saat tidak ada sinyal. Dikirim otomatis begitu sinyal kembali. Belum masuk ke laporan dan stok.
+            {showList
+              ? 'Disimpan di HP ini saat tidak ada sinyal. Dikirim otomatis begitu sinyal kembali. Belum masuk ke laporan dan stok.'
+              : 'Dikirim otomatis begitu sinyal kembali.'}
           </p>
         </div>
         {!showList && (
@@ -309,7 +332,7 @@ export function SaleOutboxPanel({ cashMethodId }: { cashMethodId?: string }) {
             <Button type="outline" color="light" size="small" width="auto" onClick={() => setExpanded(true)}>
               Lihat daftar
             </Button>
-            <Button type="outline" color="primary" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
+            <Button type="outline" color="primary" size="small" width="auto" isLoading={busy} onClick={() => void flush(true)}>
               Kirim sekarang
             </Button>
           </ActionRow>
@@ -323,7 +346,9 @@ export function SaleOutboxPanel({ cashMethodId }: { cashMethodId?: string }) {
                   <span className="block font-semibold text-default-primary">
                     {tempReceiptLabel(i.localNumber)} · {i.label}
                   </span>
-                  <Badge color={i.error ? 'danger' : 'warning'}>{i.error ? 'Ditolak' : 'Menunggu sinyal'}</Badge>
+                  <Badge color={i.error && i.error !== PIN_LATER_TEXT ? 'danger' : 'warning'}>
+                    {i.error === PIN_LATER_TEXT ? 'Perlu PIN pemilik' : i.error ? 'Ditolak' : 'Menunggu sinyal'}
+                  </Badge>
                 </span>
                 <span className="whitespace-nowrap font-semibold text-default-primary">{rupiah(i.amount)}</span>
               </div>
@@ -386,7 +411,7 @@ export function SaleOutboxPanel({ cashMethodId }: { cashMethodId?: string }) {
         )}
         {showList && items.some((i) => !i.error) && (
           <ActionRow align="start">
-            <Button type="outline" color="primary" size="small" width="auto" isLoading={busy} onClick={() => void flush()}>
+            <Button type="outline" color="primary" size="small" width="auto" isLoading={busy} onClick={() => void flush(true)}>
               Kirim sekarang
             </Button>
           </ActionRow>

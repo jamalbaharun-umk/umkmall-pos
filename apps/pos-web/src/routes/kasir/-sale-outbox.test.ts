@@ -3,6 +3,8 @@ import {
   asCashSale,
   canQueueSale,
   kasbonRest,
+  manualFlushNote,
+  NO_SIGNAL_YET,
   nextLocalNumber,
   queuedSale,
   refusedForLimit,
@@ -108,5 +110,34 @@ describe('a kasbon refused for the limit (co-03)', () => {
   it('never asks for a negative down payment', () => {
     const k = { ...kasbon(), refusal: { code: 'x', maxAllowed: 500_000 } }
     expect(withSmallerKasbon(k, 'k4').body.paid).toBe(0)
+  })
+})
+
+describe('r8 follow-ups', () => {
+  it('keeps what the customer handed over and the change for the temporary receipt (r8-05)', () => {
+    const q = queuedSale({ key: 'k', lines: [{ productId: 'p', qty: 1 }], paid: 50_000 }, 'a1', 'Tunai', 15_000, {
+      localNumber: 2,
+      lines: [{ name: 'Es Teh', qty: 1 }],
+      received: 50_000,
+      change: 35_000,
+    })
+    expect(q.received).toBe(50_000)
+    expect(q.change).toBe(35_000)
+  })
+
+  it('says something when "Kirim sekarang" finds no signal, and only then (r8-06)', () => {
+    expect(manualFlushNote(0, 2)).toBe(NO_SIGNAL_YET)
+    expect(manualFlushNote(1, 2)).toBeNull()
+    expect(manualFlushNote(0, 0)).toBeNull()
+  })
+
+  it('a kasbon kept for the owner PIN is stored refused, so the send skips it (r8-04)', async () => {
+    const store = memory()
+    const base = sale('pin')
+    saleOutbox.add(store, { ...base, error: 'Menunggu PIN pemilik', refusal: { code: 'credit_limit_exceeded', limit: 10_000, owed: 8_500, amount: 12_000, maxAllowed: 1_500 } })
+    const seen: string[] = []
+    const r = await saleOutbox.flush(store, 'a1', async (i) => (seen.push(i.key), { ok: true }))
+    expect(seen).toEqual([])
+    expect(r.left).toHaveLength(1)
   })
 })

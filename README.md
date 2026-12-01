@@ -417,6 +417,7 @@ for the admin, `222222` for the cashier.
 | Thrown back to the sign-in page | The development sign-in lasts 15 minutes; press **Masuk (pengembangan)** again |
 | Cashier cannot use a PIN | [Pair the device](#3-pair-a-cashier-device) first |
 | Online methods missing at the cashier | [Turn on online payments](#23-turn-on-online-payments), then add the payment method |
+| Reloading the cashier with no signal shows an error, or the offline copy never appears | The offline copy of the cashier is installed only by a production build: run `npm run build -w pos-web` and `npm start -w pos-web`, not `npm run dev` (the dev server never registers the service worker). Open `/kasir` once with signal first, then cut the network and reload |
 
 ---
 

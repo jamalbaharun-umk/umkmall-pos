@@ -22,7 +22,7 @@ import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
 import { refreshTillCopy } from '@/lib/offline-shell'
-import { canQueueSale, nextLocalNumber, ONLINE_NEEDS_SIGNAL, queuedSale, saleOutbox } from './-sale-outbox'
+import { canQueueSale, nextLocalNumber, ONLINE_NEEDS_SIGNAL, PIN_LATER_TEXT, queuedSale, saleOutbox } from './-sale-outbox'
 import { QueuedSalesChip, SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
@@ -31,6 +31,8 @@ import {
   type CreditLimitRefusal,
   type LastClosing,
   loadMemberCredit,
+  loadOfflineSnapshot,
+  pickMembers,
   findProductByBarcode,
   holdCart,
   takeHold,
@@ -49,7 +51,8 @@ import { MAX_OPENING_CASH, needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
 import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText, newKasbon } from './-kasbon'
-import { keepCredit, keptCredit, localLimitRefusal, queuedKasbonOf } from './-credit-cache'
+import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf } from './-credit-cache'
+import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
 import { readCart, restoreCart, writeCart } from './-cart'
@@ -558,6 +561,38 @@ function Register({
   // UMK-1985: pos-api prices the cart (unit price, wholesale tier). The quote follows the cart after a short pause;
   // until it answers, lines show the unit's list price. A quote of an older cart is never used.
   const [quote, setQuote] = useState<{ sig: string; quote: Quote }>()
+  // r8-03: keep the customers while there is signal, so a kasbon can be started on a till that opens without it: every
+  // customer with a limit or a balance and the newest ones, name, code, limit and balance (the server checks again
+  // when the sale is sent). Paged in the background; a failure just stops the warm-up.
+  useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    let live = true
+    void (async () => {
+      try {
+        let after = ''
+        for (let page = 0; page < 50 && live; page++) {
+          const r = await loadOfflineSnapshot({ data: after })
+          const store = deviceStore()
+          keepMembers(store, r.data.map(({ id, name, code }) => ({ id, name, code })))
+          keepCredits(
+            store,
+            r.data.map((m) => ({
+              id: m.id,
+              credit: { owed: m.owed, overdueDays: m.overdueDays, creditLimit: m.creditLimit, defaultDueDays: m.defaultDueDays },
+            })),
+          )
+          if (!r.next) break
+          after = r.next
+        }
+        keepMembers(deviceStore(), await pickMembers({ data: '' }))
+      } catch {
+        // no signal or a refusal: what was kept so far stays
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [])
   const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'error' | 'offline'>('idle')
   const [quoteTry, setQuoteTry] = useState(0) // bumped by "Coba lagi" to ask the server again
   // The quote prices the lines at the server's unit and tier price; the discount of each line is computed on that
@@ -1479,12 +1514,19 @@ function PayDialog({
   // UMK-2133: the request that got no answer, kept so it can be saved on this device instead.
   const [unsent, setUnsent] = useState<SaleInput>()
   const actorId = useActorId()
-  function keepWithoutSignal() {
-    if (!unsent) return
+  function keepWithoutSignal(input: SaleInput | undefined = unsent, needsPin?: CreditLimitRefusal) {
+    if (!input) return
     const label = isCredit && member ? `${method?.name ?? 'Kasbon'} · ${member.name}` : (method?.name ?? 'Tunai')
     const local = nextLocalNumber(deviceStore())
     const lines = cart.map((l) => ({ name: l.product.name, qty: l.qty }))
-    if (!saleOutbox.add(deviceStore(), queuedSale(unsent, actorId, label, due, { localNumber: local, lines }))) {
+    // r8-05: what the customer handed over and the change, for the temporary receipt.
+    const handed = !isCredit && input.paid > 0 ? { received: input.paid, change: Math.max(input.paid - payable, 0) } : {}
+    const record = queuedSale(input, actorId, label, due, { localNumber: local, lines, ...handed })
+    // r8-04: a kasbon past the limit waits for the owner's PIN in the queue, so it never arrives refused first.
+    const kept = needsPin
+      ? { ...record, error: PIN_LATER_TEXT, refusal: { code: 'credit_limit_exceeded', ...needsPin } }
+      : record
+    if (!saleOutbox.add(deviceStore(), kept)) {
       return setError('HP ini tidak bisa menyimpan penjualan. Tunggu sinyal kembali, lalu coba lagi.')
     }
     pend.dispatch({ type: 'recorded_acked' })
@@ -1527,7 +1569,9 @@ function PayDialog({
         lost(e)
         // co-02: no signal: the last balance this device saw stands in, and the limit is checked against it.
         const kept = keptCredit(deviceStore(), id)
-        setCredit(kept ? { state: 'ready', credit: kept, cached: true } : { state: 'error' })
+        if (!kept) return setCredit({ state: 'error' })
+        const { at, ...credit } = kept
+        setCredit({ state: 'ready', credit, cached: true, asOf: at ?? undefined })
       },
     )
   }
@@ -1544,7 +1588,8 @@ function PayDialog({
 
   async function pay(amount: number, ownerPin?: string, limitAskedLater = false) {
     if (lock.current) return
-    if (limitAskedLater) setLimit(undefined) // the offer to keep it on this device shows on the sheet itself
+    const pinLater = limitAskedLater ? limit : undefined
+    if (limitAskedLater) setLimit(undefined)
     if (isCredit) {
       if (!member) return setError('Pilih pelanggan untuk kasbon.')
       if (!paidText.trim()) amount = 0 // no down payment
@@ -1621,6 +1666,8 @@ function PayDialog({
       // UMK-2133: no answer at all for a cash, debit or kasbon sale: it can wait on this device (same key).
       if (res.status === 0 && canQueueSale(method?.kind)) {
         // co-04: the offer below says it all; no error dialog and no "data belum tersimpan" above it.
+        // r8-04: the cashier already chose "PIN saat terkirim": keep it now, no second button to find.
+        if (pinLater) return keepWithoutSignal({ key: sendKey, ...fields }, pinLater)
         setUnsent({ key: sendKey, ...fields })
         return setError(undefined)
       }
@@ -1743,6 +1790,15 @@ function PayDialog({
               setError(undefined)
             }}
             onBack={() => setLimit(undefined)}
+            onCash={
+              methods.some((m) => m.kind === 'cash')
+                ? () => {
+                    setMethodId(methods.find((m) => m.kind === 'cash')!.id)
+                    setLimit(undefined)
+                    setError(undefined)
+                  }
+                : undefined
+            }
           />
         </div>
       ) : (
@@ -1754,6 +1810,13 @@ function PayDialog({
         className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
         <div className="min-w-0 space-y-3">
+          {/* r8-01: the notice is the first thing on the sheet; "Simpan tanpa sinyal" replaces Bayar in the sticky row. */}
+          {unsent && !busy && (
+            <Alert variant="warning" size="small" role="status">
+              Tidak ada sinyal. Penjualan ini bisa disimpan di HP dan dikirim otomatis nanti. Nomor struk baru ada setelah
+              terkirim.
+            </Alert>
+          )}
           {isCredit && <KasbonSummary due={due} downPayment={paidText.trim() ? paid : 0} credit={credit} />}
           <SegmentedControl
             aria-label="Metode pembayaran"
@@ -2074,17 +2137,6 @@ function PayDialog({
               Pakai Tunai
             </Button>
           )}
-          {unsent && !busy && (
-            <Alert variant="warning" size="small" role="status">
-              Tidak ada sinyal. Penjualan ini bisa disimpan di HP dan dikirim otomatis nanti. Nomor struk baru ada setelah
-              terkirim.
-              <ActionRow align="start" className="mt-2">
-                <Button type="outline" color="light" size="small" width="auto" onClick={keepWithoutSignal}>
-                  Simpan tanpa sinyal
-                </Button>
-              </ActionRow>
-            </Alert>
-          )}
           {busy && step === 'online' && (
             <p className="text-center text-xs text-default-secondary" role="status">
               Membuat {method?.gatewayMethod === 'fake_va' ? 'nomor VA' : 'QRIS'}… tombol dikunci supaya tidak tertagih
@@ -2097,9 +2149,15 @@ function PayDialog({
             <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
               Tutup
             </Button>
-            <Button width="auto" htmlType="submit" size="large" isLoading={busy} disabled={requestOut(pend.state)}>
-              {isCredit ? 'Simpan kasbon' : confirmButtonLabel(method?.kind, method?.gatewayMethod, !!paidText.trim())}
-            </Button>
+            {unsent && !busy ? (
+              <Button width="auto" size="large" onClick={() => keepWithoutSignal()}>
+                Simpan tanpa sinyal
+              </Button>
+            ) : (
+              <Button width="auto" htmlType="submit" size="large" isLoading={busy} disabled={requestOut(pend.state)}>
+                {isCredit ? 'Simpan kasbon' : confirmButtonLabel(method?.kind, method?.gatewayMethod, !!paidText.trim())}
+              </Button>
+            )}
           </ActionRow>
         </div>
         <ul className="hidden min-w-0 space-y-3 md:block" aria-label="Item pesanan">

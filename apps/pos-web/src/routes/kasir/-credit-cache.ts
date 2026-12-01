@@ -6,9 +6,10 @@ import type { CreditLimitRefusal, MemberCredit } from './-api'
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 const KEY = 'pos.member-credit.v1'
-const MAX_KEPT = 200
+const MAX_KEPT = 1000
 
-type Kept = Record<string, MemberCredit>
+type KeptRow = MemberCredit & { at?: string }
+type Kept = Record<string, KeptRow>
 
 const isCredit = (x: unknown): x is MemberCredit =>
   !!x &&
@@ -27,20 +28,30 @@ function readKept(store: Store | null): Kept {
   }
 }
 
-export function keepCredit(store: Store | null, memberId: string, credit: MemberCredit) {
+export function keepCredits(store: Store | null, entries: { id: string; credit: MemberCredit }[], now = new Date()) {
   try {
     const kept = readKept(store)
-    delete kept[memberId]
-    const next = { ...kept, [memberId]: credit }
-    const ids = Object.keys(next)
-    for (const id of ids.slice(0, Math.max(ids.length - MAX_KEPT, 0))) delete next[id]
-    store?.setItem(KEY, JSON.stringify(next))
+    for (const e of entries) {
+      delete kept[e.id]
+      kept[e.id] = { ...e.credit, at: now.toISOString() }
+    }
+    const ids = Object.keys(kept)
+    for (const id of ids.slice(0, Math.max(ids.length - MAX_KEPT, 0))) delete kept[id]
+    store?.setItem(KEY, JSON.stringify(kept))
   } catch {
     // a full or blocked storage only means no offline check
   }
 }
 
-export const keptCredit = (store: Store | null, memberId: string): MemberCredit | null => readKept(store)[memberId] ?? null
+export const keepCredit = (store: Store | null, memberId: string, credit: MemberCredit, now = new Date()) =>
+  keepCredits(store, [{ id: memberId, credit }], now)
+
+export function keptCredit(store: Store | null, memberId: string): (MemberCredit & { at: string | null }) | null {
+  const row = readKept(store)[memberId]
+  if (!row) return null
+  const { at, ...credit } = row
+  return { ...credit, at: typeof at === 'string' ? at : null }
+}
 
 /** What the customer already waits to owe on this device: the unpaid part of every queued kasbon of theirs. */
 export const queuedKasbonOf = (queue: { amount: number; body: { memberId?: string; paid?: number } }[], memberId: string) =>
@@ -54,4 +65,12 @@ export function localLimitRefusal(credit: MemberCredit, queued: number, kasbon: 
   const owed = credit.owed + queued
   if (owed + kasbon <= credit.creditLimit) return null
   return { limit: credit.creditLimit, owed, amount: kasbon, maxAllowed: Math.max(credit.creditLimit - owed, 0) }
+}
+
+/** The "as of" line for a balance read from this phone: "Saldo dari HP, terakhir diperbarui 1 Des, 11.30". */
+export function asOfText(at: string | undefined): string {
+  const t = at ? new Date(at) : null
+  if (!t || Number.isNaN(t.getTime())) return 'Saldo dari HP, belum tahu kapan terakhir diperbarui.'
+  const when = t.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return `Saldo dari HP, terakhir diperbarui ${when}.`
 }
