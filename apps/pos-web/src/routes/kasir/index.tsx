@@ -21,6 +21,7 @@ import { saveProduct, type ProductInput } from '../catalog/-api'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
+import { markWarm, scopedStore, warmIsFresh } from '@/lib/scoped-store'
 import { refreshTillCopy } from '@/lib/offline-shell'
 import { canQueueSale, nextLocalNumber, ONLINE_NEEDS_SIGNAL, PIN_LATER_TEXT, queuedSale, saleOutbox } from './-sale-outbox'
 import { QueuedSalesChip, SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
@@ -564,15 +565,18 @@ function Register({
   // r8-03: keep the customers while there is signal, so a kasbon can be started on a till that opens without it: every
   // customer with a limit or a balance and the newest ones, name, code, limit and balance (the server checks again
   // when the sale is sent). Paged in the background; a failure just stops the warm-up.
+  const warmActor = useActorId()
   useEffect(() => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    const kept = scopedStore(deviceStore(), warmActor)
+    if (!kept || warmIsFresh(kept)) return
     let live = true
     void (async () => {
       try {
         let after = ''
         for (let page = 0; page < 50 && live; page++) {
           const r = await loadOfflineSnapshot({ data: after })
-          const store = deviceStore()
+          const store = kept
           keepMembers(store, r.data.map(({ id, name, code }) => ({ id, name, code })))
           keepCredits(
             store,
@@ -584,7 +588,8 @@ function Register({
           if (!r.next) break
           after = r.next
         }
-        keepMembers(deviceStore(), await pickMembers({ data: '' }))
+        keepMembers(kept, await pickMembers({ data: '' }))
+        if (live) markWarm(kept)
       } catch {
         // no signal or a refusal: what was kept so far stays
       }
@@ -592,7 +597,7 @@ function Register({
     return () => {
       live = false
     }
-  }, [])
+  }, [warmActor])
   const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'error' | 'offline'>('idle')
   const [quoteTry, setQuoteTry] = useState(0) // bumped by "Coba lagi" to ask the server again
   // The quote prices the lines at the server's unit and tier price; the discount of each line is computed on that
@@ -1562,13 +1567,13 @@ function PayDialog({
     setCredit({ state: 'loading' })
     loadMemberCredit({ data: id }).then(
       (c) => {
-        keepCredit(deviceStore(), id, c)
+        keepCredit(scopedStore(deviceStore(), actorId), id, c)
         setCredit({ state: 'ready', credit: c })
       },
       (e: unknown) => {
         lost(e)
         // co-02: no signal: the last balance this device saw stands in, and the limit is checked against it.
-        const kept = keptCredit(deviceStore(), id)
+        const kept = keptCredit(scopedStore(deviceStore(), actorId), id)
         if (!kept) return setCredit({ state: 'error' })
         const { at, ...credit } = kept
         setCredit({ state: 'ready', credit, cached: true, asOf: at ?? undefined })

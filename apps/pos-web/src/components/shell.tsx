@@ -1,3 +1,4 @@
+import { clearOfflineCaches } from '@/lib/scoped-store'
 import { AppShell } from '@umkmall/ui/layouts'
 import { Alert, Button, Header, Icon, Menu, Sidebar, SidebarMenuItem } from '@umkmall/ui/primitives'
 import { Link, getRouteApi, useRouter, useRouterState } from '@tanstack/react-router'
@@ -219,7 +220,10 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
                     label: 'Keluar',
                     icon: <Icon name="logout" className="size-4" aria-hidden />,
                     danger: true,
-                    onSelect: () => signOut.current?.requestSubmit(),
+                    onSelect: () => {
+                      clearOfflineCaches()
+                      signOut.current?.requestSubmit()
+                    },
                   },
                 ]}
               />

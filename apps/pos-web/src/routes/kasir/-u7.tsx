@@ -4,8 +4,9 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { ErrorText, rupiah } from '@/components/pos-page'
 import { addMember, checkVoucher, pickMembers, type MemberOption } from './-api'
 import { deviceStore } from '@/lib/outbox'
+import { scopedStore } from '@/lib/scoped-store'
 import { keepMembers, KEPT_MEMBERS_NOTE, NO_KEPT_MEMBERS, searchKept } from './-member-cache'
-import { useCan } from '@/components/shell'
+import { useActorId, useCan } from '@/components/shell'
 import { ActionRow } from '@/components/action-row'
 
 // U7 pieces of the cashier (member picker, voucher field), kept out of index.tsx so the cashier screen
@@ -21,6 +22,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
   const [error, setError] = useState<string>()
   const [fromPhone, setFromPhone] = useState(false)
   const canAdd = useCan('members.add')
+  const actorId = useActorId()
   // UMK-2153: "Tambah pelanggan baru" swaps the list for a two-field form inside the same dialog.
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -65,13 +67,13 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
     const t = setTimeout(() => {
       pickMembers({ data: q.trim() })
         .then((rows) => {
-          keepMembers(deviceStore(), rows)
+          keepMembers(scopedStore(deviceStore(), actorId), rows)
           if (live) (setOptions(rows), setError(undefined), setFromPhone(false))
         })
         .catch(() => {
           if (!live) return
           // r8-03: no answer: the customers this phone has seen stand in.
-          const kept = searchKept(deviceStore(), q)
+          const kept = searchKept(scopedStore(deviceStore(), actorId), q)
           if (kept.length > 0 || q.trim() === '') (setOptions(kept), setFromPhone(true), setError(kept.length ? undefined : NO_KEPT_MEMBERS))
           else (setOptions([]), setFromPhone(true), setError(undefined))
         })
@@ -80,7 +82,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
       live = false
       clearTimeout(t)
     }
-  }, [open, q])
+  }, [open, q, actorId])
 
   return (
     <div className="flex items-start justify-between gap-3">
