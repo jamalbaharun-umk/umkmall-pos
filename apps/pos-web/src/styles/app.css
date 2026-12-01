@@ -372,3 +372,8 @@ nav[aria-label="Navigasi halaman"] :is(button, a)[class*="inline-flex"][class*="
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* r8-07: the "n belum terkirim" chip stays out of the way while a sheet or dialog is open. */
+body:has([role='dialog']) .queued-chip {
+  display: none;
+}

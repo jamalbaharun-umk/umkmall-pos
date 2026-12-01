@@ -5,7 +5,9 @@ import { Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { actionRowClass } from '@/lib/action-row'
 import { isNotFoundError, parentPath } from '@/lib/not-found'
+import { looksOffline } from '@/lib/offline-error'
 import { GuideButton } from './guide'
+import { OfflineNotice } from './offline-notice'
 import { useCan } from './shell'
 
 export type Crumb = { label: string; to?: string; params?: Record<string, string> }
@@ -99,6 +101,8 @@ export const NO_PERMISSION = 'Anda tidak punya izin untuk ini'
 export function PageError({ error }: ErrorComponentProps) {
   const router = useRouter()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  // r8-02: no signal is not a fault of the page.
+  if (looksOffline(error)) return <OfflineNotice />
   // A 403 does not get better by retrying: say so, without the retry button.
   if (error instanceof Error && error.message.startsWith(NO_PERMISSION))
     return (

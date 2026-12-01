@@ -70,6 +70,7 @@ export function LimitScreen({
   onApprove,
   onShrink,
   onBack,
+  onCash,
 }: {
   memberName: string
   refusal: CreditLimitRefusal
@@ -80,6 +81,8 @@ export function LimitScreen({
   onApprove: (pin: string) => void
   onShrink: () => void
   onBack: () => void
+  /** r8-04: "Ubah jadi tunai" from the first screen, when the store has a cash method. */
+  onCash?: () => void
 }) {
   const [pin, setPin] = useState('')
   const [localError, setLocalError] = useState<string>()
@@ -140,6 +143,11 @@ export function LimitScreen({
       />
       )}
       <ActionRow>
+        {onCash && (
+          <Button width="auto" type="outline" color="light" disabled={busy} onClick={onCash}>
+            Ubah jadi tunai
+          </Button>
+        )}
         {refusal.maxAllowed > 0 ? (
           <Button width="auto" type="outline" color="light" disabled={busy} onClick={onShrink}>
             Kasbon maks {rupiah(refusal.maxAllowed)}

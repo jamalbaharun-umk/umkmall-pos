@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { ErrorText, rupiah } from '@/components/pos-page'
 import { addMember, checkVoucher, pickMembers, type MemberOption } from './-api'
+import { deviceStore } from '@/lib/outbox'
+import { keepMembers, KEPT_MEMBERS_NOTE, NO_KEPT_MEMBERS, searchKept } from './-member-cache'
 import { useCan } from '@/components/shell'
 import { ActionRow } from '@/components/action-row'
 
@@ -17,6 +19,7 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
   const [q, setQ] = useState('')
   const [options, setOptions] = useState<MemberOption[]>()
   const [error, setError] = useState<string>()
+  const [fromPhone, setFromPhone] = useState(false)
   const canAdd = useCan('members.add')
   // UMK-2153: "Tambah pelanggan baru" swaps the list for a two-field form inside the same dialog.
   const [adding, setAdding] = useState(false)
@@ -61,8 +64,17 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
     let live = true
     const t = setTimeout(() => {
       pickMembers({ data: q.trim() })
-        .then((rows) => live && (setOptions(rows), setError(undefined)))
-        .catch((e: unknown) => live && setError(e instanceof Error ? e.message : 'Gagal memuat pelanggan.'))
+        .then((rows) => {
+          keepMembers(deviceStore(), rows)
+          if (live) (setOptions(rows), setError(undefined), setFromPhone(false))
+        })
+        .catch(() => {
+          if (!live) return
+          // r8-03: no answer: the customers this phone has seen stand in.
+          const kept = searchKept(deviceStore(), q)
+          if (kept.length > 0 || q.trim() === '') (setOptions(kept), setFromPhone(true), setError(kept.length ? undefined : NO_KEPT_MEMBERS))
+          else (setOptions([]), setFromPhone(true), setError(undefined))
+        })
     }, 250)
     return () => {
       live = false
@@ -147,6 +159,11 @@ export function MemberRow({ member, onChange }: { member: MemberOption | null; o
             autoFocus
           />
           <ErrorText>{error}</ErrorText>
+          {fromPhone && !error && (
+            <p className="text-sm text-default-secondary" role="status">
+              {KEPT_MEMBERS_NOTE}
+            </p>
+          )}
           {options === undefined ? (
             <p className="text-sm text-default-secondary" role="status">
               Memuat…
