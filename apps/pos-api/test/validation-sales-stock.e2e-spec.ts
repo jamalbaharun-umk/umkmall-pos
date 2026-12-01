@@ -309,7 +309,7 @@ describe('validation: sales, shifts, suppliers, purchasing, stock opname', () =>
         }),
         422,
         'lines.0.productId',
-        'Produk tidak ditemukan atau tidak memakai stok',
+        'Produk tidak ditemukan atau tidak bisa dibeli',
       );
     });
   });

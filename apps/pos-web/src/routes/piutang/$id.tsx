@@ -31,6 +31,11 @@ import { useCan } from '@/components/shell'
 import { cashRoute, cashRouteNotice, paymentPlace, restAfter } from '../kasir/-shift-helpers'
 import { ActionRow } from '@/components/action-row'
 import { CorrectionDialog } from './-correction-dialog'
+import { PAYMENT_OUTBOX_CHANGED, paymentOutbox, SAVED_PAYMENT_TEXT } from './-payment-outbox'
+import { QueuedPayments } from './-payment-outbox-panel'
+import { deviceStore } from '@/lib/outbox'
+import { looksOffline } from '@/lib/offline-error'
+import { useActorId } from '@/components/shell'
 import { correctionReasonLabel, paidFromBook, rowStatus, signedRupiah } from './-correction'
 import { WhatsappReminderDialog } from '@/components/whatsapp-dialogs'
 
@@ -59,6 +64,7 @@ function ReceivablePage() {
   const [amountError, setAmountError] = useState<string>()
   // One key per opened dialog: a double tap or a network retry records one payment (pos-api Idempotency-Key).
   const [key, setKey] = useState(() => crypto.randomUUID())
+  const actorId = useActorId()
 
   // Where a cash instalment lands (pos-api decides again): the open shift, "open a shift first", or outside a shift.
   const method = methods.find((m) => m.id === methodId)
@@ -115,6 +121,24 @@ function ReceivablePage() {
       setOpen(false)
       notifySuccess(`Pembayaran ${rupiah(parseRupiah(amount))} tercatat`)
     } catch (e) {
+      // R9-a5-03: no signal: the instalment waits on this device (same key) and goes out by itself.
+      if (looksOffline(e)) {
+        const kept = paymentOutbox.add(deviceStore(), {
+          key,
+          actorId,
+          savedAt: new Date().toISOString(),
+          receivableId: r.id,
+          memberName: r.memberName,
+          amount: parseRupiah(amount),
+          paymentMethodId: methodId || undefined,
+        })
+        if (kept) {
+          window.dispatchEvent(new Event(PAYMENT_OUTBOX_CHANGED))
+          setOpen(false)
+          notifySuccess(SAVED_PAYMENT_TEXT)
+          return
+        }
+      }
       setError('Terjadi kesalahan. Coba lagi sebentar lagi.')
       showError(e, 'mencatat pembayaran kasbon')
     } finally {
@@ -145,6 +169,7 @@ function ReceivablePage() {
         </>
       }
     >
+      <QueuedPayments receivableId={r.id} />
       <Card variant="outlined" padding="large" className="space-y-6">
         <dl className="grid max-w-md grid-cols-2 gap-y-1 text-sm">
           <dt className="font-medium">Pelanggan</dt>

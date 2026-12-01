@@ -27,6 +27,15 @@ export function deviceStore(): Store | null {
   }
 }
 
+/** This tab's storage (gone when the tab closes), or nothing. */
+export function tabStore(): (Store & Pick<Storage, 'removeItem'>) | null {
+  try {
+    return typeof sessionStorage === 'undefined' ? null : sessionStorage
+  } catch {
+    return null
+  }
+}
+
 /** The answer of one send: sent, refused by pos-api (kept with its message), or no signal (stop for now). */
 export type SendResult =
   | { ok: true }

@@ -40,7 +40,7 @@ describe('report scales', () => {
     expect(bucketEnd('year', '2026-01-01')).toBe('2026-12-31');
   });
   it('labels a bucket the way the design does', () => {
-    expect(bucketLabel('day', '2026-11-25', 7)).toBe('Rab');
+    expect(bucketLabel('day', '2026-11-25', 7)).toBe('Rab 25');
     expect(bucketLabel('day', '2026-11-25', 30)).toBe('25 Nov');
     expect(bucketLabel('month', '2026-06-01', 6)).toBe('Jun');
     expect(bucketLabel('month', '2026-06-01', 24)).toBe('Jun 26');

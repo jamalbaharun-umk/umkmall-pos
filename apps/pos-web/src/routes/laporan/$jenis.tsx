@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { Card } from '@umkmall/ui/compositions'
-import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField, Select } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, rupiah, type FieldErrors, type Report } from './-api'
 import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
@@ -204,24 +204,20 @@ function RangeForm({
         </Chip>
       </div>
       {jenis === 'penjualan' && (cashiers.length > 1 || cashier) && (
-        <div role="group" aria-label="Kasir" className="mb-3 flex flex-wrap gap-2">
-          <Chip
-            className="min-h-11"
-            state={!cashier ? 'active' : 'default'}
-            onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from: from0, to: to0 } })}
-          >
-            Semua kasir
-          </Chip>
-          {cashiers.map((c) => (
-            <Chip
-              key={c.id}
-              className="min-h-11"
-              state={cashier === c.id ? 'active' : 'default'}
-              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from: from0, to: to0, cashier: c.id } })}
-            >
-              {c.name}
-            </Chip>
-          ))}
+        // R9 a8-04: one dropdown, not a chip per cashier, so a store with many staff keeps its totals on the first screen.
+        <div className="mb-3 max-w-xs">
+          <Select
+            label="Kasir"
+            size="small"
+            showSearch={cashiers.length > 8}
+            searchPlaceholder="Cari kasir"
+            emptyMessage="Kasir tidak ditemukan"
+            options={[{ value: '', label: 'Semua kasir' }, ...cashiers.map((c) => ({ value: c.id, label: c.name }))]}
+            value={cashier ?? ''}
+            onValueChange={(v) =>
+              void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from: from0, to: to0, ...(v ? { cashier: v } : {}) } })
+            }
+          />
         </div>
       )}
       <form

@@ -265,7 +265,7 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
   if (f.offline || status === 0 || f.code === 'OFFLINE' || (status === undefined && browserOffline())) {
     return {
       what: browserOffline() || status !== 0 ? OFFLINE_TEXT : SERVER_UNREACHABLE_TEXT,
-      todo: 'Cek sinyal, lalu coba lagi. Isian Anda masih ada.',
+      todo: 'Isian Anda tetap di layar ini. Cek sinyal, lalu tekan lagi setelah sinyal kembali.',
       code: 'OFFLINE',
       primary: 'retry',
     }

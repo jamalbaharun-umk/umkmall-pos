@@ -24,6 +24,7 @@ import { deviceStore } from '@/lib/outbox'
 import { markWarm, scopedStore, warmIsFresh } from '@/lib/scoped-store'
 import { refreshTillCopy } from '@/lib/offline-shell'
 import { canQueueSale, nextLocalNumber, ONLINE_NEEDS_SIGNAL, PIN_LATER_TEXT, queuedSale, saleOutbox } from './-sale-outbox'
+import { OtherDeviceBanner } from './-other-device-banner'
 import { QueuedSalesChip, SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import {
@@ -241,6 +242,7 @@ function OpenShift({ last }: { last: LastClosing | null }) {
   return (
     <main className="flex min-h-svh items-center justify-center bg-default-secondary p-4">
       <Card className="w-full max-w-md" padding="large">
+        <OtherDeviceBanner />
         <Text as="h1" variant="h4" weight="bold">
           Buka kasir hari ini
         </Text>
@@ -759,6 +761,7 @@ function Register({
     <main className="grid min-h-svh bg-default-secondary md:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
       <section aria-label="Produk" className={`min-w-0 space-y-4 p-4 ${cart.length > 0 ? 'pb-28 md:pb-4' : ''}`}>
         <QueuedSalesChip />
+        <OtherDeviceBanner />
         <SaleOutboxPanel cashMethodId={methods.find((m) => m.kind === 'cash')?.id} />
         <div className="flex flex-wrap items-center gap-3">
           <Button width="auto" asChild type="text" size="small" className="mr-auto">
