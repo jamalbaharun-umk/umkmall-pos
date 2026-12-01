@@ -24,7 +24,7 @@ describe('zeroing a product stock before deduct-on-sale (PR 217 review)', () => 
   it('deletes the draft count when the approval fails, and says nothing changed', async () => {
     const f = fake({ ...made, 'POST /stock-opnames/op1/approve': { ok: false, status: 409, error: 'Sudah disetujui' } })
     const r = await zeroStock(f.send, 'p1')
-    expect(f.calls).toEqual(['POST /stock-opnames', 'POST /stock-opnames/op1/approve', 'DELETE /stock-opnames/op1'])
+    expect(f.calls).toEqual(['POST /stock-opnames', 'POST /stock-opnames/op1/approve', 'GET /stock-opnames/op1', 'DELETE /stock-opnames/op1'])
     expect(r).toEqual({ ok: false, status: 409, error: ZERO_UNDONE })
   })
 
@@ -37,9 +37,29 @@ describe('zeroing a product stock before deduct-on-sale (PR 217 review)', () => 
     const r = await zeroStock(f.send, 'p1')
     expect(r).toMatchObject({ ok: false, code: ZERO_LEFT_BEHIND })
     const d = describeError(r, 'Gagal')
-    expect(d.what).toBe('Stok produk belum dinolkan, dan satu draf hitung stok tertinggal.')
-    expect(d.todo).toContain('Hitung stok')
+    expect(d.what).toBe('Belum pasti stok produk sudah dinolkan.')
+    expect(d.todo).toContain('Cek Hitung stok')
     expect(d.code).toBe('ZERO_STOCK_DRAFT_LEFT')
+  })
+
+  it('counts an approval whose answer was lost as done, and never deletes it (PR 219 review)', async () => {
+    const f = fake({
+      ...made,
+      'POST /stock-opnames/op1/approve': { ok: false, status: 0, error: 'x' },
+      'GET /stock-opnames/op1': { ok: true, data: { status: 'approved' } },
+    })
+    expect(await zeroStock(f.send, 'p1')).toEqual({ ok: true, data: undefined })
+    expect(f.calls).not.toContain('DELETE /stock-opnames/op1')
+  })
+
+  it('deletes the draft when the re-read shows it still a draft', async () => {
+    const f = fake({
+      ...made,
+      'POST /stock-opnames/op1/approve': { ok: false, status: 0, error: 'x' },
+      'GET /stock-opnames/op1': { ok: true, data: { status: 'draft' } },
+    })
+    expect(await zeroStock(f.send, 'p1')).toMatchObject({ ok: false, status: 0, error: ZERO_UNDONE })
+    expect(f.calls).toContain('DELETE /stock-opnames/op1')
   })
 
   it('stops at once when the count cannot be written', async () => {
