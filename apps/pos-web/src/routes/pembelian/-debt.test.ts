@@ -40,7 +40,7 @@ describe('purchase debt helpers (UMK-1970)', () => {
     })
     expect(statusBadge({ status: 'approved', paymentStatus: 'lunas', overdueDays: null }).label).toBe('Lunas')
     expect(statusBadge({ status: 'approved', paymentStatus: 'belum_bayar' }).label).toBe('Belum bayar')
-    expect(statusBadge({ status: 'draft' }).label).toBe('Draf')
+    expect(statusBadge({ status: 'draft' }).label).toBe('Belum datang')
   })
 
   it("due text in the design's words", () => {
@@ -85,7 +85,7 @@ describe('purchase debt helpers (UMK-1970)', () => {
     const paid = returnPreview(lines, { a: 2 }, 0)
     expect(paid).toMatchObject({ total: 5_600, remainingAfter: 0, refundDue: 5_600 })
     expect(returnSummary(paid, null, rp)).toBe(
-      'Stok berkurang 2 pcs. Hutang berkurang Rp0. Sisa hutang jadi Rp0. Rp5.600 harus dikembalikan pemasok; catat lewat Terima uang retur.',
+      'Stok berkurang 2 pcs. Hutang berkurang Rp0. Sisa hutang jadi Rp0. Rp5.600 harus dikembalikan pemasok; catat lewat Terima uang kembali.',
     )
   })
 
@@ -144,7 +144,7 @@ describe('purchase debt helpers (UMK-1970)', () => {
       ['Pembelian', '40 Indomie Goreng', 112_000],
       ['Pembayaran (laci)', 'Dari laci kasir', -50_000],
       ['Pembayaran dibatalkan', 'Salah jumlah · uang kembali ke laci', 50_000],
-      ['Retur', '10 Indomie Goreng · Barang rusak', -28_000],
+      ['Barang dikembalikan', '10 Indomie Goreng · Barang rusak', -28_000],
     ])
     expect(rows[1].voided).toBe(true)
     expect(rows[1].undo).toEqual({ type: 'payment', id: 'p1' })
@@ -190,10 +190,10 @@ describe('purchase debt helpers (UMK-1970)', () => {
       ],
     )
     expect(rows.map((r) => [r.kind, r.detail, r.amount, !!r.voided])).toEqual([
-      ['Retur', '2 Mentega · Barang rusak · Rp30.000 harus dikembalikan pemasok', -30_000, true],
-      ['Uang retur diterima', 'masuk laci kasir', 10_000, true],
-      ['Uang retur dibatalkan', 'Salah jumlah · uang keluar dari kas toko', -10_000, false],
-      ['Retur dibatalkan', 'Salah catat · barang kembali ke stok', 30_000, false],
+      ['Barang dikembalikan', '2 Mentega · Barang rusak · Rp30.000 harus dikembalikan pemasok', -30_000, true],
+      ['Uang kembali diterima', 'masuk laci kasir', 10_000, true],
+      ['Uang kembali dibatalkan', 'Salah jumlah · uang keluar dari kas toko', -10_000, false],
+      ['Pengembalian dibatalkan', 'Salah catat · barang kembali ke stok', 30_000, false],
     ])
     expect(rows[1].undo).toEqual({ type: 'refund', id: 'f1' })
     expect(rows[3].plus).toBe(true)
@@ -273,7 +273,7 @@ describe('purchase debt helpers (UMK-1970)', () => {
       rp,
       [refund('f1', 40_000), refund('f2', 5_000, '2026-11-26T10:00:00Z')],
     )
-    expect(rows.filter((r) => r.kind === 'Retur').map((r) => r.detail)).toEqual([
+    expect(rows.filter((r) => r.kind === 'Barang dikembalikan').map((r) => r.detail)).toEqual([
       '1 Mentega · Barang rusak · Rp30.000 sudah dikembalikan pemasok',
       '1 Mentega · Barang rusak · Rp10.000 sudah kembali, Rp5.000 masih harus dikembalikan pemasok',
     ])
@@ -291,19 +291,19 @@ describe('returnDebtText (UMK-2089)', () => {
 
   it('a return on a purchase that still owed money lowers the debt', () => {
     expect(returnDebtText({ returned: 31_000, credit: 0, refundDue: 0, refunded: 0 }, rp)).toBe(
-      'Retur mengurangi hutang Rp31.000.',
+      'Barang dikembalikan mengurangi hutang Rp31.000.',
     )
   })
 
   it('a return on a purchase paid in full lowers nothing: all of it is owed back', () => {
     const text = returnDebtText({ returned: 31_000, credit: 31_000, refundDue: 31_000, refunded: 0 }, rp)
     expect(text).not.toContain('mengurangi hutang')
-    expect(text).toBe('Retur Rp31.000: hutang sudah lunas, jadi tidak ada hutang yang berkurang. Pemasok masih harus mengembalikan Rp31.000.')
+    expect(text).toBe('Pengembalian Rp31.000: hutang sudah lunas, jadi tidak ada hutang yang berkurang. Pemasok masih harus mengembalikan Rp31.000.')
   })
 
   it('splits a return that is partly debt and partly credit, and says what came back', () => {
     expect(returnDebtText({ returned: 31_000, credit: 11_000, refundDue: 1_000, refunded: 10_000 }, rp)).toBe(
-      'Retur mengurangi hutang Rp20.000. Pemasok masih harus mengembalikan Rp1.000. Sudah diterima kembali Rp10.000.',
+      'Barang dikembalikan mengurangi hutang Rp20.000. Pemasok masih harus mengembalikan Rp1.000. Sudah diterima kembali Rp10.000.',
     )
   })
 

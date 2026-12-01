@@ -15,6 +15,11 @@ describe('refusals', () => {
       error: 'Kategori masih dipakai produk',
       status: 409,
     })
+    expect(await refusalOf(res(409, { message: 'Kategori ini masih dipakai 2 produk.', code: 'category_in_use' }))).toEqual({
+      error: 'Kategori ini masih dipakai 2 produk.',
+      status: 409,
+      code: 'category_in_use',
+    })
     expect(await refusalOf(res(500, { message: 'stack trace' }))).toEqual({ error: GENERIC_ERROR, status: 500 })
     expect(await refusalOf(res(502, '<html>'))).toEqual({ error: GENERIC_ERROR, status: 502 })
   })

@@ -70,6 +70,14 @@ describe('recipe products that deduct on sale (UMK-2162)', () => {
     expect(stockLabel(asTillProduct(recipe(12)))).toEqual({ text: 'Bisa dibuat 12' })
     expect(stockLabel(asTillProduct(recipe(3)))).toEqual({ text: 'Bisa dibuat 3', badge: 'warning' })
     expect(stockLabel(asTillProduct(recipe(0)))).toEqual({ text: 'Bahan kurang', badge: 'light' })
+  })
+
+  it('a7-02: an empty item cooked in Produksi points there, not to Pembelian', () => {
+    const cooked = { name: 'Rendang', stock: 0, lowStockThreshold: 2, madeInProduction: true }
+    expect(stockLabel(cooked)).toEqual({ text: 'Belum ada stok jadi', badge: 'danger' })
+    expect(soldOutMessage(cooked)).toMatch(/Produksi/)
+    expect(soldOutMessage(cooked)).not.toMatch(/Pembelian/)
+    expect(stockLabel({ ...cooked, stock: 5 })).toEqual({ text: 'Stok 5' })
     expect(stockLabel(asTillProduct(recipe(null)))).toEqual({ text: 'Stok bahan belum diisi, tetap bisa dijual' })
   })
 

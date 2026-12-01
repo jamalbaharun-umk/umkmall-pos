@@ -207,8 +207,14 @@ export const addedResult = (name: string, inCart: number): ScanResult => ({
 })
 
 /** `fromIngredients`: a recipe that deducts on sale (UMK-2162) whose ingredients cannot make one more portion. */
-export const soldOutResult = (name: string, fromIngredients = false): ScanResult =>
-  fromIngredients
+export const soldOutResult = (name: string, fromIngredients = false, madeInProduction = false): ScanResult =>
+  madeInProduction && !fromIngredients
+    ? {
+        kind: 'warn',
+        title: `${name} belum ada stok jadi`,
+        detail: 'Tidak ada yang dimasukkan ke keranjang. Catat hasil masaknya di Produksi.',
+      }
+    : fromIngredients
     ? {
         kind: 'warn',
         title: `Bahan ${name} kurang`,
