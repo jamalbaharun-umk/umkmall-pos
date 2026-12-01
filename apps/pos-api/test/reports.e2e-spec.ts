@@ -427,10 +427,10 @@ describe('reports and dashboard (U5)', () => {
     ).expect(200);
     const lines = csv.text.split('\r\n');
     expect(lines[0]).toBe(
-      'No. struk,Waktu,Kasir,SKU,Produk,Qty,Harga,Jumlah,Diskon,Modal,Untung dari jualan',
+      'No. struk,Waktu,Kasir,SKU,Produk,Qty,Harga,Jumlah,Diskon,Harga beli barang,Untung dari jualan',
     );
     expect(lines[1].split(',')[2]).toBe(staffName);
-    expect(lines).toContain('Pendapatan,,,,,,,5000,,,');
+    expect(lines).toContain('Uang masuk dari jualan,,,,,,,5000,,,');
   });
 
   it('sales report can be narrowed to one cashier, totals included', async () => {
@@ -468,7 +468,7 @@ describe('reports and dashboard (U5)', () => {
       store,
       `/reports/sales/csv?${q}&cashier=${cashier.staffId}`,
     ).expect(200);
-    expect(csv.text).toContain('Pendapatan,,,,,,,5000,,,');
+    expect(csv.text).toContain('Uang masuk dari jualan,,,,,,,5000,,,');
     await get(store, `/reports/sales?${q}&cashier=bukan-uuid`).expect(422);
   });
 
@@ -532,13 +532,15 @@ describe('reports and dashboard (U5)', () => {
     const csv = await get(store, `/reports/products/csv?${q}`).expect(200);
     expect(csv.headers['content-disposition']).toContain('laporan-produk.csv');
     const lines = csv.text.split('\r\n');
-    expect(lines[0]).toBe('SKU,Produk,Qty,Penjualan,Modal,Untung dari jualan');
+    expect(lines[0]).toBe(
+      'SKU,Produk,Qty,Penjualan,Harga beli barang,Untung dari jualan',
+    );
     expect(lines[1]).toMatch(
       /^[^,]+,"'=HYPERLINK\(""x""\)",2,10000,6000,4000$/,
     );
     // The total row leaves gross profit empty: per-line profit is before discount and tax, the 'Untung dari jualan' line is not.
     expect(lines).toContain('Total,,2,10000,6000,');
-    expect(lines).toContain('Pendapatan,,,10000,,');
+    expect(lines).toContain('Uang masuk dari jualan,,,10000,,');
     expect(lines).toContain('Untung dari jualan,,,4000,,');
     for (const kind of ['sales', 'shifts']) {
       const r = await get(store, `/reports/${kind}/csv?${q}`).expect(200);
