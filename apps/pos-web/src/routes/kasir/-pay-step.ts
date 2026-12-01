@@ -35,6 +35,19 @@ export const isStaticQris = (kind: PayMethodKind | undefined) => kind === 'walle
 export const edcHint = (amountText: string) =>
   `Masukkan ${amountText} di mesin EDC, lalu minta pelanggan tempel atau gesek kartu. Tekan tombol di bawah hanya setelah mesin menulis DISETUJUI dan struk EDC keluar.`
 
+/** a3-03: the EDC approval code the machine printed (optional), as pos-api takes it: letters and digits, at most 20. */
+export function edcCodeError(text: string): string | undefined {
+  const t = text.trim()
+  if (t === '' || /^[A-Za-z0-9]{1,20}$/.test(t)) return undefined
+  return 'Isi huruf atau angka saja, paling banyak 20'
+}
+
+/** Sent only with a debit method and only when filled; pos-api refuses a code on any other method. */
+export const edcCodeToSend = (kind: PayMethodKind | undefined, text: string): string | undefined => {
+  const t = text.trim()
+  return kind === 'debit' && t !== '' && !edcCodeError(t) ? t.toUpperCase() : undefined
+}
+
 export const qrisScanHint = (amountText: string) =>
   `Pelanggan scan lalu mengetik ${amountText}. Cocokkan jumlah di HP toko sebelum menekan tombol.`
 

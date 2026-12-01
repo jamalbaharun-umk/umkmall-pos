@@ -126,6 +126,8 @@ export type Receipt = {
   paid: number
   change: number
   note: string | null
+  /** a3-03: the approval code of the EDC machine for a card sale, when the cashier typed it. */
+  edcApprovalCode?: string | null
   // U7
   voucherDiscount: number
   memberName: string | null
@@ -373,6 +375,8 @@ type SaleInput = {
   dueDays?: number
   /** UMK-2167: the owner's PIN that lets a kasbon pass the customer's limit. */
   ownerPin?: string
+  /** a3-03: the EDC machine's approval code of a card sale (debit kind only). */
+  edcApprovalCode?: string
 }
 export const createSale = createServerFn({ method: 'POST' })
   .validator((d: SaleInput) => d)

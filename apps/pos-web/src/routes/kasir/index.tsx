@@ -73,6 +73,8 @@ import {
   payStepOf,
   qrisScanHint,
   edcHint,
+  edcCodeError,
+  edcCodeToSend,
   qrisSrc,
   saleTitle,
   bankError,
@@ -1427,6 +1429,8 @@ function PayDialog({
   // "Melewati batas utang" screen with the owner's PIN.
   const [credit, setCredit] = useState<CreditState>({ state: 'idle' })
   const [dueDaysText, setDueDaysText] = useState<string | null>(null)
+  // a3-03: the approval code printed by the EDC machine, optional.
+  const [edcCode, setEdcCode] = useState('')
   const [limit, setLimit] = useState<CreditLimitRefusal>()
   const [limitPinError, setLimitPinError] = useState<string>()
   const creditOf = (id: string) => {
@@ -1463,6 +1467,7 @@ function PayDialog({
     } else if (!paidText.trim()) amount = payable // "Bayar uang pas": the button said so (design 51)
     else if (Number.isNaN(amount)) return setError(PAID_NOT_RUPIAH)
     else if (amount < payable) return setError(PAID_SHORT)
+    if (method?.kind === 'debit' && edcCodeError(edcCode)) return setError(edcCodeError(edcCode))
     // The key is read from the register's memory NOW, never from this render: the error dialog's "Coba lagi" runs an
     // older closure of this function, and must still send the key of the sale that was last written.
     const online = step === 'online'
@@ -1486,6 +1491,7 @@ function PayDialog({
         paymentMethodId: methodId || undefined,
         bank: bank ?? undefined,
         dueDays: isCredit && dueDaysText !== null ? dueDays : undefined,
+        edcApprovalCode: edcCodeToSend(method?.kind, edcCode),
         ownerPin,
       },
     }).catch((e: unknown) => {
@@ -1701,6 +1707,15 @@ function PayDialog({
               <Alert variant="warning" size="small">
                 {edcHint(rupiah(due))}
               </Alert>
+              <TextField
+                label="Kode persetujuan EDC (boleh kosong)"
+                value={edcCode}
+                onChange={(e) => setEdcCode(e.target.value)}
+                placeholder="Lihat APPR CODE di struk EDC"
+                autoComplete="off"
+                maxLength={20}
+                error={edcCodeError(edcCode)}
+              />
             </div>
           )}
           {isStaticQris(method?.kind) && (

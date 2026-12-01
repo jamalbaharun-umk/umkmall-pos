@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bankError, bankRefusalText, bankToSend, banksFor, parseOnlineMethods, confirmButtonLabel, edcHint, hiddenOnlineNote, isStaticQris, offeredMethods, payStepOf, qrisScanHint, qrisSrc, saleTitle } from './-pay-step'
+import { bankError, edcCodeError, edcCodeToSend, bankRefusalText, bankToSend, banksFor, parseOnlineMethods, confirmButtonLabel, edcHint, hiddenOnlineNote, isStaticQris, offeredMethods, payStepOf, qrisScanHint, qrisSrc, saleTitle } from './-pay-step'
 
 describe('payStepOf', () => {
   it('maps each kind to its step', () => {
@@ -134,5 +134,21 @@ describe('debit on the EDC machine (a3-03)', () => {
   it('confirms only after the machine approved', () => {
     expect(confirmButtonLabel('debit')).toBe('Sudah disetujui EDC')
     expect(edcHint('Rp5.000')).toMatch(/hanya setelah mesin menulis DISETUJUI/)
+  })
+})
+
+describe('EDC approval code (a3-03)', () => {
+  it('is optional, letters and digits only, at most 20', () => {
+    expect(edcCodeError('')).toBeUndefined()
+    expect(edcCodeError(' ab12 ')).toBeUndefined()
+    expect(edcCodeError('AB 12')).toMatch(/huruf atau angka/)
+    expect(edcCodeError('12-34')).toMatch(/huruf atau angka/)
+    expect(edcCodeError('A'.repeat(21))).toMatch(/paling banyak 20/)
+  })
+  it('is sent upper-cased with a debit method only, and never blank', () => {
+    expect(edcCodeToSend('debit', ' ab12 ')).toBe('AB12')
+    expect(edcCodeToSend('debit', '  ')).toBeUndefined()
+    expect(edcCodeToSend('cash', 'AB12')).toBeUndefined()
+    expect(edcCodeToSend('wallet', 'AB12')).toBeUndefined()
   })
 })
