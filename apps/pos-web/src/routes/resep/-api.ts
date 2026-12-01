@@ -83,7 +83,7 @@ export const deleteRecipe = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
   .handler(({ data }) => send<undefined>(`/recipes/${enc(data)}`, 'DELETE'))
 
-/** "Pakai harga modal": pos-api answers 422 with the reason (missing cost, deleted ingredient, above the selling price). */
+/** "Samakan modal produk": pos-api answers 422 with the reason (missing cost, deleted ingredient, above the selling price). */
 export const applyRecipeCost = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
   .handler(({ data }) => send<{ productId: string; costPrice: number; sellingPrice: number }>(`/recipes/${enc(data)}/apply-cost`, 'POST'))
@@ -179,3 +179,20 @@ export const createIngredient = createServerFn({ method: 'POST' })
       ...(data.costPrice ? { costPrice: data.costPrice } : {}),
     }),
   )
+
+/**
+ * R9 a7-03: "Nolkan stok produk dan nyalakan" in one confirm. The product's own stock is counted to 0 through a stock
+ * count (Hitung stok), which is what the screen used to send the owner to do by hand, and is then approved; the
+ * caller switches the deduction on after. The count shows in Hitung stok and its loss in Susut stok, as before.
+ */
+export const zeroProductStock = createServerFn({ method: 'POST' })
+  .validator((productId: string) => String(productId))
+  .handler(async ({ data }): Promise<Result<undefined>> => {
+    const made = await send<{ id: string }>('/stock-opnames', 'POST', {
+      note: 'Stok produk dinolkan untuk "Kurangi stok bahan setiap terjual"',
+      lines: [{ productId: data, countedQty: 0, reason: 'Dijual dari bahan resep' }],
+    })
+    if (!made.ok) return made
+    const approved = await send<unknown>(`/stock-opnames/${enc(made.data.id)}/approve`, 'POST')
+    return approved.ok ? { ok: true, data: undefined } : approved
+  })

@@ -247,7 +247,7 @@ export const FLAG_TEXT: Record<RecipeFlag, string> = {
   missing: 'Harga bahan belum ada',
 }
 
-/** The sentence under the cost: what is blocking "Pakai harga modal", or null when nothing is. */
+/** The sentence under the cost: what is blocking "Samakan modal produk", or null when nothing is. */
 export function applyBlocker(r: Pick<Recipe, 'deletedIngredientIds' | 'missingCostIngredientIds' | 'product'>): string | null {
   if (r.product.type === 'ingredient') return 'Modal bahan baku diambil dari pembelian, bukan dari resep.'
   if (r.deletedIngredientIds.length) return 'Ada bahan yang sudah dihapus dari katalog. Ganti bahan itu dulu.'
@@ -267,7 +267,7 @@ export function pickerOptions(rows: { id: string; name: string; sku: string }[],
   )
 }
 
-/** The text of the confirm before "Pakai harga modal": the new cost price per portion and the old one. */
+/** The text of the confirm before "Samakan modal produk": the new cost price per portion and the old one. */
 export function applyCostConfirm(newCost: number, oldCost: number): string {
   return `Harga modal produk menjadi ${rupiah(newCost)} (sebelumnya ${rupiah(oldCost)}). Lanjutkan?`
 }
@@ -314,11 +314,36 @@ export function checkTargetMargin(v: string): { value: number } | { error: strin
 export function priceCompare(s: Pick<SuggestedPrice, 'price' | 'currentPrice'>): string {
   const diff = s.price - s.currentPrice
   if (diff === 0) return 'Sama dengan harga jual sekarang.'
-  return diff > 0 ? `${rupiah(diff)} di atas harga jual sekarang.` : `${rupiah(-diff)} di bawah harga jual sekarang.`
+  // R9 a7-02: a lower suggestion is no advice to cut the price; the current one already earns more.
+  return diff > 0 ? `${rupiah(diff)} di atas harga jual sekarang.` : 'Harga jual sekarang sudah memberi untung lebih besar. Tidak perlu diubah.'
+}
+
+/** R9 a7-02: "Ubah harga jual" is offered only when the suggestion is above today's price. */
+export const offersPriceRaise = (s: Pick<SuggestedPrice, 'price' | 'currentPrice'>) => s.price > s.currentPrice
+
+/** R9 a7-02: the one modal the page names; the catalogue's own modal is only mentioned when it differs. */
+export function productCostHint(r: Pick<Recipe, 'costPerPortion' | 'product'>): string {
+  return r.product.costPrice === r.costPerPortion
+    ? 'Modal produk sudah sama dengan resep'
+    : 'Modal produk di katalog belum sama dengan resep'
 }
 
 /** The confirm before the suggested price becomes the selling price. */
 export const priceConfirm = (price: number, current: number) => `Harga jual menjadi ${rupiah(price)} (sebelumnya ${rupiah(current)}). Lanjutkan?`
+
+/**
+ * R9 a7-04: the two ways a recipe product gets its stock. "Produksi" records a cooked batch as the product's own stock;
+ * deducting on sale skips that and takes the ingredients at each sale. pos-api runs one at a time per product.
+ */
+export const DEDUCT_MODES = [
+  { name: 'Produksi dulu', text: 'masak dulu lewat Produksi, lalu yang terjual mengurangi stok produk jadi.' },
+  { name: 'Jual langsung dari bahan', text: 'tidak perlu Produksi; setiap terjual, stok bahannya yang berkurang.' },
+] as const
+export const deductModeName = (on: boolean) => DEDUCT_MODES[on ? 1 : 0].name
+
+/** R9 a7-03: what the one-step "Nolkan stok produk dan nyalakan" does, said before it runs. */
+export const zeroStockConfirm = (product: string, onHand: number) =>
+  `Stok ${product} sekarang ${onHand.toLocaleString('id-ID')}. Stok itu dicatat sebagai hitung stok 0 dan masuk Susut stok di laporan untung rugi. Setelah itu, setiap terjual stok bahannya yang berkurang.`
 
 /** UMK-2162: the line under "Potong bahan saat terjual", by its state. */
 export function deductHint(r: Pick<Recipe, 'deductOnSale' | 'lines'>): string {

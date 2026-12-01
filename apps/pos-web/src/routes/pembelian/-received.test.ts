@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultPay, lineBody, needsShift, orderTotal, perBase, unpaidOf } from './-received'
+import { defaultBuyUnit, defaultPay, lineBody, needsShift, orderTotal, perBase, unpaidOf, withMeasures } from './-received'
 
 const dus = { id: 'u1', name: 'Dus', unitQty: 40 }
 
@@ -75,5 +75,25 @@ describe('a saved line on the purchase page', () => {
     )
     expect(costText({ qty: 5, unitCost: 2_000 }, fmt)).toBe('Rp2000')
     expect(qtyText({ qty: 5 })).toBe('5')
+  })
+})
+
+describe('weighed goods bought per kg (R9 a7-01)', () => {
+  const flour = withMeasures({ unit: 'gram', units: [] })
+  it('offers kg and ons for gram, liter for ml, nothing extra for pcs', () => {
+    expect(flour.units.map((u) => `${u.name}:${u.unitQty}`)).toEqual(['kg:1000', 'ons:100'])
+    expect(withMeasures({ unit: 'ml', units: [] }).units.map((u) => u.name)).toEqual(['liter'])
+    const dus = { id: 'd1', name: 'Dus', unitQty: 40 }
+    expect(withMeasures({ unit: 'pcs', units: [dus] }).units).toEqual([dus])
+    // Applying it twice adds nothing.
+    expect(withMeasures(flour).units).toHaveLength(2)
+  })
+  it('starts a gram product per kg and sends it as a measure: 5 kg at Rp15.000 is 5.000 gram at Rp15', () => {
+    const kg = defaultBuyUnit(flour)!
+    expect(kg.name).toBe('kg')
+    expect(defaultBuyUnit({ unit: 'pcs', units: [] })).toBeUndefined()
+    const line = { productId: 'p', qty: '5', unitCost: '15.000', unitId: kg.id }
+    expect(lineBody(line)).toEqual({ productId: 'p', expiresAt: null, measure: 'kg', unitCount: 5, unitPrice: 15000 })
+    expect(perBase(line, kg)).toEqual({ qty: 5000, costEach: 15, rounded: false })
   })
 })

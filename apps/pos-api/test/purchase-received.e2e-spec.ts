@@ -88,6 +88,62 @@ describe('purchases saved at once, per dus (feature 61)', () => {
     expect(await stockOf(s, p.id)).toBe(80);
   });
 
+  it('R9 a7-01: an ingredient counted in gram is bought per kg: 5 kg at Rp15.000 is 5.000 gram at Rp15', async () => {
+    const s = await createStore();
+    const flour = await post(s.auth, '/catalog/products', {
+      name: `Tepung ${Math.random()}`,
+      unit: 'gram',
+      type: 'ingredient',
+      sellingPrice: 15,
+      costPrice: 15,
+    }).expect(201);
+    const sup = await supplier(s);
+    const res = await received(s.auth, {
+      supplierId: sup,
+      lines: [
+        {
+          productId: flour.body.id,
+          measure: 'kg',
+          unitCount: 5,
+          unitPrice: 15_000,
+        },
+      ],
+    }).expect(201);
+    expect(res.body.total).toBe(75_000);
+    expect(res.body.lines[0]).toMatchObject({
+      qty: 5_000,
+      unitCost: 15,
+      unitName: 'kg',
+      unitQty: 1_000,
+      unitCount: 5,
+      unitPrice: 15_000,
+      lineTotal: 75_000,
+    });
+    expect(await stockOf(s, flour.body.id)).toBe(5_000);
+
+    // A product counted in pcs is never bought per kg, and a line names one unit only.
+    const p = await product(s);
+    const wrong = await received(s.auth, {
+      supplierId: sup,
+      lines: [
+        { productId: p.id, measure: 'kg', unitCount: 1, unitPrice: 1_000 },
+      ],
+    }).expect(422);
+    expect(JSON.stringify(wrong.body)).toContain('tidak bisa dibeli per kg');
+    await received(s.auth, {
+      supplierId: sup,
+      lines: [
+        {
+          productId: p.id,
+          unitId: p.dusId,
+          measure: 'kg',
+          unitCount: 1,
+          unitPrice: 1_000,
+        },
+      ],
+    }).expect(422);
+  });
+
   it('a rounded cost per pcs never changes the invoice total', async () => {
     const s = await createStore();
     const p = await product(s, 3);
