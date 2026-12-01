@@ -40,8 +40,10 @@ async function till(request) {
       if (epoch !== started) return res
       const cache = await caches.open(CACHE)
       // The page's own headers are kept (content type, language, security headers), so the offline copy is served
-      // as the page was.
-      await cache.put(SHELL, new Response(text, { status: 200, statusText: res.statusText, headers: res.headers }))
+      // as the page was. The body is stored decoded, so the transfer headers of the network answer would be false.
+      const headers = new Headers(res.headers)
+      for (const h of ['content-encoding', 'content-length', 'transfer-encoding']) headers.delete(h)
+      await cache.put(SHELL, new Response(text, { status: 200, statusText: res.statusText, headers }))
       await keepAssets(cache, text)
     } else if (res.redirected || res.status === 401 || res.status === 403) {
       await forget()
