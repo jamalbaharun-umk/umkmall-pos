@@ -363,7 +363,7 @@ export function OnlineWait({
               {title}
             </Text>
             {!(waiting && mode === 'wait') && (
-              <Badge color={outcome.kind === 'paid' ? 'success' : outcome.kind === 'closed' ? 'danger' : 'warning'} size="small">
+              <Badge color={outcome.kind === 'paid' ? 'success' : outcome.kind === 'closed' ? 'danger' : 'warning'}>
                 {numberBadge(outcome.kind, payment)}
               </Badge>
             )}
@@ -511,7 +511,7 @@ export function OnlineWait({
                   <Button
                     type="outline"
                     color="light"
-                    size="small"
+                    size="medium"
                     width="auto"
                     onClick={() => {
                       const va = payment.checkout && 'vaNumber' in payment.checkout ? payment.checkout.vaNumber : ''
@@ -963,7 +963,7 @@ export function AwaitingList({
               {opening === r.id ? (
                 <Spinner size="sm" label="Membuka" />
               ) : (
-                <Badge color="warning" size="small">
+                <Badge color="warning">
                   Menunggu
                 </Badge>
               )}

@@ -66,7 +66,7 @@ export function correctionErrors(
     const max = rest + old.amount
     if (Number.isNaN(f.amount)) e.amount = 'Harus bilangan bulat rupiah'
     else if (f.amount <= 0) e.amount = 'Harus lebih dari 0'
-    else if (f.amount > max) e.amount = `Pembayaran melebihi sisa piutang (Rp${max.toLocaleString('id-ID')})`
+    else if (f.amount > max) e.amount = `Pembayaran melebihi sisa kasbon (Rp${max.toLocaleString('id-ID')})`
     else if (f.amount === old.amount && f.methodId === old.methodId)
       e.amount = 'Jumlah dan cara bayar sama dengan pembayaran lama'
     if (!f.methodId) e.methodId = 'Pilih cara bayar'

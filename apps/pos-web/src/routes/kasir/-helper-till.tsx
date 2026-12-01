@@ -129,7 +129,7 @@ export function HelperTill({
             </p>
           </div>
           <GuideButton />
-          <Button width="auto" type="outline" size="small" onClick={() => setReturning(true)} data-guide="helper-return">
+          <Button width="auto" type="outline" size="medium" onClick={() => setReturning(true)} data-guide="helper-return">
             Kembali ke pemilik
           </Button>
           <div className="w-full sm:w-72">
@@ -148,7 +148,7 @@ export function HelperTill({
         {!hasShift ? (
           <Card>
             <Empty
-              title="Shift belum dibuka"
+              title="Kasir belum dibuka"
               hint="Penjualan pembantu masuk ke shift pemilik. Kembali ke pemilik untuk membuka shift."
             />
           </Card>
@@ -188,13 +188,13 @@ export function HelperTill({
                     <span className="line-clamp-2 font-semibold text-default-primary">{p.name}</span>
                     <span className="mt-auto flex items-center justify-between pt-2 text-xs text-default-secondary">
                       {state === 'out' ? (
-                        <Badge color={p.deductsIngredients ? 'light' : 'danger'} size="small">
+                        <Badge color={p.deductsIngredients ? 'light' : 'danger'}>
                           {p.deductsIngredients ? 'Bahan kurang' : 'Habis'}
                         </Badge>
                       ) : (
                         <span>{p.category.name}</span>
                       )}
-                      {inCart > 0 && <Badge size="small">{inCart}</Badge>}
+                      {inCart > 0 && <Badge>{inCart}</Badge>}
                     </span>
                   </button>
                 </li>

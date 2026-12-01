@@ -28,6 +28,11 @@ function RolesPage() {
         </Button>
       }
     >
+      {/* P0895: what a role is, in the words a shop owner uses. */}
+      <p className="mb-4 text-sm text-default-secondary">
+        Peran menentukan apa yang boleh dilakukan seorang staf, misalnya hanya berjualan atau juga melihat laporan.
+        Buat satu peran, lalu pilihkan untuk tiap staf di menu Staf.
+      </p>
       <Panel>
         <div className="flex justify-end border-b border-border-light p-4">
           <div className="w-full md:w-72">

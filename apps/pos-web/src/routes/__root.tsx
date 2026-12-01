@@ -10,6 +10,7 @@ import { API_DOWN, UMKMALL_DOWN, api } from '@/lib/api.server'
 import { getSessionToken, lastMe, rememberMe } from '@/lib/session.server'
 import { onSessionChange, takeToastAfterReload } from '@/lib/session-signal'
 import { notifySuccess } from '@/lib/feedback'
+import { registerOfflineShell } from '@/lib/offline-shell'
 import { sessionKind } from '@/lib/sign-in'
 import { BARE_ROUTES, helperMayOpen } from '@/nav'
 import appCss from '@/styles/app.css?url'
@@ -73,6 +74,7 @@ function Root() {
   // there; pos-api answers 403 anyway).
   const helper = me?.actor.kind === 'helper'
   const router = useRouter()
+  useEffect(registerOfflineShell, []) // off-till-08: the till opens with no signal
   // Another tab handed the till over or took it back: reload, so this tab shows nothing of the previous session.
   // Coming back to a tab reads who is signed in again (a swap without the signal, such as an expired handover).
   useEffect(() => {

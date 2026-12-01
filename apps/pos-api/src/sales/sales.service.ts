@@ -1761,6 +1761,7 @@ export class SalesService {
         memberName: members.name,
         receivableId: receivables.id,
         receivableRest: receivables.rest,
+        receivableDueDate: receivables.dueDate,
         voucherDiscount: sales.voucherDiscount,
         taxBps: sales.taxBps,
         tax: sales.tax,
@@ -1990,6 +1991,8 @@ export class SalesService {
       memberName: sale.memberName,
       memberPhone,
       receivableRest: sale.receivableRest,
+      // R5-01: the kasbon receipt prints it (YYYY-MM-DD); null for a sale with no kasbon.
+      receivableDueDate: sale.receivableDueDate,
       taxBps: sale.taxBps,
       tax: sale.tax,
       total: sale.total,

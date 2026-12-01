@@ -26,11 +26,22 @@ export async function createCashier(
     .set('Authorization', store.auth)
     .send({ name: `role-${Math.random().toString(36).slice(2)}`, permissions })
     .expect(201);
-  const member = await http()
-    .post('/staff')
-    .set('Authorization', store.auth)
-    .send({ name: cashierName(store.tenantId), pin, roleIds: [role.body.id] })
-    .expect(201);
+  const name = cashierName(store.tenantId);
+  const create = (p: string) =>
+    http()
+      .post('/staff')
+      .set('Authorization', store.auth)
+      .send({ name, pin: p, roleIds: [role.body.id] });
+  // A live PIN is unique per store (F9-07): a later cashier asking for the default PIN gets another, and signs in
+  // with it (the check is one scrypt per live member, so the retry is only made when the store has one already).
+  if (name !== 'Sari' && pin === '123456')
+    pin = String(100000 + Math.floor(Math.random() * 899999));
+  let member = await create(pin);
+  if (member.status === 422 && member.body.errors?.pin) {
+    pin = String(100000 + Math.floor(Math.random() * 899999));
+    member = await create(pin);
+  }
+  expect(member.status).toBe(201);
   // The store's first device is "Kasir depan"; a live device's name is unique (a9-06), so a second gets a suffix.
   const bind = (name: string) =>
     http()

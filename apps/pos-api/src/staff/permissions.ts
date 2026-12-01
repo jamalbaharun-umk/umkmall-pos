@@ -82,5 +82,8 @@ export const DEFAULT_ROLES: {
 }[] = [
   { name: 'Pemilik', permissions: PERMISSIONS },
   { name: ADMIN_ROLE_NAME, permissions: ADMIN_PERMISSIONS },
-  { name: 'Kasir', permissions: ['sales.create', 'members.add'] },
+  {
+    name: 'Kasir',
+    permissions: ['sales.create', 'members.add', 'receivables.manage'],
+  },
 ];

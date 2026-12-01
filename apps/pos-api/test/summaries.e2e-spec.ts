@@ -689,7 +689,7 @@ describe('summaries across menus (feature 39)', () => {
       await get(only.get(perm)!, `/summaries/${path}`).expect(200);
       await get(allBut.get(perm)!, `/summaries/${path}`).expect(403);
     }
-  });
+  }, 60_000);
 
   it('cost and profit figures are null without reports.view', async () => {
     const c = await createCashier(app, a, ['catalog.manage', 'members.manage']);

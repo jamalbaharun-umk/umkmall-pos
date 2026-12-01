@@ -63,6 +63,12 @@ function CashierSignIn() {
   const picker = Route.useLoaderData()
   const [staffId, setStaffId] = useState<string>()
   const [q, setQ] = useState('')
+  // R7-a9-01: on a slow network the field is typed in before the page is interactive; the browser keeps those letters
+  // while the state starts empty, so the list would stay unfiltered. Read what is already in the box once hydrated.
+  useEffect(() => {
+    const typed = document.querySelector<HTMLInputElement>('input[aria-label="Cari nama"]')?.value
+    if (typed) setQ(typed)
+  }, [])
 
   // A device with no store shows a pairing code (UMK-2022); the owner enters it on their own signed-in device.
   if (!picker.bound)

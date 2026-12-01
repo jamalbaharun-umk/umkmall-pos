@@ -162,7 +162,7 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
       <Panel className="flex flex-col gap-3 p-4 md:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-default-primary">Status</h2>
-          <Badge color={view.tone} size="small">
+          <Badge color={view.tone}>
             {view.label}
           </Badge>
         </div>
@@ -174,7 +174,7 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
           <dd className="text-right md:text-left">{providerLabel(account.provider)}</dd>
           <dt className="text-default-secondary">Uang</dt>
           <dd className="text-right md:text-left">
-            <Badge color="light" size="small">
+            <Badge color="light">
               {modeLabel(account.mode)}
             </Badge>
           </dd>

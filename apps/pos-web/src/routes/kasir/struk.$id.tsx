@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
 import { LoadError, Pending, rupiah } from '@/components/pos-page'
+import { formatDay } from '@/lib/expiry'
 import { loadReceipt } from './-api'
 import { soldQtyText, soldPriceNote } from './-helpers'
 import { hasRounding } from './-money'
@@ -100,6 +101,7 @@ function ReceiptPage() {
           <Line label="Kembalian" value={r.change} />
           {r.edcApprovalCode && <p>Kode EDC: {r.edcApprovalCode}</p>}
           {r.receivableRest !== null && <Line label="Sisa kasbon" value={r.receivableRest} />}
+          {r.receivableRest !== null && r.receivableDueDate && <p>Jatuh tempo {formatDay(r.receivableDueDate)}</p>}
           {r.note && <p className="mt-2">Catatan: {r.note}</p>}
           <hr className="my-2 border-dashed border-black/40" />
           <p className="whitespace-pre-line text-center">{receiptFooterText(r.store)}</p>
