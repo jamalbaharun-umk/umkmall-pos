@@ -19,6 +19,7 @@ import {
   STOCKED_TYPES,
 } from '../db/schema';
 import { StockService } from '../stock/stock.service';
+import { MEASURE_NAMES, measureQty } from './measures';
 import { type AuditActor, recordAudit } from '../audit/record';
 import type { PosSession } from '../tenancy/session';
 import {
@@ -57,6 +58,8 @@ const Line = z
     qty: Qty.optional(),
     unitCost: Cost.optional(),
     unitId: z.string().uuid().optional(),
+    // R9 a7-01: or bought per kg, ons or liter (no product unit needed); see measures.ts.
+    measure: z.enum(MEASURE_NAMES).optional(),
     unitCount: Qty.optional(),
     unitPrice: Cost.optional(),
     // UMK-2087: optional best-before date of the batch this line becomes.
@@ -64,7 +67,13 @@ const Line = z
   })
   .strict()
   .superRefine((l, ctx) => {
-    const perUnit = l.unitId !== undefined;
+    if (l.unitId !== undefined && l.measure !== undefined)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['measure'],
+        message: 'Pilih satu satuan yang dibeli',
+      });
+    const perUnit = l.unitId !== undefined || l.measure !== undefined;
     const need = perUnit
       ? (['unitCount', 'unitPrice'] as const)
       : (['qty', 'unitCost'] as const);
@@ -87,7 +96,7 @@ type LineInput = z.infer<typeof Line>;
 
 /** The money of a line as on the invoice: per unit when bought per unit, else qty × unit cost. */
 const lineMoney = (l: LineInput) =>
-  l.unitId !== undefined
+  l.unitId !== undefined || l.measure !== undefined
     ? (l.unitCount ?? 0) * (l.unitPrice ?? 0)
     : (l.qty ?? 0) * (l.unitCost ?? 0);
 
@@ -628,6 +637,21 @@ export class PurchasingService {
         : []
       ).map((u) => [u.id, u]),
     );
+    const measured = lines.flatMap((l) => (l.measure ? [l.productId] : []));
+    const baseUnits = new Map(
+      (measured.length
+        ? await tx
+            .select({ id: products.id, unit: products.unit })
+            .from(products)
+            .where(
+              and(
+                eq(products.tenantId, tenantId),
+                inArray(products.id, measured),
+              ),
+            )
+        : []
+      ).map((p) => [p.id, p.unit]),
+    );
     const rows = lines.map((l, i) => {
       const base = {
         tenantId,
@@ -635,11 +659,26 @@ export class PurchasingService {
         productId: l.productId,
         expiresAt: l.expiresAt ?? null,
       };
-      if (!l.unitId)
+      if (!l.unitId && !l.measure)
         return { ...base, qty: l.qty ?? 0, unitCost: l.unitCost ?? 0 };
-      const u = units.get(l.unitId);
-      if (!u || u.productId !== l.productId)
-        throw fieldError(`lines.${i}.unitId`, 'Satuan tidak ditemukan');
+      let u: { name: string; unitQty: number };
+      if (l.measure) {
+        const perMeasure = measureQty(
+          l.measure,
+          baseUnits.get(l.productId) ?? '',
+        );
+        if (perMeasure === null)
+          throw fieldError(
+            `lines.${i}.measure`,
+            `Produk ini tidak dihitung dalam ${l.measure === 'liter' ? 'ml' : 'gram'}, jadi tidak bisa dibeli per ${l.measure}`,
+          );
+        u = { name: l.measure, unitQty: perMeasure };
+      } else {
+        const found = units.get(l.unitId!);
+        if (!found || found.productId !== l.productId)
+          throw fieldError(`lines.${i}.unitId`, 'Satuan tidak ditemukan');
+        u = found;
+      }
       const unitCount = l.unitCount ?? 0;
       const unitPrice = l.unitPrice ?? 0;
       const qty = unitCount * u.unitQty;
