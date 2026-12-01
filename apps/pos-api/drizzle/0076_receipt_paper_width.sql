@@ -1,0 +1,2 @@
+ALTER TABLE "pos"."store_profiles" ADD COLUMN "receipt_paper_width" integer DEFAULT 58 NOT NULL;--> statement-breakpoint
+ALTER TABLE "pos"."store_profiles" ADD CONSTRAINT "store_profiles_receipt_paper_width_ck" CHECK ("pos"."store_profiles"."receipt_paper_width" in (58, 80));

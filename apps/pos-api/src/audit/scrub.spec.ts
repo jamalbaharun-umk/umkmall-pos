@@ -36,6 +36,17 @@ describe('audit log scrub (UMK-1969)', () => {
     expect(scrubString('2026-11-26 0812')).toBe(MASK);
   });
 
+  it('keeps a short number in a name and masks phone-shaped or long ones (F9-05)', () => {
+    expect(scrubString('Pasang perangkat L9 HP Sari 19784123')).toBe(
+      'Pasang perangkat L9 HP Sari 19784123',
+    );
+    expect(scrubString('Kasir 2 lantai 1')).toBe('Kasir 2 lantai 1');
+    expect(scrubString('HP Sari 081234567')).toBe(`HP Sari ${MASK}`);
+    expect(scrubString('HP 6281234567890')).toBe(`HP ${MASK}`);
+    expect(scrubString('kantor 021 5550 1234')).toBe(`kantor ${MASK}`);
+    expect(scrubString('rek 1234567890')).toBe(`rek ${MASK}`);
+  });
+
   it('keeps ids and amounts, and recurses into nested values', () => {
     const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
     expect(

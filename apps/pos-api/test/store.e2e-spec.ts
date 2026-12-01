@@ -82,6 +82,38 @@ describe('store profile (settings)', () => {
     // A save that leaves `phone` out keeps it.
     const kept = await put({ ...profile, name: 'Toko Baru' }, s).expect(200);
     expect((kept.body as { phone: string }).phone).toBe('0812-5550-1234');
+    // F9-08: the receipt's last line is saved, kept when left out, and cleared when empty.
+    const footer = await put(
+      { ...profile, receiptFooter: ' Follow IG @tokosari ' },
+      s,
+    ).expect(200);
+    expect(footer.body.receiptFooter).toBe('Follow IG @tokosari');
+    expect((await put(profile, s).expect(200)).body.receiptFooter).toBe(
+      'Follow IG @tokosari',
+    );
+    expect(
+      (await put({ ...profile, receiptFooter: '' }, s).expect(200)).body
+        .receiptFooter,
+    ).toBeNull();
+    await refused(
+      put({ ...profile, receiptFooter: 'x'.repeat(201) }, s),
+      422,
+      'receiptFooter',
+      'Maksimal 200 karakter',
+    );
+    // F9-08: the paper width starts at 58 mm, is saved, kept when left out, and only 58 or 80.
+    expect(footer.body.receiptPaperWidth).toBe(58);
+    expect(
+      (await put({ ...profile, receiptPaperWidth: 80 }, s).expect(200)).body
+        .receiptPaperWidth,
+    ).toBe(80);
+    expect((await put(profile, s).expect(200)).body.receiptPaperWidth).toBe(80);
+    await refused(
+      put({ ...profile, receiptPaperWidth: 76 }, s),
+      422,
+      'receiptPaperWidth',
+      'Pilih 58 mm atau 80 mm',
+    );
     const cleared = await put({ ...profile, phone: '' }, s).expect(200);
     expect((cleared.body as { phone: string | null }).phone).toBeNull();
     await refused(
@@ -94,7 +126,21 @@ describe('store profile (settings)', () => {
 
   it('refuses missing and invalid fields with their messages', async () => {
     await refused(put({}), 422, 'name', 'Nama toko wajib diisi');
-    await refused(put({}), 422, 'address', 'Alamat toko wajib diisi');
+    // a1-05: the address may be left for later: a first save without it stores ''.
+    const fresh = await createStore();
+    const noAddress = await put(
+      { ...profile, address: undefined },
+      fresh,
+    ).expect(200);
+    expect((noAddress.body as { address: string }).address).toBe('');
+    // Left out later keeps the saved address; an empty one clears it.
+    await put({ ...profile, address: 'Jl. Melati 3' }, fresh).expect(200);
+    const kept = await put({ ...profile, address: undefined }, fresh).expect(
+      200,
+    );
+    expect((kept.body as { address: string }).address).toBe('Jl. Melati 3');
+    const cleared = await put({ ...profile, address: '' }, fresh).expect(200);
+    expect((cleared.body as { address: string }).address).toBe('');
     await refused(
       put({ ...profile, businessType: undefined }),
       422,

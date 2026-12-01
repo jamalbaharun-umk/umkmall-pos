@@ -394,7 +394,16 @@ export const quoteCart = createServerFn({ method: 'POST' })
   .handler(({ data }) => send<Quote>('/sales/quote', { lines: data }))
 
 /** The store's printed header (UMK-2147); `null` when the profile could not be read, so the page says so. */
-export type StoreHeaderData = { name: string | null; address: string | null; phone?: string | null; hasLogo: boolean }
+export type StoreHeaderData = {
+  name: string | null
+  address: string | null
+  phone?: string | null
+  /** F9-08: the store's own last line; the receipt says "Terima kasih" without one. */
+  receiptFooter?: string | null
+  /** F9-08: the receipt printer's paper in mm (58 when unknown). */
+  receiptPaperWidth?: number
+  hasLogo: boolean
+}
 
 /** The receipt, dated by when the sale was paid (`paidAt`, UMK-1991) when `GET /sales/:id` says so; else by creation. */
 export const loadReceipt = createServerFn()

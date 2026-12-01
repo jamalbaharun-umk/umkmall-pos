@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { otherDeviceNote } from './-other-device'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
+import { PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
 import { filterStaff, PICKER_SEARCH_AFTER } from './-picker'
@@ -31,7 +32,7 @@ export const Route = createFileRoute('/kasir/masuk')({
   ),
 })
 
-function Screen({ title, children }: { title?: string; children: ReactNode }) {
+function Screen({ title, children, ownerLink = true }: { title?: string; children: ReactNode; ownerLink?: boolean }) {
   const ended = Route.useSearch().berakhir === 1
   return (
     <main className="flex min-h-svh items-center justify-center bg-default-secondary px-4 py-8">
@@ -45,12 +46,14 @@ function Screen({ title, children }: { title?: string; children: ReactNode }) {
         {children}
         {/* A POST to /keluar first: a cashier who is still signed in on this device is signed out, so the owner's
             sign-in page opens instead of the cashier's dashboard (a 403 page). */}
-        <form method="post" action="/keluar">
-          <input type="hidden" name="ke" value="masuk" />
-          <button type="submit" className="min-h-11 text-sm text-default-secondary hover:text-default-brand">
-            Masuk sebagai pemilik toko
-          </button>
-        </form>
+        {ownerLink && (
+          <form method="post" action="/keluar">
+            <input type="hidden" name="ke" value="masuk" />
+            <button type="submit" className="min-h-11 text-sm text-default-secondary hover:text-default-brand">
+              Masuk sebagai pemilik toko
+            </button>
+          </form>
+        )}
       </Card>
     </main>
   )
@@ -70,8 +73,25 @@ function CashierSignIn() {
     )
   if (picker.staff.length === 0)
     return (
-      <Screen title="Belum ada kasir">
-        <p className="text-sm text-default-secondary">Pemilik toko perlu menambahkan staf terlebih dahulu.</p>
+      // F1-04: a solo owner pairs their own phone and finds no cashier to pick. Signing in as the owner here is the
+      // way to sell; a cashier comes later, once the owner adds staff.
+      <Screen title="HP ini sudah terpasang" ownerLink={false}>
+        <div className="flex flex-col gap-2 text-left text-sm text-default-secondary">
+          <p>Toko ini belum punya kasir.</p>
+          <p>
+            <b className="text-default-primary">Jualan sendiri?</b> Masuk sebagai pemilik di HP ini, lalu langsung jualan.
+          </p>
+          <p>
+            <b className="text-default-primary">Mau ada kasir?</b> Di HP pemilik, buka Pengaturan, {PAIR_MENU_LABEL}, Tambah staf.
+            Setelah itu kasir masuk di sini dengan PIN.
+          </p>
+        </div>
+        <form method="post" action="/keluar" className="w-full">
+          <input type="hidden" name="ke" value="masuk" />
+          <Button htmlType="submit" type="primary" color="primary" size="large" className="w-full">
+            Masuk sebagai pemilik
+          </Button>
+        </form>
       </Screen>
     )
 

@@ -11,10 +11,11 @@ import {
   TableRow,
   TextField,
 } from '@umkmall/ui/primitives'
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
+import { useSolo } from '@/components/shell'
 import { ActionRow } from '@/components/action-row'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
@@ -45,6 +46,7 @@ function DevicesPage() {
   const [nameError, setNameError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [pairOpen, setPairOpen] = useState(false)
+  const solo = useSolo()
   const thisBound = devices.some((d) => d.id === thisDeviceId && !d.revokedAt)
 
   async function bind(e: FormEvent) {
@@ -113,12 +115,31 @@ function DevicesPage() {
       }
     >
       <PairDialog open={pairOpen} onClose={() => setPairOpen(false)} />
+      {solo && (
+        // F1-04: a cashier signs in on the phone with a PIN, so a store without staff has nobody to pick there.
+        <Alert variant="info">
+          <div className="flex flex-col gap-3">
+            <p className="font-semibold">Toko belum punya staf</p>
+            <p>
+              Jualan sendiri? Di HP yang sudah terpasang, tekan <b>Masuk sebagai pemilik</b>. Mau ada kasir? Tambah staf
+              dulu, lalu kasir masuk di HP itu dengan PIN.
+            </p>
+            <Button asChild type="outline" color="primary" size="small" width="auto" className="self-start">
+              <Link to="/staf/baru">Tambah staf</Link>
+            </Button>
+          </div>
+        </Alert>
+      )}
       <Panel>
         <div className="border-b border-border-light p-4">
           <h2 className="font-semibold text-default-primary">Perangkat terpasang</h2>
-          <p className="mt-1 text-sm text-default-secondary">
-            Buka <b>/kasir/masuk</b> di HP yang mau dijadikan kasir, lalu tekan {PAIR_BUTTON_LABEL} dan ketik kodenya.
-          </p>
+          {/* F1-05: which phone does what, in order. */}
+          <ol className="mt-1 list-decimal pl-5 text-sm text-default-secondary">
+            <li>
+              Di HP kasir, buka alamat <b>/kasir/masuk</b>. HP itu menampilkan kode 6 angka.
+            </li>
+            <li>Di sini, tekan {PAIR_BUTTON_LABEL}, lalu ketik kode itu.</li>
+          </ol>
         </div>
         {devices.length === 0 ? (
           <Empty

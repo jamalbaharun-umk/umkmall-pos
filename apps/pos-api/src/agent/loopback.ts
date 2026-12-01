@@ -15,13 +15,19 @@ export function refusalText(status: number, body: unknown): string {
   const b = (body ?? {}) as { message?: unknown; errors?: unknown };
   const message =
     typeof b.message === 'string' ? b.message : 'Permintaan ditolak POS';
-  const errors =
+  const entries =
     b.errors && typeof b.errors === 'object'
-      ? Object.entries(b.errors as Record<string, unknown>).flatMap(([k, v]) =>
-          typeof v === 'string' && v !== message ? [`${k}: ${v}`] : [],
+      ? Object.entries(b.errors as Record<string, unknown>).filter(
+          (e): e is [string, string] => typeof e[1] === 'string',
         )
       : [];
-  return errors.length > 0 ? `${message} (${errors.join('; ')})` : message;
+  if (entries.length === 0) return message;
+  // F9-03: every field is named, also the one whose message is the main one ("paymentMethodId: Format tidak
+  // valid", not a bare "Format tidak valid" the agent cannot act on).
+  const fields = entries.map(([k, v]) => `${k}: ${v}`).join('; ');
+  return entries.some(([, v]) => v === message)
+    ? fields
+    : `${message} (${fields})`;
 }
 
 export async function callRoute(

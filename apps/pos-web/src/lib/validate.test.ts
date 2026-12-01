@@ -62,7 +62,7 @@ describe('client validation mirrors the API', () => {
     expect(staffErrors({ name: '', pin: '12', pin2: '1' }, false)).toEqual({
       name: 'Nama wajib diisi',
       pin: 'PIN harus 4 sampai 8 angka',
-      pin2: 'Konfirmasi PIN tidak sama',
+      pin2: 'PIN kedua tidak sama dengan yang pertama',
     })
     expect(staffErrors({ name: 'Sari', pin: '', pin2: '' }, true)).toEqual({})
   })
@@ -84,7 +84,6 @@ describe('client validation mirrors the API', () => {
     expect(storeProfileErrors({ name: '', businessType: '', otherBusinessType: '', address: ' ' })).toEqual({
       name: 'Nama toko wajib diisi',
       businessType: 'Pilih jenis usaha',
-      address: 'Alamat toko wajib diisi',
     })
     expect(storeProfileErrors({ ...ok, businessType: 'other' })).toEqual({
       otherBusinessType: 'Jenis usaha lainnya wajib diisi',

@@ -143,6 +143,8 @@ export function GuideProvider({ children, enabled, helper = false }: { children:
     const tryStart = () => {
       // A dialog that opened in this same render is not in `blocked` yet: read the page itself.
       if (!onPage(guide.steps[0].target) || blocksGuide(document)) return false
+      // a9-09: a screen the actor may not open shows the no-access page; its tour would explain a screen they lack.
+      if (document.querySelector('[data-forbidden]')) return false
       startedHere.current.add(guide.key)
       autoStartedHere.current = true
       markAutoStarted(sessionOrUndefined())

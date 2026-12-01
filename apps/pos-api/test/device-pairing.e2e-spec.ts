@@ -415,6 +415,26 @@ describe('device pairing code (UMK-2022)', () => {
       .expect(({ body }) => expect(body.status).toBe('pending'));
   });
 
+  it('refuses a name a live device of the store already has, keeps the code, and frees the name on revoke (a9-06)', async () => {
+    const s = await createStore();
+    const first = await start();
+    const paired = await pair(s.auth, first.code, 'HP Sari').expect(201);
+    const second = await start();
+    const taken = await pair(s.auth, second.code, ' hp sari ').expect(422);
+    expect(taken.body.errors.name).toMatch(/sudah dipakai perangkat lain/);
+    // The code was not used up by the refusal.
+    await pair(s.auth, second.code, 'HP Sari 2').expect(201);
+    // Another store may use the name.
+    const other = await createStore();
+    await pair(other.auth, (await start()).code, 'HP Sari').expect(201);
+    // A revoked device's name is free again.
+    await http()
+      .post(`/staff/devices/${paired.body.device.id}/revoke`)
+      .set('Authorization', s.auth)
+      .expect(204);
+    await pair(s.auth, (await start()).code, 'HP Sari').expect(201);
+  });
+
   it('answers 422 on a bad code or name', async () => {
     const s = await createStore();
     for (const body of [

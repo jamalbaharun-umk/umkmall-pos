@@ -154,7 +154,11 @@ export function ResourcePage<T extends { id: string }>(props: {
       values: Object.fromEntries(
         props.fields.map((f) => [
           f.name,
-          r?.[f.name] == null ? (f.initial ?? f.options?.[0]?.value ?? '') : String(r[f.name]),
+          r?.[f.name] == null
+            ? (f.initial ?? f.options?.[0]?.value ?? '')
+            : f.shownAs
+              ? f.shownAs(r[f.name])
+              : String(r[f.name]),
         ]),
       ),
     })
@@ -304,8 +308,8 @@ export function ResourcePage<T extends { id: string }>(props: {
                   error={fieldErrors[f.name]}
                 />
               ) : (
+                <div key={f.name} className="flex flex-col gap-1">
                 <TextField
-                  key={f.name}
                   label={f.optional ? `${f.label} (opsional)` : f.label}
                   type={f.type === 'date' ? 'date' : f.type === 'phone' ? 'tel' : 'text'}
                   inputMode={f.type === 'number' ? 'numeric' : f.type === 'phone' ? 'tel' : undefined}
@@ -315,6 +319,8 @@ export function ResourcePage<T extends { id: string }>(props: {
                   required={!f.optional}
                   error={fieldErrors[f.name]}
                 />
+                {f.hint && <p className="text-sm text-default-secondary">{f.hint}</p>}
+                </div>
               ),
             )}
           </div>

@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."store_profiles" ADD COLUMN "receipt_footer" text;

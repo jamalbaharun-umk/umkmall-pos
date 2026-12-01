@@ -35,6 +35,7 @@ import {
   tierErrors,
   tierRowsOf,
   tiersToInput,
+  typeOnCreate,
   unitErrors,
   unitHint,
   unitRowsOf,
@@ -90,7 +91,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     sku: '',
     categoryId: categories.find((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())?.id ?? '',
     unit: 'PCS',
-    costPrice: '0',
+    costPrice: '',
     sellingPrice: '',
     type: 'product' as ProductType,
     isActive: true,
@@ -159,7 +160,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       unit: form.unit.trim() || 'PCS',
       costPrice,
       sellingPrice,
-      type: form.type,
+      type: product ? form.type : typeOnCreate(form.type, form.stock),
       isActive: form.isActive,
       lowStockThreshold: Number(plainNumber(form.lowStockThreshold) || '5'),
       barcodes: form.barcodes.map((b) => b.trim()).filter(Boolean),
@@ -194,7 +195,13 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         const r = await uploadImage({ data: body })
         if (r.error) problems.push(`${file.name}: ${r.error}`)
       }
-      notifySuccess(product ? `Produk ${input.name} disimpan` : `Produk ${input.name} dibuat`)
+      notifySuccess(
+        product
+          ? `Produk ${input.name} disimpan`
+          : input.type === 'non_stock' && form.type === 'product'
+            ? `Produk ${input.name} dibuat, bisa langsung dijual`
+            : `Produk ${input.name} dibuat`,
+      )
       if (problems.length)
         showError(
           { error: problems.join(' ') },
@@ -407,9 +414,16 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             value={form.stock}
             onChange={(e) => set('stock', e.target.value)}
             disabled={!isStockedType(form.type)}
-            placeholder={isStockedType(form.type) ? '0' : 'Tidak memakai stok'}
+            placeholder={isStockedType(form.type) ? 'Boleh kosong' : 'Tidak memakai stok'}
             error={errors.stock}
           />
+        )}
+        {!product && form.type === 'product' && (
+          <p className="-mt-2 text-sm text-default-secondary md:col-span-2">
+            {form.stock.trim() === ''
+              ? 'Stok kosong: produk tetap bisa dijual, stoknya tidak dihitung. Isi angka kalau mau stoknya dihitung.'
+              : 'Stok dihitung. Kalau stok 0, produk tampil “Habis” dan tidak bisa dijual.'}
+          </p>
         )}
         <div className="flex flex-col gap-2">
           <TextField
@@ -444,7 +458,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             inputMode="text"
             value={form.costPrice}
             onChange={(e) => set('costPrice', formatMoneyInput(e.target.value, form.costPrice))}
-            required
+            placeholder="Boleh kosong dulu"
             error={errors.costPrice ?? moneyTextError(form.costPrice)}
           />
           <MoneyPreview value={form.costPrice} />

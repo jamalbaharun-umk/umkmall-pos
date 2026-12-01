@@ -118,6 +118,15 @@ export function profitText(sellingPrice: number, costPrice: number | undefined, 
   return !costPrice ? 'Belum diketahui' : money(sellingPrice - costPrice)
 }
 
+/**
+ * F1-02: a new goods product saved with Stok awal left empty is sold without counting stock ("Tanpa stok"), like the
+ * CSV import's empty stock column. Tracked at 0 it would show "Habis" and the first sale would be refused. Typing a
+ * number, even 0, keeps it counted; an ingredient (never sold) stays counted.
+ */
+export function typeOnCreate<T extends string>(type: T, stockText: string): T | 'non_stock' {
+  return type === 'product' && stockText.trim() === '' ? 'non_stock' : type
+}
+
 /** a6-12: a selling price under the cost is allowed (obral) but said: "Rugi Rp800 per PCS". Null when there is no loss. */
 export function belowCostText(costPrice: number, sellingPrice: number, unit: string): string | null {
   if (!(sellingPrice > 0) || !(costPrice > sellingPrice)) return null

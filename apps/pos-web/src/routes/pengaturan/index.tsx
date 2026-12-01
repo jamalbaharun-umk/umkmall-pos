@@ -36,6 +36,12 @@ export const Route = createFileRoute('/pengaturan/')({
   component: SettingsPage,
 })
 
+// F9-08: the two receipt printer papers sold in Indonesia.
+const PAPER_WIDTHS = [
+  { value: '58', label: '58 mm (printer kecil)' },
+  { value: '80', label: '80 mm (printer besar)' },
+]
+
 const TIMEZONES = [
   { value: 'Asia/Jakarta', label: 'WIB (Asia/Jakarta)' },
   { value: 'Asia/Makassar', label: 'WITA (Asia/Makassar)' },
@@ -57,13 +63,13 @@ function SettingsPage() {
       {canEdit && <SetupBoard refresh={setupRound} />}
       <StoreModeCard />
       {!canEdit ? (
-        <NoAccess permission="Mengelola katalog" />
+        <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : (
         <Tabs defaultValue={tab ?? 'profil'}>
           <TabsList label="Pengaturan" className={SCROLL_TABS}>
             <TabsTrigger value="profil">Profil toko</TabsTrigger>
             <TabsTrigger value="pembayaran">Pembayaran</TabsTrigger>
-            <TabsTrigger value="aplikasi">Aplikasi</TabsTrigger>
+            <TabsTrigger value="aplikasi">Pajak dan umum</TabsTrigger>
             <TabsTrigger value="tentang">Tentang</TabsTrigger>
           </TabsList>
           <TabsContent value="profil">
@@ -134,6 +140,8 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
     otherBusinessType: profile.otherBusinessType ?? '',
     address: profile.address ?? '',
     phone: profile.phone ?? '',
+    receiptFooter: profile.receiptFooter ?? '',
+    receiptPaperWidth: String(profile.receiptPaperWidth ?? 58),
   })
   const [logo, setLogo] = useState<File | null>(null)
   const [errors, setErrors] = useState<Errors>({})
@@ -159,6 +167,8 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
           businessType: form.businessType,
           address: form.address.trim(),
           phone: form.phone.trim(),
+          receiptFooter: form.receiptFooter.trim(),
+          receiptPaperWidth: form.receiptPaperWidth === '80' ? 80 : 58,
           ...(form.businessType === 'other' ? { otherBusinessType: form.otherBusinessType.trim() } : {}),
         },
       })
@@ -239,9 +249,31 @@ function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: () => vo
             value={form.address}
             onChange={(e) => set('address', e.target.value)}
             maxLength={500}
-            required
+            placeholder="Boleh diisi nanti. Tampil di struk."
             error={errors.address}
           />
+        </div>
+        <div className="md:col-span-2">
+          {/* F9-08: what the bottom of every receipt says, instead of the plain "Terima kasih". */}
+          <TextField
+            label="Tulisan di bawah struk (boleh kosong)"
+            value={form.receiptFooter}
+            onChange={(e) => set('receiptFooter', e.target.value)}
+            maxLength={200}
+            placeholder="Misalnya: Terima kasih. Follow IG @tokosari"
+            error={errors.receiptFooter}
+          />
+        </div>
+        <div className="md:col-span-2">
+          {/* F9-08: the receipt prints at the printer's own paper width. */}
+          <Select
+            label="Lebar kertas printer struk"
+            options={PAPER_WIDTHS}
+            value={form.receiptPaperWidth}
+            onValueChange={(v) => set('receiptPaperWidth', v)}
+            error={errors.receiptPaperWidth}
+          />
+          <p className="mt-1 text-sm text-default-secondary">Lihat di dus atau bawah printer. Printer kecil biasanya 58 mm.</p>
         </div>
         <div className="flex flex-col gap-3 md:col-span-2">
           <Upload

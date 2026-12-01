@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { actionRowClass } from '@/lib/action-row'
 import { isNotFoundError, parentPath } from '@/lib/not-found'
 import { GuideButton } from './guide'
+import { useCan } from './shell'
 
 export type Crumb = { label: string; to?: string; params?: Record<string, string> }
 
@@ -102,9 +103,7 @@ export function PageError({ error }: ErrorComponentProps) {
   if (error instanceof Error && error.message.startsWith(NO_PERMISSION))
     return (
       <div className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8 md:py-8">
-        <Panel>
-          <Empty title={NO_PERMISSION}>Minta pemilik toko menambahkan izin yang dibutuhkan ke peran Anda.</Empty>
-        </Panel>
+        <Forbidden />
       </div>
     )
   // A 404 does not get better by retrying either: offer the way back instead.
@@ -150,13 +149,33 @@ export function RequiredLabel({ children }: { children: ReactNode }) {
   )
 }
 
-/** What a screen shows an actor who lacks its permission (the API would answer 403 anyway). */
-export function NoAccess({ permission }: { permission: string }) {
+/**
+ * F9-06 / L9-04: the one page every screen shows an actor who lacks its permission: same words everywhere, no
+ * "Coba lagi" (asking again does not grant it), and a way back to the screen the actor does use.
+ */
+export function Forbidden({ permission }: { permission?: string }) {
+  const sells = useCan('sales.create')
   return (
     <Panel>
-      <Empty title="Anda tidak punya izin untuk ini">
-        Minta pemilik toko menambahkan izin “{permission}” ke peran Anda.
+      <div data-forbidden="">
+      <Empty
+        title={NO_PERMISSION}
+        action={
+          <Button asChild type="outline" color="primary" size="medium" width="auto">
+            {sells ? <Link to="/kasir">Kembali ke kasir</Link> : <Link to="/">Ke dashboard</Link>}
+          </Button>
+        }
+      >
+        {permission
+          ? `Minta pemilik toko menambahkan izin “${permission}” ke peran Anda.`
+          : 'Minta pemilik toko menambahkan izinnya ke peran Anda.'}
       </Empty>
+      </div>
     </Panel>
   )
+}
+
+/** What a screen shows an actor who lacks its permission (the API would answer 403 anyway). */
+export function NoAccess({ permission }: { permission: string }) {
+  return <Forbidden permission={permission} />
 }

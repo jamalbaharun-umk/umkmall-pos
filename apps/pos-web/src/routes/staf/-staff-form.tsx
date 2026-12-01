@@ -1,5 +1,5 @@
 import { Alert, Button, CheckBox, Select, TextField } from '@umkmall/ui/primitives'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { Panel } from '@/components/page'
@@ -15,6 +15,7 @@ import { ActionRow } from '@/components/action-row'
  */
 export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) {
   const navigate = useNavigate()
+  const router = useRouter()
   const defaults = roles.filter((r) => r.name === 'Kasir').map((r) => r.id)
   const [name, setName] = useState(member?.name ?? '')
   const [pin, setPin] = useState('')
@@ -45,13 +46,16 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
       setError(placed.formError)
       return showError(res, verb)
     }
-    notifySuccess(member ? 'Staf disimpan' : 'Staf ditambahkan')
+    // F9-01: a new cashier still needs a paired phone to sign in on; the list says so next.
+    notifySuccess(member ? 'Staf disimpan' : `${name.trim()} ditambahkan. Berikutnya: pasang HP kasir.`)
     if (again) {
       setName('')
       setPin('')
       setPin2('')
       setRoleIds(defaults)
-    } else await navigate({ to: '/staf' })
+    } else await navigate({ to: '/staf', search: member ? {} : { baru: name.trim() } })
+    // The first staff member ends solo-owner mode: the shell's menu (root loader) shows Staf again.
+    if (!member) await router.invalidate()
   }
 
   const digits = (s: string) => s.replace(/\D/g, '').slice(0, 8)
@@ -88,7 +92,7 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
           error={errors.pin}
         />
         <TextField
-          label="Konfirmasi PIN"
+          label="Ketik PIN sekali lagi"
           type="password"
           showReveal
           inputMode="numeric"
@@ -101,6 +105,11 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
           required={!member}
           error={errors.pin2}
         />
+        {/* F9-07 and plain words for the staff form: what the PIN is for, and one PIN per person. */}
+        <p className="-mt-2 text-sm text-default-secondary md:col-span-2">
+          Staf memakai PIN ini untuk masuk di HP kasir. Beri tiap staf PIN yang berbeda, supaya jelas siapa yang
+          mencatat penjualan.
+        </p>
         <Select
           label="Peran"
           multiple
@@ -111,6 +120,10 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
           emptyMessage="Belum ada peran"
           error={errors.roleIds}
         />
+        <p className="-mt-2 text-sm text-default-secondary md:col-span-2">
+          Peran menentukan apa yang boleh dibuka. Kasir: hanya jualan. Admin: hampir semua, kecuali staf dan pembayaran
+          online.
+        </p>
         {member && (
           <div className="flex items-end pb-3">
             <CheckBox
@@ -135,7 +148,7 @@ export function StaffForm({ member, roles }: { member?: Staff; roles: Role[] }) 
             disabled={busy}
             onClick={(e) => void submit(e as unknown as FormEvent, true)}
           >
-            Simpan & buat lagi
+            Simpan & tambah lagi
           </Button>
         )}
         <Button htmlType="submit" type="primary" color="primary" size="small" width="auto" isLoading={busy}>

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, text, uuid } from 'drizzle-orm/pg-core';
+import { check, integer, text, uuid } from 'drizzle-orm/pg-core';
 import { pos, updatedAt } from './_base';
 import { tenants } from './tenants';
 
@@ -27,6 +27,10 @@ export const storeProfiles = pos
       address: text('address').notNull(),
       // UMK-2147: printed under the address on a receipt; optional.
       phone: text('phone'),
+      // F9-08: the store's own line at the bottom of a receipt ("Terima kasih. IG @tokosari"); null prints the default.
+      receiptFooter: text('receipt_footer'),
+      // F9-08: the receipt printer's paper, in mm: 58 (the small Bluetooth printers most stalls use) or 80.
+      receiptPaperWidth: integer('receipt_paper_width').notNull().default(58),
       // Stored under tenants/<id>/ so the U8 purge's prefix delete removes it.
       logoKey: text('logo_key'),
       logoContentType: text('logo_content_type'),
@@ -39,6 +43,10 @@ export const storeProfiles = pos
       check(
         'store_profiles_business_type_ck',
         sql`${t.businessType} in ('retail', 'wholesale', 'fnb', 'fashion', 'pharmacy', 'other')`,
+      ),
+      check(
+        'store_profiles_receipt_paper_width_ck',
+        sql`${t.receiptPaperWidth} in (58, 80)`,
       ),
     ],
   )
