@@ -17,15 +17,15 @@ describe('kept customers (r8-03)', () => {
     expect(searchKept(memory(), '')).toEqual([])
     expect(searchKept(null, 'x')).toEqual([])
   })
-  it('keeps one row per customer and the newest 300', () => {
+  it('keeps one row per customer and the newest 1000', () => {
     const s = memory()
     keepMembers(s, [row(1, 'Lama')])
     keepMembers(s, [row(1, 'Baru')])
     expect(searchKept(s, 'lama')).toEqual([])
-    const many = Array.from({ length: 320 }, (_, i) => row(i + 10))
+    const many = Array.from({ length: 1020 }, (_, i) => row(i + 10))
     keepMembers(s, many)
     expect(searchKept(s, 'Pelanggan', ).length).toBe(50)
     expect(searchKept(s, 'M0010')).toEqual([])
-    expect(searchKept(s, 'M0329').length).toBe(1)
+    expect(searchKept(s, 'M1029').length).toBe(1)
   })
 })

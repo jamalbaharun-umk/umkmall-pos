@@ -31,6 +31,7 @@ import {
   type CreditLimitRefusal,
   type LastClosing,
   loadMemberCredit,
+  loadOfflineSnapshot,
   pickMembers,
   findProductByBarcode,
   holdCart,
@@ -50,7 +51,7 @@ import { MAX_OPENING_CASH, needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
 import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText, newKasbon } from './-kasbon'
-import { keepCredit, keptCredit, localLimitRefusal, queuedKasbonOf } from './-credit-cache'
+import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf } from './-credit-cache'
 import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
@@ -560,24 +561,37 @@ function Register({
   // UMK-1985: pos-api prices the cart (unit price, wholesale tier). The quote follows the cart after a short pause;
   // until it answers, lines show the unit's list price. A quote of an older cart is never used.
   const [quote, setQuote] = useState<{ sig: string; quote: Quote }>()
-  // r8-03: keep the customer names while there is signal, so a kasbon can be started on a till that opens without it.
+  // r8-03: keep the customers while there is signal, so a kasbon can be started on a till that opens without it: every
+  // customer with a limit or a balance and the newest ones, name, code, limit and balance (the server checks again
+  // when the sale is sent). Paged in the background; a failure just stops the warm-up.
   useEffect(() => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return
-    pickMembers({ data: '' })
-      .then(async (rows) => {
-        keepMembers(deviceStore(), rows)
-        // Each customer's limit and balance too, so the offline limit check works for any of them (the server checks
-        // again when the sale is sent). Three at a time, the first 40, and a failure just stops the warm-up.
-        const first = rows.slice(0, 40)
-        for (let i = 0; i < first.length; i += 3) {
-          await Promise.all(
-            first.slice(i, i + 3).map((m) =>
-              loadMemberCredit({ data: m.id }).then((c) => keepCredit(deviceStore(), m.id, c)),
-            ),
+    let live = true
+    void (async () => {
+      try {
+        let after = ''
+        for (let page = 0; page < 50 && live; page++) {
+          const r = await loadOfflineSnapshot({ data: after })
+          const store = deviceStore()
+          keepMembers(store, r.data.map(({ id, name, code }) => ({ id, name, code })))
+          keepCredits(
+            store,
+            r.data.map((m) => ({
+              id: m.id,
+              credit: { owed: m.owed, overdueDays: m.overdueDays, creditLimit: m.creditLimit, defaultDueDays: m.defaultDueDays },
+            })),
           )
+          if (!r.next) break
+          after = r.next
         }
-      })
-      .catch(() => undefined)
+        keepMembers(deviceStore(), await pickMembers({ data: '' }))
+      } catch {
+        // no signal or a refusal: what was kept so far stays
+      }
+    })()
+    return () => {
+      live = false
+    }
   }, [])
   const [quoteState, setQuoteState] = useState<'idle' | 'loading' | 'error' | 'offline'>('idle')
   const [quoteTry, setQuoteTry] = useState(0) // bumped by "Coba lagi" to ask the server again

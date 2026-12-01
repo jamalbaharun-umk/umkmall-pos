@@ -5,7 +5,7 @@ import type { MemberOption } from './-api'
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 const KEY = 'pos.member-picker.v1'
-const MAX_KEPT = 300
+const MAX_KEPT = 1000
 
 const isOption = (x: unknown): x is MemberOption =>
   !!x &&

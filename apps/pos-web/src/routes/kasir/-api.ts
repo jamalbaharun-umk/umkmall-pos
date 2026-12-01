@@ -485,6 +485,14 @@ export const pickMembers = createServerFn()
     async ({ data }) => (await load<{ data: MemberOption[] }>(`/members/picker?q=${encodeURIComponent(data)}`)).data,
   )
 
+/** One page of what the till keeps for the offline check (GET /members/offline-snapshot): amounts only. */
+export type SnapshotRow = MemberOption & MemberCredit
+export const loadOfflineSnapshot = createServerFn()
+  .validator((after: string) => after)
+  .handler(({ data }) =>
+    load<{ data: SnapshotRow[]; next: string | null }>(`/members/offline-snapshot${data ? `?after=${encodeURIComponent(data)}` : ''}`),
+  )
+
 /** The kasbon summary of a picked customer (UMK-2166/2167, GET /members/:id/credit): amounts only. */
 export type MemberCredit = { owed: number; overdueDays: number; creditLimit: number | null; defaultDueDays: number }
 
