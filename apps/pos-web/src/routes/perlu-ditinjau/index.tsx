@@ -76,7 +76,7 @@ function ReviewPage() {
       {review.failedRefunds.length > 0 && (
         <Card variant="outlined" padding="none" className="overflow-hidden">
           <div className="border-b border-default-primary px-4 py-3">
-            <h2 className="font-semibold text-default-primary">Refund ditolak gateway</h2>
+            <h2 className="font-semibold text-default-primary">Refund ditolak layanan pembayaran</h2>
             <p className="text-sm text-default-secondary">
               Uang pelanggan belum kembali. Buka penjualannya untuk mencoba lagi atau menandai dikembalikan manual.
             </p>

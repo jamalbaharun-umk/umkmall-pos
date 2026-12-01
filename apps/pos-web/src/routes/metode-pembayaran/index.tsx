@@ -73,7 +73,7 @@ function MethodsPage() {
         },
         {
           name: 'gatewayMethod',
-          label: 'Metode gateway',
+          label: 'Metode layanan pembayaran',
           options: GATEWAY_METHODS,
           showWhen: (v) => v.kind === 'online',
         },

@@ -69,7 +69,7 @@ function CloseShiftPage() {
       async () => {
         lock.current = true
         setBusy(true)
-        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Kasir ditutup', 'menutup shift')
+        const r = await act(() => closeShift({ data: { countedCash: amount, ...reasonPayload(differs, why) } }), 'Kasir ditutup', 'menutup kasir')
         lock.current = false
         setBusy(false)
         if (!r.ok) {

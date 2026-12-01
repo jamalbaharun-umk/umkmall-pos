@@ -70,7 +70,7 @@ describe('drawerRows', () => {
     ])
     expect(drawerAddsUp(rows)).toBe(true)
     expect(entryKindLabel('receivable_reversal')).toBe('Koreksi kasbon (uang dikeluarkan)')
-    expect(storeKindLabel('receivable_reversal')).toBe('Koreksi kasbon yang dikumpulkan di luar shift')
+    expect(storeKindLabel('receivable_reversal')).toBe('Koreksi kasbon yang dikumpulkan di luar sesi kasir')
     expect(storeKindLabel('receivable_reversal_closed_shift')).toBe('Koreksi kasbon dari sesi kasir yang sudah ditutup')
   })
 
@@ -212,7 +212,7 @@ describe('paymentPlace', () => {
 
 describe('store cash', () => {
   it('labels the kinds', () => {
-    expect(storeKindLabel('receivable_payment')).toContain('di luar shift')
+    expect(storeKindLabel('receivable_payment')).toContain('di luar sesi kasir')
     expect(storeKindLabel('expense_void')).toBe('Pengeluaran laci dibatalkan setelah sesi kasir ditutup')
     expect(storeKindLabel('collector_deposit')).toMatch(/laci kasir/)
     expect(entryKindLabel('collector_deposit')).toBe('Setoran penagih diterima')

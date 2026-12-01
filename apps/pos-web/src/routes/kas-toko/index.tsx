@@ -61,7 +61,7 @@ function StoreCashPage() {
         </div>
       </Card>
       <Alert variant="info" size="small">
-        Ini uang tunai yang dipegang di luar laci kasir, misalnya kasbon tunai dari staf tanpa shift. Uang itu dihitung
+        Ini uang tunai yang dipegang di luar laci kasir, misalnya kasbon tunai dari staf tanpa sesi kasir. Uang itu dihitung
         dipegang penagih sampai setorannya diterima; saat setorannya diterima, uang itu keluar dari kas toko dan masuk ke laci kasir penerima, jadi saldo kas toko berkurang sebesar setoran.
       </Alert>
       <CollectorsPanel collectors={list.collectors} />

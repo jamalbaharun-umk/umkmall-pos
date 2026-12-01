@@ -125,7 +125,7 @@ export function CashCorrectionDialog({
         {mode === 'cancel' ? (
           <p className="text-sm text-default-secondary">
             Entri tetap tercatat, lalu dibalik dengan entri {target.direction === 'in' ? 'keluar' : 'masuk'}{' '}
-            {rupiah(target.amount)} di shift yang sama.
+            {rupiah(target.amount)} di sesi kasir yang sama.
           </p>
         ) : (
           <>
@@ -145,7 +145,7 @@ export function CashCorrectionDialog({
             <MoneyShortcuts value={amountText} onChange={setAmountText} />
             <p className="-mt-2 text-xs text-default-secondary">Isi 0 bila uang ini sebenarnya tidak pernah ada.</p>
             <p className="text-sm text-default-secondary">
-              Hasil hitung kas shift ini tidak berubah. Selisihnya masuk ke kas toko hari ini.
+              Hasil hitung kas sesi kasir ini tidak berubah. Selisihnya masuk ke kas toko hari ini.
             </p>
             {effect && (
               <Alert variant="info" size="small">

@@ -255,7 +255,7 @@ function DepositDialog({
               onChange={(e) => setNote(e.target.value)}
             />
             <p className="rounded-lg bg-default-secondary p-3 text-sm text-default-secondary">
-              Diterima oleh {me?.actor.name ?? 'Anda'}. Uang masuk ke laci shift Anda yang sedang buka.
+              Diterima oleh {me?.actor.name ?? 'Anda'}. Uang masuk ke laci sesi kasir Anda yang sedang buka.
             </p>
             {after && (
               <Alert variant="info" size="small">

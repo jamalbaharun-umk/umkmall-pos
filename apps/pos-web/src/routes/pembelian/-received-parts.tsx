@@ -164,7 +164,7 @@ export function PaymentStep({
           {shiftFirst && (
             <div className="space-y-3">
               <Alert variant="warning" size="small">
-                Belum ada shift terbuka. Buka shift dulu agar bisa membayar dari laci.
+                Kasir belum dibuka. Buka kasir dulu agar bisa membayar dari laci.
               </Alert>
               <TextField
                 label="Uang di laci saat buka"
@@ -185,7 +185,7 @@ export function PaymentStep({
                   Bayar di luar laci
                 </Button>
                 <Button htmlType="button" width="auto" isLoading={opening} onClick={open}>
-                  Buka shift
+                  Buka kasir
                 </Button>
               </ActionRow>
             </div>

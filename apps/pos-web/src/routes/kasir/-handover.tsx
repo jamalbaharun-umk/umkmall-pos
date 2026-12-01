@@ -104,7 +104,7 @@ export function HandoverButton() {
           <form noValidate onSubmit={submit} className="flex flex-col gap-4 px-6 pt-2 pb-6">
             <p className="text-sm text-default-secondary">
               Pembantu hanya bisa berjualan: tanpa diskon, ubah harga, batal struk, atau ambil uang laci. Penjualannya masuk
-              ke shift Anda sebagai Pembantu.
+              ke sesi kasir Anda sebagai Pembantu.
             </p>
             <TextField
               label="Nama pembantu (opsional)"
@@ -196,7 +196,7 @@ export function CloseHandoverDialog({ open }: { open: boolean }) {
     <Dialog open={open} onOpenChange={(o) => !o && !busy && leave()} title="Akhiri mode pembantu?" size="small" centered>
       <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
         <p className="text-sm text-default-secondary">
-          Kasir pembantu di perangkat lain langsung tertutup. Penjualan yang sudah dibuat tetap tercatat di shift Anda.
+          Kasir pembantu di perangkat lain langsung tertutup. Penjualan yang sudah dibuat tetap tercatat di sesi kasir Anda.
         </p>
         <ActionRow>
           <Button width="auto" type="outline" color="light" size="small" disabled={busy} onClick={leave}>

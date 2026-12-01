@@ -270,11 +270,11 @@ export function paymentPlace(p: { collectedOutsideShift: boolean; shiftId: strin
 // ---- store cash ("kas toko") ----
 
 const STORE_KIND_LABELS: Record<string, string> = {
-  receivable_payment: 'Kasbon dibayar tunai di luar shift',
+  receivable_payment: 'Kasbon dibayar tunai di luar sesi kasir',
   expense_void: 'Pengeluaran laci dibatalkan setelah sesi kasir ditutup',
   collector_deposit: 'Setoran penagih masuk ke laci kasir',
   purchase_payment_void: 'Bayar pemasok dari laci dibatalkan setelah sesi kasir ditutup',
-  receivable_reversal: 'Koreksi kasbon yang dikumpulkan di luar shift',
+  receivable_reversal: 'Koreksi kasbon yang dikumpulkan di luar sesi kasir',
   receivable_reversal_closed_shift: 'Koreksi kasbon dari sesi kasir yang sudah ditutup',
   purchase_refund: 'Uang retur dari pemasok',
   purchase_refund_void: 'Uang retur dari pemasok dibatalkan',
