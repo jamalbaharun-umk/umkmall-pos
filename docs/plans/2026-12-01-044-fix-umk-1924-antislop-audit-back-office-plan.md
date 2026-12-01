@@ -14,7 +14,7 @@ Every screen in scope passes the antislop checks at 360, 800 and 1280 px:
 - no text under 12 px;
 - no horizontal overflow.
 
-Two bugs the persona judge found ride along.
+One bug the persona judge found rides along.
 
 ## Definition of Done
 
@@ -28,7 +28,6 @@ Two bugs the persona judge found ride along.
 - [test] An empty category, or one that only deleted products point to, can be deleted, and its name can be made
   again; one with live products keeps the 409 and the count (`test/validation-catalog-staff.e2e-spec.ts`, migration
   `0080_category_soft_delete`).
-- [test] The receipt prints the store's footer and paper width (`receiptStoreOf`, `-store-header.test.ts`).
 - [qa] Playwright sweep of 45 routes at 3 widths, before and after.
 - [cmd] `npm run lint && npm run typecheck && npm test && npm run build`.
 

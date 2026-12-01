@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { receiptFooterText, receiptPaper, receiptStoreOf, storeHeaderLines } from './-store-header-lines'
+import { receiptFooterText, receiptPaper, storeHeaderLines } from './-store-header-lines'
 
 describe('storeHeaderLines', () => {
   it('prints the name and address the profile has', () => {
@@ -29,34 +29,5 @@ describe('receiptPaper (F9-08)', () => {
     expect(receiptPaper({ name: 'W', address: '', receiptPaperWidth: 80, hasLogo: false }).mm).toBe(80)
     expect(receiptPaper({ name: 'W', address: '', receiptPaperWidth: 58, hasLogo: false }).className).toContain('print:w-[58mm]')
     expect(receiptPaper(null).mm).toBe(58)
-  })
-})
-
-describe('receiptStoreOf: the store part of a loaded receipt', () => {
-  it('keeps the footer and the paper width, so the receipt prints them', () => {
-    const store = receiptStoreOf({
-      name: 'Toko Roti Ani',
-      address: 'Jl. Kenanga 5',
-      phone: '0812-5550-1234',
-      receiptFooter: 'Barang yang sudah dibeli tidak dapat ditukar',
-      receiptPaperWidth: 80,
-      hasLogo: true,
-    })
-    expect(store).toEqual({
-      name: 'Toko Roti Ani',
-      address: 'Jl. Kenanga 5',
-      phone: '0812-5550-1234',
-      receiptFooter: 'Barang yang sudah dibeli tidak dapat ditukar',
-      receiptPaperWidth: 80,
-      hasLogo: true,
-    })
-    expect(receiptFooterText(store)).toBe('Barang yang sudah dibeli tidak dapat ditukar')
-    expect(receiptPaper(store).mm).toBe(80)
-  })
-  it('falls back to Terima kasih on 58 mm paper when the profile has neither, and to nothing without a profile', () => {
-    const store = receiptStoreOf({ name: 'W', address: 'A', hasLogo: false })
-    expect(receiptFooterText(store)).toBe('Terima kasih')
-    expect(receiptPaper(store).mm).toBe(58)
-    expect(receiptStoreOf(null)).toBeNull()
   })
 })

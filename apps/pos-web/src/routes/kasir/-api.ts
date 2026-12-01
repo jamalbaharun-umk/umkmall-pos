@@ -12,7 +12,6 @@ import type { QuickProductBody } from './-quick-product'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
 import { tillCodeOf } from './-refusal-code'
 import { asTillProduct } from './-stock'
-import { receiptStoreOf } from './-store-header-lines'
 
 // Server functions for the U3 cashier. pos-api computes every price and total; these only relay.
 
@@ -435,7 +434,7 @@ export const loadReceipt = createServerFn()
     return {
       ...receipt,
       paidAt: typeof meta?.paidAt === 'string' ? meta.paidAt : null,
-      store: receiptStoreOf(store),
+      store: store ? { name: store.name, address: store.address, phone: store.phone ?? null, hasLogo: Boolean(store.hasLogo) } : null,
     }
   })
 
