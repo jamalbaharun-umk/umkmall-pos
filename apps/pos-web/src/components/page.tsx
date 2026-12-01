@@ -167,7 +167,7 @@ export function Forbidden({ permission }: { permission?: string }) {
         title={NO_PERMISSION}
         action={
           <Button asChild type="outline" color="primary" size="medium" width="auto">
-            {sells ? <Link to="/kasir">Kembali ke kasir</Link> : <Link to="/">Ke dashboard</Link>}
+            {sells ? <Link to="/kasir">Kembali ke kasir</Link> : <Link to="/">Ke dasbor</Link>}
           </Button>
         }
       >
