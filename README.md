@@ -109,7 +109,7 @@ Many food sellers know their selling price by heart and their real cost only by 
 | **Samakan modal produk** | One button saves the recipe cost as the product's cost, so profit reports use it. Selling prices never change by themselves |
 | **Biaya resep naik** | A dashboard card when your purchases push a recipe's cost up |
 | **Produksi** | Record a batch: ingredients leave stock oldest first, finished goods enter with their actual cost, and a short plan tells you what is missing (**Pakai n batch**) |
-| **Jual langsung dari bahan** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
+| **Stok bahan berkurang: Saat terjual** | For menus made to order: each sale takes its ingredients off stock. The till shows how many portions the stock allows, and refuses a sale the ingredients cannot cover |
 
 ### Three shops, three stories
 
@@ -121,7 +121,7 @@ Bu Ani sells fried rice at Rp18.000. She buys eggs again and they cost Rp2.600 i
 menu changed, yet the dashboard says **Nasi Goreng naik 16,6%**: from Rp6.315 to Rp7.365 a portion, margin now 59,1%.
 To keep a 60% margin the suggestion is Rp18.500. She decides; the POS does not touch her price.
 
-<img src="docs/screenshots/61-biaya-resep-naik.png" alt="Dashboard card showing recipe cost increases" width="80%" />
+<img src="docs/screenshots/61-biaya-resep-naik.png" alt="Dasbor card showing recipe cost increases" width="80%" />
 
 #### ☕ Kedai kopi: "Which drink earns the least?"
 
@@ -150,12 +150,13 @@ of 40, the owner recorded the real result, and the cost per bun came from what a
    **Pengaturan lanjutan**.
 4. **Read the result.** Open the recipe for **Modal 1 porsi**, the margin and the cost composition. Press **Samakan
    modal produk** to use that cost in reports.
-5. **Record production** (**Produksi dulu**): **Produksi** → **Produksi baru**, choose the recipe and the number of
+5. **Answer Stok bahan berkurang kapan?** on the recipe page.
+6. **Saat masak** (cook first, sell later): **Produksi** → **Produksi baru**, choose the recipe and the number of
    batches, type the real result (**Hasil sebenarnya**) and press **Catat produksi**.
-6. **Or let sales use up the ingredients** (**Jual langsung dari bahan**): switch on **Kurangi stok bahan setiap
-   terjual** on the recipe page. If the product still has finished stock, **Nolkan stok produk dan nyalakan** does both
-   in one step. The till then shows **Bisa dibuat N**, and refuses a sale the ingredients cannot cover. Cancelling the
-   sale puts the ingredients back.
+7. **Saat terjual** (made to order): every sale takes its ingredients off stock, so there is nothing to record in
+   **Produksi** (it would count the ingredients twice). If the product still has finished stock, **Nolkan stok produk
+   dan nyalakan** does both in one step. The till then shows **Bisa dibuat N**, refuses a sale the ingredients cannot
+   cover, and cancelling the sale puts them back.
 
 <p><img src="docs/screenshots/clean/04-resep-potong-bahan-desktop.png" alt="Recipe page with stock deduction on every sale switched on" width="64%" /> <img src="docs/screenshots/clean/04-kasir-bisa-dibuat-hp.png" alt="Bisa dibuat 25 on a till tile on a phone" width="28%" /></p>
 
@@ -246,6 +247,8 @@ built.
 | Void with admin PIN and reason | Mistakes are corrected openly | The agent cannot void, by design |
 | Selling without signal (**Simpan tanpa sinyal**) for cash, debit and kasbon | The signal drops at the market; the sale is kept on the phone with a temporary receipt **T-1** and sent by itself when the signal returns, never twice | 💡 Not an agent tool; agent sales need a connection |
 | **Kasbon** instalments without signal | Bu Rina pays Rp20.000 while the network is down; it shows **Pembayaran belum terkirim** and is sent later | 💡 Not an agent tool |
+| Received purchase without signal | Goods arrive while the network is down: **Simpan, barang masuk** keeps the purchase on the device and sends it later | 💡 Not an agent tool |
+| One clear note when saving needs signal | New products, draft purchases and stock counts are not queued; the screen says so once and reloads by itself when the signal returns | 💡 Not an agent tool |
 | Offline customer list, **Halaman ini butuh sinyal** | The till says its customer list comes from the phone; screens that need a connection say so and what to do | 💡 Not an agent tool |
 | **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
@@ -290,19 +293,19 @@ built.
 | Stock count (**Hitung stok**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
 | **Hitung stok** filled from a category, scan to find a line | Count the drinks shelf only; blank lines are skipped, a counted 0 is saved | 💡 Count drafts prepared by the agent |
 | [Ingredients, recipes, production](#-star-feature-ingredients-recipes-and-production) | True cost per portion | ✅ POS tools `hpp_product_data`, `create_recipe` |
-| **Potong bahan saat terjual** (ingredients leave stock when a menu sells) | Selling a fried rice takes one egg off the egg stock; the tile shows **Bisa dibuat 12** | ✅ A sale through `record_sale` draws the ingredients the same way |
+| **Stok bahan berkurang saat terjual** (ingredients leave stock when a menu sells) | Selling a fried rice takes one egg off the egg stock; the tile shows **Bisa dibuat 12** | ✅ A sale through `record_sale` draws the ingredients the same way |
 | Cooked menu with no stock points to **Produksi** | A bread tile reads **Belum ada stok jadi**; the owner gets **Buka Produksi** | ✅ POS tool `hpp_product_data` |
 
 ### Seeing the business
 
 | Feature | At your shop | With UMKMall |
 |---|---|---|
-| Dashboard with charts, best sellers, daily target | See today in one glance | ✅ POS tool `store_summary` |
+| **Dasbor** with charts, best sellers, daily target | See today in one glance | ✅ POS tool `store_summary` |
 | Sales, product, cashier, purchase reports, CSV and PDF | Send the month to a bookkeeper | ✅ POS tools `sales_report`, `product_report` |
 | Profit and loss, sales against expenses | Is the shop really earning? | ✅ POS tools `profit_loss`, `product_margins` |
 | Plain words in every report, CSV and PDF | "Uang masuk dari jualan", "Harga beli barang", "Paling laku" instead of accounting terms | ✅ The same figures through `sales_report` and `profit_loss` |
 | One day's profit explained | On **Hari ini** the profit from selling comes first; a salary paid today no longer looks like a losing day | ✅ `profit_loss` gives both figures |
-| Dashboard: yesterday in full, **Naik 5% dibanding Selasa lalu**, profit after store costs | Compare a Tuesday with last Tuesday, not with a quiet Sunday | ✅ POS tool `store_summary` |
+| **Dasbor**: yesterday in full, **Naik 5% dibanding Selasa lalu**, profit after store costs | Compare a Tuesday with last Tuesday, not with a quiet Sunday | ✅ POS tool `store_summary` |
 | **Laporan penjualan** per cashier (**Semua kasir** chips) | See what the evening cashier sold | ✅ POS tool `sales_report` |
 | Usage events (optional PostHog, no personal data) | No work for the shop | 💡 Measure adoption across UMKMall |
 
@@ -452,7 +455,7 @@ neighbour who loves to say *"kasbon dulu ya"*.
 | [🌅 Chapter 1 · Moving in](#-chapter-1--moving-in) | [Sign in as the owner](#1-sign-in-as-the-owner) · [Set up your store](#2-set-up-your-store) · [Pair a cashier device](#3-pair-a-cashier-device) · [Add staff](#4-add-staff) · [Roles and permissions](#5-roles-and-permissions) |
 | [📦 Chapter 2 · Filling the shelves](#-chapter-2--filling-the-shelves) | [Products and categories](#6-products-and-categories) · [Suppliers and purchases](#7-suppliers-and-purchases) · [Payment methods](#8-payment-methods) · [Vouchers and customers](#9-vouchers-and-customers) |
 | [🛒 Chapter 3 · The shop is open](#-chapter-3--the-shop-is-open) | [Sign in as a cashier](#10-sign-in-as-a-cashier) · [Open the cashier](#11-open-the-cashier) · [Make a sale](#12-make-a-sale) · [Dynamic QRIS and virtual account](#13-dynamic-qris-and-virtual-account) · [Vouchers, customers and kasbon](#14-vouchers-customers-and-kasbon) · [Sales history, void and refund](#15-sales-history-void-and-refund) · [Cash in and out of the drawer](#16-cash-in-and-out-of-the-drawer) |
-| [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the cashier](#17-close-the-cashier) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dashboard and reports](#20-dashboard-and-reports) |
+| [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the cashier](#17-close-the-cashier) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dasbor and reports](#20-dasbor-and-reports) |
 | [📆 Chapter 5 · The weeks after](#-chapter-5--the-weeks-after) | [Collect kasbon (receivables)](#21-collect-kasbon-receivables) · [Store cash and collector deposits](#22-store-cash-and-collector-deposits) · [Turn on online payments](#23-turn-on-online-payments) |
 | [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) |
 
@@ -469,11 +472,11 @@ Before the first customer, the shop owner teaches the system who they are.
 1. Open the POS address.
 2. Type the WhatsApp number of your UMKMall account (**Nomor WhatsApp**), press **Kirim kode** and enter the code you
    receive. UMKMall checks the code; the POS keeps its own short session.
-3. You land on the **Dashboard**.
+3. You land on the **Dasbor**.
 
 On a local machine, use **Masuk (pengembangan)** instead.
 
-<img src="docs/screenshots/01-masuk.png" alt="Sign-in page" width="48%" /> <img src="docs/screenshots/02-dashboard.png" alt="Dashboard" width="48%" />
+<img src="docs/screenshots/01-masuk.png" alt="Sign-in page" width="48%" /> <img src="docs/screenshots/02-dashboard.png" alt="Dasbor" width="48%" />
 
 ### 2. Set up your store
 
@@ -746,12 +749,12 @@ The last customer leaves. Now the question every owner asks: *where did the mone
 
 <img src="docs/screenshots/34-pengeluaran.png" alt="Record an expense" width="48%" />
 
-### 20. Dashboard and reports
+### 20. Dasbor and reports
 
 > Bu Ani opens the report: Rp254.500 came in from sales, Rp109.937 of it is profit from selling, and after the
 > Rp50.000 electricity bill Rp59.937 is left.
 
-- **Dashboard:** revenue, transactions and gross profit for **Hari ini**, **Minggu ini**, **Bulan ini** or **Tahun ini**.
+- **Dasbor:** revenue, transactions and gross profit for **Hari ini**, **Minggu ini**, **Bulan ini** or **Tahun ini**.
 - **Laporan:** sales, products, cashiers, purchases. Pick the dates, press **Tampilkan**, then **Cetak** or
   **Unduh CSV**.
 - **Untung rugi:** sales without tax, minus cost of goods and expenses.
@@ -869,12 +872,12 @@ Shortcuts for the days when one person does everything.
 
 <img src="docs/screenshots/clean/22-terlaris-nama-panjang-hp.png" alt="Best sellers of the week with full product names" width="28%" />
 
-- The **Dashboard** charts sales by day and hour, payment mix, best sellers, low stock, expiry and debts.
+- The **Dasbor** charts sales by day and hour, payment mix, best sellers, low stock, expiry and debts.
 - **Penjualan dan pengeluaran** compares income and costs per day, month or year; reports export to CSV or PDF.
 - Set a daily sales target in **Pengaturan**.
 - **Log aktivitas** records sensitive actions; **Panduan** replays the guides and enlarges text.
 
-<p><img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-desktop.png" alt="Dashboard with profit after store costs" width="64%" /> <img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-hp.png" alt="Dashboard on a phone" width="28%" /></p>
+<p><img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-desktop.png" alt="Dasbor with profit after store costs" width="64%" /> <img src="docs/screenshots/clean/01-dashboard-untung-setelah-biaya-hp.png" alt="Dasbor on a phone" width="28%" /></p>
 <p><img src="docs/screenshots/76-log-aktivitas.png" alt="Activity log" width="48%" /> <img src="docs/screenshots/clean/23-panduan-desktop.png" alt="Guides" width="48%" /></p>
 
 ### 29. Sizes and colours
@@ -1006,7 +1009,7 @@ Shortcuts for the days when one person does everything.
 <p><img src="docs/screenshots/clean/16-kasir-tombol-bayar-melayang-hp.png" alt="The pay bar stays at the bottom of the till on a phone" width="28%" /></p>
 
 <p><img src="docs/screenshots/clean/19-kasir-kode-edc-hp.png" alt="A Debit BCA sale with Kode persetujuan EDC filled in" width="28%" /> <img src="docs/screenshots/clean/17-kasir-tanpa-sinyal-hp.png" alt="No signal: Simpan tanpa sinyal" width="28%" /> <img src="docs/screenshots/clean/17-struk-sementara-hp.png" alt="Temporary receipt T-1 in Penjualan belum terkirim" width="28%" /></p>
-<p><img src="docs/screenshots/clean/17-antrean-2-penjualan-hp.png" alt="Dashboard: 2 penjualan belum terkirim dari HP ini" width="28%" /> <img src="docs/screenshots/clean/18-antrean-mengirim-desktop.png" alt="Kirim sekarang while the queue is sending" width="48%" /></p>
+<p><img src="docs/screenshots/clean/17-antrean-2-penjualan-hp.png" alt="Dasbor: 2 penjualan belum terkirim dari HP ini" width="28%" /> <img src="docs/screenshots/clean/18-antrean-mengirim-desktop.png" alt="Kirim sekarang while the queue is sending" width="48%" /></p>
 <p><img src="docs/screenshots/clean/18-antrean-terkirim-desktop.png" alt="2 penjualan yang tertunda sudah terkirim" width="48%" /></p>
 <p><img src="docs/screenshots/clean/24-cicilan-tanpa-sinyal-hp.png" alt="A kasbon instalment waiting for signal: Pembayaran belum terkirim" width="28%" /> <img src="docs/screenshots/clean/25-halaman-butuh-sinyal-hp.png" alt="Halaman ini butuh sinyal, with what to do next" width="28%" /></p>
 
@@ -1069,7 +1072,7 @@ Shortcuts for the days when one person does everything.
   (**Naik 5% dibanding Selasa lalu**), and shows profit after store costs this month.
 - **Laporan penjualan** can show one cashier at a time. CSV files open straight in Excel.
 
-<p><img src="docs/screenshots/49-untung-rugi.png" alt="Untung rugi today with the cost note" width="64%" /> <img src="docs/screenshots/02-dashboard.png" alt="Dashboard with profit after store costs" width="64%" /></p>
+<p><img src="docs/screenshots/49-untung-rugi.png" alt="Untung rugi today with the cost note" width="64%" /> <img src="docs/screenshots/02-dashboard.png" alt="Dasbor with profit after store costs" width="64%" /></p>
 
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
