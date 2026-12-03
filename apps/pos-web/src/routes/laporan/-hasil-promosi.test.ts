@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   asPromoSearch,
+  beforeText,
   chosenWindow,
+  clampWindow,
   customerNote,
   duringText,
   filterPromos,
@@ -58,11 +60,27 @@ describe('Hasil promosi (design 69)', () => {
   })
 
   it('opens the running promotion, the chosen one, or own dates', () => {
-    expect(chosenWindow(promos, {})).toMatchObject({ promo: { code: 'ONGKIR' }, from: '2026-12-01', to: '2026-12-31' })
-    expect(chosenWindow(promos, { promo: 'x' })).toMatchObject({ promo: { code: 'GAJIAN10' }, to: '2026-11-28' })
-    expect(chosenWindow(promos, { from: '2026-11-01', to: '2026-11-03' })).toEqual({ promo: undefined, from: '2026-11-01', to: '2026-11-03' })
-    expect(chosenWindow([], {})).toBeNull()
-    expect(chosenWindow([{ ...promos[0], status: 'upcoming' }], {})).toBeNull()
+    const today = '2026-12-03'
+    expect(chosenWindow(promos, {}, today)).toMatchObject({ promo: { code: 'ONGKIR' }, from: '2026-12-01', to: today, clipped: false })
+    expect(chosenWindow(promos, { promo: 'x' }, today)).toMatchObject({ promo: { code: 'GAJIAN10' }, to: '2026-11-28' })
+    expect(chosenWindow(promos, { from: '2026-11-01', to: '2026-11-03' }, today)).toEqual({
+      promo: undefined,
+      from: '2026-11-01',
+      to: '2026-11-03',
+      clipped: false,
+    })
+    expect(chosenWindow([], {}, today)).toBeNull()
+    expect(chosenWindow([{ ...promos[0], status: 'upcoming' }], {}, today)).toBeNull()
+  })
+
+  it('keeps a long voucher inside what pos-api reads: cut at today, then the last 366 days', () => {
+    // README thread: a voucher valid for two years made the page fail (pos-api caps a range at 366 days).
+    const year2: Promo = { id: ID, code: 'SETIA', name: 'Member setia', startDate: '2025-01-01', expired: '2027-12-31', status: 'running' }
+    expect(chosenWindow([year2], {}, '2026-12-03')).toMatchObject({ from: '2025-12-03', to: '2026-12-03', clipped: true })
+    expect(clampWindow('2026-01-01', '2026-12-31', '2026-12-03')).toEqual({ from: '2026-01-01', to: '2026-12-03', clipped: false })
+    expect(clampWindow('2024-02-01', '2025-01-31', '2026-12-03')).toEqual({ from: '2024-02-01', to: '2025-01-31', clipped: false })
+    expect(clampWindow('2024-01-01', '2025-01-31', '2026-12-03')).toMatchObject({ from: '2024-02-01', clipped: true })
+    expect(rangeError('2025-01-01', '2026-12-01', '2026-12-03')).toMatch(/366 hari/)
   })
 
   it('names the periods "Sebelum promo" and "Selama promo", and a running one up to today', () => {
@@ -70,6 +88,9 @@ describe('Hasil promosi (design 69)', () => {
     expect(shortRange('2026-11-28', '2026-12-03')).toBe('28 Nov sampai 3 Des')
     expect(duringText(result())).toBe('Selama promo 25 sampai 28 Nov')
     expect(duringText(result({ running: true }))).toBe('Berjalan, sampai hari ini (3 Des)')
+    // Mid-sentence the word is lower case but the month keeps its capital (README thread QA).
+    expect(beforeText(result(), true)).toBe('sebelum promo 21 sampai 24 Nov')
+    expect(beforeText(result())).toBe('Sebelum promo 21 sampai 24 Nov')
   })
 
   it('says revenue and the voucher discount, never profit', () => {

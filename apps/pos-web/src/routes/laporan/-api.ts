@@ -182,6 +182,8 @@ export type PromoPage = {
   promo: Promo | null
   /** Null: no promotion yet and no own dates, the empty state. */
   result: PromoResult | null
+  /** The promotion is longer than pos-api reads: only its last days are counted. */
+  clipped: boolean
 }
 
 /** V3-09 "Hasil promosi": the list to pick from, then the figures of the chosen promotion or own dates. */
@@ -191,10 +193,10 @@ export const loadPromoResults = createServerFn()
     const list = await load<{ today: string; promos: Promo[] }>('/promo-results/promos')
     if (!list.ok) return list
     const { today, promos } = list.data
-    const w = chosenWindow(promos, data)
-    if (!w) return { ok: true, data: { today, promos, promo: null, result: null } }
+    const w = chosenWindow(promos, data, today)
+    if (!w) return { ok: true, data: { today, promos, promo: null, result: null, clipped: false } }
     const q = new URLSearchParams({ from: w.from, to: w.to, shift: data.shift ?? 'previous' })
     const r = await load<PromoResult>(`/promo-results?${q.toString()}`)
     if (!r.ok) return r
-    return { ok: true, data: { today, promos, promo: w.promo ?? null, result: r.data } }
+    return { ok: true, data: { today, promos, promo: w.promo ?? null, result: r.data, clipped: w.clipped } }
   })
