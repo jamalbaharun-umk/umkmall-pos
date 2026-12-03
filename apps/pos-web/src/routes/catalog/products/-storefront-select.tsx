@@ -1,32 +1,46 @@
 import { Badge, Button, CheckBox, Dialog } from '@umkmall/ui/primitives'
 import { useRouter } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { setStorefront, type Product } from '../-api'
-import { batchToast, NOT_SHOWN, READY, showPreview, storefrontLabel, toggleId } from './-storefront'
+import { batchToast, hidePreview, NOT_SHOWN, READY, showPreview, storefrontLabel } from './-storefront'
 
 /**
  * V3-13 (design 70) "Pilih beberapa": the page's products with a check box each, the count chosen, "Batal pilih", and
  * "Sembunyikan" / "Tampilkan". Both actions confirm the count first, because a price becomes public.
+ *
+ * g70-01: the selection is kept as the chosen products themselves, across pages and searches, so the count, the
+ * confirm and the ids sent are always the same set; the bar says how many are outside the list on screen.
  */
 export function StorefrontSelect({ products, onDone }: { products: Product[]; onDone: () => void }) {
   const router = useRouter()
-  const [ids, setIds] = useState<string[]>([])
+  const [chosen, setChosen] = useState<Product[]>([])
   const [ask, setAsk] = useState<'show' | 'hide' | null>(null)
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
-  const chosen = products.filter((p) => ids.includes(p.id))
+  const head = useRef<HTMLParagraphElement>(null)
   const preview = showPreview(chosen)
+  const hide = hidePreview(chosen)
   const n = chosen.length
+  const onScreen = new Set(products.map((p) => p.id))
+  const elsewhere = chosen.filter((p) => !onScreen.has(p.id)).length
+  const isChosen = (id: string) => chosen.some((p) => p.id === id)
+  const toggle = (p: Product) => setChosen((x) => (x.some((c) => c.id === p.id) ? x.filter((c) => c.id !== p.id) : [...x, p]))
+
+  // g70-03: on a phone the list opens below the fold; bring the bar into view and put focus on it.
+  useEffect(() => {
+    head.current?.scrollIntoView({ block: 'start' })
+    head.current?.focus({ preventScroll: true })
+  }, [])
 
   const run = async (show: boolean) => {
     if (running.current) return
     running.current = true
     setBusy(true)
     // Every chosen id goes: pos-api changes only what may change and counts the rest for the toast.
-    const r = await setStorefront({ data: { productIds: ids, show } }).catch((): { ok: false; error: string; status: number } => ({
+    const r = await setStorefront({ data: { productIds: chosen.map((p) => p.id), show } }).catch((): { ok: false; error: string; status: number } => ({
       ok: false,
       error: 'Tidak bisa terhubung.',
       status: 0,
@@ -43,18 +57,28 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
       return
     }
     setAsk(null)
-    notifySuccess(batchToast(r.result))
+    const told = batchToast(r.result)
+    if (told.changed) notifySuccess(told.text)
+    else
+      showError(told.text, { action: 'mengubah Etalase', title: 'Etalase tidak berubah' }, () => ({
+        what: told.text,
+        todo: 'Cek produk yang dipilih, lalu pilih yang belum tampil.',
+        code: 'STOREFRONT_UNCHANGED',
+        primary: 'none',
+        closeLabel: 'Tutup',
+      }))
     await router.invalidate()
     onDone()
   }
 
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border-light bg-default-primary p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="whitespace-nowrap text-sm font-medium text-default-primary" aria-live="polite">
-          {n} terpilih
+      <div className="sticky top-0 z-10 flex scroll-mt-20 flex-col gap-3 border-b border-border-light bg-default-primary p-4 xl:flex-row xl:items-center xl:justify-between">
+        <p ref={head} tabIndex={-1} className="shrink-0 whitespace-nowrap text-sm font-medium text-default-primary outline-none" aria-live="polite">
+          {n} terpilih{elsewhere > 0 ? `, ${elsewhere} di luar daftar ini` : ''}
         </p>
-        <ActionRow>
+        {/* g70-02: the buttons wrap instead of running under the sidebar on a tablet. */}
+        <ActionRow className="sm:flex-wrap">
           <Button type="outline" color="light" width="auto" onClick={onDone}>
             Batal pilih
           </Button>
@@ -70,12 +94,17 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
         {products.map((p) => {
           const label = storefrontLabel(p)
           return (
-            <li key={p.id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2">
-              <CheckBox
-                label={p.name}
-                checked={ids.includes(p.id)}
-                onChange={() => setIds((x) => toggleId(x, p.id))}
-              />
+            // g70-04: the whole row toggles; a tap on the box or its name is the check box's own.
+            <li
+              key={p.id}
+              className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 py-2"
+              onClick={(e) => {
+                if (!(e.target as HTMLElement).closest('label,input')) toggle(p)
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                <CheckBox label={p.name} checked={isChosen(p.id)} onChange={() => toggle(p)} />
+              </div>
               <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums text-default-secondary">
                 {rupiah(p.sellingPrice)}
                 <Badge color={label === READY ? 'success' : 'light'}>{label === READY ? READY : NOT_SHOWN}</Badge>
@@ -102,16 +131,21 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
           </ActionRow>
         </div>
       </Dialog>
-      <Dialog open={ask === 'hide'} onOpenChange={(o) => !o && !busy && setAsk(null)} title={`Sembunyikan ${n} produk?`} size="small" centered>
+      <Dialog open={ask === 'hide'} onOpenChange={(o) => !o && !busy && setAsk(null)} title={hide.title} size="small" centered>
         <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-          <p className="text-sm text-default-secondary">Produk ini tidak akan tampil di Etalase. Penjualan di kasir tidak berubah.</p>
+          {hide.detail && <p className="text-sm text-default-primary">{hide.detail}</p>}
+          {hide.ok > 0 && (
+            <p className="text-sm text-default-secondary">Produk ini tidak akan tampil di Etalase. Penjualan di kasir tidak berubah.</p>
+          )}
           <ActionRow>
             <Button type="outline" color="light" width="auto" disabled={busy} onClick={() => setAsk(null)}>
-              Batal
+              {hide.ok > 0 ? 'Batal' : 'Tutup'}
             </Button>
-            <Button width="auto" isLoading={busy} onClick={() => void run(false)}>
-              {`Sembunyikan ${n} produk`}
-            </Button>
+            {hide.ok > 0 && (
+              <Button width="auto" isLoading={busy} onClick={() => void run(false)}>
+                {`Sembunyikan ${hide.ok} produk`}
+              </Button>
+            )}
           </ActionRow>
         </div>
       </Dialog>

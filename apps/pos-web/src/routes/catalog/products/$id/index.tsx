@@ -12,6 +12,7 @@ import { TYPE_LABEL } from '../-form'
 import { profitText } from '../-helpers'
 import { EXPIRY_SOON_DAYS, expiryText, formatDay } from '@/lib/expiry'
 import { comboLabel } from '../-variants'
+import { READY, storefrontLabel } from '../-storefront'
 import type { Product } from '../../-api'
 import { WriteOffDialog } from './-write-off-dialog'
 
@@ -49,6 +50,8 @@ function ViewProduct() {
           <Badge color={product.isActive ? 'success' : 'light'}>
             {product.isActive ? 'Aktif' : 'Nonaktif'}
           </Badge>
+          {/* g70-10: the Etalase state beside Aktif, for whoever can change it. */}
+          {canEdit && storefrontLabel(product) === READY && <Badge color="success">{READY}</Badge>}
         </span>
       }
       crumbs={[{ label: 'Produk', to: '/catalog/products' }, { label: product.name }, { label: 'Lihat' }]}

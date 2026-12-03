@@ -301,11 +301,9 @@ function ProductsPage() {
                 <TableHead>Nama</TableHead>
                 <TableHead>SKU</TableHead>
                 <TableHead className="text-right">Stok</TableHead>
-                <TableHead>Satuan</TableHead>
                 {showCost && <TableHead className="text-right">Harga modal</TableHead>}
                 <TableHead className="text-right">Harga jual</TableHead>
                 {showCost && <TableHead className="text-right">Laba</TableHead>}
-                <TableHead>Jenis</TableHead>
                 <TableHead>Status</TableHead>
                 {canEdit && <TableHead>Etalase</TableHead>}
                 <TableHead>
@@ -328,12 +326,17 @@ function ProductsPage() {
                     <Link to="/catalog/products/$id" params={{ id: p.id }} className="font-medium hover:text-default-brand">
                       {p.name}
                     </Link>
+                    {/* g70-05: Jenis and Satuan columns folded in so Etalase fits at 1280. */}
+                    {p.type !== 'product' && (
+                      <Badge color="light" className="ml-2">
+                        {TYPE_LABEL[p.type]}
+                      </Badge>
+                    )}
                   </TableCell>
                   <TableCell>{p.sku}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    <StockCell stock={p.stock} threshold={p.lowStockThreshold} />
+                    <StockCell stock={p.stock} threshold={p.lowStockThreshold} unit={p.unit} />
                   </TableCell>
-                  <TableCell>{p.unit}</TableCell>
                   {showCost && (
                     <TableCell className="text-right tabular-nums">
                       {p.costPrice === 0 ? (
@@ -349,7 +352,6 @@ function ProductsPage() {
                   {showCost && (
                     <TableCell className="text-right tabular-nums">{profitText(p.sellingPrice, p.costPrice, rupiah)}</TableCell>
                   )}
-                  <TableCell>{TYPE_LABEL[p.type]}</TableCell>
                   <TableCell>
                     <Badge color={p.isActive ? 'success' : 'light'}>
                       {p.isActive ? 'Aktif' : 'Nonaktif'}
@@ -440,7 +442,8 @@ function ProductsPage() {
   )
 }
 
-function StockCell({ stock, threshold }: { stock: number | null | undefined; threshold: number }) {
+function StockCell({ stock, threshold, unit }: { stock: number | null | undefined; threshold: number; unit?: string }) {
+  const qty = unit ? `${stock} ${unit}` : String(stock)
   const state = stockState(stock, threshold)
   if (state === 'out')
     return (
@@ -452,8 +455,8 @@ function StockCell({ stock, threshold }: { stock: number | null | undefined; thr
   if (state === 'low')
     return (
       <Badge color="warning">
-        {stock} · menipis
+        {qty} · menipis
       </Badge>
     )
-  return <>{state === 'enough' ? stock : 'Tanpa stok'}</>
+  return <>{state === 'enough' ? qty : 'Tanpa stok'}</>
 }
