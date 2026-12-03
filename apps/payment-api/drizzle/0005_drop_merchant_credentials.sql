@@ -1,0 +1,1 @@
+ALTER TABLE "payment"."merchant_accounts" DROP COLUMN "credentials_encrypted";

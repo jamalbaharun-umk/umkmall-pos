@@ -4,6 +4,8 @@ import {
   helpWhatsAppUrl,
   helpNumberText,
   isTestMethod,
+  isKnownMethod,
+  verifiesByInvite,
   TEST_METHOD_WARNING,
   helpContact,
   helpLink,
@@ -202,5 +204,19 @@ describe('helpNumberText (R8 r8-o-04)', () => {
   it('writes the help number as an owner reads it out', () => {
     expect(helpNumberText('6281234567890')).toBe('0812-3456-7890')
     expect(helpNumberText('628123456789')).toBe('0812-3456-789')
+  })
+})
+
+describe('Xendit, the payment gateway', () => {
+  it('names its QRIS as the till shows it, and it is no test method', () => {
+    expect(methodLabel('xendit_qris')).toBe('QRIS dinamis')
+    expect(isTestMethod('xendit_qris')).toBe(false)
+    expect(isKnownMethod('xendit_qris')).toBe(true)
+    expect([null, undefined, 'toString', 'another_method'].some(isKnownMethod)).toBe(false)
+  })
+
+  it('verifies by the invitation Xendit emails: no page to open from the POS', () => {
+    expect(verifiesByInvite({ verification: 'invite' })).toBe(true)
+    expect(verifiesByInvite({ verification: 'hosted' })).toBe(false)
   })
 })

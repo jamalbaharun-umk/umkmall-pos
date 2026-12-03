@@ -12,6 +12,7 @@ import {
   PERMISSION,
   canEditDraft,
   canSwitchMethods,
+  verifiesByInvite,
   describeOnlineError,
   draftErrors,
   draftOf,
@@ -153,6 +154,8 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
     await router.invalidate()
   }
 
+  const byInvite = verifiesByInvite(account)
+
   async function hosted() {
     if (lock.current) return
     lock.current = true
@@ -193,10 +196,18 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
       {account.status === 'submitted' && (
         <Panel className="flex flex-col gap-3 p-4 md:p-6">
           <Alert variant="warning">Menunggu pemeriksaan data oleh layanan pembayaran. Data tidak bisa diubah sementara ini.</Alert>
-          <p className="text-sm text-default-secondary">
-            Langkah Anda: lengkapi KTP, dokumen usaha, dan rekening tujuan pencairan di halaman layanan pembayaran.
-            {account.profile.email ? ` Undangan juga dikirim ke ${account.profile.email}.` : ''}
-          </p>
+          {byInvite ? (
+            <p className="text-sm text-default-secondary">
+              Langkah Anda: buka email undangan dari {providerLabel(account.provider)}
+              {account.profile.email ? ` di ${account.profile.email}` : ''}, lalu lengkapi KTP, dokumen usaha, dan rekening
+              tujuan pencairan di halaman yang dibuka dari email itu. Belum ada di kotak masuk? Periksa folder spam.
+            </p>
+          ) : (
+            <p className="text-sm text-default-secondary">
+              Langkah Anda: lengkapi KTP, dokumen usaha, dan rekening tujuan pencairan di halaman layanan pembayaran.
+              {account.profile.email ? ` Undangan juga dikirim ke ${account.profile.email}.` : ''}
+            </p>
+          )}
           <p className="text-xs text-default-secondary">
             Status diperbarui sendiri saat layanan pembayaran menjawab.
             {account.lastSyncedAt ? ` Terakhir dicek ${dateTime(account.lastSyncedAt)}.` : ''}
@@ -205,9 +216,11 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
             <Button type="outline" color="primary" size="medium" width="auto" isLoading={busy === 'sync'} disabled={busy !== null} onClick={() => void sync()}>
               Cek status
             </Button>
-            <Button type="primary" color="primary" size="medium" width="auto" isLoading={busy === 'link'} disabled={busy !== null} onClick={() => void hosted()}>
-              Lanjutkan pengisian data ↗
-            </Button>
+            {!byInvite && (
+              <Button type="primary" color="primary" size="medium" width="auto" isLoading={busy === 'link'} disabled={busy !== null} onClick={() => void hosted()}>
+                Lanjutkan pengisian data ↗
+              </Button>
+            )}
           </Actions>
         </Panel>
       )}
@@ -218,15 +231,20 @@ function AccountView({ account, help }: { account: MerchantAccount; help: HelpCo
             <b>Alasan dari layanan pembayaran:</b> {account.statusReason ?? 'Ada data yang perlu diperbaiki.'}
           </Alert>
           <p className="text-sm text-default-secondary">
-            Perbaiki di halaman layanan pembayaran, lalu kembali ke sini. Anda tidak perlu mengisi ulang data di POS.
+            {byInvite
+              ? `Perbaiki di halaman ${providerLabel(account.provider)} yang dibuka dari email mereka, lalu kembali ke sini dan tekan Cek status.`
+              : 'Perbaiki di halaman layanan pembayaran, lalu kembali ke sini.'}{' '}
+            Anda tidak perlu mengisi ulang data di POS.
           </p>
           <Actions>
             <Button type="outline" color="primary" size="medium" width="auto" isLoading={busy === 'sync'} disabled={busy !== null} onClick={() => void sync()}>
               Cek status
             </Button>
-            <Button type="primary" color="primary" size="medium" width="auto" isLoading={busy === 'link'} disabled={busy !== null} onClick={() => void hosted()}>
-              Perbaiki data ↗
-            </Button>
+            {!byInvite && (
+              <Button type="primary" color="primary" size="medium" width="auto" isLoading={busy === 'link'} disabled={busy !== null} onClick={() => void hosted()}>
+                Perbaiki data ↗
+              </Button>
+            )}
           </Actions>
         </Panel>
       )}

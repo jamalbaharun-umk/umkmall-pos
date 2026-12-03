@@ -49,13 +49,21 @@ describe('payment-api source guards', () => {
     expect(offenders(/\.PAYMENT_SERVICE_KEY\b/, [guard])).toEqual([]);
   });
 
-  // No PG adapter before the legal gate (UMK-1977): until one ships under src/adapters/, nothing in the
-  // service may call out of the process. The first PG adapter narrows this guard to "only src/adapters/".
-  it('never calls out of the process', () => {
+  // Xendit is the one payment gateway, and its client the one file that calls out of the process.
+  it('calls out of the process only in adapters/xendit/xendit.client.ts', () => {
+    const client = path.join('adapters', 'xendit', 'xendit.client.ts');
+    const callsOut =
+      /\bfetch\(|from ['"](node:)?(https?|http2|net|tls|dgram)['"]|\b(axios|undici)\b/;
+    expect(offenders(callsOut, [client])).toEqual([]);
+    expect(offenders(callsOut)).toEqual([client]);
+  });
+
+  it('reads the Xendit secret key and callback token only where the gateway is built', () => {
     expect(
-      offenders(
-        /\bfetch\(|from ['"](node:)?(https?|http2|net|tls|dgram)['"]|\b(axios|undici)\b/,
-      ),
+      offenders(/\.XENDIT_(SECRET_KEY|WEBHOOK_TOKEN)\b/, [
+        'config.ts',
+        path.join('adapters', 'adapters.module.ts'),
+      ]),
     ).toEqual([]);
   });
 

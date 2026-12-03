@@ -80,10 +80,12 @@ export const shifts = pos
   .enableRLS();
 
 /**
- * payment-api's methods an online payment method may carry (UMK-1991). Only the local fake gateway's until
- * the legal gate (UMK-1977); a real provider adds its methods here, with a migration for the check below.
+ * payment-api's methods an online payment method may carry (UMK-1991): Xendit's, the one payment gateway,
+ * and the local fake gateway's for development. A new method is added here, with a migration for the check
+ * below.
  */
 export const GATEWAY_METHODS = [
+  'xendit_qris',
   'fake_qris',
   'fake_va',
   'fake_checkout',
@@ -102,7 +104,7 @@ export const paymentMethods = pos
       isCredit: boolean('is_credit').notNull().default(false),
       isWallet: boolean('is_wallet').notNull().default(false),
       // UMK-1991: paid through a payment gateway (dynamic QRIS, VA). `gateway_method` is payment-api's method
-      // for it (`fake_qris`, `fake_va`, `fake_checkout`), set exactly when the kind is online.
+      // for it (`xendit_qris`, or a fake gateway method), set exactly when the kind is online.
       isOnline: boolean('is_online').notNull().default(false),
       gatewayMethod: text('gateway_method'),
       deletedAt: timestamp('deleted_at', { withTimezone: true }),

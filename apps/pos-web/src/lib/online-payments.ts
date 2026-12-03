@@ -74,6 +74,7 @@ export const providerLabel = (provider: string) =>
 
 // The fake gateway's methods say "uji coba" in their name: no real money moves (owner, 1 Dec 2026).
 const METHODS: Record<string, string> = {
+  xendit_qris: 'QRIS dinamis',
   fake_qris: 'QRIS uji coba',
   qris: 'QRIS dinamis',
   fake_va: 'Nomor bayar bank uji coba',
@@ -87,6 +88,16 @@ export const methodLabel = (method: string) => METHODS[method] ?? method.replace
  * A method of the local fake gateway: only for testing during development. pos-api leaves them out and refuses them
  * outside NODE_ENV development or test, so the screens show them only where they work.
  */
+/** Whether payment-api knows this gateway method by name (a newer payment-api may list one this screen does not). */
+export const isKnownMethod = (method: string | null | undefined): method is string =>
+  typeof method === 'string' && Object.hasOwn(METHODS, method)
+
+/**
+ * `invite`: the gateway emails the owner an invitation to its own page (Xendit). There is no address to open from
+ * here, so the screen points to that email. `hosted` (the practice gateway): the page opens from the button.
+ */
+export const verifiesByInvite = (account: { verification: string }) => account.verification === 'invite'
+
 export const isTestMethod = (method: string | null | undefined) => typeof method === 'string' && method.startsWith('fake_')
 export const TEST_METHOD_WARNING = 'Hanya untuk uji coba saat pengembangan. Tidak ada uang sungguhan yang masuk.'
 
@@ -296,11 +307,6 @@ const BY_CODE: Record<string, Known> = {
   },
   verification_not_hosted: {
     what: 'Penyedia ini tidak punya halaman verifikasi.',
-    todo: 'Hubungi bantuan UMKMall dan sebutkan kode di bawah.',
-    primary: 'none',
-  },
-  verification_unsupported: {
-    what: 'Cara pendaftaran ini belum didukung.',
     todo: 'Hubungi bantuan UMKMall dan sebutkan kode di bawah.',
     primary: 'none',
   },

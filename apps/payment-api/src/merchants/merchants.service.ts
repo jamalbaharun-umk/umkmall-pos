@@ -168,11 +168,6 @@ export class MerchantsService {
    */
   async submit(tenantId: string, provider: string, input: SubmitInput) {
     const adapter = this.adapterFor(provider);
-    if (adapter.verification === 'own_keys')
-      throw refusal(
-        'verification_unsupported',
-        'Accounts with the store’s own gateway keys are not supported yet',
-      );
     this.assertLive(this.settings.gatewayMode);
     const now = this.clock.now();
     const { row, send } = await this.db.transaction(async (tx) => {
@@ -203,7 +198,7 @@ export class MerchantsService {
     });
     if (!send) return this.view(adapter, row);
     await this.gateway(() => this.deliver(adapter, row));
-    // The gateway's own word closes the submit (a `platform` gateway may have verified at once).
+    // The gateway's own word closes the submit (Xendit's test mode verifies at once).
     const settled = await this.settle(row.id, 'sync').catch(() => undefined);
     return this.view(adapter, settled ?? row);
   }

@@ -117,12 +117,11 @@ describe('merchant onboarding', () => {
           provider_account_id: string | null;
           enabled_methods: string[];
           status_reason: string | null;
-          credentials_encrypted: string | null;
           draft_undelivered: boolean;
           sync_version: number;
           last_synced_at: Date | null;
         }[]
-      >`select id, status, provider_account_id, enabled_methods, status_reason, credentials_encrypted,
+      >`select id, status, provider_account_id, enabled_methods, status_reason,
                draft_undelivered, sync_version, last_synced_at
         from payment.merchant_accounts where tenant_id = ${s.tenantId}`
     )[0];
@@ -1207,8 +1206,6 @@ describe('merchant onboarding', () => {
       await s.post(`${FAKE}/sync`).expect(200);
       await s.get(`${GW}/account`).expect(200);
       await s.post(`${GW}/account/webhook`).expect(200);
-      await sql`update payment.merchant_accounts set credentials_encrypted = 'enc:never-answered'
-                where tenant_id = ${s.tenantId}`;
       await s.get(ACCOUNTS).expect(200);
       await s.put(`${FAKE}/methods/fake_va`, ON).expect(200);
 
@@ -1223,7 +1220,6 @@ describe('merchant onboarding', () => {
       const forbidden = [
         ...ids,
         'FAKE-ACCT-',
-        'enc:never-answered',
         'credentials',
         'providerAccountId',
         'provider_account_id',

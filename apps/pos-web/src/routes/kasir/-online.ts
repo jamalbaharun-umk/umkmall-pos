@@ -1,5 +1,5 @@
 import type { FailureLike } from '@/lib/describe-error'
-import { methodLabel } from '../../lib/online-payments'
+import { isKnownMethod, methodLabel } from '../../lib/online-payments'
 import { cashRounding, parseRupiah } from './-money'
 
 // Pure logic of the payment-gateway cashier flow (UMK-1991): the shapes pos-api answers on /sales/:id/payment, what a
@@ -349,7 +349,7 @@ export function holdDisambiguation(rows: { id: string; holdNumber: number | null
 
 /** The method's name at the till and in lists: the same words as Pembayaran Online (`methodLabel`). */
 export const gatewayLabel = (m: string | null | undefined) =>
-  m === 'fake_qris' || m === 'fake_va' || m === 'fake_checkout' ? methodLabel(m) : 'Pembayaran online'
+  isKnownMethod(m) ? methodLabel(m) : 'Pembayaran online'
 
 // ---- A new bill for the same sale (UMK-2042) ----
 
