@@ -126,7 +126,7 @@ export class RecipesController {
   @Post()
   @RequirePermission('catalog.manage')
   create(@CurrentSession() s: PosSession, @Body() body: unknown) {
-    return this.recipes.create(s.tenantId, parseBody(RecipeCreate, body));
+    return this.recipes.create(s.tenantId, parseBody(RecipeCreate, body), s);
   }
 
   @Patch(':id')

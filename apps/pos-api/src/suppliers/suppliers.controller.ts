@@ -19,6 +19,7 @@ import { type Db, InjectDb } from '../db/db.module';
 import { suppliers } from '../db/schema';
 import { parseId } from '../staff/http';
 import { hasPermission, RequirePermission } from '../staff/require-permission';
+import { type AuditActor, recordAgentAudit } from '../audit/record';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 
@@ -73,12 +74,21 @@ export class SuppliersService {
     return row;
   }
 
-  async create(tenantId: string, input: z.infer<typeof SupplierInput>) {
-    const [row] = await this.db
-      .insert(suppliers)
-      .values({ tenantId, ...input })
-      .returning(columns);
-    return row;
+  async create(
+    tenantId: string,
+    input: z.infer<typeof SupplierInput>,
+    actor?: AuditActor,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(suppliers)
+        .values({ tenantId, ...input })
+        .returning(columns);
+      await recordAgentAudit(tx, actor, 'agent_supplier_create', {
+        target: { type: 'supplier', id: row.id, label: input.name },
+      });
+      return row;
+    });
   }
 
   async update(
@@ -123,7 +133,7 @@ export class SuppliersController {
   @Post()
   @RequirePermission('purchasing.manage')
   create(@CurrentSession() s: PosSession, @Body() body: unknown) {
-    return this.suppliers.create(s.tenantId, validate(SupplierInput, body));
+    return this.suppliers.create(s.tenantId, validate(SupplierInput, body), s);
   }
 
   @Get(':id')

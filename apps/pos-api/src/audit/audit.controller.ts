@@ -14,6 +14,7 @@ import {
   gte,
   inArray,
   lt,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -146,13 +147,19 @@ export class AuditController {
     const tz = await this.timezone(s.tenantId);
     const where: (SQL | undefined)[] = [eq(auditLog.tenantId, s.tenantId)];
     if (q.event) where.push(eq(auditLog.event, q.event));
-    else if (q.group)
-      where.push(
-        inArray(
-          auditLog.event,
-          AUDIT_EVENT_CODES.filter((e) => AUDIT_EVENTS[e] === q.group),
-        ),
+    else if (q.group) {
+      const inGroup = inArray(
+        auditLog.event,
+        AUDIT_EVENT_CODES.filter((e) => AUDIT_EVENTS[e] === q.group),
       );
+      // g67-02: "Asisten UMKMall" is everything the agent did, also an audited action of another group (a session it
+      // opened is `shift_open`).
+      where.push(
+        q.group === 'agent'
+          ? or(inGroup, eq(auditLog.actorKind, 'agent'))
+          : inGroup,
+      );
+    }
     if (q.actor === 'owner') where.push(eq(auditLog.actorKind, 'owner'));
     else if (q.actor) where.push(eq(auditLog.actorId, q.actor.toLowerCase()));
     // Days are the store's days: [from 00:00, to + 1 day 00:00) in its timezone.

@@ -22,7 +22,8 @@ describe('Asisten UMKMall words', () => {
   })
 
   it('names every write the agent can do and what it never does (design 67)', () => {
-    expect(READ_TEXT).toBe('Laporan, stok, dan produk')
+    // g67-03 (owner 2026-12-03): Membaca says it sees overdue kasbon, without names.
+    expect(READ_TEXT).toMatch(/kasbon jatuh tempo/)
     const can = WRITE_CAN.join(' ').toLowerCase()
     for (const word of ['kategori', 'resep', 'foto produk', 'melihat dan menambah pelanggan', 'melihat kasbon', 'voucher baru'])
       expect(can).toContain(word)
@@ -31,7 +32,8 @@ describe('Asisten UMKMall words', () => {
   })
 
   it('says what moves together', () => {
-    expect(linkText(false, false)).toMatch(/Toko baru/)
+    // g67-11: also true for a store that turned both off.
+    expect(linkText(false, false)).toMatch(/Semua saklar mati/)
     expect(linkText(true, false)).toMatch(/PIN pemilik/)
     expect(linkText(true, true)).toMatch(/ikut mematikan Mencatat/)
   })

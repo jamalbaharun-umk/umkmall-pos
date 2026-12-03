@@ -13,7 +13,11 @@ import { OwnerCodeDialog } from '@/components/owner-code-dialog'
 
 export const Route = createFileRoute('/pengaturan/keamanan')({
   // `lupa`: the owner pressed "Lupa PIN", signed in again and landed here to make a new PIN (UMK-2054).
-  validateSearch: (search): { lupa?: 1 } => (search.lupa ? { lupa: 1 } : {}),
+  // `kembali`: the screen that sent the owner here for a PIN (g67-04: "Asisten UMKMall"); saving goes back to it.
+  validateSearch: (search): { lupa?: 1; kembali?: 'asisten' } => ({
+    ...(search.lupa ? { lupa: 1 as const } : {}),
+    ...(search.kembali === 'asisten' ? { kembali: 'asisten' as const } : {}),
+  }),
   loader: () => loadSecurity(),
   pendingComponent: PageLoading,
   errorComponent: PageError,
@@ -90,7 +94,7 @@ function SignInAgainDialog({ reason, onClose }: { reason: FreshReason | null; on
       onVerified={() => {
         onClose()
         void router.invalidate()
-        void navigate({ search: { lupa: 1 }, replace: true })
+        void navigate({ search: (s) => ({ ...s, lupa: 1 }), replace: true })
       }}
     />
   )
@@ -106,7 +110,8 @@ function ForgotPinForm({ askSignIn }: { askSignIn: (reason: FreshReason) => void
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
 
-  const leave = () => navigate({ search: {}, replace: true })
+  const { kembali } = Route.useSearch()
+  const leave = () => navigate({ search: kembali ? { kembali } : {}, replace: true })
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -128,7 +133,7 @@ function ForgotPinForm({ askSignIn }: { askSignIn: (reason: FreshReason) => void
     if (r.ok) {
       notifySuccess('PIN baru disimpan')
       await router.invalidate()
-      await leave()
+      await (kembali ? navigate({ to: '/pengaturan/asisten' }) : leave())
       return
     }
     if (r.fresh) {
@@ -197,6 +202,8 @@ function PinForm({
   askSignIn: (reason: FreshReason) => void
 }) {
   const router = useRouter()
+  const navigate = useNavigate({ from: '/pengaturan/keamanan' })
+  const { kembali } = Route.useSearch()
   const [currentPin, setCurrentPin] = useState('')
   const [pin, setPinText] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -230,6 +237,7 @@ function PinForm({
     if (r.ok) {
       notifySuccess(status.hasPin ? 'PIN diganti' : 'PIN dibuat')
       await router.invalidate()
+      if (kembali) await navigate({ to: '/pengaturan/asisten' })
       return
     }
     // The owner's first PIN has no old PIN to ask for: pos-api wants a sign-in of the last 5 minutes instead.
@@ -249,7 +257,8 @@ function PinForm({
     <Panel className="p-6">
       <form noValidate onSubmit={submit} className="flex max-w-md flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">PIN admin saya</h2>
+          {/* g67-04: the owner's PIN is called what the owner's screens call it. */}
+          <h2 className="text-base font-semibold">{isOwner ? 'PIN pemilik' : 'PIN admin saya'}</h2>
           {locked ? (
             <Badge color="danger">
               {locked}
@@ -261,8 +270,11 @@ function PinForm({
           )}
         </div>
         <p className="text-sm text-default-secondary">
-          Dipakai untuk menyetujui pembatalan struk dan pengembalian uang. Tiap admin punya PIN sendiri, jadi riwayat
-          menunjukkan siapa yang menyetujui. PIN disimpan terenkripsi di server dan tidak bisa dilihat lagi.
+          {isOwner
+            ? 'Dipakai untuk menyetujui pembatalan struk dan pengembalian uang, dan untuk mengizinkan asisten mencatat.'
+            : 'Dipakai untuk menyetujui pembatalan struk dan pengembalian uang.'}{' '}
+          Tiap admin punya PIN sendiri, jadi riwayat menunjukkan siapa yang menyetujui. PIN disimpan terenkripsi di server
+          dan tidak bisa dilihat lagi.
         </p>
         {status.hasPin && (
           <TextField

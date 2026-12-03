@@ -26,6 +26,7 @@ import { VOUCHER_TYPES, vouchers } from '../db/schema';
 import { isUniqueViolation, parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
 import type { Tx } from '../stock/stock.service';
+import { type AuditActor, recordAgentAudit } from '../audit/record';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 
@@ -227,25 +228,35 @@ export class VouchersService {
     }
   }
 
-  create(tenantId: string, input: z.infer<typeof VoucherInput>) {
-    return this.write(async () => {
-      const [row] = await this.db
-        .insert(vouchers)
-        .values({ tenantId, ...input })
-        .returning(columns);
-      return row;
-    });
+  create(
+    tenantId: string,
+    input: z.infer<typeof VoucherInput>,
+    actor?: AuditActor,
+  ) {
+    return this.write(() =>
+      this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(vouchers)
+          .values({ tenantId, ...input })
+          .returning(columns);
+        await recordAgentAudit(tx, actor, 'agent_voucher_create', {
+          target: { type: 'voucher', id: row.id, label: input.code },
+          details: { type: input.type, nominal: input.nominal },
+        });
+        return row;
+      }),
+    );
   }
 
   /** V3-07: a new voucher from the agent, within its limits; starts on the store's today or later. */
-  async createForAgent(tenantId: string, body: unknown) {
+  async createForAgent(tenantId: string, body: unknown, actor?: AuditActor) {
     const input = validate(AgentVoucherInput, body);
     const [{ today }] = await this.db.execute<{ today: string }>(
       sql`select ${storeToday(tenantId)}::text as today`,
     );
     if (input.startDate < today)
       throw fieldError('startDate', 'Tanggal mulai paling cepat hari ini');
-    return this.create(tenantId, input);
+    return this.create(tenantId, input, actor);
   }
 
   async update(tenantId: string, id: string, body: unknown) {
@@ -310,7 +321,7 @@ export class VouchersController {
   @Post('agent')
   @RequirePermission('vouchers.manage')
   createForAgent(@CurrentSession() s: PosSession, @Body() body: unknown) {
-    return this.vouchers.createForAgent(s.tenantId, body);
+    return this.vouchers.createForAgent(s.tenantId, body, s);
   }
 
   // The cashier's preview of a code; the sale re-validates and takes the quota.

@@ -379,8 +379,14 @@ export function buildAgentServer(
   context: CallContext,
 ): McpServer {
   const server = new McpServer({ name: 'umkmall-pos', version: '1.0.0' });
-  const get = (path: string, query?: Query) =>
-    callRoute(ctx, 'GET', path, { query });
+  // g67-05: a read refused because the owner turned "Mencatat" off (customers, kasbon, suppliers, the session) says
+  // which switch, like the write tools, instead of a generic "no permission".
+  const get = async (path: string, query?: Query) => {
+    const r = await callRoute(ctx, 'GET', path, { query });
+    return !r.ok && r.status === 403 && session.agentWriteOff
+      ? { ...r, message: WRITE_SWITCHED_OFF }
+      : r;
+  };
 
   /** Registers a tool with its registry entry, a generic-error catch and the usage/provenance record. */
   const tool = (
