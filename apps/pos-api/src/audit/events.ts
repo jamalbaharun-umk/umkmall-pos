@@ -49,6 +49,9 @@ export const AUDIT_EVENTS = {
   // UMK-2171 (design 64): the owner turned UMKMall's agent off or on.
   agent_access_off: 'access',
   agent_access_on: 'access',
+  // V3-06: the owner's "Mencatat" switch for UMKMall's agent (on needs the owner's PIN).
+  agent_write_on: 'access',
+  agent_write_off: 'access',
   // What UMKMall's agent did ("Asisten UMKMall" in Log aktivitas): a sale, goods received, a new product, a kasbon
   // instalment. Written in the action's own transaction when the session is an agent's.
   agent_sale: 'agent',

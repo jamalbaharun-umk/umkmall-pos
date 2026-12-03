@@ -14,6 +14,7 @@ import { InsightsService } from '../src/insights/insights.service';
 import { ADMIN_DATABASE_URL, APP_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
+import { allowAgent } from './support/agent-access';
 
 // UMK-1978 (agent session), UMK-1979 (MCP read tools), UMK-1980 (write tools, HPP import), UMK-1982 (doc drift),
 // and the New Teman AI alignment: consent scopes, revocation, usage and provenance, registry entries.
@@ -69,6 +70,7 @@ describe('UMKMall agent: session and MCP tools', () => {
     scopes: string[] = READ_WRITE,
     consentRef?: string,
   ): Promise<string> {
+    await allowAgent(userId);
     const r = await http()
       .post('/auth/dev/agent-session')
       .send({ userId, scopes, ...(consentRef && { consentRef }) })
@@ -145,6 +147,7 @@ describe('UMKMall agent: session and MCP tools', () => {
 
     it('exchanges a UMKMall token for an agent session, sending only auth_token and relaying every Set-Cookie', async () => {
       const store = await createStore();
+      await allowAgent(store.userId);
       stub.cookies = [];
       stub.answer = (res) => {
         res.setHeader('set-cookie', [
@@ -360,7 +363,7 @@ describe('UMKMall agent: session and MCP tools', () => {
         .get('/agent/access')
         .set('Authorization', store.auth)
         .expect(200);
-      expect(state.body).toEqual({ enabled: false });
+      expect(state.body).toEqual({ enabled: false, read: false, write: false });
       // only the owner turns it on again; sessions revoked before stay refused
       await http()
         .post('/agent/access/enable')
@@ -2172,11 +2175,144 @@ describe('UMKMall agent: session and MCP tools', () => {
     });
   });
 
+  describe('owner switches: Membaca and Mencatat (V3-06)', () => {
+    const access = (auth: string) =>
+      http().get('/agent/access').set('Authorization', auth);
+    const setWrite = (auth: string, body: object) =>
+      http().put('/agent/access/write').set('Authorization', auth).send(body);
+
+    it('a new store starts with both off; Mencatat needs the owner PIN every time and off applies at once', async () => {
+      const store = await createStore();
+      expect((await access(store.auth).expect(200)).body).toEqual({
+        enabled: false,
+        read: false,
+        write: false,
+      });
+      await http()
+        .post('/auth/dev/agent-session')
+        .send({ userId: store.userId, scopes: READ_WRITE })
+        .expect(403);
+
+      await http()
+        .post('/agent/access/enable')
+        .set('Authorization', store.auth)
+        .expect(200);
+      expect((await access(store.auth)).body).toMatchObject({
+        read: true,
+        write: false,
+      });
+      const token = (
+        await http()
+          .post('/auth/dev/agent-session')
+          .send({ userId: store.userId, scopes: READ_WRITE })
+          .expect(200)
+      ).body.sessionToken as string;
+      const client = await mcp(token);
+      const draft = {
+        name: 'Minuman',
+        idempotencyKey: 'v306-cat-0001',
+        confirm: true,
+      };
+      expect((await call(client, 'create_category', draft)).error).toMatch(
+        /izin Mencatat/,
+      );
+      expect((await call(client, 'list_categories')).data).toBeDefined();
+
+      // No PIN yet, then a wrong one, then the right one.
+      await setWrite(store.auth, { enabled: true, pin: '135790' }).expect(422);
+      await http()
+        .put('/void-pin')
+        .set('Authorization', store.freshAuth)
+        .send({ pin: '135790' })
+        .expect(200);
+      await setWrite(store.auth, { enabled: true }).expect(422);
+      await setWrite(store.auth, { enabled: true, pin: '000000' }).expect(422);
+      expect((await access(store.auth)).body.write).toBe(false);
+      expect(
+        (
+          await setWrite(store.auth, { enabled: true, pin: '135790' }).expect(
+            200,
+          )
+        ).body,
+      ).toEqual({ enabled: true, read: true, write: true });
+      // The same session may write now, no new consent needed.
+      expect((await call(client, 'create_category', draft)).data).toMatchObject(
+        { name: 'Minuman' },
+      );
+
+      // Off: the live session loses writing at its next call; reading stays.
+      expect(
+        (await setWrite(store.auth, { enabled: false }).expect(200)).body,
+      ).toEqual({ enabled: true, read: true, write: false });
+      expect(
+        (
+          await call(client, 'create_category', {
+            ...draft,
+            name: 'Makanan',
+            idempotencyKey: 'v306-cat-0002',
+          })
+        ).error,
+      ).toMatch(/izin Mencatat/);
+      expect((await call(client, 'list_categories')).data).toBeDefined();
+
+      // Membaca off takes Mencatat with it.
+      await setWrite(store.auth, { enabled: true, pin: '135790' }).expect(200);
+      await http()
+        .post('/agent/access/revoke')
+        .set('Authorization', store.auth)
+        .expect(200);
+      expect((await access(store.auth)).body).toEqual({
+        enabled: false,
+        read: false,
+        write: false,
+      });
+      const events = (
+        await admin<{ event: string }[]>`
+          select event from pos.audit_log
+           where tenant_id = ${store.tenantId} and event like 'agent_%'
+           order by seq`
+      ).map((r) => r.event);
+      expect(events).toEqual([
+        'agent_access_on',
+        'agent_write_on',
+        'agent_write_off',
+        'agent_write_on',
+        'agent_access_off',
+      ]);
+    });
+
+    it('five wrong PINs lock the switch; only the owner can use it', async () => {
+      const store = await createStore();
+      await http()
+        .put('/void-pin')
+        .set('Authorization', store.freshAuth)
+        .send({ pin: '135790' })
+        .expect(200);
+      for (let i = 0; i < 4; i++)
+        await setWrite(store.auth, { enabled: true, pin: '000000' }).expect(
+          422,
+        );
+      const locked = await setWrite(store.auth, {
+        enabled: true,
+        pin: '000000',
+      });
+      expect(locked.status).toBe(429);
+      await setWrite(store.auth, { enabled: true, pin: '135790' }).expect(429);
+      expect((await access(store.auth)).body.write).toBe(false);
+
+      const cashier = await createCashier(app, store);
+      await setWrite(cashier.auth, { enabled: false }).expect(403);
+      await access(cashier.auth).expect(403);
+      const agent = await agentToken(store.userId);
+      await setWrite(`Bearer ${agent}`, { enabled: false }).expect(403);
+    });
+  });
+
   describe('review follow-ups', () => {
     it('an off switch refuses a live session even without a revocation time', async () => {
       const store = await createStore();
       const token = await agentToken(store.userId);
-      await appDb`insert into pos.agent_access (tenant_id, enabled) values (${store.tenantId}, false)`;
+      await appDb`update pos.agent_access set enabled = false where tenant_id = ${store.tenantId}`;
       await http()
         .get('/catalog/categories')
         .set('Authorization', `Bearer ${token}`)
@@ -2250,6 +2386,7 @@ describe('UMKMall agent: session and MCP tools', () => {
       expect(codes.length).toBeLessThanOrEqual(31);
       // UMKMall's backend shares the address but holds the key: it still gets its session.
       const store = await createStore();
+      await allowAgent(store.userId);
       stub.answer = (res) => {
         res.setHeader('content-type', 'application/json');
         res.end(JSON.stringify({ success: true, user: { id: store.userId } }));

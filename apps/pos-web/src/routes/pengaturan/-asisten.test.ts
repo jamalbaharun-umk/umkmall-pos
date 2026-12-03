@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockOf, lastText, todayText } from './-asisten'
+import { clockOf, lastText, linkText, NEVER, READ_TEXT, todayText, WRITE_CAN } from './-asisten'
 
 describe('Asisten UMKMall words', () => {
   it('counts today, and says so when nothing happened', () => {
@@ -19,5 +19,20 @@ describe('Asisten UMKMall words', () => {
       'Terakhir 14.05 · Catat penjualan #12',
     )
     expect(lastText({ occurredAt: at, event: 'agent_stock_in', target: null }, 'Asia/Jakarta')).toBe('Terakhir 14.05 · Catat stok masuk')
+  })
+
+  it('names every write the agent can do and what it never does (design 67)', () => {
+    expect(READ_TEXT).toBe('Laporan, stok, dan produk')
+    const can = WRITE_CAN.join(' ').toLowerCase()
+    for (const word of ['kategori', 'resep', 'foto produk', 'melihat dan menambah pelanggan', 'melihat kasbon', 'voucher baru'])
+      expect(can).toContain(word)
+    expect(NEVER).toContain('Mengubah voucher yang ada')
+    expect([...WRITE_CAN, ...NEVER].join(' ')).not.toMatch(/\u2014/)
+  })
+
+  it('says what moves together', () => {
+    expect(linkText(false, false)).toMatch(/Toko baru/)
+    expect(linkText(true, false)).toMatch(/PIN pemilik/)
+    expect(linkText(true, true)).toMatch(/ikut mematikan Mencatat/)
   })
 })

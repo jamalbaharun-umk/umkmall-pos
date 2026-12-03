@@ -166,7 +166,10 @@ usage record and provenance on every tool.
   import creates new `UMK-<ref>` SKUs and leaves existing ones untouched.
 - **The agent session is server to server** (`X-Pos-Agent-Key` = `POS_AGENT_SERVICE_KEY`, its own key, never the purge key; then the owner's token checked at `${UMKMALL_WEB_URL}/api/auth/me`) and
   relays `/auth/me`'s Set-Cookie unchanged; UMKMall's agent backend passes it to the browser. The owner's
-  switch is persistent (`pos.agent_access.enabled`): revoke refuses old sessions and every new one until enable.
+  switches are persistent and start off (V3-06): `pos.agent_access.enabled` is "Membaca" (revoke refuses old sessions
+  and every new one until enable; no row = off), `write_enabled` is "Mencatat" (on needs the owner's PIN every time,
+  `PUT /agent/access/write`; off strips `pos.write` from every session at its next request). A test that needs an
+  agent session calls `allowAgent` (`test/support/agent-access.ts`) first.
 - **Tools call the REST routes over loopback** with the caller's token (`src/agent/loopback.ts`): never a service
   method, never a tenant id of their own. A new tool is one entry in `AGENT_TOOL_NAMES`, its registry entry and its
   section in `docs/agent-integration.md` (the e2e test compares all three).

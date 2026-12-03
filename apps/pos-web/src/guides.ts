@@ -245,8 +245,8 @@ const STEPS: Record<string, GuideStep[]> = {
   ),
   '/pengaturan/asisten': screen(
     'Asisten UMKMall',
-    'Lihat apakah asisten menyala dan apa saja yang dicatatnya hari ini.',
-    'Matikan asisten bila tidak ingin ia mencatat apa pun; nyalakan lagi kapan saja.',
+    'Membaca untuk laporan dan stok, Mencatat untuk penjualan dan data baru.',
+    'Menyalakan Mencatat butuh PIN pemilik setiap kali.',
   ),
   '/pengaturan/keamanan': screen(
     'Keamanan',

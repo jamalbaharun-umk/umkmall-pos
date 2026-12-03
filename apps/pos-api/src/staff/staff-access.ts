@@ -40,17 +40,25 @@ export class StaffAccess {
       const [cut] = await this.db
         .select({
           enabled: agentAccess.enabled,
+          write: agentAccess.writeEnabled,
           before: agentAccess.revokedBefore,
         })
         .from(agentAccess)
         .where(eq(agentAccess.tenantId, session.tenantId));
-      // Off means off for every session, whenever it was issued.
-      if (cut && !cut.enabled) return null;
-      if (cut?.before && (session.issuedAt ?? 0) * 1000 <= cut.before.getTime())
+      // "Membaca" off (or never turned on: no row) refuses every session, whenever it was issued.
+      if (!cut?.enabled) return null;
+      if (cut.before && (session.issuedAt ?? 0) * 1000 <= cut.before.getTime())
         return null;
+      // V3-06: "Mencatat" off takes pos.write away whatever UMKMall's consent says, at the next request.
+      const consented = session.agentScopes ?? ['pos.read'];
+      const scopes = cut.write
+        ? consented
+        : consented.filter((s) => s !== 'pos.write');
       return {
         ...session,
-        permissions: agentPermissions(session.agentScopes ?? ['pos.read']),
+        agentScopes: scopes,
+        agentWriteOff: !cut.write && consented.includes('pos.write'),
+        permissions: agentPermissions(scopes),
       };
     }
     if (session.kind === 'helper') {

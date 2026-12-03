@@ -1,15 +1,33 @@
 import { Dialog } from '@umkmall/ui'
-import { Button, Icon, Skeleton } from '@umkmall/ui/primitives'
+import { Alert, Button, Skeleton, Switch } from '@umkmall/ui/primitives'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Empty, Page, Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { loadAgentStatus, setAgentAccess, type AgentStatus } from './-asisten-api'
-import { AGENT_CAN, AGENT_OFF_CONFIRM, lastText, todayText } from './-asisten'
+import { PinField } from '../kasir/-approver-fields'
+import { loadOwnPin, type OwnPin } from '../kasir/-online-api'
+import { lockText } from '../kasir/-void-helpers'
+import { loadAgentStatus, setAgentAccess, setAgentWrite, type AgentStatus, type WriteAnswer } from './-asisten-api'
+import {
+  lastText,
+  linkText,
+  NEVER,
+  PIN_TEXT,
+  READ_OFF_TOAST,
+  READ_ON_TOAST,
+  READ_TEXT,
+  READ_TITLE,
+  todayText,
+  WRITE_CAN,
+  WRITE_OFF_TOAST,
+  WRITE_ON_TOAST,
+  WRITE_TITLE,
+} from './-asisten'
 
-// "Asisten UMKMall" (UMK-2171, design 64): whether UMKMall's agent may act in this store, what it did today, and the
-// owner's switch. Turning it off ends every agent session at once; every action it takes is in "Log aktivitas".
+// "Asisten UMKMall" (UMK-2171 design 64, V3-06 design 67): the owner's two switches for UMKMall's agent, "Membaca" and
+// "Mencatat", and what it did today. Each switch saves at once. Mencatat on is confirmed and then needs the owner's
+// PIN, every time; turning anything off needs neither. Every action the agent takes is in "Log aktivitas".
 export const Route = createFileRoute('/pengaturan/asisten')({
   loader: () => loadAgentStatus().catch((): AgentStatus => ({ ok: false, status: 0 })),
   pendingComponent: AgentLoading,
@@ -17,28 +35,37 @@ export const Route = createFileRoute('/pengaturan/asisten')({
 })
 
 const crumbs = [{ label: 'Pengaturan', to: '/pengaturan' }, { label: 'Asisten UMKMall' }]
+const NOT_CHANGED = { title: 'Akses asisten belum berubah', fallback: 'Saklar tetap seperti semula.' }
 
 function AgentLoading() {
   return (
     <Page title="Asisten UMKMall" crumbs={crumbs}>
       <Panel className="flex flex-col gap-4 p-4 md:p-6">
-        <div role="status" aria-label="Memuat" className="flex flex-col gap-3">
+        <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
           <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-4 w-full max-w-lg" />
-          <Skeleton className="h-4 w-56" />
-          <Skeleton className="h-11 w-full sm:w-64" />
+          <Skeleton className="h-14 w-full max-w-xl" />
+          <Skeleton className="h-14 w-full max-w-xl" />
         </div>
       </Panel>
     </Page>
   )
 }
 
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5 text-sm text-default-secondary">
+      {items.map((i) => (
+        <li key={i}>{i}</li>
+      ))}
+    </ul>
+  )
+}
+
 function AgentScreen() {
   const status = Route.useLoaderData()
   const router = useRouter()
-  const [busy, setBusy] = useState(false)
-  // L9-01 (design 64): turning the agent off ends its sessions at once, so the owner confirms it first.
-  const [confirmOff, setConfirmOff] = useState(false)
+  const [busy, setBusy] = useState<'read' | 'write' | null>(null)
+  const [step, setStep] = useState<'confirm' | 'pin' | null>(null)
 
   if (!status.ok)
     return (
@@ -62,41 +89,64 @@ function AgentScreen() {
       </Page>
     )
 
-  const { enabled, today } = status
+  const { read, write, today } = status
 
-  async function toggle(next: boolean) {
+  async function setRead(next: boolean) {
     if (busy) return
-    setBusy(true)
+    setBusy('read')
     const res = await setAgentAccess({ data: { enabled: next } }).catch(() => ({ ok: false, status: 0 }))
-    setBusy(false)
-    setConfirmOff(false)
-    if (!res.ok) {
-      showError(res, {
-        action: next ? 'menyalakan asisten' : 'mematikan asisten',
-        title: next ? 'Asisten belum bisa dinyalakan' : 'Asisten belum bisa dimatikan',
-        fallback: next ? 'Asisten tetap mati sampai berhasil.' : 'Asisten tetap menyala sampai berhasil.',
-        retry: () => void toggle(next),
-      })
-      return
-    }
-    notifySuccess(next ? 'Asisten dinyalakan' : 'Asisten dimatikan')
+    setBusy(null)
+    if (!res.ok)
+      return showError(res, { action: next ? 'menyalakan Membaca' : 'mematikan Membaca', ...NOT_CHANGED, retry: () => void setRead(next) })
+    notifySuccess(next ? READ_ON_TOAST : READ_OFF_TOAST)
+    await router.invalidate()
+  }
+
+  async function writeOff() {
+    if (busy) return
+    setBusy('write')
+    const res = await setAgentWrite({ data: { enabled: false } }).catch((): WriteAnswer => ({ ok: false, status: 0 }))
+    setBusy(null)
+    if (!res.ok) return showError(res, { action: 'mematikan Mencatat', ...NOT_CHANGED, retry: () => void writeOff() })
+    notifySuccess(WRITE_OFF_TOAST)
     await router.invalidate()
   }
 
   return (
     <Page title="Asisten UMKMall" crumbs={crumbs}>
-      <Panel className="flex flex-col gap-4 p-4 md:p-6">
-        <p className="flex items-center gap-2 text-lg font-semibold text-default-primary">
-          {enabled ? (
-            <Icon name="check-circle" size="md" className="text-default-success" aria-hidden />
-          ) : (
-            <Icon name="pause" size="md" className="text-default-secondary" aria-hidden />
-          )}
-          {enabled ? 'Asisten menyala' : 'Asisten mati'}
-        </p>
-        <p className="max-w-prose text-default-secondary">
-          {enabled ? AGENT_CAN : 'Asisten tidak bisa mencatat apa pun di toko ini sampai Anda menyalakannya lagi.'}
-        </p>
+      <Panel className="flex flex-col gap-5 p-4 md:p-6">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold text-default-primary">Akses asisten</h2>
+          <p className="text-sm text-default-secondary">{linkText(read, write)}</p>
+        </div>
+        <div className="flex max-w-xl flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <Switch
+              label={READ_TITLE}
+              checked={read}
+              loading={busy === 'read'}
+              disabled={busy === 'write'}
+              onCheckedChange={(on) => void setRead(on)}
+            />
+            <p className="pl-14 text-sm text-default-secondary">{READ_TEXT}</p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <Switch
+              label={WRITE_TITLE}
+              checked={write}
+              loading={busy === 'write'}
+              disabled={busy === 'read'}
+              onCheckedChange={(on) => (on ? setStep('confirm') : void writeOff())}
+            />
+            <div className="pl-14">
+              <Bullets items={WRITE_CAN} />
+            </div>
+          </div>
+        </div>
+        <div className="flex max-w-xl flex-col gap-1 rounded-[12px] bg-default-secondary p-4">
+          <p className="text-sm font-medium text-default-primary">Selalu dilarang</p>
+          <Bullets items={NEVER} />
+        </div>
         {today ? (
           <div className="flex flex-col gap-1 text-sm">
             <p className="font-medium text-default-primary">{todayText(today.count)}</p>
@@ -105,42 +155,143 @@ function AgentScreen() {
         ) : (
           <p className="text-sm text-default-secondary">Aksi hari ini belum bisa dimuat. Lihat di Log aktivitas.</p>
         )}
-        <ActionRow>
+        <div>
           <Button asChild type="outline" color="light" width="auto">
             <Link to="/pengaturan/log-aktivitas" search={{ group: 'agent', period: '1' }}>
               Lihat aksinya
             </Link>
           </Button>
-          {enabled ? (
-            <Button color="danger" width="auto" onClick={() => setConfirmOff(true)}>
-              Matikan asisten
-            </Button>
-          ) : (
-            <Button width="auto" isLoading={busy} onClick={() => void toggle(true)}>
-              Nyalakan asisten
-            </Button>
-          )}
-        </ActionRow>
+        </div>
       </Panel>
-      <Dialog
-        open={confirmOff}
-        onOpenChange={(o) => !o && !busy && setConfirmOff(false)}
-        title="Matikan asisten?"
-        size="small"
-        centered
-      >
+      <Dialog open={step === 'confirm'} onOpenChange={(o) => !o && setStep(null)} title="Izinkan asisten mencatat?" size="small" centered>
         <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-          <p className="text-sm text-default-secondary">{AGENT_OFF_CONFIRM}</p>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium text-default-primary">Asisten boleh</p>
+            <Bullets items={WRITE_CAN} />
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium text-default-primary">Asisten tidak boleh</p>
+            <Bullets items={NEVER} />
+          </div>
+          {!read && <Alert variant="info" size="small">{READ_TITLE} ikut menyala.</Alert>}
           <ActionRow>
-            <Button type="outline" color="light" width="auto" disabled={busy} onClick={() => setConfirmOff(false)}>
+            <Button type="outline" color="light" width="auto" onClick={() => setStep(null)}>
               Batal
             </Button>
-            <Button color="danger" width="auto" isLoading={busy} onClick={() => void toggle(false)}>
-              Matikan
+            <Button width="auto" onClick={() => setStep('pin')}>
+              Lanjut dengan PIN
             </Button>
           </ActionRow>
         </div>
       </Dialog>
+      <WritePinDialog
+        open={step === 'pin'}
+        onClose={() => setStep(null)}
+        onDone={async () => {
+          setStep(null)
+          notifySuccess(WRITE_ON_TOAST)
+          await router.invalidate()
+        }}
+      />
     </Page>
+  )
+}
+
+/**
+ * The owner's PIN for "Mencatat" on (the owner PIN flow of the refund retry: same count, lock and words). The PIN lives
+ * only in this component's state and is cleared after every try and when the dialog closes.
+ */
+function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => Promise<void> }) {
+  const [own, setOwn] = useState<{ s: 'loading' } | { s: 'error' } | { s: 'ready'; pin: OwnPin }>({ s: 'loading' })
+  const [pin, setPin] = useState('')
+  const [error, setError] = useState<string | undefined>()
+  const [busy, setBusy] = useState(false)
+  const lock = useRef(false)
+  const [now, setNow] = useState(() => Date.now())
+
+  const loadPinState = () => {
+    setOwn({ s: 'loading' })
+    loadOwnPin().then(
+      (r) => setOwn(r ? { s: 'ready', pin: r } : { s: 'error' }),
+      () => setOwn({ s: 'error' }),
+    )
+  }
+  useEffect(() => {
+    setPin('')
+    setError(undefined)
+    if (open) loadPinState()
+  }, [open])
+
+  const lockedUntil = own.s === 'ready' ? own.pin.lockedUntil : null
+  useEffect(() => {
+    if (!lockedUntil) return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [lockedUntil])
+  const block = own.s !== 'ready' ? null : !own.pin.hasPin ? 'no_pin' : lockText(lockedUntil, now)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (lock.current || block) return
+    if (pin.length !== 6) return setError('PIN harus 6 angka')
+    lock.current = true
+    setBusy(true)
+    const res = await setAgentWrite({ data: { enabled: true, pin } }).catch((): WriteAnswer => ({ ok: false, status: 0 }))
+    setPin('')
+    lock.current = false
+    setBusy(false)
+    if (res.ok) return onDone()
+    if (res.status === 422 && res.code !== 'owner_pin_missing') {
+      setError('PIN salah. Periksa PIN pemilik lalu coba lagi.')
+      loadPinState()
+      return
+    }
+    if (res.status === 429 || res.code === 'owner_pin_missing') loadPinState()
+    showError(res, { action: 'mengizinkan asisten mencatat', ...NOT_CHANGED })
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !busy && onClose()} title="PIN pemilik" size="small" centered>
+      <form noValidate onSubmit={submit} className="flex flex-col gap-4 px-6 pt-2 pb-6">
+        <p className="text-sm text-default-secondary">{PIN_TEXT}</p>
+        {own.s === 'loading' && (
+          <p className="text-sm text-default-secondary" role="status">
+            Memeriksa PIN pemilik…
+          </p>
+        )}
+        {block === 'no_pin' && (
+          <Alert variant="warning" size="small" role="alert">
+            Anda belum punya PIN pemilik. Buat dulu di{' '}
+            <Link to="/pengaturan/keamanan" className="underline">
+              Pengaturan, Keamanan
+            </Link>
+            , lalu kembali ke layar ini.
+          </Alert>
+        )}
+        {block && block !== 'no_pin' && (
+          <Alert variant="warning" size="small" role="alert">
+            PIN pemilik sedang dikunci. {block}.
+          </Alert>
+        )}
+        <PinField
+          label="PIN pemilik (6 angka)"
+          disabled={block !== null}
+          pin={pin}
+          error={error}
+          onPin={(v) => {
+            setPin(v)
+            setError(undefined)
+          }}
+        />
+        <ActionRow>
+          <Button type="outline" color="light" width="auto" disabled={busy} onClick={onClose}>
+            Batal
+          </Button>
+          <Button width="auto" htmlType="submit" isLoading={busy} disabled={own.s === 'loading' || block !== null}>
+            Izinkan mencatat
+          </Button>
+        </ActionRow>
+      </form>
+    </Dialog>
   )
 }

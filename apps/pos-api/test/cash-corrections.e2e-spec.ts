@@ -6,6 +6,7 @@ import { signSession } from '../src/tenancy/session';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore as baseStore } from './support/fixtures';
 import { createCashier } from './support/staff';
+import { allowAgent } from './support/agent-access';
 
 type Store = Awaited<ReturnType<typeof baseStore>>;
 
@@ -423,6 +424,7 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
     const s = await createStore();
     await open(s.auth, 100_000);
     const out = await entry(s.auth, 'out', 10_000);
+    await allowAgent(s.userId);
     const token = await signSession(
       {
         tenantId: s.tenantId,

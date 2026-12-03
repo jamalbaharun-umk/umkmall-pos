@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { createApp, createStore } from './support/fixtures';
+import { allowAgent } from './support/agent-access';
 
 type Row = {
   event: string;
@@ -25,6 +26,7 @@ describe('agent actions and the agent switch in the audit log (design 64)', () =
   });
 
   const agentAuth = async (userId: string) => {
+    await allowAgent(userId);
     const r = await http()
       .post('/auth/dev/agent-session')
       .send({ userId, scopes: ['pos.read', 'pos.write'] })
