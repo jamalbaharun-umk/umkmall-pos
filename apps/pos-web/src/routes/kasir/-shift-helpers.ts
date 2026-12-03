@@ -60,6 +60,8 @@ export function drawerRows(
     openingCash: number
     cashSales: number | null
     salesCount?: number | null
+    /** R10 g70-08: the sales that brought cash (cash, or a kasbon's down payment); older answers lack it. */
+    cashSalesCount?: number | null
     expectedCash: number | null
     openingCashCorrectedFrom?: number | null
   } & Partial<CashTotals>,
@@ -83,8 +85,8 @@ export function drawerRows(
     },
     {
       key: 'sales',
-      // The count is of every sale of the shift (any method), the amount is cash only (UMK-2057).
-      label: s.salesCount == null ? 'Penjualan tunai' : `Penjualan tunai (${s.salesCount} penjualan)`,
+      // R10 g70-08: the count is of the sales that brought cash, like the amount; a kasbon or debit sale is not one.
+      label: s.cashSalesCount == null ? 'Penjualan tunai' : `Penjualan tunai (${s.cashSalesCount} penjualan)`,
       amount: s.cashSales ?? 0,
       sign: '+',
     },

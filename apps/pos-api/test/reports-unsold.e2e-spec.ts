@@ -196,7 +196,8 @@ describe('product report by category, unsold stock', () => {
         lastSoldAt: null,
       }),
     ]);
-    expect(r.body).toMatchObject({ total: 2, value: 135_000 });
+    // Es Teh, Kopi, Keripik and Baru have stock; Kosong has none.
+    expect(r.body).toMatchObject({ total: 2, stocked: 4, value: 135_000 });
 
     const drinksOnly = await get(
       store,
@@ -219,7 +220,12 @@ describe('product report by category, unsold stock', () => {
     const b = await createStore();
     const d = today();
     const r = await get(b, '/reports/unsold').expect(200);
-    expect(r.body).toMatchObject({ total: 0, value: 0, rows: [] });
+    expect(r.body).toMatchObject({
+      total: 0,
+      stocked: 0,
+      value: 0,
+      rows: [],
+    });
     const p = await get(
       b,
       `/reports/products?from=${d}&to=${d}&category=${a.drinks}`,

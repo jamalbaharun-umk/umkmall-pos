@@ -153,3 +153,12 @@ export const TYPE_HELP: Record<string, string> = {
  */
 export const hasSellingPrice = (type: string): boolean => type !== 'ingredient'
 export const hiddenSellingPrice = (costPrice: number): number => Math.max(Math.round(costPrice), 1)
+
+/**
+ * The toast after a new product is saved (R10 g70-09). It says the product can be sold right away only when it is
+ * active and sells without stock; an inactive one says it is off, so nobody looks for it at the till.
+ */
+export function createdToast(name: string, o: { active: boolean; sellsWithoutStock: boolean }): string {
+  if (!o.active) return `Produk ${name} dibuat, belum aktif. Nyalakan Aktif agar muncul di Kasir.`
+  return o.sellsWithoutStock ? `Produk ${name} dibuat, bisa langsung dijual` : `Produk ${name} dibuat`
+}

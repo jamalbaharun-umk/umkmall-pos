@@ -26,6 +26,8 @@ export type Shift = CashTotals & {
   expectedCash: number | null
   cashSales: number | null
   salesCount: number | null
+  /** R10 g70-08: sales that brought cash into the drawer, the count beside "Penjualan tunai". */
+  cashSalesCount?: number | null
   difference: number | null
   /** Design 40 screen 7: opened by the owner's first cash action, and when its opening cash was checked. */
   openedAutomatically?: boolean

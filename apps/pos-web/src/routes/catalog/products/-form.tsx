@@ -31,6 +31,7 @@ import {
   blankTier,
   blankUnit,
   clearRowErrors,
+  createdToast,
   hasSellingPrice,
   hiddenSellingPrice,
   tierErrors,
@@ -216,9 +217,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           ? SAVED_TOAST
           : product
           ? `Produk ${input.name} disimpan`
-          : input.type === 'non_stock' && form.type === 'product'
-            ? `Produk ${input.name} dibuat, bisa langsung dijual`
-            : `Produk ${input.name} dibuat`,
+          : createdToast(input.name, { active: form.isActive, sellsWithoutStock: input.type === 'non_stock' && form.type === 'product' }),
       )
       if (problems.length)
         showError(

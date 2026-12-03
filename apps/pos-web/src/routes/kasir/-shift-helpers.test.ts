@@ -27,6 +27,7 @@ describe('drawerRows', () => {
     openingCash: 200_000,
     cashSales: 1_340_000,
     salesCount: 12,
+    cashSalesCount: 9,
     cashIn: 2_500,
     cashOut: 150_000,
     receivablePayments: 2_500,
@@ -39,7 +40,8 @@ describe('drawerRows', () => {
   it('lists opening, sales, each ledger line and the expected cash, and adds up', () => {
     const rows = drawerRows(shift)
     expect(rows.map((r) => r.key)).toEqual(['opening', 'sales', 'receivables', 'expenses', 'voids', 'expected'])
-    expect(rows.find((r) => r.key === 'sales')?.label).toBe('Penjualan tunai (12 penjualan)')
+    // R10 g70-08: the count beside "tunai" is of the cash sales (9), not every sale of the shift (12).
+    expect(rows.find((r) => r.key === 'sales')?.label).toBe('Penjualan tunai (9 penjualan)')
     expect(drawerAddsUp(rows)).toBe(true)
   })
 

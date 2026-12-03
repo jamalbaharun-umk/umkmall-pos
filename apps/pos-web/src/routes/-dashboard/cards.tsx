@@ -15,7 +15,7 @@ import {
 import type { ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { expiringFooter, expiryText, formatDay } from '@/lib/expiry'
-import { UNSOLD_TITLE, unsoldDetail, unsoldFooter, unsoldValue } from '@/lib/unsold'
+import { UNSOLD_TITLE, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue } from '@/lib/unsold'
 import { loadProfitLoss } from '../laporan/-api'
 import { alertDetail, alertsFooter, alertTitle } from '../resep/-recipe'
 import {
@@ -439,7 +439,7 @@ export function UnsoldCard({ ctx }: { ctx: WidgetContext }) {
         state={stateOf(state, empty)}
         onRetry={reload}
         errorText={FAILED}
-        emptyText="Semua barang yang ada stoknya terjual dalam 30 hari terakhir."
+        emptyText={d ? unsoldEmpty(d.stocked) : ''}
         footer={d && !empty ? <p className="mt-2 text-sm text-default-secondary">{unsoldFooter(d.total, d.rows.length, d.value)}</p> : undefined}
       >
         <ul className="flex flex-col divide-y divide-border-light">

@@ -4,7 +4,7 @@ import { Card } from '@umkmall/ui/compositions'
 import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField, Select } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, loadUnsold, rupiah, type FieldErrors, type Report } from './-api'
-import { UNSOLD_TITLE, unsoldDetail, unsoldFooter, unsoldValue, type Unsold } from '@/lib/unsold'
+import { UNSOLD_TITLE, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue, type Unsold } from '@/lib/unsold'
 import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
@@ -383,11 +383,12 @@ function CategoryTotals({ name, totals }: { name: string; totals: NonNullable<Re
   ]
   return (
     <section aria-label={`Total ${name}`} className="mt-6 border-t border-default-secondary pt-4">
-      <dl className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
+      {/* R10 g69-13: four lines in one column, so a long amount never crosses the card at 800 px. */}
+      <dl className="grid max-w-md gap-y-1">
         {lines.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4">
-            <dt className="text-default-secondary">{label}</dt>
-            <dd className="font-medium tabular-nums text-default-primary">{value}</dd>
+            <dt className="min-w-0 text-default-secondary">{label}</dt>
+            <dd className="shrink-0 whitespace-nowrap font-medium tabular-nums text-default-primary">{value}</dd>
           </div>
         ))}
       </dl>
@@ -463,8 +464,8 @@ function UnsoldSection({ category }: { category: { id: string; name: string } | 
           </ActionRow>
         </div>
       ) : state.data.rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-default-secondary">
-          Semua barang yang ada stoknya terjual dalam 30 hari terakhir.
+        <p className="py-6 text-center text-sm text-default-secondary [overflow-wrap:anywhere]">
+          {unsoldEmpty(state.data.stocked, category?.name)}
         </p>
       ) : (
         <>

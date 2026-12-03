@@ -7,6 +7,8 @@ export type Unsold = {
   days: number
   timezone: string
   total: number
+  /** Products with any stock (in the category), so an empty list can say why. */
+  stocked: number
   value: number
   truncated: boolean
   rows: {
@@ -42,4 +44,13 @@ export function unsoldFooter(total: number, shown: number, value: number): strin
 /** A row's value; an item without a purchase price says so instead of a misleading Rp0. */
 export function unsoldValue(value: number): string {
   return value > 0 ? formatRupiah(value) : 'Harga beli belum diisi'
+}
+
+/**
+ * The empty list's words (R10 g69-11): no stocked goods at all is not the same as everything selling.
+ * `category` is the picked category's name, if any.
+ */
+export function unsoldEmpty(stocked: number, category?: string): string {
+  if (stocked === 0) return category ? `Tidak ada barang berstok di kategori ${category}.` : 'Belum ada barang yang punya stok.'
+  return 'Semua barang berstok terjual dalam 30 hari terakhir atau baru ditambahkan bulan ini.'
 }
