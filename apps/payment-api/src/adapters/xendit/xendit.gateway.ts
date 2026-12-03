@@ -79,6 +79,18 @@ const REFUND_STATUS: Record<string, RefundResult['status']> = {
   FAILED: 'failed',
   CANCELLED: 'failed',
 };
+/** Xendit's refusals of a refund that asking again will not change. */
+const FINAL_REFUND_REFUSALS = new Set([
+  'REFUND_NOT_SUPPORTED',
+  'REFUND_AMOUNT_EXCEEDED',
+  'INSUFFICIENT_BALANCE',
+  'MAXIMUM_REFUND_AMOUNT_REACHED',
+  'MAXIMUM_REFUND_TRANSACTION_REACHED',
+  'PARTIAL_REFUND_NOT_SUPPORTED',
+  'PARTIAL_REFUND_COUNTS_EXCEEDED',
+]);
+/** How much later than asked a bill's expiry may come back (clock formats differ by fractions). */
+const EXPIRY_TOLERANCE_MS = 1000;
 // REGISTERED to PENDING_VERIFICATION: the owner has not finished on Xendit's page, or Xendit is reviewing.
 const ACCOUNT_STATUS: Record<string, ProviderAccountStatus> = {
   INVITED: 'pending',
@@ -150,6 +162,7 @@ export class XenditGateway {
             capture_method: 'AUTOMATIC',
             channel_code: 'QRIS',
             // UNVERIFIED: the reference says QRIS takes an expiry and shows this key for other channels.
+            // The answer is checked below, so a QR that ignores it is never shown.
             ...(payment.expiresAt
               ? {
                   channel_properties: {
@@ -161,7 +174,13 @@ export class XenditGateway {
         },
       );
     } catch (error) {
-      if (error instanceof XenditError && error.refused)
+      // A refused bill fails the charge. A rejected key or sub-account (401, 403) is our fault, not the
+      // payer's: it stays an error so it is seen, and is not shown as a failed payment.
+      if (
+        error instanceof XenditError &&
+        error.refused &&
+        ![401, 403].includes(error.status)
+      )
         return { status: 'failed' };
       throw error;
     }
@@ -172,10 +191,25 @@ export class XenditGateway {
     // A bill without its id or its QR cannot be shown or followed: the outcome is unknown.
     if (!bill.payment_request_id || !qrString)
       throw new Error('xendit: the bill has no QR');
+    const expiresAt = this.expiry(bill);
+    // The QR must stop taking money when we said so. A bill that comes back without its expiry, or with a
+    // later one, would stay payable after the till gave up on it: it is closed and the charge fails.
+    if (
+      payment.expiresAt &&
+      (!expiresAt ||
+        expiresAt.getTime() > payment.expiresAt.getTime() + EXPIRY_TOLERANCE_MS)
+    ) {
+      await this.client.call(
+        'POST',
+        `/v3/payment_requests/${id(bill.payment_request_id)}/cancel`,
+        { forUserId },
+      );
+      return { status: 'failed' };
+    }
     return {
       status: 'pending',
       providerRef: bill.payment_request_id,
-      expiresAt: this.expiry(bill) ?? payment.expiresAt ?? undefined,
+      expiresAt,
       checkout: { qrString },
     };
   }
@@ -222,19 +256,11 @@ export class XenditGateway {
     bill: PaymentRequest,
     forUserId: string,
   ): Promise<Receipt[]> {
-    if (!bill.latest_payment_id) {
-      // UNVERIFIED: the reference does not promise `latest_payment_id` for QRIS. A paid bill without it is
-      // reported by the bill's own id and amount, and cannot be refunded through the API.
-      return bill.status === 'SUCCEEDED' && bill.payment_request_id
-        ? [
-            {
-              id: bill.payment_request_id,
-              grossAmount: rupiah(bill.request_amount),
-              feeAmount: 0,
-            },
-          ]
-        : [];
-    }
+    // No payment id, no receipt: the same money must always be reported under the same id, and the bill's
+    // own id would later be followed by the payment's (read as a second payment and refunded). payment-api
+    // keeps a bill "paid without a receipt" open until the id appears.
+    // UNVERIFIED: the reference does not promise `latest_payment_id` for QRIS.
+    if (!bill.latest_payment_id) return [];
     const paid = await this.client.call<Payment>(
       'GET',
       `/v3/payments/${id(bill.latest_payment_id)}`,
@@ -269,7 +295,9 @@ export class XenditGateway {
     const found: Record<string, RefundResult['status']> = {};
     for (const refund of list) {
       const status = REFUND_STATUS[refund.status ?? ''];
-      if (refund.reference_id && status) found[refund.reference_id] = status;
+      // A refund in a state we cannot read is still a refund: never "none", or it would be sent again.
+      if (!status) throw new Error('xendit: unknown refund status');
+      if (refund.reference_id) found[refund.reference_id] = status;
     }
     return found;
   }
@@ -310,12 +338,9 @@ export class XenditGateway {
       if (!status) throw new Error('xendit: unknown refund status');
       return { status };
     } catch (error) {
-      // A refund already on its way is not a refusal: the next look finds it under its key.
-      if (
-        error instanceof XenditError &&
-        error.refused &&
-        error.code !== 'REFUND_IN_PROGRESS'
-      )
+      // Only an answer that will not change by asking again ends the refund. A wrong key, a payment Xendit
+      // does not show yet or a refund it cannot take right now stays unknown, and is asked again.
+      if (error instanceof XenditError && FINAL_REFUND_REFUSALS.has(error.code))
         return { status: 'failed' };
       throw error;
     }

@@ -40,6 +40,29 @@ tool it already was (refused in production).
   bill that expires unpaid; a repeated account creation can leave a spare empty sub-account.
 - **Fees are reported as 0:** the payment object carries none.
 
+- **A paid bill has a receipt only once Xendit names its payment** (`latest_payment_id`). Until then the bill is
+  "paid without a receipt" and stays open; the bill's own id is never used as a receipt id (review of PR 247: the
+  same money under two ids would be refunded as a duplicate).
+- **A QR is shown only with the expiry we asked for.** A bill that comes back without it, or with a later one, is
+  closed at Xendit and the charge fails.
+- **A refund is `failed` only on a refusal that will not change** (`FINAL_REFUND_REFUSALS`); every other answer is
+  asked again. A rejected key or sub-account on a charge (401, 403) is an error, not a failed payment.
+
+## Open before the first live store (UMK-1977)
+
+- **Who controls a v3 sub-account's money.** The owner's decision of 25 Nov 2026 was a Managed sub-account, a type
+  the v2 API names. `POST /v3/accounts` has no type. Who can move a v3 sub-account's balance and set its payouts
+  needs Xendit's written answer: the legal reasoning for the platform model depends on it.
+- **A repeated account creation.** No idempotency key and no documented lookup: a repeat after a lost answer makes a
+  second sub-account and, in live mode, a second invitation; the owner may verify the one we did not keep. Needs a
+  lookup before creating again, or the id of every attempt kept.
+- **Account status is read with v2** (`GET /v2/accounts/{id}`) because the reference lists no v3 read. The status
+  map holds both versions' names; an unknown one stops the account from settling until it is added.
+- **QRIS expiry.** Xendit's QRIS page lists an expiry of up to 48 hours and does not show the key for it. The first
+  thing to confirm with test keys: with the check above, a QR that ignores our 15 minutes fails every charge.
+- **QRIS refunds** are limited to 7 days and to the issuers Xendit lists; a refund outside that is `failed` and the
+  owner returns the money by hand.
+
 ## Environment (payment-api)
 
 `XENDIT_SECRET_KEY` (set = Xendit on; `xnd_development_…` needs `PAYMENT_GATEWAY_MODE=sandbox`,

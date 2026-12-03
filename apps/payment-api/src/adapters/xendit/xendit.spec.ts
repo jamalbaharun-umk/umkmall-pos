@@ -146,7 +146,7 @@ describe('Xendit QRIS adapter', () => {
           status: 400,
           body: { error_code: 'API_VALIDATION_ERROR', message: 'x' },
         },
-        { status: 403, body: { error_code: 'INVALID_MERCHANT_SETTINGS' } },
+        { status: 400, body: { error_code: 'INVALID_VALUE_ERROR' } },
       ],
     });
     await expect(x.qris.charge(payment())).resolves.toEqual({
@@ -171,13 +171,16 @@ describe('Xendit QRIS adapter', () => {
         new Error('The operation was aborted due to timeout'),
         { status: 500, body: { error_code: 'SERVER_ERROR' } },
         { status: 409, body: { error_code: 'DUPLICATE_ERROR' } },
+        // A rejected key or sub-account is our fault: an error to be seen, never a failed payment.
+        { status: 401, body: { error_code: 'INVALID_API_KEY' } },
+        { status: 403, body: { error_code: 'INVALID_MERCHANT_SETTINGS' } },
         { status: 201, body: bill('REQUIRES_ACTION', { actions: [] }) },
       ],
     });
     await expect(x.qris.charge(payment())).rejects.toBeInstanceOf(
       GatewayUnreachableError,
     );
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       const error: unknown = await x.qris.charge(payment()).catch((e) => e);
       expect(error).toBeInstanceOf(Error);
       expect(error).not.toBeInstanceOf(GatewayUnreachableError);
@@ -298,26 +301,95 @@ describe('Xendit QRIS adapter', () => {
     expect(posts[0].headers['for-user-id']).toBe(ACCOUNT);
   });
 
-  it('a refund Xendit refuses is failed; one in progress or unanswered is unknown', async () => {
+  it('a refund ends as failed only on a refusal that asking again will not change', async () => {
+    const final = ['REFUND_NOT_SUPPORTED', 'INSUFFICIENT_BALANCE'];
+    const again = [
+      [400, 'REFUND_IN_PROGRESS'],
+      [400, 'REFUND_TEMPORARILY_UNAVAILABLE'],
+      [403, 'INELIGIBLE_TRANSACTION_STATUS'],
+      [401, 'INVALID_API_KEY'],
+      [404, 'DATA_NOT_FOUND'],
+      [409, 'DUPLICATE_ERROR'],
+      [503, 'CHANNEL_UNAVAILABLE'],
+    ] as const;
     const x = xendit({
-      [`GET /v3/refunds?payment_id=${PAID}`]: [
-        { body: [] },
-        { body: [] },
-        { body: [] },
-      ],
+      [`GET /v3/refunds?payment_id=${PAID}`]: [...final, ...again].map(() => ({
+        body: [],
+      })),
       'POST /v3/refunds': [
-        { status: 403, body: { error_code: 'REFUND_NOT_SUPPORTED' } },
-        { status: 400, body: { error_code: 'REFUND_IN_PROGRESS' } },
-        { status: 503, body: { error_code: 'CHANNEL_UNAVAILABLE' } },
+        ...final.map((code) => ({ status: 400, body: { error_code: code } })),
+        ...again.map(([status, code]) => ({
+          status,
+          body: { error_code: code },
+        })),
       ],
     });
     const request = { key: 'k', receiptId: PAID, amount: 25_000 };
     const ref = payment({ providerRef: BILL });
-    await expect(x.qris.refund(ref, request, context)).resolves.toEqual({
-      status: 'failed',
+    for (let i = 0; i < final.length; i++)
+      await expect(x.qris.refund(ref, request, context)).resolves.toEqual({
+        status: 'failed',
+      });
+    for (let i = 0; i < again.length; i++)
+      await expect(x.qris.refund(ref, request, context)).rejects.toThrow();
+  });
+
+  it('a refund in a state it cannot read is never taken for "no refund": nothing is sent again', async () => {
+    const x = xendit({
+      [`GET /v3/refunds?payment_id=${PAID}`]: [
+        { body: [{ reference_id: 'k', status: 'SOMETHING_NEW' }] },
+      ],
     });
-    await expect(x.qris.refund(ref, request, context)).rejects.toThrow();
-    await expect(x.qris.refund(ref, request, context)).rejects.toThrow();
+    await expect(
+      x.qris.refund(
+        payment({ providerRef: BILL }),
+        { key: 'k', receiptId: PAID, amount: 25_000 },
+        context,
+      ),
+    ).rejects.toThrow(/unknown refund status/);
+    expect(x.calls.filter((c) => c.method === 'POST')).toEqual([]);
+  });
+
+  it('a paid bill without its payment id reports no receipt: never the bill’s own id', async () => {
+    const x = xendit({
+      [`GET /v3/payment_requests/${BILL}`]: [{ body: bill('SUCCEEDED') }],
+    });
+    await expect(
+      x.qris.getStatus(payment({ providerRef: BILL })),
+    ).resolves.toMatchObject({ status: 'paid', receipts: [] });
+  });
+
+  it('a bill that comes back without the expiry asked, or with a later one, is closed and the charge fails', async () => {
+    const later = new Date(EXPIRES.getTime() + 60_000).toISOString();
+    const x = xendit({
+      'POST /v3/payment_requests': [
+        {
+          status: 201,
+          body: bill('REQUIRES_ACTION', { channel_properties: {} }),
+        },
+        {
+          status: 201,
+          body: bill('REQUIRES_ACTION', {
+            channel_properties: { expires_at: later },
+          }),
+        },
+        {
+          status: 201,
+          body: bill('REQUIRES_ACTION', { channel_properties: {} }),
+        },
+      ],
+      [`POST /v3/payment_requests/${BILL}/cancel`]: [
+        { body: bill('CANCELED') },
+        { body: bill('CANCELED') },
+        { status: 500, body: { error_code: 'SERVER_ERROR' } },
+      ],
+    });
+    for (let i = 0; i < 2; i++)
+      await expect(x.qris.charge(payment())).resolves.toEqual({
+        status: 'failed',
+      });
+    // A bill that could not be closed is not "failed": the outcome stays unknown.
+    await expect(x.qris.charge(payment())).rejects.toThrow();
   });
 
   it('an automatic refund of unmatched money finds the payment by the bill and says OTHERS', async () => {

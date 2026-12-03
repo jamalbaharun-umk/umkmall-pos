@@ -152,6 +152,49 @@ describe('Xendit as the payment gateway (e2e)', () => {
     expect((await store.read(payment.id)).status).toBe('paid');
   });
 
+  it('a paid bill whose payment id comes later is paid once: no receipt before the id, no second receipt after', async () => {
+    const store = await onboarded();
+    const { payment, bill } = await qris(store);
+    xendit.pay(bill);
+    xendit.hidePaymentId = true;
+    try {
+      await store.post(`/payments/${payment.id}/sync`).expect(200);
+      // Paid at Xendit, no receipt yet: the payment waits, and nothing is booked under the bill's id.
+      expect((await store.read(payment.id)).status).toBe('pending');
+    } finally {
+      xendit.hidePaymentId = false;
+    }
+    await hook('/webhooks/xendit', {
+      event: 'payment.capture',
+      data: { payment_id: bill.latest_payment_id, reference_id: payment.id },
+    }).expect(200);
+    expect((await store.read(payment.id)).status).toBe('paid');
+    await store.post(`/payments/${payment.id}/sync`).expect(200);
+    const [{ n }] = await sql<{ n: number }[]>`
+      select count(*)::int as n from payment.unmatched_receipts where payment_id = ${payment.id}`;
+    expect(n).toBe(0);
+    expect(
+      xendit.refunds.filter((r) => r.payment_id === bill.latest_payment_id),
+    ).toEqual([]);
+    expect((await store.read(payment.id)).status).toBe('paid');
+  });
+
+  it('a QR that would outlive the expiry we asked for is closed at Xendit and never shown', async () => {
+    const store = await onboarded();
+    xendit.ignoreExpiry = true;
+    try {
+      const res = await store.chargeRaw({ method: 'xendit_qris' }).expect(201);
+      expect(res.body.status).toBe('failed');
+      expect(res.body.checkout ?? null).toBeNull();
+      const bill = [...xendit.bills.values()].find(
+        (b) => b.reference_id === res.body.id,
+      )!;
+      expect(bill.status).toBe('CANCELED');
+    } finally {
+      xendit.ignoreExpiry = false;
+    }
+  });
+
   it('a notification is never trusted: one that claims a payment Xendit does not show changes nothing', async () => {
     const store = await onboarded();
     const { payment } = await qris(store);

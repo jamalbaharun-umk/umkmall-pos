@@ -31,6 +31,10 @@ export class XenditStub {
   readonly accounts = new Map<string, { status: string; updated: string }>();
   /** Every request, as `METHOD path`, with the headers that matter. */
   readonly seen: { call: string; auth?: string; forUserId?: string }[] = [];
+  /** While true a paid bill is answered without `latest_payment_id`, as before Xendit has linked the payment. */
+  hidePaymentId = false;
+  /** While true a new bill ignores the expiry it was asked for. */
+  ignoreExpiry = false;
   /** The status a new sub-account gets (test mode: LIVE at once). */
   newAccountStatus = 'LIVE';
   private server?: Server;
@@ -102,7 +106,7 @@ export class XenditStub {
         request_amount: body.request_amount as number,
         latest_payment_id: null,
         forUserId,
-        channel_properties: body.channel_properties,
+        channel_properties: this.ignoreExpiry ? {} : body.channel_properties,
       };
       this.bills.set(bill.payment_request_id, bill);
       return [201, this.billView(bill)];
@@ -158,6 +162,7 @@ export class XenditStub {
     return {
       ...bill,
       forUserId: undefined,
+      latest_payment_id: this.hidePaymentId ? null : bill.latest_payment_id,
       actions: [
         {
           type: 'PRESENT_TO_CUSTOMER',
