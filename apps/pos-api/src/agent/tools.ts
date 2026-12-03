@@ -30,6 +30,14 @@ const NO_WRITE_CONSENT =
   'Pemilik belum mengizinkan agent mengubah data POS (izin pos.write). Minta izinnya di Koneksi UMKMall.';
 const WRITE_SWITCHED_OFF =
   'Pemilik mematikan izin Mencatat untuk asisten di POS (Pengaturan, Asisten UMKMall). Minta pemilik menyalakannya.';
+// GET routes an agent reads only with the `pos.write` scope (personal data, the till), by path prefix.
+const WRITE_SCOPE_READS = [
+  '/members',
+  '/receivables',
+  '/suppliers',
+  '/payment-methods',
+  '/shifts',
+];
 const UNKNOWN_OUTCOME =
   'Hasilnya belum pasti karena POS tidak menjawab. Cek katalog dulu; bila memang belum tercatat, kirim lagi dengan kunci baru.';
 const UNKNOWN_REPLAYABLE =
@@ -379,11 +387,14 @@ export function buildAgentServer(
   context: CallContext,
 ): McpServer {
   const server = new McpServer({ name: 'umkmall-pos', version: '1.0.0' });
-  // g67-05: a read refused because the owner turned "Mencatat" off (customers, kasbon, suppliers, the session) says
-  // which switch, like the write tools, instead of a generic "no permission".
+  // g67-05: a read that needs "Mencatat" (customers, kasbon, suppliers, payment methods, the open session), refused
+  // because the owner turned that switch off, says which switch, like the write tools. Any other 403 is left as is.
   const get = async (path: string, query?: Query) => {
     const r = await callRoute(ctx, 'GET', path, { query });
-    return !r.ok && r.status === 403 && session.agentWriteOff
+    return !r.ok &&
+      r.status === 403 &&
+      session.agentWriteOff &&
+      WRITE_SCOPE_READS.some((p) => path === p || path.startsWith(`${p}/`))
       ? { ...r, message: WRITE_SWITCHED_OFF }
       : r;
   };
