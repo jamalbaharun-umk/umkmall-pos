@@ -9,6 +9,7 @@ import {
   reportSettings,
 } from '../db/schema';
 import { fieldError } from '../common/validation';
+import { storeToday } from '../common/store-day';
 import { ShiftsService } from '../shifts/shifts.service';
 import {
   TIMEZONE_UNKNOWN,
@@ -19,6 +20,8 @@ import {
 export const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 /** Line reports return at most this many rows; totals always cover the whole range. */
 export const ROW_CAP = 5000;
+/** "Tidak laku": no net sale in this many store days, today included. */
+export const UNSOLD_DAYS = 30;
 
 const TRUNC: Record<Period, string> = {
   today: 'day',
@@ -418,20 +421,25 @@ export class ReportsService {
    * Per product; bounded by catalog size, so uncapped. A product's sales are after its line discounts (UMK-1990);
    * the order discount, the voucher and tax appear only in totals.
    */
-  async products(tenantId: string, range: DateRange) {
+  async products(tenantId: string, range: DateRange, categoryId?: string) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
-    const [rows, totals] = await Promise.all([
+    const byCategory = categoryId
+      ? sql`where p.category_id = ${categoryId}`
+      : sql``;
+    const [rows, totals, cats] = await Promise.all([
       // A product sold and voided inside the range nets to nothing and is left out.
       this.rows(sql`
         select p.id, p.sku, p.name, sum(x.base_qty) as qty, sum(x.line_total - x.discount) as sales,
                sum(x.cost_total) as cost
           from ${this.lineRows(tenantId, start, end)} x
           join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
+         ${byCategory}
          group by p.id
         having sum(x.base_qty) <> 0 or sum(x.line_total - x.discount) <> 0 or sum(x.cost_total) <> 0
          order by sales desc, p.name`),
       this.salesMetrics(tenantId, start, end),
+      this.categories(tenantId),
     ]);
     const items = rows.map((r) => ({
       productId: r.id as string,
@@ -446,16 +454,95 @@ export class ReportsService {
     // agent tools read them); `netSales` (the sum of the rows) and `orderDiscount` (the discount without the line
     // discounts) are the Total row, and netSales - orderDiscount - voucher + tax = revenue.
     const netSales = items.reduce((a, r) => a + r.sales, 0);
+    const rowCost = items.reduce((a, r) => a + r.cost, 0);
     return {
       ...range,
       timezone: tz,
+      // R10 a8-15: the picker lists the store's live categories; `category` is the one picked (null: every product).
+      categories: cats,
+      category: cats.find((c) => c.id === categoryId) ?? null,
       rows: items,
+      // The rows' own sum. With a category this is the total to show: the order discount, the voucher, tax and
+      // rounding belong to a receipt, not to a category, so `totals` stays the whole store's.
+      rowTotals: {
+        qty: items.reduce((a, r) => a + r.qty, 0),
+        sales: netSales,
+        cost: rowCost,
+        grossProfit: netSales - rowCost,
+      },
       totals: {
         qty: items.reduce((a, r) => a + r.qty, 0),
         ...totals,
         netSales,
         orderDiscount: totals.discount - (totals.grossSales - netSales),
       },
+    };
+  }
+
+  /** The store's live categories by name, for the report pickers. */
+  private async categories(tenantId: string) {
+    const rows = await this.rows(sql`
+      select id, name from pos.categories
+       where tenant_id = ${tenantId} and deleted_at is null
+       order by lower(name), id`);
+    return rows.map((r) => ({ id: r.id as string, name: r.name as string }));
+  }
+
+  /**
+   * R10 r10-a8-02 "Tidak laku 30 hari": stocked products for sale (type `product`, live) with stock on hand and no
+   * net units sold in the last `UNSOLD_DAYS` store days (today included; a sale voided inside the window does not
+   * count), made before that window began (a product added this month is not dead stock). `value` is the stock at
+   * its batch cost. Most valuable first; `total` and `value` cover all of them, `rows` stop at `limit`.
+   */
+  async unsold(
+    tenantId: string,
+    opts: { limit?: number; categoryId?: string } = {},
+  ) {
+    const tz = await this.timezone(tenantId);
+    const today = storeToday(tenantId);
+    const start = sql`((${today} - ${UNSOLD_DAYS - 1}::int)::timestamp at time zone ${tz})`;
+    const end = sql`((${today} + 1)::timestamp at time zone ${tz})`;
+    const byCategory = opts.categoryId
+      ? sql`and p.category_id = ${opts.categoryId}`
+      : sql``;
+    const rows = await this.rows(sql`
+      select p.id, p.sku, p.name, p.unit, c.name as category,
+             sum(b.qty_remaining) as on_hand, sum(b.qty_remaining * b.unit_cost) as value,
+             (select to_char(max(s.paid_at) at time zone ${tz}, 'YYYY-MM-DD')
+                from pos.sale_lines l
+                join pos.sales s on s.tenant_id = l.tenant_id and s.id = l.sale_id
+               where l.tenant_id = p.tenant_id and l.product_id = p.id and s.status in (${FINAL_LIST})
+                 -- A voided receipt is not a sale of the item.
+                 and not exists (select 1 from pos.sale_voids v where v.tenant_id = s.tenant_id and v.sale_id = s.id)) as last_sold
+        from pos.products p
+        join pos.stock_batches b on b.tenant_id = p.tenant_id and b.product_id = p.id
+        join pos.categories c on c.tenant_id = p.tenant_id and c.id = p.category_id
+       where p.tenant_id = ${tenantId} and p.type = 'product' and p.deleted_at is null
+         and p.created_at < ${start} ${byCategory}
+         and p.id not in (
+           select x.product_id from ${this.lineRows(tenantId, start, end)} x
+            group by x.product_id
+           having sum(x.base_qty) > 0)
+       group by p.id, c.name
+      having sum(b.qty_remaining) > 0
+       order by value desc, p.name, p.id`);
+    const cut = opts.limit ? rows.slice(0, opts.limit) : rows.slice(0, ROW_CAP);
+    return {
+      days: UNSOLD_DAYS,
+      timezone: tz,
+      total: rows.length,
+      value: rows.reduce((a, r) => a + n(r.value), 0),
+      truncated: !opts.limit && rows.length > ROW_CAP,
+      rows: cut.map((r) => ({
+        productId: r.id as string,
+        sku: r.sku as string,
+        name: r.name as string,
+        unit: r.unit as string,
+        category: r.category as string,
+        onHand: n(r.on_hand),
+        value: n(r.value),
+        lastSoldAt: (r.last_sold as string | null) ?? null,
+      })),
     };
   }
 

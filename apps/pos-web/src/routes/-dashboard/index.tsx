@@ -13,6 +13,7 @@ import {
   Headline,
   HourlyCard,
   LowStockCard,
+  UnsoldCard,
   PaymentCard,
   TopProductsCard,
   TrendCard,
@@ -90,6 +91,7 @@ export function DashboardWidgets() {
         <TopProductsCard ctx={ctx} />
         <LowStockCard ctx={ctx} />
         <ExpiringCard ctx={ctx} />
+        <UnsoldCard ctx={ctx} />
         <AgingCard ctx={ctx} />
         <ExpensesCard ctx={ctx} />
         <CostRiseCard ctx={ctx} />

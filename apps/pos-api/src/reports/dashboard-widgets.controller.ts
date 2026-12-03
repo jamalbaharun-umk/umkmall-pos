@@ -5,6 +5,7 @@ import { RequirePermission } from '../staff/require-permission';
 import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 import { DashboardWidgetsService } from './dashboard-widgets.service';
+import { ReportsService } from './reports.service';
 import { DashboardQuery, PERIODS } from './reports.schemas';
 
 const asText = (v: unknown) =>
@@ -47,7 +48,10 @@ const ExpiringQuery = LimitQuery.extend({
 @Controller('reports/widgets')
 @RequirePermission('reports.view')
 export class DashboardWidgetsController {
-  constructor(private readonly widgets: DashboardWidgetsService) {}
+  constructor(
+    private readonly widgets: DashboardWidgetsService,
+    private readonly reports: ReportsService,
+  ) {}
 
   @Get('overview')
   overview(@CurrentSession() s: PosSession, @Query() q: unknown) {
@@ -73,6 +77,14 @@ export class DashboardWidgetsController {
   @Get('low-stock')
   lowStock(@CurrentSession() s: PosSession, @Query() q: unknown) {
     return this.widgets.lowStock(s.tenantId, parse(LimitQuery, q).limit);
+  }
+
+  /** The dashboard card "Tidak laku 30 hari": the count and value of all of them, the `limit` most valuable. */
+  @Get('unsold')
+  unsold(@CurrentSession() s: PosSession, @Query() q: unknown) {
+    return this.reports.unsold(s.tenantId, {
+      limit: parse(LimitQuery, q).limit,
+    });
   }
 
   @Get('expiring')

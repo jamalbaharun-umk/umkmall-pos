@@ -1,9 +1,10 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Card } from '@umkmall/ui/compositions'
 import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField, Select } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
-import { loadReport, rupiah, type FieldErrors, type Report } from './-api'
+import { loadReport, loadUnsold, rupiah, type FieldErrors, type Report } from './-api'
+import { UNSOLD_TITLE, unsoldDetail, unsoldFooter, unsoldValue, type Unsold } from '@/lib/unsold'
 import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
@@ -13,13 +14,14 @@ import { downloadPdf } from './-pdf-download'
 import { rangeLabel } from './-pdf'
 import { KIND_BY_JENIS } from './-visuals'
 
-type Search = { from?: string; to?: string; cashier?: string }
+type Search = { from?: string; to?: string; cashier?: string; category?: string }
 
 export const Route = createFileRoute('/laporan/$jenis')({
   validateSearch: (s): Search => ({
     ...(typeof s.from === 'string' ? { from: s.from } : {}),
     ...(typeof s.to === 'string' ? { to: s.to } : {}),
     ...(typeof s.cashier === 'string' && s.cashier ? { cashier: s.cashier } : {}),
+    ...(typeof s.category === 'string' && s.category ? { category: s.category } : {}),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) => {
@@ -56,18 +58,21 @@ function ReportPage() {
       {result.ok ? (
         <>
           <RangeForm
-            key={`${result.data.from}_${result.data.to}_${search.cashier ?? ''}`}
+            key={`${result.data.from}_${result.data.to}_${search.cashier ?? ''}_${search.category ?? ''}`}
             jenis={jenis}
             from={result.data.from}
             to={result.data.to}
             timezone={result.data.timezone}
             cashiers={result.data.cashiers}
             cashier={search.cashier}
+            categories={result.data.categories}
+            category={result.data.category?.id}
           />
           <TopTotals def={def} report={result.data} />
           {/* The charts are for the whole store; beside a one-cashier table they would not add up. */}
-          {!search.cashier && <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />}
+          {!search.cashier && !result.data.category && <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />}
           <Printable def={def} report={result.data} />
+          {def.kind === 'products' && <UnsoldSection category={result.data.category ?? null} />}
         </>
       ) : (
         <RangeForm jenis={jenis} from={search.from ?? ''} to={search.to ?? ''} serverErrors={result.errors ?? { _: result.error }} />
@@ -99,8 +104,8 @@ function TopTotals({ def, report }: { def: ReportDef; report: Report }) {
 }
 
 /** Downloads the CSV through the session route; says how it went in a toast. */
-async function downloadCsv(jenis: string, from: string, to: string, cashier?: string) {
-  const res = await fetch(`/laporan/csv/${jenis}?${new URLSearchParams({ from, to, ...(cashier ? { cashier } : {}) })}`).catch(() => null)
+async function downloadCsv(jenis: string, from: string, to: string, keep: Keep) {
+  const res = await fetch(`/laporan/csv/${jenis}?${new URLSearchParams({ from, to, ...keep })}`).catch(() => null)
   if (!res?.ok) {
     // Only our route's JSON `{ message }` is shown; anything else (a proxy page, a framework error) gets the generic line.
     const body = res?.headers.get('content-type')?.includes('application/json')
@@ -120,6 +125,9 @@ async function downloadCsv(jenis: string, from: string, to: string, cashier?: st
   notifySuccess('Laporan CSV diunduh')
 }
 
+/** The filters a new range keeps: the cashier (sales report) and the category (product report). */
+type Keep = { cashier?: string; category?: string }
+
 function RangeForm({
   jenis,
   from: from0,
@@ -128,6 +136,8 @@ function RangeForm({
   serverErrors,
   cashiers = [],
   cashier,
+  categories = [],
+  category,
 }: {
   jenis: string
   from: string
@@ -136,8 +146,11 @@ function RangeForm({
   serverErrors?: FieldErrors
   cashiers?: { id: string; name: string }[]
   cashier?: string
+  categories?: { id: string; name: string }[]
+  category?: string
 }) {
   const navigate = useNavigate()
+  const keep: Keep = { ...(cashier ? { cashier } : {}), ...(category ? { category } : {}) }
   const [from, setFrom] = useState(from0)
   const [to, setTo] = useState(to0)
   const [errors, setErrors] = useState<FieldErrors>(serverErrors ?? {})
@@ -183,7 +196,7 @@ function RangeForm({
               key={q.key}
               className="min-h-11"
               state={activeQuick === q.key ? 'active' : 'default'}
-              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { ...r, ...(cashier ? { cashier } : {}) } })}
+              onClick={() => void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { ...r, ...keep } })}
             >
               {q.label}
             </Chip>
@@ -220,11 +233,28 @@ function RangeForm({
           />
         </div>
       )}
+      {jenis === 'produk' && categories.length > 0 && (
+        // R10 a8-15: one product group's sales; the store's totals stay as they are (see the note under the table).
+        <div className="mb-3 max-w-xs">
+          <Select
+            label="Kategori"
+            size="small"
+            showSearch={categories.length > 8}
+            searchPlaceholder="Cari kategori"
+            emptyMessage="Kategori tidak ditemukan"
+            options={[{ value: '', label: 'Semua kategori' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+            value={category ?? ''}
+            onValueChange={(v) =>
+              void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from: from0, to: to0, ...(v ? { category: v } : {}) } })
+            }
+          />
+        </div>
+      )}
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          if (valid()) void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from, to, ...(cashier ? { cashier } : {}) } })
+          if (valid()) void navigate({ to: '/laporan/$jenis', params: { jenis }, search: { from, to, ...keep } })
         }}
       >
         {custom ? (
@@ -248,11 +278,12 @@ function RangeForm({
               </Button>
             }
             items={[
-              { id: 'csv', label: 'Unduh CSV (Excel)', onSelect: () => void exportWith(() => downloadCsv(jenis, from, to, cashier)) },
+              { id: 'csv', label: 'Unduh CSV (Excel)', onSelect: () => void exportWith(() => downloadCsv(jenis, from, to, keep)) },
               {
                 id: 'pdf',
                 label: 'Unduh PDF',
-                disabled: !!serverErrors || !!cashier,
+                // The PDF is the whole store's report; a filtered table goes out as CSV.
+                disabled: !!serverErrors || !!cashier || !!category,
                 onSelect: () => void exportWith(() => downloadPdf({ jenis, query: { from, to }, label: rangeLabel(from, to) })),
               },
               { id: 'cetak', label: 'Cetak', disabled: !!serverErrors, onSelect: () => window.print() },
@@ -279,6 +310,7 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
         <p className="text-sm text-default-secondary">
           {dateLabel(report.from)} – {dateLabel(report.to)} · zona waktu {report.timezone}
         </p>
+        {report.category && <p className="text-sm font-medium text-default-primary [overflow-wrap:anywhere]">Kategori: {report.category.name}</p>}
         <p className="text-sm text-default-secondary print:hidden">{def.hint}</p>
       </header>
       {report.truncated && (
@@ -291,7 +323,9 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
       )}
       {report.rows.length === 0 ? (
         <div className="py-10 text-center">
-          <p className="font-medium text-default-primary">Belum ada data pada rentang ini</p>
+          <p className="font-medium text-default-primary [overflow-wrap:anywhere]">
+            {report.category ? `Belum ada penjualan ${report.category.name} pada rentang ini` : 'Belum ada data pada rentang ini'}
+          </p>
           <p className="text-sm text-default-secondary">Pilih tanggal lain lalu tekan Tampilkan.</p>
         </div>
       ) : (
@@ -319,6 +353,9 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
         </div>
         </>
       )}
+      {report.category && report.rowTotals ? (
+        <CategoryTotals name={report.category.name} totals={report.rowTotals} />
+      ) : (
       <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-1 border-t border-default-secondary pt-4 sm:grid-cols-2">
         {def.totals.map((t) => (
           <div key={t.key} className="flex justify-between gap-4">
@@ -327,7 +364,129 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
           </div>
         ))}
       </dl>
+      )}
       {def.kind === 'sales' && report.totals.creditSales !== undefined && <SalesSplit totals={report.totals} />}
+    </Card>
+  )
+}
+
+/**
+ * R10 a8-15: one category's total is the sum of its rows. The order discount, the voucher, tax and rounding belong to a
+ * receipt, not to a category, so they are not shown here.
+ */
+function CategoryTotals({ name, totals }: { name: string; totals: NonNullable<Report['rowTotals']> }) {
+  const lines: [string, string][] = [
+    ['Jumlah barang', String(totals.qty)],
+    ['Total penjualan', rupiah(totals.sales)],
+    ['Harga beli barang', rupiah(totals.cost)],
+    ['Untung dari jualan', rupiah(totals.grossProfit)],
+  ]
+  return (
+    <section aria-label={`Total ${name}`} className="mt-6 border-t border-default-secondary pt-4">
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
+        {lines.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="text-default-secondary">{label}</dt>
+            <dd className="font-medium tabular-nums text-default-primary">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-sm text-default-secondary">
+        Diskon pesanan, voucher, pajak dan pembulatan dihitung per struk, jadi tidak dibagi per kategori. Pilih Semua kategori
+        untuk melihatnya.
+      </p>
+    </section>
+  )
+}
+
+/**
+ * R10 r10-a8-02: stock that sold nothing in the last 30 days, most money held first. It does not follow the date range
+ * above (always the last 30 days), only the category.
+ */
+function UnsoldSection({ category }: { category: { id: string; name: string } | null }) {
+  type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: Unsold }
+  const [state, setState] = useState<State>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const id = category?.id
+  useEffect(() => {
+    let live = true
+    setState({ status: 'loading' })
+    loadUnsold({ data: id })
+      .then((r) => live && setState(r.ok ? { status: 'ready', data: r.data } : { status: 'error', message: r.error }))
+      .catch(() => live && setState({ status: 'error', message: 'Gagal memuat barang yang tidak laku, coba lagi.' }))
+    return () => {
+      live = false
+    }
+  }, [id, attempt])
+  // The dashboard card links here (#tidak-laku); the section fills in after the page, so scroll once it has its content.
+  const scrolled = useRef(false)
+  useEffect(() => {
+    if (state.status === 'loading' || scrolled.current || window.location.hash !== '#tidak-laku') return
+    scrolled.current = true
+    const el = document.getElementById('tidak-laku')
+    if (!el?.parentElement) return
+    const go = () => el.scrollIntoView({ block: 'start' })
+    go()
+    // The charts above fill in after this and push the section down: follow it for a few seconds, until the owner
+    // scrolls or touches the page themselves.
+    const resize = new ResizeObserver(go)
+    resize.observe(el.parentElement)
+    const stop = () => {
+      resize.disconnect()
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.removeEventListener(e, stop)
+    }
+    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(e, stop, { once: true })
+    const timer = window.setTimeout(stop, 4000)
+    return () => {
+      window.clearTimeout(timer)
+      stop()
+    }
+  }, [state.status])
+  return (
+    <Card id="tidak-laku" variant="outlined" padding="medium" className="mt-4 scroll-mt-20 print:hidden">
+      <header className="mb-3">
+        <h2 className="text-lg font-semibold text-default-primary">{UNSOLD_TITLE}</h2>
+        <p className="text-sm text-default-secondary">
+          Barang yang masih ada stoknya tetapi tidak terjual 30 hari terakhir{category ? ` di kategori ${category.name}` : ''}.
+          Nilainya dihitung dengan harga beli. Barang yang baru ditambahkan bulan ini belum dihitung.
+        </p>
+      </header>
+      {state.status === 'loading' ? (
+        <p role="status" className="py-6 text-center text-sm text-default-secondary">Memuat barang yang tidak laku…</p>
+      ) : state.status === 'error' ? (
+        <div role="alert" className="py-4">
+          <Alert variant="danger">{state.message}</Alert>
+          <ActionRow align="start" className="mt-3">
+            <Button htmlType="button" type="outline" color="primary" width="auto" onClick={() => setAttempt((n) => n + 1)}>
+              Coba lagi
+            </Button>
+          </ActionRow>
+        </div>
+      ) : state.data.rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-default-secondary">
+          Semua barang yang ada stoknya terjual dalam 30 hari terakhir.
+        </p>
+      ) : (
+        <>
+          <ul className="flex flex-col divide-y divide-default-secondary">
+            {state.data.rows.map((r) => (
+              <li key={r.productId} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                <div className="min-w-0 flex-[1_1_12rem]">
+                  <p className="font-medium text-default-primary [overflow-wrap:anywhere]">{r.name}</p>
+                  <p className="text-sm text-default-secondary">
+                    {r.category} · {unsoldDetail(r)}
+                  </p>
+                </div>
+                <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-default-primary">{unsoldValue(r.value)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm text-default-secondary">{unsoldFooter(state.data.total, state.data.rows.length, state.data.value)}</p>
+          {state.data.truncated && (
+            <p className="text-sm text-default-secondary">Hanya 5.000 barang pertama yang ditampilkan. Pilih satu kategori untuk mempersempit.</p>
+          )}
+        </>
+      )}
     </Card>
   )
 }
