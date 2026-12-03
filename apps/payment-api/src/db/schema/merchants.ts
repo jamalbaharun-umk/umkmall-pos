@@ -46,9 +46,6 @@ export const merchantAccounts = payment
       statusReason: text('status_reason'),
       // The gateway's reference of the account, opaque to us. Never answered by any route.
       providerAccountId: text('provider_account_id'),
-      // Extension point for adapters of verification mode `own_keys` (the store's own gateway keys, encrypted
-      // by payment-api). Designed, not built: nothing writes or reads it, and no route may ever answer it.
-      credentialsEncrypted: text('credentials_encrypted'),
       // The draft. Each may be empty until the owner submits.
       businessType: text('business_type').$type<'individual' | 'company'>(),
       businessName: text('business_name'),

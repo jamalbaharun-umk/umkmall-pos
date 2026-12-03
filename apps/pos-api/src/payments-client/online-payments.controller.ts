@@ -88,7 +88,6 @@ const MESSAGES: Record<string, string> = {
     'Metode baru bisa dinyalakan setelah akun terverifikasi',
   verification_not_open: 'Akun tidak sedang menunggu verifikasi',
   verification_not_hosted: 'Penyedia ini tidak punya halaman verifikasi',
-  verification_unsupported: 'Cara pendaftaran ini belum didukung',
   live_disabled: 'Pembayaran sungguhan belum diaktifkan',
   mode_unsupported: 'Penyedia ini tidak tersedia di lingkungan ini',
 };

@@ -2,22 +2,17 @@ import type { GatewayMode } from '../config';
 import type { WebhookInput } from './adapter';
 
 /**
- * Onboarding a store at a payment gateway (UMK-2019). One contract per PG, next to its payment adapters;
- * payment-api's routes and its callers know only this, so a second provider changes neither pos-api nor
- * pos-web. Whatever the mode, an account moves through the same seven statuses.
+ * Onboarding a store at the payment gateway (UMK-2019): the contract Xendit's adapter and the local fake
+ * gateway implement. payment-api's routes and its callers know only this. Whatever the mode, an account
+ * moves through the same seven statuses.
  *
- * `verification` says how a store gets its account at the PG:
- * - `hosted`: the store is a sub-account of UMKMall's platform account and the owner verifies on the PG's own
- *   page, reached through `verificationLink` (Xendit Managed, OY!). Identity documents and bank details go
- *   from the owner to the PG and never reach the POS or payment-api. The fake gateway is this mode.
- * - `platform`: the platform registers the sub-account and there is no owner step (DOKU): no
- *   `verificationLink`; the account is reviewed after `createAccount`.
- * - `own_keys`: the store has its own account at the PG and gives its keys (Midtrans and most others).
- *   DESIGNED, NOT BUILT: the keys would be stored encrypted in `merchant_accounts.credentials_encrypted`
- *   and handed to the adapter per call. Until a store asks for it, payment-api refuses to submit an account
- *   of an `own_keys` adapter (`verification_unsupported`), and nothing writes that column.
+ * `verification` says where the owner verifies. Either way the store is a sub-account of UMKMall's platform
+ * account, and identity documents and bank details go from the owner to the PG on the PG's own page: they
+ * never reach the POS or payment-api.
+ * - `hosted`: payment-api asks the PG for that page's address (`verificationLink`). The fake gateway.
+ * - `invite`: the PG emails the owner an invitation to that page; there is no address to ask for. Xendit.
  */
-export const VERIFICATION_MODES = ['hosted', 'platform', 'own_keys'] as const;
+export const VERIFICATION_MODES = ['hosted', 'invite'] as const;
 export type VerificationKind = (typeof VERIFICATION_MODES)[number];
 
 /** What the gateway says about a sub-account. `pending`: it is reviewing, or waiting for the owner. */

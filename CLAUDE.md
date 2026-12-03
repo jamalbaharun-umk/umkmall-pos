@@ -208,8 +208,19 @@ test per resource, idempotent money changes), with these differences:
   `handleWebhook`, plus `supportsVoid`/`supportsRefund`). A new PG is one adapter added to `PAYMENT_ADAPTERS`; callers
   and routes do not change. CASHAC methods (`cash`, `edc_debit`, `static_qris`) are cancelled by **void**, with
   no outbound call; PG payments are cancelled by **refund**. Kasbon is not a payment method: the caller keeps the
-  receivable and each instalment is its own payment with its own `orderRef` (`<receivableId>:<n>`). No PG adapter before the legal gate (UMK-1977); nothing
-  under `src/` may call out (guard test) until then. The PG flow is proven with `test/support/fake-gateway.ts`.
+  receivable and each instalment is its own payment with its own `orderRef` (`<receivableId>:<n>`). The PG flow is proven with `test/support/fake-gateway.ts`.
+- **Xendit is the one payment gateway** (owner decision 2026-12-03, plan
+  [2026-12-03-006](docs/plans/2026-12-03-006-feat-umk-1991-xendit-gateway-plan.md); `src/adapters/xendit/`): Payments
+  API v3 for dynamic QRIS (`xendit_qris`; no VA: Xendit cannot refund one through its API) and xenPlatform for
+  onboarding, every call about a store's money with `for-user-id` = that store's sub-account, read from our merchant
+  account. On only when `XENDIT_SECRET_KEY` is set; the key's own mode must be `PAYMENT_GATEWAY_MODE`
+  (`xnd_development_…` = `sandbox`, `xnd_production_…` = `live`) and `XENDIT_WEBHOOK_TOKEN` is required with it (boot
+  errors otherwise). **Only `xendit.client.ts` calls out of the process, and the key and token are read only in
+  `config.ts` and `adapters.module.ts`** (guard tests). Never log the key, the token, a header or Xendit's error
+  message (`XenditError` keeps the status and the code only). Xendit documents no idempotency key: a refund is looked
+  up by our key before it is sent. A notification must carry `x-callback-token` (constant-time); its event id is the
+  hash of its bytes. `XENDIT_API_URL` replaces Xendit's address only with `NODE_ENV` explicitly `development` or
+  `test`. No other gateway's adapter or mode is added without an owner decision.
 - **The fake gateway is local only** (`src/adapters/fake/`, plan
   [2026-11-25-003](docs/plans/2026-11-25-003-feat-umk-1991-fake-gateway-plan.md), usage there). It exists only when
   the environment variable `PAYMENT_ADAPTERS=fake` (not the DI token of the same name; methods `fake_qris`,
@@ -238,10 +249,10 @@ test per resource, idempotent money changes), with these differences:
   (`transitions.ts`); it stamps `reconcile_attempted_at` just before asking about each, so an account that keeps failing goes to
   the back of the queue.
 - **Onboarding has its own adapter contract** (`src/adapters/onboarding.ts`, `ONBOARDING_ADAPTERS`): each adapter
-  declares `verification` (`hosted`, `platform`, `own_keys`), `modes` and `methods`. Only `hosted` is served: the
+  declares `verification` (`hosted`: payment-api asks the PG for the page's address, the fake gateway; `invite`: the
+  PG emails the owner an invitation and there is no address to ask for, Xendit), `modes` and `methods`. Either way the
   owner verifies on the PG's own page, and **no identity document, identity number or bank account ever reaches
-  the POS or payment-api** (the draft schemas are strict). `own_keys` is designed, not built
-  (`credentials_encrypted` is written and answered by nothing). The PG's account reference and every secret stay
+  the POS or payment-api** (the draft schemas are strict). The PG's account reference and every secret stay
   in payment-api: no route answers them. `POST /webhooks/:provider/accounts` follows the webhook rule below (the
   status is read again from the PG; the body is not stored).
 - **A bill's validity is per method** (UMK-2039): an adapter declares `validity` (`qr`, the default, or `va`) and
@@ -306,7 +317,7 @@ Plan: [docs/plans/2026-11-24-007-feat-umk-1991-pos-payment-integration-plan.md](
 - **A PG sale waits for its payment** (plan
   [2026-11-25-006](docs/plans/2026-11-25-006-feat-umk-1991-pg-cashier-flow-plan.md), the routes and their shapes are
   there). A payment method of kind `online` carries payment-api's method (`ONLINE_METHODS` in `payments.client.ts`:
-  only the fake gateway's `fake_qris`, `fake_va` and `fake_checkout`, also a database check). Online payments are on only with
+  Xendit's `xendit_qris` and the fake gateway's `fake_qris`, `fake_va` and `fake_checkout`, also a database check). Online payments are on only with
   payment-api on and `NODE_ENV` explicitly `development` or `test` (`PaymentSync.onlineEnabled`; production and an
   unset `NODE_ENV` refuse them, UMK-1977), asked when a method is created AND at every sale.
   `POST /sales` answers `awaiting_payment` with `payment` (QR, VA or payment-page link, `expiresAt`; a link reaches

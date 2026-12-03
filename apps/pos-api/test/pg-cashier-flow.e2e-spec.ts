@@ -432,7 +432,7 @@ describe('cashier PG flow with the fake gateway (UMK-1991)', () => {
         gatewayMethod: 'Pilih jenis pembayaran online',
       });
       expect(
-        (await bad({ name: 'A', kind: 'online', gatewayMethod: 'xendit_qris' }))
+        (await bad({ name: 'A', kind: 'online', gatewayMethod: 'another_qris' }))
           .body.errors,
       ).toHaveProperty('gatewayMethod');
       expect(
@@ -570,7 +570,7 @@ describe('cashier PG flow with the fake gateway (UMK-1991)', () => {
         await admin`delete from pos.payment_methods where id = ${row.id as string}`;
       } finally {
         await admin`alter table pos.payment_methods add constraint payment_methods_gateway_method_ck
-          check (gateway_method is null or gateway_method in ('fake_qris', 'fake_va', 'fake_checkout'))`;
+          check (gateway_method is null or gateway_method in ('xendit_qris', 'fake_qris', 'fake_va', 'fake_checkout'))`;
       }
     });
   });

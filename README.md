@@ -42,8 +42,8 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 | Egg price went up. Which menu suffers? | The dashboard shows which recipe cost rose, the new margin and a suggested price |
 | Can I trust my staff's receipts? | Own PIN per person; cancelling needs an admin PIN and a reason |
 
-> **Project status:** in active development, not yet deployed to production. Online payments work only with a built-in
-> test gateway, so no real money moves through them.
+> **Project status:** in active development, not yet deployed to production. Online payments run against Xendit's test mode
+> (dynamic QRIS) or a built-in practice gateway, so no real money moves through them.
 
 ## 💪 Why shops can rely on it
 
@@ -255,7 +255,7 @@ built.
 | Offline customer list, **Halaman ini butuh sinyal** | The till says its customer list comes from the phone; screens that need a connection say so and what to do | 💡 Not an agent tool |
 | **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
-| Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
+| Online payments: dynamic QRIS through Xendit *(test mode)*, new QR, switch to cash, refund; VA and payment link on the practice gateway only | A QR that confirms itself | 💡 Live money after legal approval |
 | **Pembeli tahu dari** at the pay screen (optional, off by default) | Budi taps "Instagram" or "WhatsApp" and skips it when in a hurry | 💡 Show which channel brings buyers; the agent does not set it |
 | **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
 

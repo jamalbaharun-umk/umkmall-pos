@@ -1,7 +1,16 @@
 import { Inject, Injectable, Module, Optional } from '@nestjs/common';
 import { PAYMENT_ADAPTERS, PaymentAdapter } from './adapter';
 import { ONBOARDING_ADAPTERS, OnboardingAdapter } from './onboarding';
-import { Clock, loadEnv } from '../config';
+import { and, eq } from 'drizzle-orm';
+import { Clock, loadEnv, XENDIT_API_URL, xenditKeyMode } from '../config';
+import { DB, Db } from '../db/db.module';
+import { merchantAccounts } from '../db/schema';
+import { XenditClient } from './xendit/xendit.client';
+import {
+  XENDIT_PROVIDER,
+  XenditAccounts,
+  XenditGateway,
+} from './xendit/xendit.gateway';
 import { cashacAdapters } from './cashac.adapter';
 import { LocalFakeGateway } from './fake/local-fake-gateway';
 
@@ -59,10 +68,60 @@ export class AdapterRegistry {
   }
 }
 
+/** The store's Xendit sub-account, read from our own merchant accounts. */
+const xenditAccounts = (db: Db): XenditAccounts => ({
+  async accountOf(tenantId) {
+    const [row] = await db
+      .select({ providerAccountId: merchantAccounts.providerAccountId })
+      .from(merchantAccounts)
+      .where(
+        and(
+          eq(merchantAccounts.tenantId, tenantId),
+          eq(merchantAccounts.provider, XENDIT_PROVIDER),
+        ),
+      );
+    return row?.providerAccountId ?? null;
+  },
+  async merchantOf(providerAccountId) {
+    const [row] = await db
+      .select({ id: merchantAccounts.id })
+      .from(merchantAccounts)
+      .where(
+        and(
+          eq(merchantAccounts.providerAccountId, providerAccountId),
+          eq(merchantAccounts.provider, XENDIT_PROVIDER),
+        ),
+      );
+    return row?.id ?? null;
+  },
+});
+
 @Module({
   providers: [
-    // A new PG adapter is added to this list (after the legal gate, UMK-1977). Nothing else changes.
     Clock,
+    // Xendit, the one payment gateway: null unless XENDIT_SECRET_KEY is set.
+    {
+      provide: XenditGateway,
+      inject: [DB],
+      useFactory: (db: Db) => {
+        const env = loadEnv();
+        const mode = env.XENDIT_SECRET_KEY
+          ? xenditKeyMode(env.XENDIT_SECRET_KEY)
+          : undefined;
+        if (!env.XENDIT_SECRET_KEY || !env.XENDIT_WEBHOOK_TOKEN || !mode)
+          return null;
+        return new XenditGateway(
+          new XenditClient(
+            env.XENDIT_SECRET_KEY,
+            env.XENDIT_API_URL ?? XENDIT_API_URL,
+            env.XENDIT_TIMEOUT_MS,
+          ),
+          xenditAccounts(db),
+          env.XENDIT_WEBHOOK_TOKEN,
+          mode,
+        );
+      },
+    },
     // The local fake gateway: null unless PAYMENT_ADAPTERS lists `fake` (refused in production).
     {
       provide: LocalFakeGateway,
@@ -74,17 +133,26 @@ export class AdapterRegistry {
     },
     {
       provide: PAYMENT_ADAPTERS,
-      inject: [LocalFakeGateway],
-      useFactory: (fake: LocalFakeGateway | null) => [
+      inject: [LocalFakeGateway, XenditGateway],
+      useFactory: (
+        fake: LocalFakeGateway | null,
+        xendit: XenditGateway | null,
+      ) => [
         ...cashacAdapters(),
+        ...(xendit?.adapters() ?? []),
         ...(fake?.adapters() ?? []),
       ],
     },
     {
       provide: ONBOARDING_ADAPTERS,
-      inject: [LocalFakeGateway],
-      useFactory: (fake: LocalFakeGateway | null) =>
-        fake ? [fake.onboarding()] : [],
+      inject: [LocalFakeGateway, XenditGateway],
+      useFactory: (
+        fake: LocalFakeGateway | null,
+        xendit: XenditGateway | null,
+      ) => [
+        ...(xendit ? [xendit.onboarding()] : []),
+        ...(fake ? [fake.onboarding()] : []),
+      ],
     },
     AdapterRegistry,
   ],

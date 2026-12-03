@@ -36,6 +36,13 @@
       "when": 1795660368395,
       "tag": "0004_payment_bank",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796292556881,
+      "tag": "0005_drop_merchant_credentials",
+      "breakpoints": true
     }
   ]
 }

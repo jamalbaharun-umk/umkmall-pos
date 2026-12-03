@@ -129,4 +129,97 @@ describe('environment', () => {
         ).not.toThrow();
     });
   });
+
+  describe('Xendit', () => {
+    const testKey = 'xnd_development_0123456789abcdefghij';
+    const liveKey = 'xnd_production_0123456789abcdefghij';
+    const token = 'callback-token-0123456789';
+    const sandbox = {
+      ...base,
+      PAYMENT_GATEWAY_MODE: 'sandbox',
+      XENDIT_SECRET_KEY: testKey,
+      XENDIT_WEBHOOK_TOKEN: token,
+    };
+
+    it('is off by default, and an empty variable is an unset one', () => {
+      expect(loadEnv(base).XENDIT_SECRET_KEY).toBeUndefined();
+      expect(
+        loadEnv({ ...base, XENDIT_SECRET_KEY: '', XENDIT_WEBHOOK_TOKEN: '' })
+          .XENDIT_SECRET_KEY,
+      ).toBeUndefined();
+    });
+
+    it('loads a test key in sandbox mode with its callback token', () => {
+      expect(loadEnv(sandbox)).toMatchObject({
+        XENDIT_SECRET_KEY: testKey,
+        XENDIT_TIMEOUT_MS: 10_000,
+      });
+    });
+
+    it('refuses a key without the callback token', () => {
+      expect(() =>
+        loadEnv({ ...sandbox, XENDIT_WEBHOOK_TOKEN: undefined }),
+      ).toThrow('Invalid environment: XENDIT_WEBHOOK_TOKEN');
+    });
+
+    it('refuses a key of another mode than the environment, and a key that is not a Xendit secret key', () => {
+      for (const PAYMENT_GATEWAY_MODE of ['fake', 'live'])
+        expect(() =>
+          loadEnv({
+            ...sandbox,
+            PAYMENT_GATEWAY_MODE,
+            PAYMENT_LIVE_ENABLED: 'true',
+          }),
+        ).toThrow('Invalid environment: XENDIT_SECRET_KEY');
+      expect(() => loadEnv({ ...sandbox, XENDIT_SECRET_KEY: liveKey })).toThrow(
+        'Invalid environment: XENDIT_SECRET_KEY',
+      );
+      expect(() =>
+        loadEnv({
+          ...sandbox,
+          XENDIT_SECRET_KEY: 'xnd_public_development_0123456789abcdef',
+        }),
+      ).toThrow('Invalid environment: XENDIT_SECRET_KEY');
+    });
+
+    it('a live key needs live mode and the live switch', () => {
+      const live = { ...sandbox, XENDIT_SECRET_KEY: liveKey };
+      expect(() => loadEnv({ ...live, PAYMENT_GATEWAY_MODE: 'live' })).toThrow(
+        'Invalid environment: PAYMENT_LIVE_ENABLED',
+      );
+      expect(() =>
+        loadEnv({
+          ...live,
+          PAYMENT_GATEWAY_MODE: 'live',
+          PAYMENT_LIVE_ENABLED: 'true',
+        }),
+      ).not.toThrow();
+    });
+
+    it('sends the key to another address than Xendit only in an explicit development or test', () => {
+      const other = { ...sandbox, XENDIT_API_URL: 'http://localhost:4010' };
+      expect(() => loadEnv({ ...other, NODE_ENV: 'production' })).toThrow(
+        'Invalid environment: XENDIT_API_URL',
+      );
+      expect(() => loadEnv(other)).toThrow(
+        'Invalid environment: XENDIT_API_URL',
+      );
+      expect(() => loadEnv({ ...other, NODE_ENV: 'test' })).not.toThrow();
+      expect(() =>
+        loadEnv({
+          ...sandbox,
+          NODE_ENV: 'production',
+          XENDIT_API_URL: 'https://api.xendit.co',
+        }),
+      ).not.toThrow();
+    });
+
+    it('never prints the key when it is refused', () => {
+      try {
+        loadEnv({ ...sandbox, PAYMENT_GATEWAY_MODE: 'fake' });
+      } catch (error) {
+        expect((error as Error).message).not.toContain(testKey);
+      }
+    });
+  });
 });
