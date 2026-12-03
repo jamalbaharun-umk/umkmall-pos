@@ -82,7 +82,10 @@ How it fits:
   owner's write consent, creates products and recipes, imports HPP results, adds product photos, receives stock, opens
   a cashier session when asked and records sales, members, kasbon payments and suppliers. Every write previews first and runs
   once. It never changes an existing product's price, voids a receipt, takes cash out of a drawer or touches store
-  settings, and the owner can switch it off (through the POS API; there is no screen for it yet). **The POS side is built; connecting UMKMall's own agent to it is still
+  settings. It also reads how a goal went before and after, business alerts, products worth promoting and a business
+  profile, and, with write consent, creates a **new** voucher (at most 30% off, preview first). A new store starts with
+  both switches off: the owner turns on **Membaca data toko** and, with the owner PIN, **Mencatat dan membuat** in
+  **Pengaturan** → **Asisten UMKMall**. **The POS side is built; connecting UMKMall's own agent to it is still
   planned.**
 - **UMKMall's features can feed on POS data**: "Strategi Harga dan Profit" and the HPP calculator (cost, price, actual
   margin), the finance notebook (Catatan Keuangan) and cashflow templates (the ledger feed), chat and label tools
@@ -223,7 +226,7 @@ built.
 | Owner-alone mode | A one-person warung skips staff menus and the opening step | ✅ POS tools `current_shift`, `record_sale` |
 | Hand over to a helper (**Serahkan ke pembantu**) | A relative sells for an hour; no cost, profit or void access | 💡 Show helper sales in UMKMall's daily summary |
 | **Ganti kasir** at the till | The morning cashier hands the till to the evening one; the cashier stays open and a half-done cart is held first | 💡 Show who sold when in UMKMall |
-| **Asisten UMKMall** switch (**Pengaturan** → **Asisten UMKMall**) | The owner turns the assistant off with one button and sees what it did today | ✅ Every agent sale, stock-in, new product and kasbon payment lands in **Log aktivitas** under **Asisten** |
+| **Asisten UMKMall** switches **Membaca data toko** and **Mencatat dan membuat** | The owner decides what the assistant may see and what it may write, with a list of what is always forbidden | ✅ Both off for a new store; turning writing off stops it at its next request, and agent actions land in **Log aktivitas** |
 | Activity log (**Log aktivitas**) | See who cancelled, discounted or took drawer cash | ✅ POS tool `agent_activity` lists what the agent did |
 
 ### Selling
@@ -253,6 +256,7 @@ built.
 | **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
 | Online payments *(test gateway only)*: QRIS, VA, payment link, new QR, switch to cash, refund | A QR that confirms itself | 💡 Real gateway after legal approval |
+| **Pembeli tahu dari** at the pay screen (optional, off by default) | Budi taps "Instagram" or "WhatsApp" and skips it when in a hurry | 💡 Show which channel brings buyers; the agent does not set it |
 | **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
 
 ### Cash and credit
@@ -307,6 +311,12 @@ built.
 | One day's profit explained | On **Hari ini** the profit from selling comes first; a salary paid today no longer looks like a losing day | ✅ `profit_loss` gives both figures |
 | **Dasbor**: yesterday in full, **Naik 5% dibanding Selasa lalu**, profit after store costs | Compare a Tuesday with last Tuesday, not with a quiet Sunday | ✅ POS tool `store_summary` |
 | **Laporan penjualan** per cashier (**Semua kasir** chips) | See what the evening cashier sold | ✅ POS tool `sales_report` |
+| **Omzet per asal pembeli** | See whether WhatsApp or TikTok actually sells | 💡 Feed UMKMall's marketing advice |
+| **Hasil promosi**: before and during a voucher | "Did the year-end promo pay for its discount?" shown as sales up or down and discount given | ✅ POS tools `goal_outcome`, `voucher_report` |
+| **Laporan produk** by category, **Tidak laku 30 hari** | Find the cooking oil that has sat for a month and the money stuck in it | ✅ POS tool `promo_candidates` leaves out empty stock and losses |
+| **Tampilkan di Etalase** per product or in bulk | Choose what buyers may see online; cost and stock are never shown | 💡 The Etalase itself and its feed are not built yet |
+| Business alerts, promo candidates and profile for the assistant | The assistant can say "three things need attention today" | ✅ POS tools `business_alerts`, `promo_candidates`, `business_context` |
+| New voucher by the assistant | "Make a 10% voucher for next week" | ✅ POS tool `create_voucher`, new vouchers only |
 | Usage events (optional PostHog, no personal data) | No work for the shop | 💡 Measure adoption across UMKMall |
 
 ### Safety and every screen
@@ -457,7 +467,7 @@ neighbour who loves to say *"kasbon dulu ya"*.
 | [🛒 Chapter 3 · The shop is open](#-chapter-3--the-shop-is-open) | [Sign in as a cashier](#10-sign-in-as-a-cashier) · [Open the cashier](#11-open-the-cashier) · [Make a sale](#12-make-a-sale) · [Dynamic QRIS and virtual account](#13-dynamic-qris-and-virtual-account) · [Vouchers, customers and kasbon](#14-vouchers-customers-and-kasbon) · [Sales history, void and refund](#15-sales-history-void-and-refund) · [Cash in and out of the drawer](#16-cash-in-and-out-of-the-drawer) |
 | [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the cashier](#17-close-the-cashier) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dasbor and reports](#20-dasbor-and-reports) |
 | [📆 Chapter 5 · The weeks after](#-chapter-5--the-weeks-after) | [Collect kasbon (receivables)](#21-collect-kasbon-receivables) · [Store cash and collector deposits](#22-store-cash-and-collector-deposits) · [Turn on online payments](#23-turn-on-online-payments) |
-| [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) |
+| [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) · [Find buyers and move slow stock](#40-find-buyers-and-move-slow-stock) |
 
 Recipes and production have [their own section](#-star-feature-ingredients-recipes-and-production). Screenshots come from a made-up demo store, Toko Sari Makmur; a few were taken on a second demo day, so not every number matches from chapter to chapter.
 
@@ -951,12 +961,12 @@ Shortcuts for the days when one person does everything.
 - **Pengaturan** → **Keamanan**: making the first owner PIN or pressing **Lupa PIN?** sends a code to the owner's
   WhatsApp. The right code opens a new-PIN form for 5 minutes. A till never sends the code; when a void needs an owner
   who has no PIN yet, it tells the cashier to ask the owner.
-- **Pengaturan** → **Asisten UMKMall** shows whether the assistant may work in the store, how many actions it took
-  today and the latest one. **Matikan asisten** stops it at once, **Nyalakan asisten** lets it back, and **Lihat
-  aksinya** opens **Log aktivitas** filtered to the assistant.
+- **Pengaturan** → **Asisten UMKMall** has two switches, both off in a new store: **Membaca data toko** and
+  **Mencatat dan membuat** (turning it on asks for confirmation and the owner PIN). The screen lists what the assistant
+  may record and what is **Selalu dilarang**, such as cancelling receipts, changing prices or taking drawer cash.
+- It also shows what the assistant did today, and **Lihat aksinya** opens **Log aktivitas** filtered to it.
 
-<p><img src="docs/screenshots/clean/10-asisten-menyala-desktop.png" alt="Asisten UMKMall settings" width="64%" /> <img src="docs/screenshots/clean/12-perlu-pin-pemilik-whatsapp-hp.png" alt="WhatsApp code for the owner PIN on a phone" width="28%" /></p>
-<p><img src="docs/screenshots/clean/10-asisten-konfirmasi-hp.png" alt="Matikan asisten? asks first" width="28%" /></p>
+<p><img src="docs/screenshots/v3/asisten-dua-saklar.png" alt="Asisten UMKMall: two switches and the forbidden list" width="64%" /> <img src="docs/screenshots/clean/12-perlu-pin-pemilik-whatsapp-hp.png" alt="WhatsApp code for the owner PIN on a phone" width="28%" /></p>
 
 ### 34. A first day without fuss
 
@@ -1074,6 +1084,24 @@ Shortcuts for the days when one person does everything.
 
 <p><img src="docs/screenshots/49-untung-rugi.png" alt="Untung rugi today with the cost note" width="64%" /> <img src="docs/screenshots/02-dashboard.png" alt="Dasbor with profit after store costs" width="64%" /></p>
 
+### 40. Find buyers and move slow stock
+
+> Bu Ani ran a year-end voucher and put a few products forward. Did it work, and what is still gathering dust?
+
+1. Turn on the question in **Pengaturan** → **Aplikasi**; the pay screen then offers **Pembeli tahu dari (boleh
+   dilewati)**. **Laporan** → **Omzet per asal pembeli** adds it up for this month or last month.
+2. **Laporan** → **Hasil promosi**: pick a voucher. It compares sales, orders and average spend with the same number of
+   days before (or the same weekdays), and shows the discount given.
+3. **Laporan produk** can show one category. Below it, and on the **Dasbor**, **Tidak laku 30 hari** lists stock that
+   has not sold for a month and the money held in it.
+4. In **Produk**, filter **Siap tampil** or press **Pilih beberapa** and **Tampilkan**; a product form has **Tampilkan di
+   Etalase**. The Etalase is not active yet, so nothing is published today.
+
+<p><img src="docs/screenshots/v3/pembeli-tahu-dari-hp.png" alt="Pembeli tahu dari: where the buyer heard of the shop" width="28%" /> <img src="docs/screenshots/v3/asal-pembeli.png" alt="Omzet per asal pembeli report" width="64%" /></p>
+<p><img src="docs/screenshots/v3/hasil-promosi.png" alt="Hasil promosi before and during a voucher" width="48%" /> <img src="docs/screenshots/v3/laporan-produk-kategori.png" alt="Laporan produk with a category filter" width="48%" /></p>
+<p><img src="docs/screenshots/v3/tidak-laku-30-hari.png" alt="Tidak laku 30 hari under the product report" width="48%" /> <img src="docs/screenshots/v3/dasbor-tidak-laku.png" alt="Tidak laku 30 hari card on the Dasbor" width="48%" /></p>
+<p><img src="docs/screenshots/v3/etalase-daftar.png" alt="Product list with the Etalase column" width="32%" /> <img src="docs/screenshots/v3/etalase-pilih-beberapa.png" alt="Choosing several products for the Etalase" width="32%" /> <img src="docs/screenshots/v3/etalase-form.png" alt="Tampilkan di Etalase switch on a product" width="32%" /></p>
+
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
 
@@ -1099,6 +1127,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | 🏷 [**Tipku** ingredient price details](#-planned-ingredient-prices-from-tipku) | Hear about price changes and their effect on HPP and margin |
 | 🤖 UMKMall's agent connected to the POS, plus a UMKMall menu link | Ask the assistant to do the typing; open the POS from UMKMall |
 | 💳 Real QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
+| 🛒 UMKMall **Etalase**: show the products you marked | Buyers see them online; the feed is not built yet |
 | 🖨 Thermal printer receipts | Print straight from the counter |
 | 👤 Invite an admin with their own UMKMall account | Share the work safely |
 | 🛍 Online store stock sync *(being explored)* | One stock for the shop and the online store |
