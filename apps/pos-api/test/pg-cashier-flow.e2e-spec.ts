@@ -432,8 +432,13 @@ describe('cashier PG flow with the fake gateway (UMK-1991)', () => {
         gatewayMethod: 'Pilih jenis pembayaran online',
       });
       expect(
-        (await bad({ name: 'A', kind: 'online', gatewayMethod: 'another_qris' }))
-          .body.errors,
+        (
+          await bad({
+            name: 'A',
+            kind: 'online',
+            gatewayMethod: 'another_qris',
+          })
+        ).body.errors,
       ).toHaveProperty('gatewayMethod');
       expect(
         (await bad({ name: 'A', kind: 'wallet', gatewayMethod: 'fake_qris' }))
