@@ -67,6 +67,8 @@ const productFields = {
     .max(1_000_000_000_000, 'Harga jual terlalu besar'),
   type: z.enum(PRODUCT_TYPES).optional(),
   isActive: z.boolean().optional(),
+  // V3-13: "Tampilkan di Etalase" (design 70); refused for a product that cannot be shown (storefront/).
+  storefront: z.boolean().optional(),
   lowStockThreshold: z
     .number({ invalid_type_error: 'Batas stok menipis harus berupa angka' })
     .int('Batas stok menipis harus bilangan bulat')
@@ -182,6 +184,8 @@ export const ProductQuery = z.object({
   sort: z.enum(['newest', 'name', 'stock', 'price']).default('newest'),
   // UMK-2130: products whose cost is still 0 ("Modal belum diisi").
   cost: z.enum(['missing']).optional(),
+  // V3-13: "Siap tampil", chosen for the Etalase and eligible.
+  storefront: z.enum(['ready']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(20),
 });

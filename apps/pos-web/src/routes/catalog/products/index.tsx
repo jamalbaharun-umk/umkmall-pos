@@ -1,5 +1,6 @@
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import {
+  Alert,
   Badge,
   Button,
   Chip,
@@ -30,6 +31,8 @@ import { TYPE_LABEL } from './-form'
 import { profitText } from './-helpers'
 import { filterLabel, stockState } from '../../kasir/-stock'
 import { ProductsSummary } from '../../ringkasan/-panels'
+import { NOT_LIVE_TEXT, READY, storefrontLabel } from './-storefront'
+import { StorefrontSelect } from './-storefront-select'
 
 export const Route = createFileRoute('/catalog/products/')({
   validateSearch: (s: Record<string, unknown>): ProductSearch => ({
@@ -38,6 +41,7 @@ export const Route = createFileRoute('/catalog/products/')({
     categoryId: typeof s.categoryId === 'string' && s.categoryId ? s.categoryId : undefined,
     stock: s.stock === 'low' || s.stock === 'out' || s.stock === 'expiring' ? s.stock : undefined,
     cost: s.cost === 'missing' ? 'missing' : undefined,
+    storefront: s.storefront === 'ready' ? 'ready' : undefined,
     sort: s.sort === 'name' || s.sort === 'stock' || s.sort === 'price' ? s.sort : undefined,
     perPage: PAGE_SIZES.includes(Number(s.perPage) as (typeof PAGE_SIZES)[number]) && Number(s.perPage) !== PER_PAGE ? Number(s.perPage) : undefined,
     page: Number(s.page) >= 1 ? Math.floor(Number(s.page)) : undefined,
@@ -70,8 +74,10 @@ function ProductsPage() {
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
   const [q, setQ] = useState(search.q ?? '')
+  // V3-13 (design 70): "Pilih beberapa" swaps the list for check boxes and the bulk Etalase actions.
+  const [selecting, setSelecting] = useState(false)
   const pages = Math.max(1, Math.ceil(page.total / page.perPage))
-  const filtered = Boolean(search.q || search.categoryId || search.stock || search.cost)
+  const filtered = Boolean(search.q || search.categoryId || search.stock || search.cost || search.storefront)
   const first = (page.page - 1) * page.perPage + 1
   // pos-api omits cost for actors who may not see margins; their table has no cost or profit columns.
   const showCost = page.data.some((p) => p.costPrice !== undefined)
@@ -200,11 +206,55 @@ function ProductsPage() {
                 {filterLabel('Modal belum diisi', page.costMissingCount)}
               </Chip>
             )}
+            {canEdit && (
+              <Chip
+                size="medium"
+                state={search.storefront ? 'active' : 'default'}
+                aria-pressed={Boolean(search.storefront)}
+                onClick={() =>
+                  void navigate({ search: (s) => ({ ...s, storefront: s.storefront ? undefined : 'ready', page: undefined }) })
+                }
+              >
+                {READY}
+              </Chip>
+            )}
+            {canEdit && page.data.length > 0 && !selecting && (
+              <Button type="outline" color="primary" size="small" width="auto" className="min-h-11" onClick={() => setSelecting(true)}>
+                Pilih beberapa
+              </Button>
+            )}
           </div>
+          {canEdit && (
+            <Alert variant="info" size="small">
+              {NOT_LIVE_TEXT}
+            </Alert>
+          )}
         </div>
 
-        {page.data.length === 0 ? (
-          filtered ? (
+        {selecting && page.data.length > 0 ? (
+          <StorefrontSelect products={page.data} onDone={() => setSelecting(false)} />
+        ) : page.data.length === 0 ? (
+          search.storefront && !search.q && !search.categoryId && !search.stock && !search.cost ? (
+            <Empty
+              title="Belum ada produk siap tampil"
+              action={
+                <Button
+                  type="outline"
+                  color="primary"
+                  size="small"
+                  width="auto"
+                  onClick={() => {
+                    setSelecting(true)
+                    void navigate({ search: (s) => ({ ...s, storefront: undefined, page: undefined }) })
+                  }}
+                >
+                  Pilih produk
+                </Button>
+              }
+            >
+              Pilih produk yang boleh dilihat pembeli di Etalase UMKMall.
+            </Empty>
+          ) : filtered ? (
             <Empty title="Produk tidak ditemukan">Coba kata kunci atau kategori lain.</Empty>
           ) : (
             <Empty
@@ -236,6 +286,7 @@ function ProductsPage() {
                 status={
                   <>
                     {!p.isActive && <Badge color="light">Nonaktif</Badge>}
+                    {canEdit && storefrontLabel(p) === READY && <Badge color="success">{READY}</Badge>}
                     {showCost && p.costPrice === 0 && <Badge color="warning">Modal belum diisi</Badge>}
                   </>
                 }
@@ -256,6 +307,7 @@ function ProductsPage() {
                 {showCost && <TableHead className="text-right">Laba</TableHead>}
                 <TableHead>Jenis</TableHead>
                 <TableHead>Status</TableHead>
+                {canEdit && <TableHead>Etalase</TableHead>}
                 <TableHead>
                   <span className="sr-only">Aksi</span>
                 </TableHead>
@@ -303,6 +355,11 @@ function ProductsPage() {
                       {p.isActive ? 'Aktif' : 'Nonaktif'}
                     </Badge>
                   </TableCell>
+                  {canEdit && (
+                    <TableCell>
+                      <Badge color={storefrontLabel(p) === READY ? 'success' : 'light'}>{storefrontLabel(p)}</Badge>
+                    </TableCell>
+                  )}
                   <TableCell className="text-right">
                     <Menu
                       label={`Aksi ${p.name}`}

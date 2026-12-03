@@ -114,6 +114,8 @@ export const products = pos
       ),
       variantSize: text('variant_size'),
       variantColor: text('variant_color'),
+      // V3-13 (design 70): the owner's "Tampilkan di Etalase", off by default; shown only while eligible (storefront/).
+      storefront: boolean('storefront').notNull().default(false),
       deletedAt: timestamp('deleted_at', { withTimezone: true }),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
