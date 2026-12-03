@@ -527,19 +527,9 @@ export class ReportsService {
       having sum(b.qty_remaining) > 0
        order by value desc, p.name, p.id`);
     const cut = opts.limit ? rows.slice(0, opts.limit) : rows.slice(0, ROW_CAP);
-    // How many goods have stock at all, so an empty list can say "nothing in stock" apart from "all sold" (g69-11).
-    const [stockedRow] = await this.rows(sql`
-      select count(*) as n from (
-        select p.id
-          from pos.products p
-          join pos.stock_batches b on b.tenant_id = p.tenant_id and b.product_id = p.id
-         where p.tenant_id = ${tenantId} and p.type = 'product' and p.deleted_at is null ${byCategory}
-         group by p.id
-        having sum(b.qty_remaining) > 0) x`);
     return {
       days: UNSOLD_DAYS,
       timezone: tz,
-      stocked: n(stockedRow?.n),
       total: rows.length,
       value: rows.reduce((a, r) => a + n(r.value), 0),
       truncated: !opts.limit && rows.length > ROW_CAP,
