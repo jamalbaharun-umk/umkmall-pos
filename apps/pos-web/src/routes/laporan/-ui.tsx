@@ -26,27 +26,27 @@ export function ReportLayout({ title, children, actions }: { title: string; chil
         />
       </div>
       <nav aria-label="Laporan" className="flex flex-wrap gap-1 rounded-xl bg-default-primary p-1 max-sm:hidden print:hidden">
-        <Link to="/laporan" activeOptions={{ exact: true }} className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+        <Link to="/laporan" activeOptions={{ exact: true }} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Semua laporan
         </Link>
         {Object.entries(REPORTS).map(([jenis, r]) => (
-          <Link key={jenis} to="/laporan/$jenis" params={{ jenis }} className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+          <Link key={jenis} to="/laporan/$jenis" params={{ jenis }} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
             {r.title}
           </Link>
         ))}
-        <Link to="/laporan/penjualan-pengeluaran" search={{ scale: 'day', metric: 'both' }} className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+        <Link to="/laporan/penjualan-pengeluaran" search={{ scale: 'day', metric: 'both' }} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Penjualan dan pengeluaran
         </Link>
-        <Link to="/laporan/untung-rugi" search={{ period: 'today' }} className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+        <Link to="/laporan/untung-rugi" search={{ period: 'today' }} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Untung rugi
         </Link>
-        <Link to="/laporan/kasbon" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+        <Link to="/laporan/kasbon" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Laporan kasbon
         </Link>
-        <Link to="/laporan/asal-pembeli" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+        <Link to="/laporan/asal-pembeli" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Omzet per asal pembeli
         </Link>
-        <Link to="/laporan/hasil-promosi" className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+        <Link to="/laporan/hasil-promosi" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Hasil promosi
         </Link>
       </nav>

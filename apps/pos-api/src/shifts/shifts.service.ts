@@ -102,6 +102,15 @@ const shiftColumns = {
 const shiftReadColumns = {
   ...shiftColumns,
   actorName: shiftActorName,
+  // R10 g70-08: the sales that brought cash into the drawer (a cash sale, or a kasbon with a down payment), the
+  // count beside "Penjualan tunai"; `salesCount` stays every sale of the shift. Read live for open and closed shifts.
+  // The outer table is named in full: drizzle writes a column of the selected table without its table name.
+  cashSalesCount: sql<number>`(
+    select count(*)::int from pos.sales cs
+      join pos.payment_methods cm on cm.tenant_id = cs.tenant_id and cm.id = cs.payment_method_id
+     where cs.tenant_id = "shifts"."tenant_id" and cs.shift_id = "shifts"."id"
+       and cs.status in (${sql.raw(FINAL_SALE_STATUSES.map((x) => `'${x}'`).join(', '))})
+       and (cm.is_cash or (cm.is_credit and cs.paid > 0)))`.mapWith(Number),
 };
 
 type ShiftRow = {

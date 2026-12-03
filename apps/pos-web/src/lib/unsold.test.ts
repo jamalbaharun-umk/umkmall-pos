@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastSoldText, unsoldDetail, unsoldFooter, unsoldValue } from './unsold'
+import { lastSoldText, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue } from './unsold'
 
 describe('Tidak laku 30 hari wording', () => {
   it('names the last sale day, or says it never sold', () => {
@@ -19,5 +19,11 @@ describe('Tidak laku 30 hari wording', () => {
   it('never shows Rp0 for an item without a purchase price', () => {
     expect(unsoldValue(0)).toBe('Harga beli belum diisi')
     expect(unsoldValue(40_000)).toBe('Rp40.000')
+  })
+
+  it('says why the list is empty: no stocked goods, or everything sold', () => {
+    expect(unsoldEmpty(0, 'Kategori kosong')).toBe('Tidak ada barang berstok di kategori Kategori kosong.')
+    expect(unsoldEmpty(0)).toBe('Belum ada barang yang punya stok.')
+    expect(unsoldEmpty(3, 'Minuman')).toBe('Semua barang berstok terjual dalam 30 hari terakhir atau baru ditambahkan bulan ini.')
   })
 })

@@ -526,11 +526,20 @@ export class ReportsService {
        group by p.id, c.name
       having sum(b.qty_remaining) > 0
        order by value desc, p.name, p.id`);
+    // R10 g69-11: how many products have stock at all, so an empty list can say why it is empty.
+    const [stocked] = await this.rows(sql`
+      select count(*)::int as n from (
+        select p.id from pos.products p
+          join pos.stock_batches b on b.tenant_id = p.tenant_id and b.product_id = p.id
+         where p.tenant_id = ${tenantId} and p.type = 'product' and p.deleted_at is null ${byCategory}
+         group by p.id
+        having sum(b.qty_remaining) > 0) x`);
     const cut = opts.limit ? rows.slice(0, opts.limit) : rows.slice(0, ROW_CAP);
     return {
       days: UNSOLD_DAYS,
       timezone: tz,
       total: rows.length,
+      stocked: n(stocked?.n),
       value: rows.reduce((a, r) => a + n(r.value), 0),
       truncated: !opts.limit && rows.length > ROW_CAP,
       rows: cut.map((r) => ({

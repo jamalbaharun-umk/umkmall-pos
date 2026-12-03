@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { belowCostText, clearRowErrors, costPerUnit, hasSellingPrice, hiddenSellingPrice, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
+import { belowCostText, createdToast, clearRowErrors, costPerUnit, hasSellingPrice, hiddenSellingPrice, profitText, formatRp, typeOnCreate, tierErrors, tiersToInput, unitErrors, unitHint, unitRowsOf, unitsToInput } from './-helpers'
 
 describe('unit rows', () => {
   it('accepts the design example (dus of 24 at Rp78.000)', () => {
@@ -149,5 +149,17 @@ describe('ingredient price (a7-16)', () => {
     expect(hiddenSellingPrice(0)).toBe(1)
     expect(hiddenSellingPrice(1250)).toBe(1250)
     expect(belowCostText(1250, hiddenSellingPrice(1250), 'gram')).toBeNull()
+  })
+})
+
+describe('createdToast (R10 g70-09)', () => {
+  it('never says an inactive product can be sold', () => {
+    expect(createdToast('Kaos', { active: false, sellsWithoutStock: true })).toBe(
+      'Produk Kaos dibuat, belum aktif. Nyalakan Aktif agar muncul di Kasir.',
+    )
+  })
+  it('says an active product without stock tracking sells right away', () => {
+    expect(createdToast('Kaos', { active: true, sellsWithoutStock: true })).toBe('Produk Kaos dibuat, bisa langsung dijual')
+    expect(createdToast('Kaos', { active: true, sellsWithoutStock: false })).toBe('Produk Kaos dibuat')
   })
 })

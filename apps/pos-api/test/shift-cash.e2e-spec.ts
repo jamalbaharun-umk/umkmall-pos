@@ -136,6 +136,22 @@ describe('shift cash ledger: receivable payments in expected cash (UMK-1963)', (
     };
   }
 
+  it('R10 g70-08: the cash sales count leaves out a kasbon without down payment and a debit sale, live and at close', async () => {
+    const s = await storeWithKasbon(); // kasbon, nothing paid: no cash
+    await s.kasbonSale(2000); // kasbon with a Rp2.000 down payment: cash came in
+    await s.sell({ paid: 6000 }).expect(201); // cash
+    await s.sell({ paymentMethodId: s.debitId, paid: 6000 }).expect(201); // debit
+    expect(await current(s.auth)).toMatchObject({
+      salesCount: 4,
+      cashSalesCount: 2,
+      cashSales: 8000,
+    });
+    const closed = await close(s.auth, 108_000).expect(200);
+    expect(closed.body).toMatchObject({ salesCount: 4, cashSalesCount: 2 });
+    const read = await get(s.auth, `/shifts/${s.shiftId}`).expect(200);
+    expect(read.body.cashSalesCount).toBe(2);
+  });
+
   it('a cash payment in an open shift is linked to it and raises expected cash, live and at close', async () => {
     const s = await storeWithKasbon();
     expect(await current(s.auth)).toMatchObject({
