@@ -109,6 +109,31 @@ export class ReportPdfService {
     }
   }
 
+  /**
+   * A report of another module (V3-08 "Omzet per asal pembeli"): the same header, size limit and export slot as the
+   * reports here; `build` fills the body.
+   */
+  async custom(
+    s: PosSession,
+    spec: {
+      title: string;
+      period: string;
+      filename: string;
+      build: (b: PdfBuilder) => void;
+    },
+  ): Promise<PdfFile> {
+    return withExportSlot(s.tenantId, async () => {
+      const tz = await this.reports.timezone(s.tenantId);
+      const b = new PdfBuilder({
+        ...(await this.identity(s, tz)),
+        title: spec.title,
+        period: spec.period,
+      });
+      spec.build(b);
+      return { filename: spec.filename, bytes: await this.finish(b) };
+    });
+  }
+
   /** Penjualan, Produk, Kasir (shift) and Pembelian: summary, pictures, rows. */
   async dated(
     kind: ReportKind,

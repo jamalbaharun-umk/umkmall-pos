@@ -800,6 +800,7 @@ describe('hold number and receipt number (UMK-2038)', () => {
         number: 1,
         day: '2026-11-30',
         taxBps: 0,
+        buyerSourceEnabled: false,
       });
       expect(
         await take(s.tenantId, new Date('2026-11-30T16:59:59.999Z')),

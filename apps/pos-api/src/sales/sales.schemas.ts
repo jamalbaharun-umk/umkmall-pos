@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Uuid } from '../catalog/catalog.schemas';
+import { BUYER_SOURCES } from '../db/schema/sales';
 import { VoidPin } from '../void/void.schemas';
 
 const rupiah = z.number().int().nonnegative().max(1_000_000_000_000);
@@ -116,6 +117,12 @@ export const SaleInput = z
     ownerPin: z
       .string({ invalid_type_error: 'PIN harus 6 angka' })
       .regex(/^\d{6}$/, 'PIN harus 6 angka')
+      .optional(),
+    // V3-08: where the buyer heard of the store, optional; kept only while the store's "Catat asal pembeli" is on.
+    buyerSource: z
+      .enum(BUYER_SOURCES, {
+        errorMap: () => ({ message: 'Asal pembeli tidak dikenal' }),
+      })
       .optional(),
   })
   .strict();

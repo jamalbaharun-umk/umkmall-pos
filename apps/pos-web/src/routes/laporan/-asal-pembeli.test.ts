@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { barWidth, isEmptyReport, periodRange, salesText, type BuyerSourceReport } from './-asal-pembeli'
+
+describe('Omzet per asal pembeli (V3-08)', () => {
+  it('reads this month up to today and the whole of last month', () => {
+    expect(periodRange('this_month', '2026-12-03')).toEqual({ from: '2026-12-01', to: '2026-12-03' })
+    expect(periodRange('last_month', '2026-12-03')).toEqual({ from: '2026-11-01', to: '2026-11-30' })
+    expect(periodRange('last_month', '2027-01-15')).toEqual({ from: '2026-12-01', to: '2026-12-31' })
+    expect(periodRange('last_month', '2028-03-10')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
+  })
+
+  it('is empty when no sale carries a source', () => {
+    const r = (withSource: number): BuyerSourceReport => ({
+      from: '2026-12-01',
+      to: '2026-12-03',
+      totals: { sales: 3, revenue: 30_000, withSource },
+      rows: [],
+    })
+    expect(isEmptyReport(r(0))).toBe(true)
+    expect(isEmptyReport(r(1))).toBe(false)
+  })
+
+  it('draws bars from zero and keeps a small one visible', () => {
+    expect(barWidth(0, 100)).toBe(0)
+    expect(barWidth(50, 100)).toBe(50)
+    expect(barWidth(1, 1_000_000)).toBe(2)
+    expect(barWidth(10, 0)).toBe(0)
+  })
+
+  it('says the count in full where there is room', () => {
+    expect(salesText(58, false)).toBe('58 penjualan')
+    expect(salesText(58, true)).toBe('58')
+  })
+})

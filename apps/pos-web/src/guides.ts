@@ -180,6 +180,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Lihat penjualan, untung, dan stok untuk periode yang Anda pilih.',
     'Pilih laporan dan periode, lalu unduh sebagai PDF atau CSV bila perlu.',
   ),
+  '/laporan/asal-pembeli': screen(
+    'Omzet per asal pembeli',
+    'Lihat dari mana pembeli datang dan berapa omzet tiap asal.',
+    'Kasir memilih asal pembeli di layar bayar bila fitur ini dinyalakan di Pengaturan.',
+  ),
   '/laporan/kasbon': screen(
     'Laporan kasbon',
     'Lihat siapa yang masih berutang, berapa, dan siapa yang terlambat.',
