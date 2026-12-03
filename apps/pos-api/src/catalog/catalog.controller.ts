@@ -55,6 +55,7 @@ export class CategoriesController {
     return this.catalog.createCategory(
       s.tenantId,
       parse(CategoryInput, body).name,
+      s,
     );
   }
 
@@ -215,7 +216,7 @@ export class ProductsController {
           `Produk ini sudah punya ${AGENT_MAX_IMAGES} foto; agent tidak bisa menambah lagi`,
         );
     }
-    return this.catalog.addImage(s.tenantId, idOf(id), file);
+    return this.catalog.addImage(s.tenantId, idOf(id), file, s);
   }
 
   @HelperRoute()

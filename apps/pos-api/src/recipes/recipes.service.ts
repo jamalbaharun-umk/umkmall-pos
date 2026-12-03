@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { type AuditActor, recordAgentAudit } from '../audit/record';
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { codedError, fieldError } from '../common/validation';
@@ -712,7 +713,11 @@ export class RecipesService {
     );
   }
 
-  async create(tenantId: string, input: z.infer<typeof RecipeCreate>) {
+  async create(
+    tenantId: string,
+    input: z.infer<typeof RecipeCreate>,
+    actor?: AuditActor,
+  ) {
     return this.db.transaction(async (tx) => {
       await this.lock(tx, tenantId);
       const [product] = await tx
@@ -756,6 +761,10 @@ export class RecipesService {
       await this.checkLines(tx, tenantId, row.id, input.lines);
       await this.writeLines(tx, tenantId, row.id, input.lines);
       await this.assertCostsInRange(tx, tenantId, 'lines');
+      await recordAgentAudit(tx, actor, 'agent_recipe_create', {
+        target: { type: 'recipe', id: row.id },
+        details: { productId: input.productId },
+      });
       return this.get(tenantId, row.id, tx);
     });
   }

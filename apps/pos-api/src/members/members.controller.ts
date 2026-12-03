@@ -31,6 +31,7 @@ import { members, receivables } from '../db/schema';
 import { openBalance } from '../receivables/credit-limit';
 import { isUniqueViolation, parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
+import { type AuditActor, recordAgentAudit } from '../audit/record';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 
@@ -359,8 +360,15 @@ export class MembersService {
     }
   }
 
-  create(tenantId: string, input: MemberInput) {
+  create(tenantId: string, input: MemberInput, actor?: AuditActor) {
     const { code, ...rest } = input;
+    // g67-02: an agent's new customer is logged without its name or phone (ids only).
+    const logged = async <R extends { id: string }>(x: Db, row: R) => {
+      await recordAgentAudit(x, actor, 'agent_member_create', {
+        target: { type: 'member', id: row.id },
+      });
+      return row;
+    };
     return this.write(() =>
       this.withPhoneLock(tenantId, rest.phone, async (x) => {
         await this.assertPhoneFree(x, tenantId, rest.phone);
@@ -374,18 +382,20 @@ export class MembersService {
                   .insert(members)
                   .values({ tenantId, ...rest, code: next })
                   .returning(columns);
-                return row;
+                return logged(t, row);
               });
             } catch (e) {
               if (!isUniqueViolation(e) || attempt >= 4) throw e;
             }
           }
         }
-        const [row] = await x
-          .insert(members)
-          .values({ tenantId, ...rest, code })
-          .returning(columns);
-        return row;
+        return this.insertMember(x, async (t) => {
+          const [row] = await t
+            .insert(members)
+            .values({ tenantId, ...rest, code })
+            .returning(columns);
+          return logged(t, row);
+        });
       }),
     );
   }
@@ -523,7 +533,7 @@ export class MembersController {
   @Post()
   @RequirePermission('members.manage')
   create(@CurrentSession() s: PosSession, @Body() body: unknown) {
-    return this.members.create(s.tenantId, validate(MemberInput, body));
+    return this.members.create(s.tenantId, validate(MemberInput, body), s);
   }
 
   /** The till's kasbon summary for one customer (UMK-2166/2167): amounts only, for whoever may sell. */

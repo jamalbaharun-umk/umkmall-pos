@@ -104,6 +104,13 @@ const ACTIONS: Record<string, string> = {
   agent_stock_in: 'Catat stok masuk',
   agent_product_create: 'Buat produk baru',
   agent_receivable_payment: 'Catat cicilan kasbon',
+  // g67-02: the other writes the Asisten screen lists.
+  agent_category_create: 'Buat kategori',
+  agent_recipe_create: 'Buat resep',
+  agent_photo_add: 'Tambah foto produk',
+  agent_member_create: 'Tambah pelanggan',
+  agent_supplier_create: 'Tambah pemasok',
+  agent_voucher_create: 'Buat voucher',
 }
 export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 

@@ -4,7 +4,7 @@ import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Empty, Page, Panel } from '@/components/page'
-import { notifySuccess, showError } from '@/lib/feedback'
+import { describeError, notifySuccess, showError, type ErrorDescription } from '@/lib/feedback'
 import { PinField } from '../kasir/-approver-fields'
 import { loadOwnPin, type OwnPin } from '../kasir/-online-api'
 import { lockText } from '../kasir/-void-helpers'
@@ -66,6 +66,12 @@ function AgentScreen() {
   const router = useRouter()
   const [busy, setBusy] = useState<'read' | 'write' | null>(null)
   const [step, setStep] = useState<'confirm' | 'pin' | null>(null)
+  const writeSwitch = useRef<HTMLButtonElement>(null)
+  // g67-13: closing a dialog without a change puts focus back on the Mencatat switch.
+  const cancel = () => {
+    setStep(null)
+    window.setTimeout(() => writeSwitch.current?.focus(), 0)
+  }
 
   if (!status.ok)
     return (
@@ -95,21 +101,27 @@ function AgentScreen() {
     if (busy) return
     setBusy('read')
     const res = await setAgentAccess({ data: { enabled: next } }).catch(() => ({ ok: false, status: 0 }))
-    setBusy(null)
-    if (!res.ok)
+    if (!res.ok) {
+      setBusy(null)
       return showError(res, { action: next ? 'menyalakan Membaca' : 'mematikan Membaca', ...NOT_CHANGED, retry: () => void setRead(next) })
-    notifySuccess(next ? READ_ON_TOAST : READ_OFF_TOAST)
+    }
+    // g67-06: the switches show the saved state before the toast says so; they stay busy until then.
     await router.invalidate()
+    setBusy(null)
+    notifySuccess(next ? READ_ON_TOAST : READ_OFF_TOAST)
   }
 
   async function writeOff() {
     if (busy) return
     setBusy('write')
     const res = await setAgentWrite({ data: { enabled: false } }).catch((): WriteAnswer => ({ ok: false, status: 0 }))
-    setBusy(null)
-    if (!res.ok) return showError(res, { action: 'mematikan Mencatat', ...NOT_CHANGED, retry: () => void writeOff() })
-    notifySuccess(WRITE_OFF_TOAST)
+    if (!res.ok) {
+      setBusy(null)
+      return showError(res, { action: 'mematikan Mencatat', ...NOT_CHANGED, retry: () => void writeOff() })
+    }
     await router.invalidate()
+    setBusy(null)
+    notifySuccess(WRITE_OFF_TOAST)
   }
 
   return (
@@ -132,6 +144,7 @@ function AgentScreen() {
           </div>
           <div className="flex flex-col gap-1">
             <Switch
+              ref={writeSwitch}
               label={WRITE_TITLE}
               checked={write}
               loading={busy === 'write'}
@@ -163,19 +176,22 @@ function AgentScreen() {
           </Button>
         </div>
       </Panel>
-      <Dialog open={step === 'confirm'} onOpenChange={(o) => !o && setStep(null)} title="Izinkan asisten mencatat?" size="small" centered>
+      <Dialog open={step === 'confirm'} onOpenChange={(o) => !o && cancel()} title="Izinkan asisten mencatat?" size="small" centered>
         <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium text-default-primary">Asisten boleh</p>
-            <Bullets items={WRITE_CAN} />
+          {/* g67-01: on a 360x640 phone the lists scroll; the buttons stay inside the panel, always in reach. */}
+          <div className="flex max-h-[calc(100dvh-16rem)] flex-col gap-4 overflow-y-auto">
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium text-default-primary">Asisten boleh</p>
+              <Bullets items={WRITE_CAN} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium text-default-primary">Asisten tidak boleh</p>
+              <Bullets items={NEVER} />
+            </div>
+            {!read && <Alert variant="info" size="small">{READ_TITLE} ikut menyala.</Alert>}
           </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium text-default-primary">Asisten tidak boleh</p>
-            <Bullets items={NEVER} />
-          </div>
-          {!read && <Alert variant="info" size="small">{READ_TITLE} ikut menyala.</Alert>}
           <ActionRow>
-            <Button type="outline" color="light" width="auto" onClick={() => setStep(null)}>
+            <Button type="outline" color="light" width="auto" onClick={cancel}>
               Batal
             </Button>
             <Button width="auto" onClick={() => setStep('pin')}>
@@ -186,11 +202,11 @@ function AgentScreen() {
       </Dialog>
       <WritePinDialog
         open={step === 'pin'}
-        onClose={() => setStep(null)}
+        onClose={cancel}
         onDone={async () => {
+          await router.invalidate()
           setStep(null)
           notifySuccess(WRITE_ON_TOAST)
-          await router.invalidate()
         }}
       />
     </Page>
@@ -207,7 +223,10 @@ function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
+  const field = useRef<HTMLDivElement>(null)
   const [now, setNow] = useState(() => Date.now())
+  // g67-13: after a wrong PIN, focus goes back to the PIN field.
+  const focusPin = () => window.setTimeout(() => field.current?.querySelector('input')?.focus(), 0)
 
   const loadPinState = () => {
     setOwn({ s: 'loading' })
@@ -244,10 +263,11 @@ function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
     if (res.status === 422 && res.code !== 'owner_pin_missing') {
       setError('PIN salah. Periksa PIN pemilik lalu coba lagi.')
       loadPinState()
+      focusPin()
       return
     }
     if (res.status === 429 || res.code === 'owner_pin_missing') loadPinState()
-    showError(res, { action: 'mengizinkan asisten mencatat', ...NOT_CHANGED })
+    showError(res, { action: 'mengizinkan asisten mencatat', ...NOT_CHANGED }, describeWriteError)
   }
 
   return (
@@ -262,17 +282,23 @@ function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
         {block === 'no_pin' && (
           <Alert variant="warning" size="small" role="alert">
             Anda belum punya PIN pemilik. Buat dulu di{' '}
-            <Link to="/pengaturan/keamanan" className="underline">
+            <Link to="/pengaturan/keamanan" search={{ kembali: 'asisten' }} className="underline">
               Pengaturan, Keamanan
             </Link>
-            , lalu kembali ke layar ini.
+            . Setelah disimpan, Anda kembali ke layar ini.
           </Alert>
         )}
         {block && block !== 'no_pin' && (
           <Alert variant="warning" size="small" role="alert">
-            PIN pemilik sedang dikunci. {block}.
+            {/* g67-07: the owner's own lock says how to unlock, like the refund retry. */}
+            PIN pemilik sedang dikunci. {block}. Buka kuncinya dengan kode WhatsApp di{' '}
+            <Link to="/pengaturan/keamanan" search={{ kembali: 'asisten' }} className="underline">
+              Pengaturan, Keamanan
+            </Link>
+            .
           </Alert>
         )}
+        <div ref={field}>
         <PinField
           label="PIN pemilik (6 angka)"
           disabled={block !== null}
@@ -283,6 +309,7 @@ function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
             setError(undefined)
           }}
         />
+        </div>
         <ActionRow>
           <Button type="outline" color="light" width="auto" disabled={busy} onClick={onClose}>
             Batal
@@ -294,4 +321,16 @@ function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
       </form>
     </Dialog>
   )
+}
+
+/**
+ * The PIN dialog's failures: the lock keeps pos-api's own sentence, which names Keamanan (g67-07); offline says the
+ * PIN was cleared, since it is never kept on screen (g67-10).
+ */
+function describeWriteError(error: unknown, fallback: string): ErrorDescription {
+  const d = describeError(error, fallback)
+  const res = error as WriteAnswer
+  if (res.status === 429 && res.message) return { ...d, what: res.message, todo: 'Buka kuncinya di Pengaturan, Keamanan, atau tunggu sampai kunci selesai.' }
+  if (d.code === 'OFFLINE') return { ...d, todo: 'PIN dihapus dari layar demi keamanan. Cek sinyal, lalu masukkan PIN lagi.' }
+  return d
 }

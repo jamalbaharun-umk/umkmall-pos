@@ -39,6 +39,21 @@ export async function agentEnabled(
   return row?.enabled ?? false;
 }
 
+/** g67-12: the refusal says "not turned on yet" to a store that never turned it on, "turned off" to one that did. */
+export async function agentAccessRefusal(
+  db: Pick<Db, 'select'>,
+  tenantId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ enabled: agentAccess.enabled })
+    .from(agentAccess)
+    .where(eq(agentAccess.tenantId, tenantId));
+  if (row?.enabled) return null;
+  return row
+    ? 'Pemilik toko mematikan akses agent UMKMall. Nyalakan lagi dari POS.'
+    : 'Pemilik toko belum menyalakan akses agent UMKMall. Nyalakan dari POS, Pengaturan, Asisten UMKMall.';
+}
+
 /** New Teman AI usage and provenance for the POS side: every agent call, and the owner's revocation. */
 @Injectable()
 export class AgentUsage {

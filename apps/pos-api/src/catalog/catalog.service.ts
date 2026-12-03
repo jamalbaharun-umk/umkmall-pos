@@ -55,7 +55,11 @@ import { detectImage, OBJECT_STORAGE, type ObjectStorage } from './storage';
 
 /** a6-06: how many days ahead a batch's expiry counts as "Segera kedaluwarsa" (the dashboard widget's default). */
 export const EXPIRING_DAYS = 30;
-import { type AuditActor, recordAudit } from '../audit/record';
+import {
+  type AuditActor,
+  recordAgentAudit,
+  recordAudit,
+} from '../audit/record';
 import {
   storefrontReady,
   storefrontRefusal,
@@ -147,17 +151,22 @@ export class CatalogService {
       .orderBy(asc(categories.name));
   }
 
-  async createCategory(tenantId: string, name: string) {
+  async createCategory(tenantId: string, name: string, actor?: AuditActor) {
     try {
-      const [row] = await this.db
-        .insert(categories)
-        .values({ tenantId, name })
-        .returning({
-          id: categories.id,
-          name: categories.name,
-          createdAt: categories.createdAt,
+      return await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(categories)
+          .values({ tenantId, name })
+          .returning({
+            id: categories.id,
+            name: categories.name,
+            createdAt: categories.createdAt,
+          });
+        await recordAgentAudit(tx, actor, 'agent_category_create', {
+          target: { type: 'category', id: row.id, label: name },
         });
-      return row;
+        return row;
+      });
     } catch (e) {
       rethrow(e);
     }
@@ -709,6 +718,7 @@ export class CatalogService {
     tenantId: string,
     productId: string,
     file: { buffer: Buffer } | undefined,
+    actor?: AuditActor,
   ) {
     await this.requireProduct(tenantId, productId);
     const kind =
@@ -724,21 +734,27 @@ export class CatalogService {
     const storageKey = `tenants/${tenantId}/products/${productId}/${randomUUID()}.${kind.ext}`;
     await this.storage.put(storageKey, file.buffer);
     try {
-      const [row] = await this.db
-        .insert(productImages)
-        .values({
-          tenantId,
-          productId,
-          storageKey,
-          contentType: kind.contentType,
-          sizeBytes: file.buffer.length,
-        })
-        .returning({
-          id: productImages.id,
-          contentType: productImages.contentType,
-          sizeBytes: productImages.sizeBytes,
+      return await this.db.transaction(async (tx) => {
+        const [row] = await tx
+          .insert(productImages)
+          .values({
+            tenantId,
+            productId,
+            storageKey,
+            contentType: kind.contentType,
+            sizeBytes: file.buffer.length,
+          })
+          .returning({
+            id: productImages.id,
+            contentType: productImages.contentType,
+            sizeBytes: productImages.sizeBytes,
+          });
+        await recordAgentAudit(tx, actor, 'agent_photo_add', {
+          target: { type: 'product', id: productId },
+          details: { productId, imageId: row.id },
         });
-      return row;
+        return row;
+      });
     } catch (e) {
       await this.storage.delete(storageKey);
       throw e;

@@ -58,6 +58,14 @@ export const AUDIT_EVENTS = {
   agent_stock_in: 'agent',
   agent_product_create: 'agent',
   agent_receivable_payment: 'agent',
+  // g67-02: every other write the "Asisten UMKMall" screen lists (a session the agent opens is `shift_open` by an
+  // agent actor, shown in the same group).
+  agent_category_create: 'agent',
+  agent_recipe_create: 'agent',
+  agent_photo_add: 'agent',
+  agent_member_create: 'agent',
+  agent_supplier_create: 'agent',
+  agent_voucher_create: 'agent',
   // UMK-2124: the owner handed the till to a helper, and came back with the owner PIN.
   helper_start: 'access',
   helper_end: 'access',

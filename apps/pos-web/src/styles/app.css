@@ -403,3 +403,26 @@ button[aria-label="Sembunyikan kata sandi"] {
 body:has([role='dialog']) .queued-chip {
   display: none;
 }
+
+/*
+ * g67-08 / g67-09 (design 67 persona retest): the @umkmall/ui Switch is a 24 px track beside a 20 px label. Its hit
+ * area grows to 44 px high without moving the track, its label is a 44 px row, and an OFF switch that can be pressed
+ * gets a grey-blue outline (neutral n200, about 4.6:1 on white) so it does not vanish on a white card.
+ */
+button[role='switch'] {
+  position: relative;
+}
+button[role='switch']::after {
+  content: '';
+  position: absolute;
+  inset: -12px -2px;
+}
+button[role='switch'] + label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+button[role='switch'][aria-checked='false']:not(:disabled) {
+  border-color: rgb(var(--neutral-n200));
+}

@@ -4,7 +4,9 @@ import { actionLabel, type LogRow } from './-log-helpers'
 
 // V3-06 (design 67): two switches. The lists follow what the agent's tools do today (src/agent/tools.ts in pos-api).
 export const READ_TITLE = 'Membaca data toko'
-export const READ_TEXT = 'Laporan, stok, dan produk'
+// Owner 2026-12-03 (g67-03): Membaca alone also sees overdue kasbon in the business alerts (count, rest and due date,
+// no customer name), so the line says so.
+export const READ_TEXT = 'Laporan, stok, produk, dan kasbon jatuh tempo (tanpa nama pelanggan)'
 export const WRITE_TITLE = 'Mencatat dan membuat'
 export const WRITE_CAN = [
   'Catat penjualan, stok masuk, dan bayar kasbon',
@@ -21,7 +23,8 @@ export const NEVER = [
   'Mengubah voucher yang ada',
   'Mengambil uang laci',
 ]
-export const NEW_STORE_HINT = 'Toko baru: semua mati sampai Anda menyalakannya.'
+// g67-11: true for a new store and for one that turned both off.
+export const NEW_STORE_HINT = 'Semua saklar mati. Asisten tidak bisa membaca atau mencatat sampai Anda menyalakannya.'
 export const PIN_TEXT =
   'Masukkan 6 angka PIN pemilik untuk mengizinkan asisten mencatat. Salah 5 kali berturut-turut, PIN terkunci 5 menit.'
 export const WRITE_OFF_TOAST = 'Asisten berhenti mencatat. Aksi yang sedang berjalan ditolak.'

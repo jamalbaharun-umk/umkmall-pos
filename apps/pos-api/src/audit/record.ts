@@ -21,6 +21,16 @@ export type AuditInput = {
  * exists for an action that did not happen (guard: test/audit.e2e-spec.ts). Append only: there is no update or
  * delete of a row anywhere in src/.
  */
+/** The agent's own writes ("Asisten UMKMall"): one row when the actor is UMKMall's agent, none for a person. */
+export async function recordAgentAudit(
+  tx: Writer,
+  actor: AuditActor | undefined,
+  event: AuditEvent,
+  input: AuditInput = {},
+): Promise<void> {
+  if (actor?.kind === 'agent') await recordAudit(tx, actor, event, input);
+}
+
 export async function recordAudit(
   tx: Writer,
   actor: AuditActor,

@@ -2188,10 +2188,12 @@ describe('UMKMall agent: session and MCP tools', () => {
         read: false,
         write: false,
       });
-      await http()
+      const never = await http()
         .post('/auth/dev/agent-session')
         .send({ userId: store.userId, scopes: READ_WRITE })
         .expect(403);
+      // g67-12: a store that never turned it on is not told it was turned off.
+      expect(never.body.message).toMatch(/belum menyalakan/);
 
       await http()
         .post('/agent/access/enable')
@@ -2254,6 +2256,10 @@ describe('UMKMall agent: session and MCP tools', () => {
         ).error,
       ).toMatch(/izin Mencatat/);
       expect((await call(client, 'list_categories')).data).toBeDefined();
+      // g67-05: a read that needs Mencatat (customers, suppliers) names the switch too.
+      expect((await call(client, 'list_suppliers')).error).toMatch(
+        /izin Mencatat/,
+      );
 
       // Membaca off takes Mencatat with it.
       await setWrite(store.auth, { enabled: true, pin: '135790' }).expect(200);
@@ -2275,6 +2281,8 @@ describe('UMKMall agent: session and MCP tools', () => {
       expect(events).toEqual([
         'agent_access_on',
         'agent_write_on',
+        // g67-02: the category the agent made while it could write.
+        'agent_category_create',
         'agent_write_off',
         'agent_write_on',
         'agent_access_off',

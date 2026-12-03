@@ -27,7 +27,7 @@ import { parkedSidRefused, SESSION_PARKED } from '../helper/helper.controller';
 import { tenants } from '../db/schema';
 import { cashMethodId } from '../sales/cash';
 import { WindowLimiter } from '../agent/rate-limit';
-import { agentEnabled } from '../agent/usage';
+import { agentAccessRefusal } from '../agent/usage';
 import { addressKey } from '../staff/address-limits';
 import { CurrentSession, Public } from '../tenancy/decorators';
 import type { AgentScope, PosSession } from '../tenancy/session';
@@ -713,11 +713,8 @@ export class AuthController {
 
   /** 403 while the owner has UMKMall's agent turned off (POST /agent/access/revoke), until they turn it on. */
   private async assertAgentEnabled(tenantId: string): Promise<void> {
-    if (!(await agentEnabled(this.db, tenantId)))
-      throw new ForbiddenException({
-        message:
-          'Pemilik toko mematikan akses agent UMKMall. Nyalakan lagi dari POS.',
-      });
+    const refusal = await agentAccessRefusal(this.db, tenantId);
+    if (refusal) throw new ForbiddenException({ message: refusal });
   }
 
   private tenantOfUmkmallUser(userId: string): Promise<string> {
