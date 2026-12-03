@@ -383,11 +383,11 @@ function CategoryTotals({ name, totals }: { name: string; totals: NonNullable<Re
   ]
   return (
     <section aria-label={`Total ${name}`} className="mt-6 border-t border-default-secondary pt-4">
-      <dl className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-1 lg:grid-cols-2">
         {lines.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-4">
-            <dt className="text-default-secondary">{label}</dt>
-            <dd className="font-medium tabular-nums text-default-primary">{value}</dd>
+          <div key={label} className="flex min-w-0 justify-between gap-4">
+            <dt className="min-w-0 text-default-secondary">{label}</dt>
+            <dd className="whitespace-nowrap font-medium tabular-nums text-default-primary">{value}</dd>
           </div>
         ))}
       </dl>
@@ -464,7 +464,9 @@ function UnsoldSection({ category }: { category: { id: string; name: string } | 
         </div>
       ) : state.data.rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-default-secondary">
-          Semua barang yang ada stoknya terjual dalam 30 hari terakhir.
+          {state.data.stocked === 0
+            ? `Tidak ada barang berstok${category ? ' di kategori ini' : ''}.`
+            : 'Semua barang yang ada stoknya terjual dalam 30 hari terakhir.'}
         </p>
       ) : (
         <>

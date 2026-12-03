@@ -15,6 +15,7 @@ import {
   duringText,
   filterPromos,
   headline,
+  noBeforeText,
   NOTE,
   pairWidths,
   pctText,
@@ -48,9 +49,22 @@ function PromoResultsPage() {
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<'pick' | 'dates' | null>(null)
   if (!result.ok) return <ReportError message={result.error} />
-  const { promos, promo, result: r, today, clipped } = result.data
+  const { promos, promo: picked, result: r, today, clipped, error, asked } = result.data
+  // Own dates are their own window: no promotion name or status beside them (g69-04).
+  const promo = search.from ? null : picked
   const go = (next: PromoSearch) => void navigate({ to: '/laporan/hasil-promosi', search: next })
   const shift: CompareShift = search.shift ?? 'previous'
+  const actions = (
+    <ActionRow>
+      <Button type="outline" color="light" width="auto" onClick={() => setDialog('dates')}>
+        Ubah tanggal
+      </Button>
+      <Button type="outline" color="primary" width="auto" onClick={() => setDialog('pick')}>
+        Pilih promosi
+      </Button>
+    </ActionRow>
+  )
+  const down = !!r && r.comparable && r.change.revenue < 0
 
   return (
     <ReportLayout
@@ -65,7 +79,16 @@ function PromoResultsPage() {
         ) : undefined
       }
     >
-      {!r ? (
+      {error ? (
+        // g69-01: the figures failed, but the picker and own dates stay, so another promotion is one tap away.
+        <Card variant="outlined" padding="medium" className="flex flex-col gap-3">
+          <span className="font-semibold text-default-primary">{promo ? promo.name : 'Tanggal pilihan'}</span>
+          <Alert variant="danger" size="small">
+            Hasil belum bisa dimuat. {error}
+          </Alert>
+          {actions}
+        </Card>
+      ) : !r ? (
         <NoPromo onDates={() => setDialog('dates')} />
       ) : (
         <>
@@ -74,6 +97,8 @@ function PromoResultsPage() {
               <span className="font-semibold text-default-primary">{promo ? promo.name : 'Tanggal pilihan'}</span>
               {promo && <Badge color={STATUS_TONE[promo.status]}>{STATUS_LABEL[promo.status]}</Badge>}
             </div>
+            {/* g69-09: the result comes first, so it shows on a phone's first screen. */}
+            <p className={`text-base font-semibold ${down ? 'text-default-error' : 'text-default-primary'}`}>{headline(r)}</p>
             <p className="text-sm text-default-secondary">
               {duringText(r)}, {beforeText(r, true)}.
               {r.running && ` Pembanding dipotong sama panjang: ${r.days} hari.`}
@@ -88,14 +113,7 @@ function PromoResultsPage() {
               value={shift}
               onChange={(v) => go({ ...search, shift: v === 'week' ? 'week' : undefined })}
             />
-            <ActionRow>
-              <Button type="outline" color="light" width="auto" onClick={() => setDialog('dates')}>
-                Ubah tanggal
-              </Button>
-              <Button type="outline" color="primary" width="auto" onClick={() => setDialog('pick')}>
-                Pilih promosi
-              </Button>
-            </ActionRow>
+            {actions}
           </Card>
           <Figures r={r} />
         </>
@@ -113,7 +131,7 @@ function PromoResultsPage() {
       <DatesDialog
         open={dialog === 'dates'}
         today={today}
-        initial={r ? { from: r.during.from, to: r.requestedTo } : { from: today, to: today }}
+        initial={r ? { from: r.during.from, to: r.requestedTo } : (asked ?? { from: today, to: today })}
         onClose={() => setDialog(null)}
         onApply={(from, to) => {
           setDialog(null)
@@ -150,14 +168,12 @@ function NoPromo({ onDates }: { onDates: () => void }) {
 }
 
 function Figures({ r }: { r: PromoResult }) {
-  const down = r.change.revenue < 0
   return (
     <div className="flex flex-col gap-4">
       <Card variant="outlined" padding="medium" className="flex flex-col gap-2">
-        <p className={`text-base font-semibold ${down ? 'text-default-error' : 'text-default-primary'}`}>{headline(r)}</p>
         {!r.comparable && (
           <Alert variant="info" size="small">
-            Belum ada pembanding. Toko belum punya penjualan sebelum promo, jadi persen tidak dihitung.
+            {noBeforeText(r)}
           </Alert>
         )}
         <p className="text-sm text-default-secondary">{NOTE}</p>
@@ -232,7 +248,7 @@ function Pair({ title, before, during, pct, money }: { title: string; before: nu
         <p className="text-sm font-medium text-default-primary">{title}</p>
         {p && <span className={`text-sm font-medium tabular-nums ${down ? 'text-default-error' : 'text-default-secondary'}`}>{p}</span>}
       </div>
-      {bar('Sebelum', before, wb, 'bg-disable-primary')}
+      {bar('Sebelum', before, wb, 'bg-[rgb(var(--border-default-invert))]')}
       {bar('Selama', during, wd, down ? 'bg-default-error' : 'bg-default-brand')}
     </Card>
   )

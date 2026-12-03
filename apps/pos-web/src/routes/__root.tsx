@@ -48,6 +48,8 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
+      // g69-16: no icon file yet (the brand mark is the owner's to give); an empty icon stops the /favicon.ico 404.
+      { rel: 'icon', href: 'data:,' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {

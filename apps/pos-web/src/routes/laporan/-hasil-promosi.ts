@@ -36,10 +36,11 @@ export const STATUS_TONE: Record<PromoStatus, 'success' | 'light' | 'warning'> =
   ended: 'light',
   upcoming: 'warning',
 }
-export const NOTE = 'Hari ramai, libur, atau gajian bisa ikut memengaruhi. Angka hanya dari penjualan di POS.'
+export const NOTE =
+  'Hari ramai, libur, atau gajian bisa ikut memengaruhi. Angka hanya dari penjualan di POS; struk yang dibatalkan tidak dihitung, jadi bisa beda dari Laporan produk.'
 export const SHIFTS: { value: CompareShift; label: string }[] = [
-  { value: 'previous', label: 'Hari tepat sebelumnya' },
-  { value: 'week', label: 'Hari sama minggu lalu' },
+  { value: 'previous', label: 'Hari sebelumnya' },
+  { value: 'week', label: 'Minggu lalu' },
 ]
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -111,10 +112,16 @@ export const beforeText = (r: PromoResult, inSentence = false) =>
 
 /** The sentence by the main figure: revenue up or down, and the voucher discount given. Never "untung". */
 export function headline(r: PromoResult): string {
+  // Nothing sold before: no "naik", only what the promotion took (g69-06).
+  if (!r.comparable) return `Omzet selama promo ${rupiah(r.during.revenue)}, diskon voucher diberikan ${rupiah(r.discountGiven)}.`
   const d = r.change.revenue
   const move = d === 0 ? 'Omzet sama' : `Omzet ${d > 0 ? 'naik' : 'turun'} ${rupiah(Math.abs(d))}`
   return `${move}, diskon voucher diberikan ${rupiah(r.discountGiven)}.`
 }
+
+/** Why there are no percents: no sale in the window before, named by its dates (the store may have sold earlier). */
+export const noBeforeText = (r: PromoResult) =>
+  `Tidak ada penjualan ${shortRange(r.before.from, r.before.to)}, jadi persen tidak dihitung.`
 
 /** "+40%", "-12,5%", or nothing when there was no sale before to compare with. */
 export function pctText(x: number | null): string | null {

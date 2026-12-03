@@ -18,7 +18,7 @@ import { InsightsService } from '../insights/insights.service';
 import { ReportExportModule } from '../reports/export/export.controller';
 import { ReportPdfService } from '../reports/export/report-pdf.service';
 import { dateLabel, int, rp } from '../reports/pdf/format';
-import { DateRange } from '../reports/reports.schemas';
+import { DateRange, MAX_SPAN_DAYS } from '../reports/reports.schemas';
 import type { BarsVisual } from '../reports/visuals/types';
 import { RequirePermission } from '../staff/require-permission';
 import { CurrentSession } from '../tenancy/decorators';
@@ -43,12 +43,23 @@ export const PromoResultInput = z
       .default('previous'),
   })
   .transform((q, ctx) => {
-    const r = DateRange.safeParse({ from: q.from, to: q.to });
-    if (!r.success) {
-      for (const i of r.error.issues) ctx.addIssue(i);
+    // Each date alone (a voucher may run for years): the span is judged after the window is cut at today (g69-01).
+    const from = DateRange.safeParse({ from: q.from, to: q.from });
+    const to = DateRange.safeParse({ from: q.to, to: q.to });
+    if (!from.success || !to.success) {
+      for (const r of [from, to])
+        if (!r.success) for (const i of r.error.issues) ctx.addIssue(i);
       return z.NEVER;
     }
-    return { ...r.data, shift: q.shift };
+    if (from.data.from > to.data.from) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Tanggal akhir tidak boleh sebelum tanggal mulai',
+        path: ['to'],
+      });
+      return z.NEVER;
+    }
+    return { from: from.data.from, to: to.data.from, shift: q.shift };
   });
 export type PromoResultQuery = z.output<typeof PromoResultInput>;
 
@@ -137,6 +148,11 @@ export class PromoResultsService {
       );
     const running = q.to >= today;
     const end = running ? today : q.to;
+    if (dayCount(q.from, end) > MAX_SPAN_DAYS)
+      throw fieldError(
+        'to',
+        `Rentang tanggal paling lama ${MAX_SPAN_DAYS} hari sampai hari ini`,
+      );
     const before = beforeWindow(q.from, end, q.shift);
     const [outcome, vouchers] = await Promise.all([
       this.insights.goalOutcome(tenantId, {
@@ -258,7 +274,9 @@ export class PromoResultsController {
         ]);
         b.chart(PromoResultsService.visual(r));
         const pctText = (x: number | null) =>
-          x === null ? 'Belum ada pembanding' : `${x > 0 ? '+' : ''}${x}%`;
+          x === null
+            ? 'Belum ada pembanding'
+            : `${x > 0 ? '+' : ''}${x.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`;
         b.table({
           title: 'Sebelum dan selama promo',
           columns: [

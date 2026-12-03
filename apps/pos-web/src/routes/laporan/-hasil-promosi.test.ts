@@ -8,6 +8,8 @@ import {
   duringText,
   filterPromos,
   headline,
+  noBeforeText,
+  SHIFTS,
   pairWidths,
   pctText,
   rangeError,
@@ -98,6 +100,10 @@ describe('Hasil promosi (design 69)', () => {
     const down = headline(result({ change: { revenue: -400_000, revenuePct: -12.5, ordersPct: -12.5, averageOrderPct: 0 }, discountGiven: 60_000 }))
     expect(down).toBe('Omzet turun Rp400.000, diskon voucher diberikan Rp60.000.')
     expect(headline(result())).not.toMatch(/untung/i)
+    // g69-06: nothing sold right before: no "naik", and the window is named by its dates.
+    const none = result({ comparable: false, before: win({ revenue: 0, orders: 0 }), change: { revenue: 4_480_000, revenuePct: null, ordersPct: null, averageOrderPct: null } })
+    expect(headline(none)).toBe('Omzet selama promo Rp4.480.000, diskon voucher diberikan Rp458.000.')
+    expect(noBeforeText(none)).toBe('Tidak ada penjualan 21 sampai 24 Nov, jadi persen tidak dihitung.')
   })
 
   it('writes percents the Indonesian way, none without a comparison', () => {
@@ -105,6 +111,10 @@ describe('Hasil promosi (design 69)', () => {
     expect(pctText(-12.5)).toBe('-12,5%')
     expect(pctText(0)).toBe('0%')
     expect(pctText(null)).toBeNull()
+  })
+
+  it('keeps the comparison switch to short labels (g69-10)', () => {
+    for (const s of SHIFTS) expect(s.label.length).toBeLessThanOrEqual(15)
   })
 
   it('draws two bars from zero', () => {

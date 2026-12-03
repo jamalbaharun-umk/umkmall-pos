@@ -6,6 +6,8 @@ import { rupiah as formatRupiah } from './rupiah'
 export type Unsold = {
   days: number
   timezone: string
+  /** Goods with stock at all (in the category, if one is chosen). */
+  stocked: number
   total: number
   value: number
   truncated: boolean
