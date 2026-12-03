@@ -38,7 +38,11 @@ const isHelperSession = createServerFn().handler(async () => sessionKind(getSess
 
 export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
-    if (!helperMayOpen(location.pathname) && (await isHelperSession())) throw redirect({ to: '/kasir', replace: true })
+    if (helperMayOpen(location.pathname)) return
+    // g69-16: without signal the check cannot reach the server; the root then logged "Error in route match" on every
+    // move (a report's "Minggu lalu" offline). The page's own loader says it is offline; pos-api still refuses a helper
+    // anything but the till, and the check runs again on the next move with signal.
+    if (await isHelperSession().catch(() => false)) throw redirect({ to: '/kasir', replace: true })
   },
   head: () => ({
     meta: [

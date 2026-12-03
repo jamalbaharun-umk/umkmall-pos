@@ -19,7 +19,7 @@ import {
   NOTE,
   pairWidths,
   pctText,
-  rangeError,
+  rangeProblem,
   shortRange,
   SHIFTS,
   STATUS_LABEL,
@@ -56,7 +56,8 @@ function PromoResultsPage() {
   const shift: CompareShift = search.shift ?? 'previous'
   const actions = (
     <ActionRow>
-      <Button type="outline" color="light" width="auto" onClick={() => setDialog('dates')}>
+      {/* g69-20: the light outline was about 1.1:1 on a phone; grey-blue n200 is about 4.6:1 on white. */}
+      <Button type="outline" color="light" width="auto" className="border-[rgb(var(--neutral-n200))]!" onClick={() => setDialog('dates')}>
         Ubah tanggal
       </Button>
       <Button type="outline" color="primary" width="auto" onClick={() => setDialog('pick')}>
@@ -73,7 +74,8 @@ function PromoResultsPage() {
         r ? (
           <PdfButton
             jenis="hasil-promosi"
-            query={{ from: r.during.from, to: r.requestedTo, shift }}
+            // g69-21: the promotion lets pos-api tell whether the window was cut to 366 days.
+            query={{ from: r.during.from, to: r.requestedTo, shift, promo: promo?.id }}
             label={rangeLabel(r.during.from, r.during.to)}
           />
         ) : undefined
@@ -108,7 +110,8 @@ function PromoResultsPage() {
             )}
             <SegmentedControl
               aria-label="Pembanding"
-              className="max-w-md"
+              // g69-20: the choice not picked sits inside an outline that can be seen (n200), not a faint grey one.
+              className="max-w-md border-[rgb(var(--neutral-n200))]"
               options={SHIFTS}
               value={shift}
               onChange={(v) => go({ ...search, shift: v === 'week' ? 'week' : undefined })}
@@ -325,7 +328,7 @@ function DatesDialog({
 }) {
   const [from, setFrom] = useState(initial.from)
   const [to, setTo] = useState(initial.to)
-  const [error, setError] = useState<string | undefined>()
+  const [error, setError] = useState<{ on: 'from' | 'to'; message: string } | undefined>()
   const [seen, setSeen] = useState(open)
   if (open !== seen) {
     setSeen(open)
@@ -337,7 +340,7 @@ function DatesDialog({
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const err = rangeError(from, to, today)
+    const err = rangeProblem(from, to, today)
     if (err) return setError(err)
     onApply(from, to)
   }
@@ -345,8 +348,23 @@ function DatesDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Ubah tanggal promosi" size="small" centered>
       <form noValidate onSubmit={submit} className="flex flex-col gap-4 px-6 pt-2 pb-6">
         <p className="text-sm text-default-secondary">Sebelum promo mengikuti panjang promosi, jadi kedua rentang tetap sama panjang.</p>
-        <TextField label="Mulai promo" type="date" size="small" value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Akhir promo" type="date" size="small" value={to} onChange={(e) => setTo(e.target.value)} error={error} />
+        <TextField
+          label="Mulai promo"
+          type="date"
+          size="small"
+          value={from}
+          max={today}
+          onChange={(e) => setFrom(e.target.value)}
+          error={error?.on === 'from' ? error.message : undefined}
+        />
+        <TextField
+          label="Akhir promo"
+          type="date"
+          size="small"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          error={error?.on === 'to' ? error.message : undefined}
+        />
         <ActionRow>
           <Button type="outline" color="light" width="auto" onClick={onClose}>
             Batal

@@ -13,6 +13,7 @@ import {
   pairWidths,
   pctText,
   rangeError,
+  rangeProblem,
   shortRange,
   voucherUseText,
   type Promo,
@@ -88,6 +89,8 @@ describe('Hasil promosi (design 69)', () => {
   it('names the periods "Sebelum promo" and "Selama promo", and a running one up to today', () => {
     expect(shortRange('2026-11-25', '2026-11-28')).toBe('25 sampai 28 Nov')
     expect(shortRange('2026-11-28', '2026-12-03')).toBe('28 Nov sampai 3 Des')
+    // g69-17: a range across a year names both years.
+    expect(shortRange('2025-12-28', '2026-01-03')).toBe('28 Des 2025 sampai 3 Jan 2026')
     expect(duringText(result())).toBe('Selama promo 25 sampai 28 Nov')
     expect(duringText(result({ running: true }))).toBe('Berjalan, sampai hari ini (3 Des)')
     // Mid-sentence the word is lower case but the month keeps its capital (README thread QA).
@@ -135,9 +138,12 @@ describe('Hasil promosi (design 69)', () => {
     expect(filterPromos(promos, 'gaj').map((p) => p.code)).toEqual(['GAJIAN10'])
     expect(filterPromos(promos, 'ongkir').map((p) => p.code)).toEqual(['ONGKIR'])
     expect(filterPromos(promos, ' ')).toHaveLength(2)
-    expect(rangeError('', '2026-12-01', '2026-12-03')).toBe('Isi kedua tanggal')
-    expect(rangeError('2026-12-02', '2026-12-01', '2026-12-03')).toMatch(/sebelum tanggal mulai/)
-    expect(rangeError('2026-12-05', '2026-12-06', '2026-12-03')).toMatch(/belum mulai/)
+    expect(rangeProblem('', '2026-12-01', '2026-12-03')).toEqual({ on: 'from', message: 'Isi tanggal mulai' })
+    expect(rangeProblem('2026-12-01', '', '2026-12-03')).toEqual({ on: 'to', message: 'Isi tanggal akhir' })
+    expect(rangeProblem('2026-12-02', '2026-12-01', '2026-12-03')).toMatchObject({ on: 'to', message: expect.stringMatching(/sebelum tanggal mulai/) })
+    // g69-19: a start after today is said on the start, in plain words, also when the end is before it.
+    expect(rangeProblem('2026-12-05', '2026-12-06', '2026-12-03')).toEqual({ on: 'from', message: 'Tanggal mulai paling lambat hari ini, 3 Des.' })
+    expect(rangeProblem('2026-12-05', '2026-12-04', '2026-12-03')?.on).toBe('from')
     expect(rangeError('2026-12-01', '2026-12-06', '2026-12-03')).toBeUndefined()
   })
 })

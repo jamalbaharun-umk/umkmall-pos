@@ -139,6 +139,8 @@ export class ReportPdfService {
     kind: ReportKind,
     s: PosSession,
     range: DateRange,
+    /** Product report only: one category's rows (g69-18). */
+    categoryId?: string,
   ): Promise<PdfFile> {
     return withExportSlot(s.tenantId, async () => {
       const def = REPORT_DEFS[kind];
@@ -146,14 +148,17 @@ export class ReportPdfService {
         kind === 'sales'
           ? this.reports.sales(s.tenantId, range)
           : kind === 'products'
-            ? this.reports.products(s.tenantId, range)
+            ? this.reports.products(s.tenantId, range, categoryId)
             : kind === 'shifts'
               ? this.reports.shifts(s.tenantId, range)
               : this.reports.purchasing(s.tenantId, range),
         kind === 'sales'
           ? this.visuals.sales(s.tenantId, range)
           : kind === 'products'
-            ? this.visuals.products(s.tenantId, range)
+            ? // The pictures are the whole store's: a category's PDF leaves them out, as the screen does.
+              categoryId
+              ? Promise.resolve([])
+              : this.visuals.products(s.tenantId, range)
             : kind === 'shifts'
               ? this.visuals.shifts(s.tenantId, range)
               : this.visuals.purchasing(s.tenantId, range),
@@ -168,6 +173,8 @@ export class ReportPdfService {
         },
         { landscape: def.landscape },
       );
+      const category =
+        'category' in r && r.category ? (r.category as { name: string }) : null;
       const totals = r.totals as Record<string, number>;
       const fmt = (as: string, v: unknown) =>
         v == null
@@ -181,13 +188,28 @@ export class ReportPdfService {
                 : typeof v === 'string'
                   ? v
                   : '';
-      b.summary(
-        def.totals.map((t, i): SummaryItem => ({
-          label: t.label,
-          value: fmt(t.as, totals[t.key] ?? 0),
-          strong: i === 0,
-        })),
-      );
+      if (category && 'rowTotals' in r && r.rowTotals) {
+        // One category's total is the sum of its rows (R10 a8-15): the order discount, the voucher, tax and rounding
+        // belong to a receipt, not to a category.
+        const t = r.rowTotals;
+        b.note(`Kategori: ${category.name}`);
+        b.summary([
+          { label: 'Penjualan', value: rp(t.sales), strong: true },
+          { label: 'Jumlah barang', value: int(t.qty) },
+          { label: 'Harga beli barang', value: rp(t.cost) },
+          { label: 'Untung dari jualan', value: rp(t.grossProfit) },
+        ]);
+        b.note(
+          'Diskon pesanan, voucher, pajak dan pembulatan dihitung per struk, jadi tidak dibagi per kategori.',
+        );
+      } else
+        b.summary(
+          def.totals.map((t, i): SummaryItem => ({
+            label: t.label,
+            value: fmt(t.as, totals[t.key] ?? 0),
+            strong: i === 0,
+          })),
+        );
       if (kind === 'sales' && totals.creditSales !== undefined)
         b.summary([
           { label: 'Lunas', value: rp(totals.settledSales ?? 0) },

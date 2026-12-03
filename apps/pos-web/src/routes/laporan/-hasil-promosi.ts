@@ -95,9 +95,13 @@ export function chosenWindow(
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 const dm = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 
-/** "25 sampai 28 Nov", "28 Nov sampai 3 Des", "3 Des". The year is left out, as in the design. */
+/**
+ * "25 sampai 28 Nov", "28 Nov sampai 3 Des", "3 Des". The year is left out, as in the design, unless the range crosses
+ * one (g69-17): "28 Des 2025 sampai 3 Jan 2026".
+ */
 export function shortRange(from: string, to: string): string {
   if (from === to) return dm(from)
+  if (from.slice(0, 4) !== to.slice(0, 4)) return `${dm(from)} ${from.slice(0, 4)} sampai ${dm(to)} ${to.slice(0, 4)}`
   if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8, 10))} sampai ${dm(to)}`
   return `${dm(from)} sampai ${dm(to)}`
 }
@@ -153,11 +157,16 @@ export function filterPromos(promos: Promo[], q: string): Promo[] {
   return promos.filter((p) => p.name.toLowerCase().includes(t) || p.code.toLowerCase().includes(t))
 }
 
-/** A date range the "Ubah tanggal" form can send, or its message. */
-export function rangeError(from: string, to: string, today: string): string | undefined {
-  if (!isDate(from) || !isDate(to)) return 'Isi kedua tanggal'
-  if (from > to) return 'Tanggal akhir tidak boleh sebelum tanggal mulai'
-  if (from > today) return 'Promosi belum mulai. Pilih tanggal mulai sampai hari ini.'
-  if (clampWindow(from, to, today).clipped) return `Rentang paling lama ${MAX_WINDOW_DAYS} hari sampai hari ini`
+/** What is wrong with a date range the "Ubah tanggal" form would send, and which field says it (g69-19). */
+export function rangeProblem(from: string, to: string, today: string): { on: 'from' | 'to'; message: string } | undefined {
+  if (!isDate(from)) return { on: 'from', message: 'Isi tanggal mulai' }
+  if (!isDate(to)) return { on: 'to', message: 'Isi tanggal akhir' }
+  if (from > today) return { on: 'from', message: `Tanggal mulai paling lambat hari ini, ${dm(today)}.` }
+  if (from > to) return { on: 'to', message: 'Tanggal akhir tidak boleh sebelum tanggal mulai' }
+  if (clampWindow(from, to, today).clipped)
+    return { on: 'from', message: `Rentang paling lama ${MAX_WINDOW_DAYS} hari sampai hari ini. Pilih tanggal mulai yang lebih baru.` }
   return undefined
 }
+
+/** A date range the "Ubah tanggal" form can send, or its message. */
+export const rangeError = (from: string, to: string, today: string): string | undefined => rangeProblem(from, to, today)?.message

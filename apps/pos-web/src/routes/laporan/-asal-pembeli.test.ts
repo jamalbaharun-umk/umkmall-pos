@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barScale, barWidth, isEmptyReport, periodRange, salesText, type BuyerSourceReport } from './-asal-pembeli'
+import { barScale, barWidth, isEmptyReport, periodRange, salesText, unsetShare, type BuyerSourceReport } from './-asal-pembeli'
 
 describe('Omzet per asal pembeli (V3-08)', () => {
   it('reads this month up to today and the whole of last month', () => {
@@ -39,5 +39,11 @@ describe('Omzet per asal pembeli (V3-08)', () => {
   it('says the count in full where there is room', () => {
     expect(salesText(58, false)).toBe('58 penjualan')
     expect(salesText(58, true)).toBe('58')
+  })
+
+  it('words the "Tidak diisi" share instead of a cut bar (g68b-04)', () => {
+    expect(unsetShare(1_560_000, 2_000_000)).toBe('78% dari omzet')
+    expect(unsetShare(1, 1_000)).toBe('kurang dari 1% dari omzet')
+    expect(unsetShare(0, 0)).toBe('0% dari omzet')
   })
 })

@@ -15,7 +15,7 @@ import { RequirePermission } from '../../staff/require-permission';
 import { CurrentSession } from '../../tenancy/decorators';
 import type { PosSession } from '../../tenancy/session';
 import { ReportsModule } from '../reports.controller';
-import { DateRange, ReceivablesQuery } from '../reports.schemas';
+import { CategoryQuery, DateRange, ReceivablesQuery } from '../reports.schemas';
 import {
   ReportPdfService,
   type PdfFile,
@@ -163,12 +163,21 @@ export class ReportExportController {
   }
 
   @Get('pdf/products')
-  productsPdf(
+  async productsPdf(
     @CurrentSession() s: PosSession,
     @Query() q: unknown,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.dated('products')(s, q, res);
+    // g69-18: the product report's PDF follows its category filter, like the screen and the CSV.
+    return send(
+      res,
+      await this.pdf.dated(
+        'products',
+        s,
+        parse(DateRange, q),
+        parse(CategoryQuery, q).category,
+      ),
+    );
   }
 
   @Get('pdf/shifts')

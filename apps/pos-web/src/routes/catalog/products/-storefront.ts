@@ -10,7 +10,19 @@ export const NOT_LIVE_TEXT = 'Etalase belum aktif. Produk yang siap tampil akan 
 export const NEVER_TEXT = 'Harga modal dan jumlah stok tidak pernah ditampilkan.'
 export const SAVED_TOAST = 'Disimpan. Produk akan tampil saat Etalase UMKMall aktif'
 export const READY = 'Siap tampil'
+/** pos-api's `MAX_STOREFRONT_BATCH`: most products one bulk action changes. */
+export const MAX_BATCH = 100
+/** g70b-02: said on the bar before any confirm, never after it. */
+export const overBatchText = (n: number) =>
+  n > MAX_BATCH ? `Paling banyak ${MAX_BATCH} produk sekali ubah. Hapus centang ${n - MAX_BATCH} produk dulu.` : null
 export const NOT_SHOWN = 'Tidak tampil'
+
+/**
+ * g70 polish: pos-api refused the switch although the form allows it, so the stored product changed elsewhere (for
+ * example turned off on another device). Said instead of "Aktifkan produk dulu" beside a ticked Aktif.
+ */
+export const STALE_TEXT =
+  'Produk ini baru diubah di perangkat lain, jadi belum bisa siap tampil. Muat ulang halaman untuk melihat data terbaru.'
 
 /** Why the switch is locked, in the words under it. */
 export const LOCK_TEXT: Record<StorefrontRefusal, string> = {

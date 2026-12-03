@@ -298,13 +298,11 @@ function ProductsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Kategori</TableHead>
-                <TableHead>Nama</TableHead>
-                <TableHead>SKU</TableHead>
+                <TableHead>Nama dan SKU</TableHead>
                 <TableHead className="text-right">Stok</TableHead>
                 {showCost && <TableHead className="text-right">Harga modal</TableHead>}
                 <TableHead className="text-right">Harga jual</TableHead>
                 {showCost && <TableHead className="text-right">Laba</TableHead>}
-                <TableHead>Status</TableHead>
                 {canEdit && <TableHead>Etalase</TableHead>}
                 <TableHead>
                   <span className="sr-only">Aksi</span>
@@ -323,17 +321,18 @@ function ProductsPage() {
                 >
                   <TableCell>{p.category.name}</TableCell>
                   <TableCell>
-                    <Link to="/catalog/products/$id" params={{ id: p.id }} className="font-medium hover:text-default-brand">
-                      {p.name}
-                    </Link>
-                    {/* g70-05: Jenis and Satuan columns folded in so Etalase fits at 1280. */}
-                    {p.type !== 'product' && (
-                      <Badge color="light" className="ml-2">
-                        {TYPE_LABEL[p.type]}
-                      </Badge>
-                    )}
+                    {/* g70-05: Jenis, Satuan, SKU and Status fold into this cell so Etalase fits at 1280 without a
+                        sideways scroll; only "Nonaktif" is said, as on the phone card. */}
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Link to="/catalog/products/$id" params={{ id: p.id }} className="font-medium hover:text-default-brand">
+                        {p.name}
+                      </Link>
+                      {/* "Tanpa stok" is said once, in the Stok column (g70 polish). */}
+                      {p.type !== 'product' && p.type !== 'non_stock' && <Badge color="light">{TYPE_LABEL[p.type]}</Badge>}
+                      {!p.isActive && <Badge color="light">Nonaktif</Badge>}
+                    </span>
+                    <span className="block text-xs text-default-secondary">{p.sku}</span>
                   </TableCell>
-                  <TableCell>{p.sku}</TableCell>
                   <TableCell className="text-right tabular-nums">
                     <StockCell stock={p.stock} threshold={p.lowStockThreshold} unit={p.unit} />
                   </TableCell>
@@ -352,11 +351,6 @@ function ProductsPage() {
                   {showCost && (
                     <TableCell className="text-right tabular-nums">{profitText(p.sellingPrice, p.costPrice, rupiah)}</TableCell>
                   )}
-                  <TableCell>
-                    <Badge color={p.isActive ? 'success' : 'light'}>
-                      {p.isActive ? 'Aktif' : 'Nonaktif'}
-                    </Badge>
-                  </TableCell>
                   {canEdit && (
                     <TableCell>
                       <Badge color={storefrontLabel(p) === READY ? 'success' : 'light'}>{storefrontLabel(p)}</Badge>

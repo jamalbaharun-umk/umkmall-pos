@@ -5,7 +5,7 @@ import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { setStorefront, type Product } from '../-api'
-import { batchToast, hidePreview, NOT_SHOWN, READY, showPreview, storefrontLabel } from './-storefront'
+import { batchToast, hidePreview, NOT_SHOWN, overBatchText, READY, showPreview, storefrontLabel } from './-storefront'
 
 /**
  * V3-13 (design 70) "Pilih beberapa": the page's products with a check box each, the count chosen, "Batal pilih", and
@@ -21,17 +21,21 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const head = useRef<HTMLParagraphElement>(null)
+  const top = useRef<HTMLDivElement>(null)
   const preview = showPreview(chosen)
   const hide = hidePreview(chosen)
   const n = chosen.length
+  const over = overBatchText(n)
   const onScreen = new Set(products.map((p) => p.id))
   const elsewhere = chosen.filter((p) => !onScreen.has(p.id)).length
   const isChosen = (id: string) => chosen.some((p) => p.id === id)
   const toggle = (p: Product) => setChosen((x) => (x.some((c) => c.id === p.id) ? x.filter((c) => c.id !== p.id) : [...x, p]))
 
-  // g70-03: on a phone the list opens below the fold; bring the bar into view and put focus on it.
+  // g70-03: on a phone the list opens below the fold; bring the bar into view and put focus on it. g70b-01: the
+  // scroll goes to the wrapper, not to the sticky bar: scrolling to a sticky element overshoots, and the first product
+  // ended up under the bar.
   useEffect(() => {
-    head.current?.scrollIntoView({ block: 'start' })
+    top.current?.scrollIntoView({ block: 'start' })
     head.current?.focus({ preventScroll: true })
   }, [])
 
@@ -72,20 +76,25 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
   }
 
   return (
-    <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex scroll-mt-20 flex-col gap-3 border-b border-border-light bg-default-primary p-4 xl:flex-row xl:items-center xl:justify-between">
+    <div ref={top} className="flex scroll-mt-20 flex-col">
+      <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border-light bg-default-primary p-4 xl:flex-row xl:items-center xl:justify-between">
         <p ref={head} tabIndex={-1} className="shrink-0 whitespace-nowrap text-sm font-medium text-default-primary outline-none" aria-live="polite">
           {n} terpilih{elsewhere > 0 ? `, ${elsewhere} di luar daftar ini` : ''}
         </p>
+        {over && (
+          <p role="alert" className="text-sm text-default-error">
+            {over}
+          </p>
+        )}
         {/* g70-02: the buttons wrap instead of running under the sidebar on a tablet. */}
         <ActionRow className="sm:flex-wrap">
           <Button type="outline" color="light" width="auto" onClick={onDone}>
             Batal pilih
           </Button>
-          <Button type="outline" color="primary" width="auto" disabled={n === 0} onClick={() => setAsk('hide')}>
+          <Button type="outline" color="primary" width="auto" disabled={n === 0 || !!over} onClick={() => setAsk('hide')}>
             {`Sembunyikan ${n} produk`}
           </Button>
-          <Button width="auto" disabled={n === 0} onClick={() => setAsk('show')}>
+          <Button width="auto" disabled={n === 0 || !!over} onClick={() => setAsk('show')}>
             {`Tampilkan ${n} produk`}
           </Button>
         </ActionRow>

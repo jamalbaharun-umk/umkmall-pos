@@ -4,6 +4,7 @@ import postgres from 'postgres';
 import request from 'supertest';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
+import { pdfText } from './support/pdf-text';
 import { createCashier } from './support/staff';
 
 type Store = Awaited<ReturnType<typeof createStore>>;
@@ -126,6 +127,25 @@ describe('product report by category, unsold stock', () => {
     expect(csv.text).toContain('Total Minuman');
     expect(csv.text).not.toContain('Keripik');
     expect(csv.text).not.toContain('Pajak');
+
+    // g69-18: the PDF follows the category too: its rows, its own total, and no store-wide picture.
+    const pdf = await get(
+      store,
+      `/reports/pdf/products?from=${d}&to=${d}&category=${drinks}`,
+    )
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    const flat = pdfText(pdf.body as Buffer).text.replace(/\s+/g, ' ');
+    expect(flat).toContain('Kategori: Minuman');
+    expect(flat).toContain('Es Teh');
+    expect(flat).toContain('Rp12.000');
+    expect(flat).not.toContain('Keripik');
+    expect(flat).not.toContain('Penjualan per produk');
 
     const bad = await get(
       store,

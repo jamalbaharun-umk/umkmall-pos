@@ -281,10 +281,11 @@ function RangeForm({
               { id: 'csv', label: 'Unduh CSV (Excel)', onSelect: () => void exportWith(() => downloadCsv(jenis, from, to, keep)) },
               {
                 id: 'pdf',
-                label: 'Unduh PDF',
-                // The PDF is the whole store's report; a filtered table goes out as CSV.
-                disabled: !!serverErrors || !!cashier || !!category,
-                onSelect: () => void exportWith(() => downloadPdf({ jenis, query: { from, to }, label: rangeLabel(from, to) })),
+                // g69-18: the product PDF follows the category; a cashier's table goes out as CSV, and the label says why.
+                label: cashier ? 'Unduh PDF (pilih Semua kasir dulu)' : 'Unduh PDF',
+                disabled: !!serverErrors || !!cashier,
+                onSelect: () =>
+                  void exportWith(() => downloadPdf({ jenis, query: { from, to, category }, label: rangeLabel(from, to) })),
               },
               { id: 'cetak', label: 'Cetak', disabled: !!serverErrors, onSelect: () => window.print() },
             ]}

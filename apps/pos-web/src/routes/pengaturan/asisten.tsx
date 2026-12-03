@@ -65,6 +65,31 @@ function AgentScreen() {
   const status = Route.useLoaderData()
   const router = useRouter()
   const [busy, setBusy] = useState<'read' | 'write' | null>(null)
+  // g67-06: the state pos-api just saved. The switch moves to it with the toast, and both switches stay locked until
+  // the page's own data says the same (a refetch can land well after its promise resolves on a slow line).
+  const [saved, setSaved] = useState<{ read?: boolean; write?: boolean } | null>(null)
+  const loaded = status.ok ? { read: status.read, write: status.write } : null
+  useEffect(() => {
+    if (!saved || !loaded) return
+    if ((saved.read ?? loaded.read) === loaded.read && (saved.write ?? loaded.write) === loaded.write) {
+      setSaved(null)
+      setBusy(null)
+    }
+  }, [saved, loaded?.read, loaded?.write])
+  // Never locked for good: a refetch that brings another state (changed elsewhere) releases the switches after 10 s.
+  useEffect(() => {
+    if (!saved) return
+    const t = window.setTimeout(() => {
+      setSaved(null)
+      setBusy(null)
+    }, 10_000)
+    return () => window.clearTimeout(t)
+  }, [saved])
+  const done = (next: { read?: boolean; write?: boolean }, toast: string) => {
+    setSaved(next)
+    notifySuccess(toast)
+    void router.invalidate()
+  }
   const [step, setStep] = useState<'confirm' | 'pin' | null>(null)
   const writeSwitch = useRef<HTMLButtonElement>(null)
   // g67-13: closing a dialog without a change puts focus back on the Mencatat switch.
@@ -95,7 +120,9 @@ function AgentScreen() {
       </Page>
     )
 
-  const { read, write, today } = status
+  const read = saved?.read ?? status.read
+  const write = saved?.write ?? status.write
+  const { today } = status
 
   async function setRead(next: boolean) {
     if (busy) return
@@ -105,10 +132,7 @@ function AgentScreen() {
       setBusy(null)
       return showError(res, { action: next ? 'menyalakan Membaca' : 'mematikan Membaca', ...NOT_CHANGED, retry: () => void setRead(next) })
     }
-    // g67-06: the switches show the saved state before the toast says so; they stay busy until then.
-    await router.invalidate()
-    setBusy(null)
-    notifySuccess(next ? READ_ON_TOAST : READ_OFF_TOAST)
+    done({ read: next }, next ? READ_ON_TOAST : READ_OFF_TOAST)
   }
 
   async function writeOff() {
@@ -119,9 +143,7 @@ function AgentScreen() {
       setBusy(null)
       return showError(res, { action: 'mematikan Mencatat', ...NOT_CHANGED, retry: () => void writeOff() })
     }
-    await router.invalidate()
-    setBusy(null)
-    notifySuccess(WRITE_OFF_TOAST)
+    done({ write: false }, WRITE_OFF_TOAST)
   }
 
   return (
@@ -137,7 +159,7 @@ function AgentScreen() {
               label={READ_TITLE}
               checked={read}
               loading={busy === 'read'}
-              disabled={busy === 'write'}
+              disabled={busy !== null}
               onCheckedChange={(on) => void setRead(on)}
             />
             <p className="pl-14 text-sm text-default-secondary">{READ_TEXT}</p>
@@ -148,7 +170,7 @@ function AgentScreen() {
               label={WRITE_TITLE}
               checked={write}
               loading={busy === 'write'}
-              disabled={busy === 'read'}
+              disabled={busy !== null}
               onCheckedChange={(on) => (on ? setStep('confirm') : void writeOff())}
             />
             <div className="pl-14">
@@ -178,8 +200,8 @@ function AgentScreen() {
       </Panel>
       <Dialog open={step === 'confirm'} onOpenChange={(o) => !o && cancel()} title="Izinkan asisten mencatat?" size="small" centered>
         <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
-          {/* g67-01: on a 360x640 phone the lists scroll; the buttons stay inside the panel, always in reach. */}
-          <div className="flex max-h-[calc(100dvh-16rem)] flex-col gap-4 overflow-y-auto">
+          {/* g67-01: on a 360x640 phone the lists scroll; the buttons stay inside the panel, always in reach (16rem left Batal 4 px past it). */}
+          <div className="flex max-h-[calc(100dvh-18rem)] flex-col gap-4 overflow-y-auto">
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-default-primary">Asisten boleh</p>
               <Bullets items={WRITE_CAN} />
@@ -204,9 +226,10 @@ function AgentScreen() {
         open={step === 'pin'}
         onClose={cancel}
         onDone={async () => {
-          await router.invalidate()
           setStep(null)
-          notifySuccess(WRITE_ON_TOAST)
+          setBusy('write')
+          // Mencatat on turns Membaca on too (pos-api does both).
+          done({ read: true, write: true }, WRITE_ON_TOAST)
         }}
       />
     </Page>
