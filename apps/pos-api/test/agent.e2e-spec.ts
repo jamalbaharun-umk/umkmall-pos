@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import postgres from 'postgres';
 import request from 'supertest';
 import { withMargins } from '../src/agent/hpp';
-import { AGENT_TOOL_NAMES, redact } from '../src/agent/tools';
+import { AGENT_TOOL_NAMES, redact, V3_SOLUTIONS } from '../src/agent/tools';
+import { InsightsService } from '../src/insights/insights.service';
 import { ADMIN_DATABASE_URL, APP_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
@@ -404,6 +405,14 @@ describe('UMKMall agent: session and MCP tools', () => {
           connection: 'UMKMall POS',
           coinCost: 0,
         });
+      // V3-05: every tool names the New Teman AI solutions it serves, from the fixed vocabulary.
+      for (const t of tools) {
+        const serves = (t._meta?.['umkmall/registry'] as { serves: string[] })
+          .serves;
+        expect(serves.length).toBeGreaterThan(0);
+        for (const id of serves)
+          expect(V3_SOLUTIONS as readonly string[]).toContain(id);
+      }
       const doc = readFileSync(
         join(__dirname, '../../../docs/agent-integration.md'),
         'utf8',
@@ -412,6 +421,58 @@ describe('UMKMall agent: session and MCP tools', () => {
         (m) => m[1],
       );
       expect(documented).toEqual([...AGENT_TOOL_NAMES]);
+    });
+
+    it('V3 tools answer their insight routes; goal_outcome takes product ids as a list', async () => {
+      const store = await createStore();
+      const product = await seedProduct(store.auth, 'Kopi Susu', 15000);
+      const client = await mcp(await agentToken(store.userId, ['pos.read']));
+      const [today] = (await admin`
+        select (now() at time zone 'Asia/Jakarta')::date::text as d`) as {
+        d: string;
+      }[];
+      const shift = (days: number) => {
+        const d = new Date(`${today.d}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
+      };
+      const windows = {
+        beforeFrom: shift(-13),
+        beforeTo: shift(-7),
+        afterFrom: shift(-6),
+        afterTo: shift(0),
+      };
+      const outcome = await call(client, 'goal_outcome', {
+        ...windows,
+        productIds: [product.id],
+      });
+      const route = await http()
+        .get(
+          `/insights/goal-outcome?${new URLSearchParams({ ...windows, productIds: product.id }).toString()}`,
+        )
+        .set('Authorization', store.auth)
+        .expect(200);
+      expect(outcome.data).toEqual(route.body);
+      const bad = await call(client, 'goal_outcome', {
+        ...windows,
+        beforeTo: windows.afterTo,
+      });
+      expect(bad.error).toMatch(/Periode sebelum/);
+
+      const alerts = await call(client, 'business_alerts');
+      expect(alerts.data).toMatchObject({ date: today.d });
+      const promo = await call(client, 'promo_candidates', { limit: 3 });
+      expect(promo.data).toMatchObject({ windowDays: 30 });
+      const context = await call(client, 'business_context');
+      expect(context.data?.profile).toMatchObject({
+        revenueLast30Days: { band: 'under_10m' },
+      });
+      // The profile is optional: when it cannot be read, the old keys still answer.
+      jest
+        .spyOn(InsightsService.prototype, 'businessProfile')
+        .mockRejectedValueOnce(new Error('down'));
+      const partial = await call(client, 'business_context');
+      expect(partial.data).toMatchObject({ profile: null, productCount: 1 });
     });
 
     it('read tools answer what the REST routes answer', async () => {
@@ -1306,6 +1367,131 @@ describe('UMKMall agent: session and MCP tools', () => {
       expect(
         (methods.data as { data: unknown[] }).data.length,
       ).toBeGreaterThanOrEqual(1);
+    });
+
+    it('creates a new voucher within 30% after a preview, never changes one, and reports its uses', async () => {
+      const store = await createStore();
+      const kopi = await seedProduct(store.auth, 'Kopi', 20000);
+      await openShift(store.auth);
+      const token = await agentToken(store.userId);
+      const client = await mcp(token);
+      const [today] = (await admin`
+        select (now() at time zone 'Asia/Jakarta')::date::text as d`) as {
+        d: string;
+      }[];
+      const shift = (days: number) => {
+        const d = new Date(`${today.d}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
+      };
+      const base = {
+        name: 'Promo Gajian',
+        code: 'gajian10',
+        type: 'percentage',
+        nominal: 10,
+        kuota: 50,
+        startDate: today.d,
+        expired: shift(6),
+      };
+      const preview = await call(client, 'create_voucher', {
+        ...base,
+        idempotencyKey: 'voucher-0001',
+      });
+      expect(preview.data).toMatchObject({
+        preview: true,
+        example: { purchase: 100000, discount: 10000, pays: 90000 },
+      });
+      expect(
+        (await http().get('/vouchers').set('Authorization', store.auth)).body
+          .data,
+      ).toEqual([]);
+
+      for (const [extra, message] of [
+        [{ nominal: 31 }, /paling besar 30%/],
+        [{ type: 'flat', nominal: 5000 }, /belanja minimal/],
+        [
+          { type: 'flat', nominal: 5000, minimalBuying: 10000 },
+          /30% dari belanja minimal/,
+        ],
+        [{ expired: shift(100) }, /92 hari/],
+        [{ kuota: 0 }, /Kuota/],
+      ] as const) {
+        const r = await call(client, 'create_voucher', {
+          ...base,
+          ...extra,
+          idempotencyKey: 'voucher-bad1',
+        });
+        expect(r.error).toMatch(message);
+      }
+      const past = await call(client, 'create_voucher', {
+        ...base,
+        startDate: shift(-1),
+        idempotencyKey: 'voucher-past',
+        confirm: true,
+      });
+      expect(past.error).toMatch(/paling cepat hari ini/);
+
+      const made = await call(client, 'create_voucher', {
+        ...base,
+        idempotencyKey: 'voucher-0001',
+        confirm: true,
+      });
+      expect(made.data).toMatchObject({ code: 'GAJIAN10', nominal: 10 });
+      const again = await call(client, 'create_voucher', {
+        ...base,
+        idempotencyKey: 'voucher-0001',
+        confirm: true,
+      });
+      expect(again.data).toEqual(made.data);
+      const dup = await call(client, 'create_voucher', {
+        ...base,
+        idempotencyKey: 'voucher-0002',
+        confirm: true,
+      });
+      expect(dup.error).toMatch(/sudah dipakai/);
+
+      // No agent route changes or deletes a voucher, though pos.write holds vouchers.manage.
+      const id = (made.data as { id: string }).id;
+      await http()
+        .patch(`/vouchers/${id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ nominal: 50 })
+        .expect(403);
+      await http()
+        .delete(`/vouchers/${id}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(403);
+      await http()
+        .post('/vouchers')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...base, code: 'BIG', nominal: 90 })
+        .expect(403);
+
+      await http()
+        .post('/sales')
+        .set('Authorization', store.auth)
+        .set('Idempotency-Key', randomUUID())
+        .send({
+          lines: [{ productId: kopi.id, qty: 1 }],
+          voucherCode: 'GAJIAN10',
+          paid: 20000,
+        })
+        .expect(201);
+      const report = await call(client, 'voucher_report', {
+        from: shift(-6),
+        to: today.d,
+      });
+      expect(report.data).toMatchObject({
+        totals: { uses: 1, discountGiven: 2000, revenue: 18000 },
+      });
+      const ro = await mcp(await agentToken(store.userId, ['pos.read']));
+      const refused = await call(ro, 'create_voucher', {
+        ...base,
+        code: 'RO',
+        idempotencyKey: 'voucher-ro01',
+        confirm: true,
+      });
+      expect(refused.error).toMatch(/izin pos\.write/);
     });
 
     it('a read-only consent can record nothing and read no member or kasbon data', async () => {

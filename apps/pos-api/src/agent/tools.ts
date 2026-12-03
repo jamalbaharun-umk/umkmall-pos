@@ -3,6 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { RecipeCreate } from '../recipes/recipes.service';
+import { AgentVoucherInput } from '../vouchers/vouchers.controller';
 import type { PosSession } from '../tenancy/session';
 import {
   costDataRows,
@@ -179,7 +180,89 @@ export const AGENT_TOOL_NAMES = [
   'stock_in',
   // UMK-2127
   'create_recipe',
+  // UMKMall V3 wave A (plan 2026-12-03-001)
+  'goal_outcome',
+  'business_alerts',
+  'promo_candidates',
+  'create_voucher',
+  'voucher_report',
 ] as const;
+export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
+
+/**
+ * V3-05: the New Teman AI solutions (UMKMall V3 plan: goals, report, assistants, the ten tools) by stable id. Every
+ * tool's registry entry names which of them it serves (`serves`), so V3's wiring can attach POS tools to a goal or
+ * an assistant by id instead of reading `suits` prose.
+ */
+export const V3_SOLUTIONS = [
+  'target-bisnis',
+  'rapor-goal',
+  'asisten',
+  'hasil-saya',
+  'hpp',
+  'catatan-keuangan',
+  'upgrade-foto-produk',
+  'konten-feed-9-kotak',
+  'kemasan-siap-jual',
+  'latihan-chat',
+  'cek-chat',
+  'balasan-siap-pakai',
+  'caption-writer',
+] as const;
+export type V3Solution = (typeof V3_SOLUTIONS)[number];
+
+/** Which V3 solutions each tool serves (a new tool cannot compile without its entry). */
+export const V3_SERVES: Record<AgentToolName, V3Solution[]> = {
+  business_context: ['target-bisnis', 'asisten'],
+  search_products: [
+    'balasan-siap-pakai',
+    'cek-chat',
+    'caption-writer',
+    'asisten',
+  ],
+  get_product: ['upgrade-foto-produk', 'caption-writer', 'asisten'],
+  get_product_stock: ['balasan-siap-pakai', 'asisten'],
+  list_categories: ['asisten'],
+  store_summary: ['rapor-goal', 'target-bisnis'],
+  sales_report: ['catatan-keuangan', 'rapor-goal'],
+  product_report: ['hpp', 'rapor-goal'],
+  product_margins: ['hpp', 'rapor-goal'],
+  profit_loss: ['catatan-keuangan', 'rapor-goal'],
+  purchasing_report: ['hpp', 'catatan-keuangan'],
+  agent_activity: ['hasil-saya', 'rapor-goal'],
+  hpp_product_data: ['hpp'],
+  create_category: ['asisten'],
+  create_product: ['asisten', 'hpp'],
+  import_hpp_products: ['hpp'],
+  list_payment_methods: ['asisten'],
+  list_suppliers: ['asisten'],
+  current_shift: ['asisten'],
+  search_members: ['balasan-siap-pakai', 'asisten'],
+  list_receivables: ['asisten', 'catatan-keuangan'],
+  open_shift: ['asisten'],
+  record_sale: ['asisten', 'catatan-keuangan'],
+  create_member: ['asisten'],
+  record_receivable_payment: ['catatan-keuangan', 'asisten'],
+  create_supplier: ['asisten'],
+  ledger_entries: ['catatan-keuangan'],
+  add_product_photo: [
+    'upgrade-foto-produk',
+    'konten-feed-9-kotak',
+    'kemasan-siap-jual',
+  ],
+  stock_in: ['asisten', 'hpp'],
+  create_recipe: ['hpp'],
+  goal_outcome: ['rapor-goal', 'target-bisnis'],
+  business_alerts: ['asisten', 'target-bisnis'],
+  promo_candidates: [
+    'konten-feed-9-kotak',
+    'caption-writer',
+    'upgrade-foto-produk',
+    'target-bisnis',
+  ],
+  create_voucher: ['target-bisnis', 'konten-feed-9-kotak', 'caption-writer'],
+  voucher_report: ['rapor-goal', 'target-bisnis'],
+};
 
 /** The recipe a `create_recipe` call carries: the recipe route's own checks, minus the product it is for. */
 const RecipeDraft = RecipeCreate.omit({ productId: true });
@@ -299,7 +382,7 @@ export function buildAgentServer(
 
   /** Registers a tool with its registry entry, a generic-error catch and the usage/provenance record. */
   const tool = (
-    name: (typeof AGENT_TOOL_NAMES)[number],
+    name: AgentToolName,
     config: {
       description: string;
       inputSchema: z.ZodRawShape;
@@ -319,7 +402,9 @@ export function buildAgentServer(
             `Unknown argument. ${name} takes only: ${Object.keys(config.inputSchema).join(', ') || 'no arguments'}.`,
           ),
         annotations: { readOnlyHint: config.registry.scope === 'pos.read' },
-        _meta: { 'umkmall/registry': config.registry },
+        _meta: {
+          'umkmall/registry': { ...config.registry, serves: V3_SERVES[name] },
+        },
       },
       async (args: Record<string, unknown>) => {
         const started = Date.now();
@@ -445,7 +530,7 @@ export function buildAgentServer(
     'business_context',
     {
       description:
-        'The business layer of New Teman AI context, from the POS: store name and type, categories, product count and this month in figures. Read it at the start of a session instead of asking the owner to re-explain their business.',
+        'The business layer of New Teman AI context, from the POS: store name and type, categories, product count, this month in figures, and a profile (best sellers of 90 days, price range, busiest hours, monthly revenue as a band, first sale date). Read it at the start of a session and before a Target Bisnis assessment instead of asking the owner what the POS already knows.',
       inputSchema: {},
       registry: reads(
         'Every assistant and goal that needs to know what the shop sells',
@@ -453,11 +538,12 @@ export function buildAgentServer(
       ),
     },
     async () => {
-      const [profile, cats, products, month] = await Promise.all([
+      const [profile, cats, products, month, shape] = await Promise.all([
         get('/store/profile'),
         get('/catalog/categories'),
         get('/catalog/products', { perPage: 1 }),
         get('/reports/dashboard', { period: 'month' }),
+        get('/insights/business-profile'),
       ]);
       if (!profile.ok) return refused(profile.message);
       if (!cats.ok) return refused(cats.message);
@@ -476,6 +562,9 @@ export function buildAgentServer(
         ),
         productCount: (products.data as { total: number }).total,
         thisMonth: month.data,
+        // V3-04: best sellers, price range, busy hours, revenue band, first sale (so the assessment asks less).
+        // Optional: when it cannot be read the old keys still answer, with profile null.
+        profile: shape.ok ? shape.data : null,
       });
     },
   );
@@ -1802,6 +1891,137 @@ export function buildAgentServer(
         },
       );
     },
+  );
+
+  tool(
+    'goal_outcome',
+    {
+      description:
+        "Real orders before and after a goal (V3 Rapor Goal: reach is not orders). Two windows of store days (beforeFrom..beforeTo, afterFrom..afterTo, YYYY-MM-DD, the before window ends before the after one starts): orders, revenue without tax after discounts, average order, items sold, customers, new and returning customers, all also per day, and the change of the per-day figures in percent. Optional scope: productIds (up to 50 ids, the products the goal promoted), or categoryId, and/or voucherCode (a campaign voucher). Completed sales only, by paid date; voided sales are left out. 'unknowns' says what the figures cannot know: put it in the report next to the numbers.",
+      inputSchema: {
+        beforeFrom: text(10),
+        beforeTo: text(10),
+        afterFrom: text(10),
+        afterTo: text(10),
+        productIds: z.array(text(64)).max(50).optional(),
+        categoryId: text(64).optional(),
+        voucherCode: text(40).optional(),
+      },
+      registry: reads(
+        'Rapor Goal and Target Bisnis: what changed in real orders after a goal or a mission',
+        '/laporan',
+      ),
+    },
+    async (a) => {
+      const { productIds, ...rest } = a as Query & { productIds?: string[] };
+      return answer(
+        await get('/insights/goal-outcome', {
+          ...rest,
+          productIds: productIds?.length ? productIds.join(',') : undefined,
+        }),
+      );
+    },
+  );
+
+  tool(
+    'business_alerts',
+    {
+      description:
+        'What needs the owner today, from the POS: products out of stock or low, stock about to expire (7 days), recipe cost rises, kasbon past due (amounts and days late, no customer names), till sessions left open from an earlier day, sales still awaiting payment, and today against the daily target. Each alert has kind, severity, count, an Indonesian message and its items. For "apa yang perlu saya urus hari ini" and for nudges.',
+      inputSchema: {},
+      registry: reads(
+        'Asisten and Target Bisnis: what to deal with today, nudges from store activity',
+        '/',
+      ),
+    },
+    async () => answer(await get('/insights/alerts')),
+  );
+
+  tool(
+    'promo_candidates',
+    {
+      description:
+        'Products worth promoting, best first, from the last 30 days: margin, units sold, trend, stock and whether it has a photo, each with Indonesian reasons. Products sold at a loss, out of stock, without a price, inactive or ingredients are left out. Use it before Konten Feed 9 Kotak, the caption writer or Upgrade Foto Produk picks products, so a campaign never pushes a product that loses money or cannot be sold. limit 1 to 50, default 10.',
+      inputSchema: {
+        limit: z.number().int().optional().describe('1 to 50, default 10'),
+      },
+      registry: reads(
+        'Konten Feed 9 Kotak, caption writer, Upgrade Foto Produk: which products to feature',
+        '/catalog/products',
+      ),
+    },
+    async (a) => answer(await get('/insights/promo-candidates', a as Query)),
+  );
+
+  tool(
+    'create_voucher',
+    {
+      description:
+        'Create a NEW voucher for a promotion (V3 Target Bisnis missions, a campaign code for a feed post or caption). name, code (no spaces, stored upper case, unique in the store), type percentage or flat, nominal (percent 1 to 30, or rupiah), kuota (1 to 10000 uses), startDate and expired (YYYY-MM-DD store days, start today or later, at most 92 days), minimalBuying (rupiah; required for flat, and a flat nominal is at most 30% of it). The agent never changes or deletes an existing voucher. Preview without confirm checks the limits and shows the discount on a sample purchase; show it to the owner before confirm.',
+      inputSchema: {
+        name: text(120),
+        code: text(40),
+        type: z.enum(['percentage', 'flat']),
+        nominal: z.number().int(),
+        kuota: z.number().int(),
+        startDate: text(10),
+        expired: text(10),
+        minimalBuying: z.number().int().optional(),
+        ...writeControls,
+      },
+      registry: writes(
+        'Target Bisnis missions and campaign posts: a voucher code the owner approved, then voucher_report',
+        '/vouchers',
+      ),
+    },
+    async (a, track) => {
+      const { confirm: _c, idempotencyKey: _k, ...body } = a;
+      void _c;
+      void _k;
+      return runWrite(
+        'create_voucher',
+        a,
+        track,
+        () => {
+          const v = AgentVoucherInput.safeParse(body);
+          if (!v.success)
+            return Promise.resolve(
+              refused(v.error.issues.map((i) => i.message).join('; ')),
+            );
+          const sample = Math.max(v.data.minimalBuying, 100_000);
+          const discount =
+            v.data.type === 'percentage'
+              ? Math.round((sample * v.data.nominal) / 100)
+              : Math.min(v.data.nominal, sample);
+          return Promise.resolve(
+            ok({
+              preview: true,
+              wouldCreate: v.data,
+              example: { purchase: sample, discount, pays: sample - discount },
+            }),
+          );
+        },
+        () => create('/vouchers/agent', body),
+      );
+    },
+  );
+
+  tool(
+    'voucher_report',
+    {
+      description:
+        'How vouchers did in a window of store days (from, to, YYYY-MM-DD; optional code for one voucher): per voucher its uses, discount given, revenue without tax of the sales that used it, average order and the uses still open (kuotaLeft), plus totals. Completed sales only, by paid date; voided sales are left out and give their use back. Never call it profit. Pair it with goal_outcome (voucherCode) for before and after.',
+      inputSchema: {
+        from: text(10),
+        to: text(10),
+        code: text(40).optional(),
+      },
+      registry: reads(
+        'Rapor Goal and Target Bisnis: whether a voucher campaign was used',
+        '/laporan',
+      ),
+    },
+    async (a) => answer(await get('/insights/vouchers', a as Query)),
   );
 
   return server;

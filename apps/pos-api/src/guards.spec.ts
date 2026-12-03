@@ -86,6 +86,12 @@ describe('repo guards', () => {
         'GET /catalog/categories',
         'GET /catalog/products',
         'GET /catalog/products/:id',
+        // V3 wave A (plan 2026-12-03-001)
+        'GET /insights/alerts',
+        'GET /insights/business-profile',
+        'GET /insights/goal-outcome',
+        'GET /insights/promo-candidates',
+        'GET /insights/vouchers',
         'GET /reports/dashboard',
         'GET /reports/products',
         'GET /reports/profit-loss',
@@ -110,6 +116,7 @@ describe('repo guards', () => {
         'POST /sales/quote',
         'POST /shifts/open',
         'POST /suppliers',
+        'POST /vouchers/agent',
         // UMK-2070
         'POST /purchasing/orders/stock-in',
         // UMK-2127
@@ -462,6 +469,8 @@ describe('repo guards', () => {
       path.join('shifts', 'shifts.service.ts'),
       path.join('sales', 'sales.service.ts'),
       path.join('agent', 'ledger.controller.ts'),
+      // V3 insights (plan 2026-12-03-001): completed sales only, the daily target by FINAL_SALE_STATUSES.
+      path.join('insights', 'insights.service.ts'),
       // Activation metrics (UMK-2131): first sale and sales days, receipts only (`FINAL_SALE_STATUSES`).
       path.join('onboarding', 'activation.ts'),
       path.join('summaries', 'summaries.service.ts'),
@@ -483,6 +492,8 @@ describe('repo guards', () => {
       path.join('agent', 'ledger.controller.ts'),
       // UMK-1960: one sale by id, just completed, for its event's kinds (no aggregate).
       path.join('analytics', 'analytics.ts'),
+      // V3 insights: completed sales only, the daily target by FINAL_SALE_STATUSES.
+      path.join('insights', 'insights.service.ts'),
       // Activation metrics (UMK-2131): receipts only.
       path.join('onboarding', 'activation.ts'),
       // Sales by id of any status (the sale a late payment came in for) and refused refunds, for the owner.
