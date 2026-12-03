@@ -15,6 +15,7 @@ import {
 import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type Db, InjectDb } from '../db/db.module';
+import { BUYER_SOURCES } from '../db/schema/sales';
 import {
   cartHolds,
   members,
@@ -58,6 +59,8 @@ const HoldInput = z
     memberId: z.string().uuid().nullish(),
     // F2-02: the voucher code only; it is checked again (quota, minimum, dates) when the cart is opened and paid.
     voucherCode: z.string().trim().toUpperCase().max(40).nullish(),
+    // V3-08 (g68-02): the buyer source the cashier picked goes aside with the cart and comes back with it.
+    buyerSource: z.enum(BUYER_SOURCES).nullish(),
   })
   .strict();
 
@@ -180,6 +183,7 @@ export class HoldsService {
             discounts: input.discounts,
             memberId: input.memberId ?? null,
             voucherCode: input.voucherCode || null,
+            buyerSource: input.buyerSource ?? null,
           },
           idempotencyKey: key ?? null,
           itemCount: input.lines.reduce((sum, l) => sum + l.qty, 0),

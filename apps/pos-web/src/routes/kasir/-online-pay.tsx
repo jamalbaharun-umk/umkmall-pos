@@ -93,7 +93,7 @@ export function QrCode({
       aria-label={label}
       viewBox={`${-pad} ${-pad} ${box} ${box}`}
       shapeRendering="crispEdges"
-      className={`mx-auto aspect-square w-[min(80%,max(15rem,calc(100dvh-26rem)))] max-w-80 shrink-0 [@media(max-height:480px)_and_(orientation:landscape)]:w-60 rounded-lg bg-white text-black ${className}`}
+      className={`mx-auto aspect-square w-[min(80%,max(12rem,calc(100dvh-28rem)))] max-w-80 shrink-0 [@media(max-height:480px)_and_(orientation:landscape)]:w-60 rounded-lg bg-white text-black ${className}`}
     >
       <path d={drawn.d} fill="currentColor" />
     </svg>
@@ -380,9 +380,9 @@ export function OnlineWait({
                 {rupiah(payment.amount)}
               </Text>
               {!outcome.completed ? (
-                <p className="flex items-center gap-2 text-sm text-default-secondary" role="status">
+                <div className="flex items-center gap-2 text-sm text-default-secondary" role="status">
                   <Spinner size="sm" /> Menyelesaikan penjualan…
-                </p>
+                </div>
               ) : outcome.cash ? (
                 figures.s === 'ready' ? (
                   <dl className="mt-2 w-full max-w-xs space-y-1 text-left text-sm" role="status" aria-label="Rincian penjualan">
@@ -392,9 +392,9 @@ export function OnlineWait({
                     {payment.receiptNumber !== null && <PaidRow label="Struk" value={`#${payment.receiptNumber}`} />}
                   </dl>
                 ) : figures.s === 'loading' ? (
-                  <p className="flex items-center gap-2 text-sm text-default-secondary" role="status">
+                  <div className="flex items-center gap-2 text-sm text-default-secondary" role="status">
                     <Spinner size="sm" /> Mengambil kembalian dari penjualan…
-                  </p>
+                  </div>
                 ) : (
                   <Alert
                     variant="warning"
@@ -854,9 +854,9 @@ export function ResumeGate({ gate, onRetry, onAside }: { gate: 'none' | 'checkin
           Memeriksa pembayaran sebelumnya
         </Text>
         {gate === 'checking' ? (
-          <p className="flex items-center gap-2 text-sm text-default-secondary">
+          <div className="flex items-center gap-2 text-sm text-default-secondary">
             <Spinner size="sm" /> Mencari penjualan yang masih menunggu pembayaran…
-          </p>
+          </div>
         ) : (
           <Alert variant="warning" size="small" role="alert">
             Penjualan sebelumnya belum bisa diperiksa (sambungan terputus). Kode bayarnya mungkin masih bisa dibayar,
@@ -937,9 +937,9 @@ export function AwaitingList({
           </Alert>
         )}
         {state.s === 'loading' && (
-          <p className="flex items-center gap-2 text-sm text-default-secondary" role="status">
+          <div className="flex items-center gap-2 text-sm text-default-secondary" role="status">
             <Spinner size="sm" /> Memuat penjualan menunggu…
-          </p>
+          </div>
         )}
         {state.s === 'error' && (
           <Alert variant="danger" size="small" role="alert" action={<Button type="outline" color="light" size="small" width="auto" onClick={load}>Coba lagi</Button>}>

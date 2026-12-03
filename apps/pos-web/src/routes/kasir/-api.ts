@@ -598,6 +598,8 @@ export type TakenHold = {
     discounts: Record<string, { kind: string; value: number }>
     /** F2-02: absent on a hold made before it was kept. */
     voucherCode?: string | null
+    /** g68-02: absent on a hold made before it was kept. */
+    buyerSource?: BuyerSource | null
   }
   member: MemberOption | null
 }
@@ -634,6 +636,7 @@ export const holdCart = createServerFn({ method: 'POST' })
       discounts: Record<string, { kind: string; value: number }>
       memberId: string | null
       voucherCode: string | null
+      buyerSource: BuyerSource | null
       /** One per tap: a retry of the same tap returns the first hold instead of making a second. */
       key?: string
     }) => d,

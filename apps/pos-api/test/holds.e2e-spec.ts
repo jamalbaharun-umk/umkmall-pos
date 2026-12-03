@@ -52,12 +52,17 @@ describe('held carts (UMK-2155)', () => {
       note: 'meja 4',
       discounts: {},
       voucherCode: ' hemat10 ',
+      buyerSource: 'whatsapp',
     }).expect(201);
     expect(a.body).toMatchObject({ number: 1, itemCount: 2 });
     const b = await hold(s, { lines: [{ productId: p.id, qty: 3 }] }).expect(
       201,
     );
     expect(b.body.number).toBe(2);
+    await hold(s, {
+      lines: [{ productId: p.id, qty: 1 }],
+      buyerSource: 'koran',
+    }).expect(422);
 
     const list = await http()
       .get('/holds')
@@ -85,6 +90,8 @@ describe('held carts (UMK-2155)', () => {
       note: 'meja 4',
       // F2-02: the voucher code comes back with the cart (checked again when it is paid).
       voucherCode: 'HEMAT10',
+      // g68-02: the buyer source comes back with the cart.
+      buyerSource: 'whatsapp',
     });
     // Taken: a second cashier tapping the same hold gets nothing.
     await http()
