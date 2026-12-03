@@ -98,6 +98,7 @@ export const NAV: NavGroup[] = [
       { to: '/laporan/penjualan-pengeluaran', label: 'Penjualan dan pengeluaran', icon: FileText, permission: 'reports.view' },
       // V3-08 (design 68): revenue per buyer source the till recorded.
       { to: '/laporan/asal-pembeli', label: 'Omzet per asal pembeli', icon: FileText, permission: 'reports.view' },
+      { to: '/laporan/hasil-promosi', label: 'Hasil promosi', icon: FileText, permission: 'reports.view' },
     ],
   },
   { items: [{ to: '/voucher', label: 'Voucher', icon: TicketPercent, permission: 'vouchers.manage' }] },

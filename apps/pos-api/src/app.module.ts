@@ -29,6 +29,7 @@ import { PurgeModule } from './purge/purge.controller';
 import { SummariesModule } from './summaries/summaries.controller';
 import { InsightsModule } from './insights/insights.controller';
 import { BuyerSourcesModule } from './buyer-sources/buyer-sources.controller';
+import { PromoResultsModule } from './promo-results/promo-results.controller';
 import { StoreModule } from './store/store.controller';
 import { VoidModule } from './void/void.controller';
 import { PaymentsModule } from './payments-client/payments.module';
@@ -69,6 +70,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     SummariesModule,
     InsightsModule,
     BuyerSourcesModule,
+    PromoResultsModule,
     VoidModule,
     PaymentsModule,
     AuditModule,

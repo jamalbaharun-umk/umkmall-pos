@@ -4,6 +4,7 @@ import { api } from '@/lib/api.server'
 import type { Unsold } from '@/lib/unsold'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
 import { periodRange, type BuyerSourceReport, type SourcePeriod } from './-asal-pembeli'
+import { asPromoSearch, chosenWindow, type Promo, type PromoResult, type PromoSearch } from './-hasil-promosi'
 
 // Server functions for U5 reports. pos-api computes every number (integer rupiah); these only relay.
 
@@ -172,4 +173,28 @@ export const loadBuyerSources = createServerFn()
     }
     const { from, to } = periodRange(data, today)
     return load<BuyerSourceReport>(`/buyer-sources/report?from=${from}&to=${to}`)
+  })
+
+export type PromoPage = {
+  today: string
+  promos: Promo[]
+  /** The promotion the figures belong to, if any (own dates may have none). */
+  promo: Promo | null
+  /** Null: no promotion yet and no own dates, the empty state. */
+  result: PromoResult | null
+}
+
+/** V3-09 "Hasil promosi": the list to pick from, then the figures of the chosen promotion or own dates. */
+export const loadPromoResults = createServerFn()
+  .validator((p: PromoSearch) => asPromoSearch(p))
+  .handler(async ({ data }): Promise<Result<PromoPage>> => {
+    const list = await load<{ today: string; promos: Promo[] }>('/promo-results/promos')
+    if (!list.ok) return list
+    const { today, promos } = list.data
+    const w = chosenWindow(promos, data)
+    if (!w) return { ok: true, data: { today, promos, promo: null, result: null } }
+    const q = new URLSearchParams({ from: w.from, to: w.to, shift: data.shift ?? 'previous' })
+    const r = await load<PromoResult>(`/promo-results?${q.toString()}`)
+    if (!r.ok) return r
+    return { ok: true, data: { today, promos, promo: w.promo ?? null, result: r.data } }
   })

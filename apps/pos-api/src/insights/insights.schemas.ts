@@ -67,7 +67,7 @@ export const GoalOutcomeInput = z
       from: q.beforeFrom,
       to: q.beforeTo,
     });
-    const after = window('after', 'Periode sesudah').safeParse({
+    const after = window('after', 'Periode selama').safeParse({
       from: q.afterFrom,
       to: q.afterTo,
     });
@@ -77,7 +77,7 @@ export const GoalOutcomeInput = z
     if (before.data.to >= after.data.from)
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Periode sebelum harus selesai sebelum periode sesudah mulai',
+        message: 'Periode sebelum harus selesai sebelum periode selama mulai',
         path: ['afterFrom'],
       });
     return {

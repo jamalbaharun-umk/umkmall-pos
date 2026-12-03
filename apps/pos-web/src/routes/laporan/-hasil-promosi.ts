@@ -1,0 +1,134 @@
+import { rupiah } from '../../lib/rupiah'
+
+// V3-09 (design 69) "Hasil promosi": pure parts of the report screen, tested apart. pos-api computes every figure.
+
+export type PromoStatus = 'running' | 'ended' | 'upcoming'
+export type Promo = { id: string; code: string; name: string; startDate: string; expired: string; status: PromoStatus }
+export type CompareShift = 'previous' | 'week'
+export type Window = {
+  from: string
+  to: string
+  revenue: number
+  orders: number
+  averageOrder: number
+  newCustomers: number
+  returningCustomers: number
+  ordersWithoutCustomer: number
+}
+export type PromoResult = {
+  today: string
+  shift: CompareShift
+  days: number
+  requestedTo: string
+  running: boolean
+  comparable: boolean
+  before: Window
+  during: Window
+  change: { revenue: number; revenuePct: number | null; ordersPct: number | null; averageOrderPct: number | null }
+  discountGiven: number
+  vouchers: { code: string; name: string; uses: number; kuotaLeft: number; discountGiven: number }[]
+}
+export type PromoSearch = { promo?: string; from?: string; to?: string; shift?: 'week' }
+
+export const STATUS_LABEL: Record<PromoStatus, string> = { running: 'Berjalan', ended: 'Selesai', upcoming: 'Belum mulai' }
+export const STATUS_TONE: Record<PromoStatus, 'success' | 'light' | 'warning'> = {
+  running: 'success',
+  ended: 'light',
+  upcoming: 'warning',
+}
+export const NOTE = 'Hari ramai, libur, atau gajian bisa ikut memengaruhi. Angka hanya dari penjualan di POS.'
+export const SHIFTS: { value: CompareShift; label: string }[] = [
+  { value: 'previous', label: 'Hari tepat sebelumnya' },
+  { value: 'week', label: 'Hari sama minggu lalu' },
+]
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const isDate = (v: unknown): v is string => typeof v === 'string' && DATE_RE.test(v) && !Number.isNaN(Date.parse(v))
+const isId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)
+
+/** The URL's search: a promotion id, own dates (both or neither), and the weekday shift. Anything else is dropped. */
+export function asPromoSearch(s: Record<string, unknown>): PromoSearch {
+  const out: PromoSearch = {}
+  if (isId(s.promo)) out.promo = s.promo
+  if (isDate(s.from) && isDate(s.to) && s.from <= s.to) {
+    out.from = s.from
+    out.to = s.to
+  }
+  if (s.shift === 'week') out.shift = 'week'
+  return out
+}
+
+/** The promotion a plain link opens: the first one that has started (pos-api lists running ones first). */
+export const defaultPromo = (promos: Promo[]) => promos.find((p) => p.status !== 'upcoming')
+
+/**
+ * What the page compares: own dates win (title of the promotion they came from, if any), else the chosen promotion's
+ * own dates, else the default one. Null when there is nothing to show yet.
+ */
+export function chosenWindow(promos: Promo[], s: PromoSearch): { promo?: Promo; from: string; to: string } | null {
+  const picked = (s.promo && promos.find((p) => p.id === s.promo)) || (s.from ? undefined : defaultPromo(promos))
+  if (s.from && s.to) return { promo: picked || undefined, from: s.from, to: s.to }
+  if (!picked) return null
+  return { promo: picked, from: picked.startDate, to: picked.expired }
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+const dm = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
+
+/** "25 sampai 28 Nov", "28 Nov sampai 3 Des", "3 Des". The year is left out, as in the design. */
+export function shortRange(from: string, to: string): string {
+  if (from === to) return dm(from)
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8, 10))} sampai ${dm(to)}`
+  return `${dm(from)} sampai ${dm(to)}`
+}
+
+/** "Selama promo 25 sampai 28 Nov" or, while it runs, "Berjalan, sampai hari ini (3 Des)". */
+export const duringText = (r: PromoResult) =>
+  r.running ? `Berjalan, sampai hari ini (${dm(r.today)})` : `Selama promo ${shortRange(r.during.from, r.during.to)}`
+
+export const beforeText = (r: PromoResult) => `Sebelum promo ${shortRange(r.before.from, r.before.to)}`
+
+/** The sentence by the main figure: revenue up or down, and the voucher discount given. Never "untung". */
+export function headline(r: PromoResult): string {
+  const d = r.change.revenue
+  const move = d === 0 ? 'Omzet sama' : `Omzet ${d > 0 ? 'naik' : 'turun'} ${rupiah(Math.abs(d))}`
+  return `${move}, diskon voucher diberikan ${rupiah(r.discountGiven)}.`
+}
+
+/** "+40%", "-12,5%", or nothing when there was no sale before to compare with. */
+export function pctText(x: number | null): string | null {
+  if (x === null) return null
+  const s = Math.abs(x).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  return x > 0 ? `+${s}%` : x < 0 ? `-${s}%` : '0%'
+}
+
+/** Two bars from zero: each as a percent of the larger. A figure above zero keeps a sliver. */
+export function pairWidths(before: number, during: number): [number, number] {
+  const max = Math.max(before, during)
+  const w = (x: number) => (max <= 0 || x <= 0 ? 0 : Math.max(2, Math.round((x * 100) / max)))
+  return [w(before), w(during)]
+}
+
+/** "37 dipakai, sisa kuota 63". */
+export const voucherUseText = (v: { uses: number; kuotaLeft: number }) => `${v.uses} dipakai, sisa kuota ${v.kuotaLeft}`
+
+/** Customers are people; orders without a name are said apart and never added to them (verdict on design 69). */
+export function customerNote(r: PromoResult): string {
+  const b = r.before
+  return `${r.during.ordersWithoutCustomer} pesanan tanpa nama pelanggan tidak dihitung. Sebelum promo: ${b.newCustomers} baru, ${b.returningCustomers} kembali, ${b.ordersWithoutCustomer} tanpa nama.`
+}
+
+/** The picker's search: name or code, any case. */
+export function filterPromos(promos: Promo[], q: string): Promo[] {
+  const t = q.trim().toLowerCase()
+  if (!t) return promos
+  return promos.filter((p) => p.name.toLowerCase().includes(t) || p.code.toLowerCase().includes(t))
+}
+
+/** A date range the "Ubah tanggal" form can send, or its message. */
+export function rangeError(from: string, to: string, today: string): string | undefined {
+  if (!isDate(from) || !isDate(to)) return 'Isi kedua tanggal'
+  if (from > to) return 'Tanggal akhir tidak boleh sebelum tanggal mulai'
+  if (from > today) return 'Promosi belum mulai. Pilih tanggal mulai sampai hari ini.'
+  return undefined
+}

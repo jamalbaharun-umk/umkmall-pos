@@ -222,7 +222,7 @@ export class InsightsService {
     ];
     if (q.afterTo >= (t.today as string))
       unknowns.push(
-        'Periode sesudah belum selesai, jadi angkanya masih bisa bertambah.',
+        'Periode selama belum selesai, jadi angkanya masih bisa bertambah.',
       );
     if (before.days !== after.days)
       unknowns.push(
@@ -230,7 +230,7 @@ export class InsightsService {
       );
     if (after.ordersWithoutCustomer > 0)
       unknowns.push(
-        `${after.ordersWithoutCustomer} dari ${after.orders} pesanan periode sesudah tidak mencatat pelanggan, jadi pelanggan baru dan kembali hanya dari pesanan yang mencatatnya.`,
+        `${after.ordersWithoutCustomer} dari ${after.orders} pesanan periode selama tidak mencatat pelanggan, jadi pelanggan baru dan kembali hanya dari pesanan yang mencatatnya.`,
       );
     return {
       timezone: tz,

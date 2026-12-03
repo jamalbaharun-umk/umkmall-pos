@@ -8,7 +8,7 @@ describe('pdfQuery', () => {
     expect(pdfQuery(new URLSearchParams())).toBe('')
   })
   it('has a path for every report', () => {
-    expect(Object.keys(PDF_PATHS).sort()).toEqual(['asal-pembeli', 'kasbon', 'pembelian', 'penjualan', 'penjualan-pengeluaran', 'produk', 'shift', 'untung-rugi'])
+    expect(Object.keys(PDF_PATHS).sort()).toEqual(['asal-pembeli', 'hasil-promosi', 'kasbon', 'pembelian', 'penjualan', 'penjualan-pengeluaran', 'produk', 'shift', 'untung-rugi'])
   })
 })
 

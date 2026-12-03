@@ -67,5 +67,6 @@ export class InsightsController {
   imports: [ReportsModule, RecipesModule],
   controllers: [InsightsController],
   providers: [InsightsService, DashboardWidgetsService],
+  exports: [InsightsService],
 })
 export class InsightsModule {}
