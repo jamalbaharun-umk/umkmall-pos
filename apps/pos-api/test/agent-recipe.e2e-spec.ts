@@ -8,6 +8,7 @@ import postgres from 'postgres';
 import request from 'supertest';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
+import { allowAgent } from './support/agent-access';
 
 type Store = Awaited<ReturnType<typeof createStore>>;
 type Json = Record<string, any>;
@@ -37,6 +38,7 @@ describe('agent recipes (UMK-2127)', () => {
   });
 
   async function agent(store: Store, scopes = ['pos.read', 'pos.write']) {
+    await allowAgent(store.userId);
     const r = await http()
       .post('/auth/dev/agent-session')
       .send({ userId: store.userId, scopes })
@@ -500,6 +502,7 @@ describe('agent recipes (UMK-2127)', () => {
     expect(r.error).toMatch(/pos\.write/);
     expect(await recipeCount()).toBe(before);
     // The routes are shut to a read-only agent as well.
+    await allowAgent(a.userId);
     const s = await http()
       .post('/auth/dev/agent-session')
       .send({ userId: a.userId, scopes: ['pos.read'] })
