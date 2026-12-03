@@ -20,6 +20,7 @@ import {
   deleteLogo,
   deleteQris,
   loadSettings,
+  saveBuyerSource,
   saveAppSettings,
   saveProfile,
   uploadLogo,
@@ -29,7 +30,8 @@ import {
 
 export const Route = createFileRoute('/pengaturan/')({
   // F3-02: a new store-QRIS method and the till link open the Pembayaran tab directly.
-  validateSearch: (s: Record<string, unknown>): { tab?: 'pembayaran' } => (s.tab === 'pembayaran' ? { tab: 'pembayaran' } : {}),
+  validateSearch: (s: Record<string, unknown>): { tab?: 'pembayaran' | 'aplikasi' } =>
+    s.tab === 'pembayaran' || s.tab === 'aplikasi' ? { tab: s.tab } : {},
   loader: () => loadSettings(),
   pendingComponent: PageLoading,
   errorComponent: PageError,
@@ -50,7 +52,7 @@ const TIMEZONES = [
 
 /** Lakasir's General Setting: Profile (shop name, business type, address, logo), App (tax, timezone), About. */
 function SettingsPage() {
-  const { profile, taxBps, timezone } = Route.useLoaderData()
+  const { profile, taxBps, timezone, buyerSourceEnabled } = Route.useLoaderData()
   const canEdit = useCan('catalog.manage')
   // The daily target is set by the owner (owner ruling); an admin with catalog.manage does not see the form.
   const owner = useIsOwner()
@@ -81,6 +83,7 @@ function SettingsPage() {
           <TabsContent value="aplikasi">
             <AppForm taxBps={taxBps} timezone={timezone} onSaved={onSaved} />
             <ScanBeepCard />
+            <BuyerSourceCard enabled={buyerSourceEnabled} />
             {owner && <DailyTargetForm />}
           </TabsContent>
           <TabsContent value="tentang">
@@ -493,6 +496,57 @@ function ScanBeepCard() {
         </p>
       </div>
       <Switch label="Bunyi scan" checked={on} onCheckedChange={setOn} />
+    </Panel>
+  )
+}
+
+/**
+ * V3-08 (design 68): the pay screen asks "Pembeli tahu dari" while this is on. A store setting (same permission as
+ * the rest of this tab), off by default; the only toast of the feature is here, never on each sale.
+ */
+function BuyerSourceCard({ enabled }: { enabled: boolean | null }) {
+  const router = useRouter()
+  const [on, setOn] = useState(enabled === true)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => setOn(enabled === true), [enabled])
+  async function change(next: boolean) {
+    if (busy) return
+    setBusy(true)
+    setOn(next)
+    const res = await saveBuyerSource({ data: { enabled: next } }).catch((): { error: string; status: number } => ({
+      error: GENERIC_ERROR,
+      status: 0,
+    }))
+    setBusy(false)
+    if (res.error) {
+      setOn(!next)
+      return showError(res, {
+        action: 'menyimpan pengaturan',
+        title: 'Pengaturan belum bisa disimpan',
+        fallback: 'Saklar tetap seperti semula.',
+        retry: () => void change(next),
+      })
+    }
+    notifySuccess('Pengaturan tersimpan')
+    await router.invalidate()
+  }
+  return (
+    <Panel className="mt-4 flex items-center justify-between gap-4 p-6">
+      <div className="min-w-0">
+        <p className="font-semibold text-default-primary">Catat asal pembeli</p>
+        <p className="text-sm text-default-secondary">
+          {enabled === null
+            ? 'Pengaturan ini belum bisa dimuat. Muat ulang halaman.'
+            : 'Layar bayar menanyakan pembeli tahu dari mana. Kasir boleh melewatinya. Mati secara bawaan.'}
+        </p>
+      </div>
+      <Switch
+        label="Catat asal pembeli"
+        checked={on}
+        loading={busy}
+        disabled={enabled === null}
+        onCheckedChange={(v) => void change(v)}
+      />
     </Panel>
   )
 }

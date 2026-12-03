@@ -52,10 +52,16 @@ async function write(path: string, method: string, body?: unknown): Promise<Resu
 export const loadSettings = createServerFn({ method: 'GET' }).handler(async () => {
   const [profile, sales, reports] = await Promise.all([
     read<Profile>('/store/profile'),
-    read<{ taxBps: number }>('/sales/settings'),
+    read<{ taxBps: number; buyerSourceEnabled?: boolean }>('/sales/settings'),
     read<{ timezone: string }>('/reports/settings'),
   ])
-  return { profile: profile!, taxBps: sales?.taxBps ?? null, timezone: reports?.timezone ?? null }
+  return {
+    profile: profile!,
+    taxBps: sales?.taxBps ?? null,
+    timezone: reports?.timezone ?? null,
+    // V3-08: null when the sales settings could not be read (the switch then says so instead of guessing).
+    buyerSourceEnabled: sales ? sales.buyerSourceEnabled === true : null,
+  }
 })
 
 export const saveProfile = createServerFn({ method: 'POST' })
@@ -100,3 +106,8 @@ export const saveAppSettings = createServerFn({ method: 'POST' })
     const tz = await write('/reports/settings', 'PUT', { timezone: data.timezone })
     return tz.error ? { error: tz.error, errors: tz.errors } : {}
   })
+
+/** V3-08 (design 68): "Catat asal pembeli", saved at once like every switch. */
+export const saveBuyerSource = createServerFn({ method: 'POST' })
+  .validator((d: { enabled: boolean }) => ({ enabled: d.enabled === true }))
+  .handler(({ data }) => write('/buyer-sources/setting', 'PUT', data))

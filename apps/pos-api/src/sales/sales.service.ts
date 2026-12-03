@@ -798,6 +798,11 @@ export class SalesService {
         holdNumber: charged ? settings.number : null,
         holdDay: charged ? settings.day : null,
         completedAt: charged ? null : sql`clock_timestamp()`,
+        // V3-08: the till's answer, only while the store asks for it; an agent's sale never carries one.
+        buyerSource:
+          settings.buyerSourceEnabled && s.kind !== 'agent'
+            ? (input.buyerSource ?? null)
+            : null,
         shiftId: shift.id,
         actorId: s.actorId,
         actorKind: s.kind,
@@ -2035,10 +2040,17 @@ export class SalesService {
 
   async settings(tenantId: string) {
     const [row] = await this.db
-      .select({ taxBps: salesSettings.taxBps })
+      .select({
+        taxBps: salesSettings.taxBps,
+        buyerSourceEnabled: salesSettings.buyerSourceEnabled,
+      })
       .from(salesSettings)
       .where(eq(salesSettings.tenantId, tenantId));
-    return { taxBps: row?.taxBps ?? 0 };
+    // V3-08: whether the pay screen asks where the buyer heard of the store.
+    return {
+      taxBps: row?.taxBps ?? 0,
+      buyerSourceEnabled: row?.buyerSourceEnabled ?? false,
+    };
   }
 
   /**

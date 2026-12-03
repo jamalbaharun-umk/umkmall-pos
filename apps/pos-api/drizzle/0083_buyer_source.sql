@@ -1,0 +1,3 @@
+ALTER TABLE "pos"."sales" ADD COLUMN "buyer_source" text;--> statement-breakpoint
+ALTER TABLE "pos"."sales_settings" ADD COLUMN "buyer_source_enabled" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "pos"."sales" ADD CONSTRAINT "sales_buyer_source_ck" CHECK ("pos"."sales"."buyer_source" is null or "pos"."sales"."buyer_source" in ('walk_in', 'instagram', 'whatsapp', 'tiktok', 'marketplace', 'other'));

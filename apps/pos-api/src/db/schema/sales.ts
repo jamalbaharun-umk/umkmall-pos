@@ -154,6 +154,10 @@ export const salesSettings = pos
       // including 0% (never moved after; null until the owner saves it).
       dailyTarget: rupiah('daily_target'),
       taxSetAt: timestamp('tax_set_at', { withTimezone: true }),
+      // V3-08 (design 68): the pay screen asks where the buyer heard of the store. Off until the owner turns it on.
+      buyerSourceEnabled: boolean('buyer_source_enabled')
+        .notNull()
+        .default(false),
     },
     (t) => [
       check('sales_settings_tax_ck', sql`${t.taxBps} between 0 and 10000`),
@@ -193,6 +197,17 @@ export const CANCEL_REASONS = [
 ] as const;
 export type CancelReason = (typeof CANCEL_REASONS)[number];
 /** A sale that was rung up: what lists, reports and shift totals count. */
+/** V3-08: where a buyer heard of the store, in the pay screen's order (the database check holds the same list). */
+export const BUYER_SOURCES = [
+  'walk_in',
+  'instagram',
+  'whatsapp',
+  'tiktok',
+  'marketplace',
+  'other',
+] as const;
+export type BuyerSource = (typeof BUYER_SOURCES)[number];
+
 export const FINAL_SALE_STATUSES = ['completed', 'void'] as const;
 
 export const sales = pos
@@ -229,6 +244,8 @@ export const sales = pos
       memberId: uuid('member_id'),
       voucherId: uuid('voucher_id'),
       voucherDiscount: rupiah('voucher_discount').notNull().default(0),
+      // V3-08: where the buyer heard of the store (BUYER_SOURCES), chosen at the till; null = not asked or skipped.
+      buyerSource: text('buyer_source'),
       taxBps: integer('tax_bps').notNull().default(0),
       tax: rupiah('tax').notNull().default(0),
       total: rupiah('total').notNull(),
@@ -304,6 +321,10 @@ export const sales = pos
         'sales_hold_day_ck',
         sql`(${t.holdNumber} is null) = (${t.holdDay} is null)
           and (${t.cancelReason} is null or ${t.status} = 'cancelled')`,
+      ),
+      check(
+        'sales_buyer_source_ck',
+        sql`${t.buyerSource} is null or ${t.buyerSource} in ('walk_in', 'instagram', 'whatsapp', 'tiktok', 'marketplace', 'other')`,
       ),
       check(
         'sales_status_ck',

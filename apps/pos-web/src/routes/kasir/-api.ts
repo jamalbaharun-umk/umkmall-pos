@@ -13,6 +13,7 @@ import { barcodePath, exactMatch } from '@/lib/barcode-scan'
 import { tillCodeOf } from './-refusal-code'
 import { asTillProduct } from './-stock'
 import { storeHeaderOf } from './-store-header-lines'
+import type { BuyerSource } from './-buyer-source'
 
 // Server functions for the U3 cashier. pos-api computes every price and total; these only relay.
 
@@ -267,11 +268,11 @@ export const loadCashier = createServerFn().handler(async () => {
   const pinRequired = discountPinRequired !== false
   const noQris = { configured: false, version: '' }
   if (!shift)
-    return { shift: null, lastClosing: lastClosing ?? null, pinRequired, products: [], taxBps: 0, methods: [] as PaymentMethod[], qris: noQris, chargeable: [] as string[], onlineUnavailable: false, banks: {} as Record<string, Bank[]> }
+    return { shift: null, lastClosing: lastClosing ?? null, pinRequired, products: [], taxBps: 0, buyerSourceEnabled: false, methods: [] as PaymentMethod[], qris: noQris, chargeable: [] as string[], onlineUnavailable: false, banks: {} as Record<string, Bank[]> }
   // shortcut: first 100 active products, searched in the browser; add server search when catalogs grow.
   const [page, settings, methods, profile, chargeable] = await Promise.all([
     load<{ data: Product[] }>('/catalog/products?perPage=100&use=sale'),
-    load<{ taxBps: number }>('/sales/settings'),
+    load<{ taxBps: number; buyerSourceEnabled?: boolean }>('/sales/settings'),
     load<{ data: PaymentMethod[] }>('/payment-methods'),
     // UMK-1992: any session reads the profile; only the QRIS flag and a cache-busting stamp are used here.
     load<{ qrisConfigured: boolean; updatedAt: string | null }>('/store/profile'),
@@ -285,6 +286,8 @@ export const loadCashier = createServerFn().handler(async () => {
     pinRequired,
     products: page.data.filter((p) => p.isActive).map(asTillProduct),
     taxBps: settings.taxBps,
+    // V3-08: the pay screen asks "Pembeli tahu dari" only while the store turned it on.
+    buyerSourceEnabled: settings.buyerSourceEnabled === true,
     methods: methods.data,
     qris: { configured: profile.qrisConfigured, version: profile.updatedAt ?? '' },
     chargeable: chargeable.methods,
@@ -380,6 +383,8 @@ export type SaleInput = {
   ownerPin?: string
   /** a3-03: the EDC machine's approval code of a card sale (debit kind only). */
   edcApprovalCode?: string
+  /** V3-08: where the buyer heard of the store, when the store asks and the cashier picked one. */
+  buyerSource?: BuyerSource
 }
 export const createSale = createServerFn({ method: 'POST' })
   .validator((d: SaleInput) => d)

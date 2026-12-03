@@ -215,5 +215,6 @@ export class ReportExportController {
   imports: [ReportsModule, ExpensesModule],
   controllers: [ReportExportController],
   providers: [SalesExpensesService, ReportVisualsService, ReportPdfService],
+  exports: [ReportPdfService],
 })
 export class ReportExportModule {}

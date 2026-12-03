@@ -25,7 +25,12 @@ export async function takeNumber(
   tenantId: string,
   counter: 'receipt' | 'hold',
   at?: Date,
-): Promise<{ number: number; taxBps: number; day: string | null }> {
+): Promise<{
+  number: number;
+  taxBps: number;
+  day: string | null;
+  buyerSourceEnabled: boolean;
+}> {
   if (counter === 'receipt') {
     const [row] = await tx
       .insert(salesSettings)
@@ -37,6 +42,7 @@ export async function takeNumber(
       .returning({
         number: salesSettings.lastSaleNumber,
         taxBps: salesSettings.taxBps,
+        buyerSourceEnabled: salesSettings.buyerSourceEnabled,
       });
     return { ...row, day: null };
   }
@@ -59,6 +65,7 @@ export async function takeNumber(
       number: salesSettings.lastHoldNumber,
       taxBps: salesSettings.taxBps,
       day: salesSettings.holdNumberDay,
+      buyerSourceEnabled: salesSettings.buyerSourceEnabled,
     });
   return row;
 }

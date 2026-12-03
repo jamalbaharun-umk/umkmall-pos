@@ -22,6 +22,7 @@ import { Route as KasirMasukRouteImport } from './routes/kasir/masuk'
 import { Route as KasirTutupRouteImport } from './routes/kasir/tutup'
 import { Route as LaporanIndexRouteImport } from './routes/laporan/index'
 import { Route as LaporanJenisRouteImport } from './routes/laporan/$jenis'
+import { Route as LaporanAsalPembeliRouteImport } from './routes/laporan/asal-pembeli'
 import { Route as LaporanPenjualanPengeluaranRouteImport } from './routes/laporan/penjualan-pengeluaran'
 import { Route as LaporanUntungRugiRouteImport } from './routes/laporan/untung-rugi'
 import { Route as MasukDevRouteImport } from './routes/masuk/dev'
@@ -150,6 +151,11 @@ const LaporanIndexRoute = LaporanIndexRouteImport.update({
 const LaporanJenisRoute = LaporanJenisRouteImport.update({
   id: '/laporan/$jenis',
   path: '/laporan/$jenis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaporanAsalPembeliRoute = LaporanAsalPembeliRouteImport.update({
+  id: '/laporan/asal-pembeli',
+  path: '/laporan/asal-pembeli',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaporanPenjualanPengeluaranRoute =
@@ -488,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
+  '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
@@ -567,6 +574,7 @@ export interface FileRoutesByTo {
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
+  '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
@@ -647,6 +655,7 @@ export interface FileRoutesById {
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
+  '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
@@ -728,6 +737,7 @@ export interface FileRouteTypes {
     | '/kasir/masuk'
     | '/kasir/tutup'
     | '/laporan/$jenis'
+    | '/laporan/asal-pembeli'
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
@@ -807,6 +817,7 @@ export interface FileRouteTypes {
     | '/kasir/masuk'
     | '/kasir/tutup'
     | '/laporan/$jenis'
+    | '/laporan/asal-pembeli'
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
@@ -886,6 +897,7 @@ export interface FileRouteTypes {
     | '/kasir/masuk'
     | '/kasir/tutup'
     | '/laporan/$jenis'
+    | '/laporan/asal-pembeli'
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
@@ -966,6 +978,7 @@ export interface RootRouteChildren {
   KasirMasukRoute: typeof KasirMasukRoute
   KasirTutupRoute: typeof KasirTutupRoute
   LaporanJenisRoute: typeof LaporanJenisRoute
+  LaporanAsalPembeliRoute: typeof LaporanAsalPembeliRoute
   LaporanPenjualanPengeluaranRoute: typeof LaporanPenjualanPengeluaranRoute
   LaporanUntungRugiRoute: typeof LaporanUntungRugiRoute
   MasukDevRoute: typeof MasukDevRoute
@@ -1127,6 +1140,13 @@ declare module '@tanstack/react-router' {
       path: '/laporan/$jenis'
       fullPath: '/laporan/$jenis'
       preLoaderRoute: typeof LaporanJenisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/laporan/asal-pembeli': {
+      id: '/laporan/asal-pembeli'
+      path: '/laporan/asal-pembeli'
+      fullPath: '/laporan/asal-pembeli'
+      preLoaderRoute: typeof LaporanAsalPembeliRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/laporan/penjualan-pengeluaran': {
@@ -1590,6 +1610,7 @@ const rootRouteChildren: RootRouteChildren = {
   KasirMasukRoute: KasirMasukRoute,
   KasirTutupRoute: KasirTutupRoute,
   LaporanJenisRoute: LaporanJenisRoute,
+  LaporanAsalPembeliRoute: LaporanAsalPembeliRoute,
   LaporanPenjualanPengeluaranRoute: LaporanPenjualanPengeluaranRoute,
   LaporanUntungRugiRoute: LaporanUntungRugiRoute,
   MasukDevRoute: MasukDevRoute,

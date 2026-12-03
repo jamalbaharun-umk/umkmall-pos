@@ -2,6 +2,7 @@ import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
+import { periodRange, type BuyerSourceReport, type SourcePeriod } from './-asal-pembeli'
 
 // Server functions for U5 reports. pos-api computes every number (integer rupiah); these only relay.
 
@@ -145,3 +146,19 @@ export const loadKasbonCustomer = createServerFn()
 export const loadKasbonSummary = createServerFn().handler(() => load<KasbonSummary>('/reports/receivables/summary'))
 
 export { rupiah } from '@/components/page'
+
+/** V3-08 "Omzet per asal pembeli": the period's dates come from the store's today (its timezone). */
+export const loadBuyerSources = createServerFn()
+  .validator((p: SourcePeriod) => p)
+  .handler(async ({ data }): Promise<Result<BuyerSourceReport>> => {
+    const s = await load<{ timezone: string }>('/reports/settings')
+    const tz = s.ok ? s.data.timezone : 'Asia/Jakarta'
+    let today: string
+    try {
+      today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date())
+    } catch {
+      today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+    }
+    const { from, to } = periodRange(data, today)
+    return load<BuyerSourceReport>(`/buyer-sources/report?from=${from}&to=${to}`)
+  })

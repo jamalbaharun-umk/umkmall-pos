@@ -492,6 +492,8 @@ describe('repo guards', () => {
       path.join('agent', 'ledger.controller.ts'),
       // UMK-1960: one sale by id, just completed, for its event's kinds (no aggregate).
       path.join('analytics', 'analytics.ts'),
+      // V3-08 omzet per asal pembeli: completed sales only (`status = 'completed'`, voided sales left out).
+      path.join('buyer-sources', 'buyer-sources.controller.ts'),
       // V3 insights: completed sales only, the daily target by FINAL_SALE_STATUSES.
       path.join('insights', 'insights.service.ts'),
       // Activation metrics (UMK-2131): receipts only.

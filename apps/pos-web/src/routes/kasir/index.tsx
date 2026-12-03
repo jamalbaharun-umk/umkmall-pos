@@ -105,6 +105,8 @@ import { AdminPinReminder } from './-approver-fields'
 import { UnpricedReminder } from './-unpriced-reminder'
 import { AwaitingList, OnlineWait, ResumeGate, useResumeChecks, type OnlineFinish } from './-online-pay'
 import { closedLabel, holdLabel, keepPolling, parsePayment, receiptLabel, saleFailure, type ResumeDecision, type SalePayment } from './-online'
+import { sourceToSend, type BuyerSource } from './-buyer-source'
+import { BuyerSourceRow } from './-buyer-source-row'
 import {
   canAck,
   finishPlan,
@@ -189,7 +191,7 @@ export const Route = createFileRoute('/kasir/')({
 })
 
 function CashierPage() {
-  const { shift, lastClosing, pinRequired, products, taxBps, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
+  const { shift, lastClosing, pinRequired, products, taxBps, buyerSourceEnabled, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
   const { menunggu, pembantu } = Route.useSearch()
   const helper = useIsHelper()
   const owner = useIsOwner()
@@ -199,7 +201,7 @@ function CashierPage() {
   return (
     <>
       {shift ? (
-        <Register products={products} taxBps={taxBps} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} />
+        <Register products={products} taxBps={taxBps} buyerSourceEnabled={buyerSourceEnabled} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} />
       ) : (
         <OpenShift last={lastClosing} />
       )}
@@ -312,6 +314,7 @@ type Qris = { configured: boolean; version: string }
 function Register({
   products,
   taxBps,
+  buyerSourceEnabled,
   methods,
   qris,
   chargeable,
@@ -333,6 +336,8 @@ function Register({
   banks: Record<string, Bank[]>
   /** UMK-2123: false for a solo owner, whose discount above 30% needs no PIN. */
   pinRequired: boolean
+  /** V3-08: the store asks "Pembeli tahu dari" on the pay screen. */
+  buyerSourceEnabled: boolean
   /** The open shift: its day and sales for "Tutup kemarin dulu" (UMK-2122). */
   shift: { id: string; openedAt: string; revenue?: number; openingCash: number; openedAutomatically?: boolean; openingCheckedAt?: string | null }
   /** `?menunggu=` of the URL: `daftar` opens the waiting list, a sale id opens that sale (the shift close links here). */
@@ -1307,6 +1312,7 @@ function Register({
           onlineUnavailable={onlineUnavailable}
           banks={banks}
           onlineBlocked={onlineBlocked(pend.state)}
+          buyerSourceEnabled={buyerSourceEnabled}
           qris={qris}
           member={member}
           onMemberChange={setMember}
@@ -1455,6 +1461,7 @@ function PayDialog({
   onClearOrder,
   onAwaiting,
   onlineBlocked,
+  buyerSourceEnabled,
 }: {
   subtotal: number
   /** UMK-1990: the cart's line discounts, and the amount after them and the voucher (tax comes after both). */
@@ -1487,8 +1494,11 @@ function PayDialog({
   onAwaiting: (payment: SalePayment, ev: PendingEvent) => void
   /** A sale remembered before a reload is still unchecked: online methods wait (cash is never blocked). */
   onlineBlocked: boolean
+  /** V3-08: show the folded "Pembeli tahu dari" row. */
+  buyerSourceEnabled: boolean
 }) {
   const lost = useLost()
+  const [buyerSource, setBuyerSource] = useState<BuyerSource | null>(null)
   const router = useRouter()
   const navigate = useNavigate()
   // UMK-2162: "Ke Pembelian" on a short recipe ingredient is for the owner only (design 66).
@@ -1645,6 +1655,7 @@ function PayDialog({
       dueDays: isCredit && dueDaysText !== null ? dueDays : undefined,
       edcApprovalCode: edcCodeToSend(method?.kind, edcCode),
       ownerPin,
+      buyerSource: sourceToSend(buyerSourceEnabled, buyerSource),
     }
     setUnsent(undefined)
     const res = await createSale({ data: { key: sendKey, ...fields } }).catch((e: unknown) => {
@@ -2072,6 +2083,7 @@ function PayDialog({
               </div>
             </>
           )}
+          {buyerSourceEnabled && <BuyerSourceRow value={buyerSource} onChange={setBuyerSource} disabled={busy} />}
           {!pend.durable && (
             <Alert variant="warning" size="small" role="alert">
               {NOT_STORED_TEXT}

@@ -12,6 +12,8 @@ export const PDF_PATHS: Record<string, string> = {
   'untung-rugi': '/reports/pdf/profit-loss',
   kasbon: '/reports/pdf/receivables',
   'penjualan-pengeluaran': '/reports/sales-expenses/pdf',
+  // V3-08: Omzet per asal pembeli.
+  'asal-pembeli': '/buyer-sources/report/pdf',
 }
 
 const PASS = ['from', 'to', 'period', 'filter', 'scale', 'count', 'include'] as const
