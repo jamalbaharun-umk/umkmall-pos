@@ -6,6 +6,7 @@ import request from 'supertest';
 import { beforeWindow } from '../src/promo-results/promo-results.controller';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
+import { pdfText } from './support/pdf-text';
 import { createCashier } from './support/staff';
 
 // V3-09 (design 69): "Hasil promosi", before and during a promotion, from goal_outcome's and voucher_report's figures.
@@ -248,5 +249,35 @@ describe('promotion results (V3-09)', () => {
     const list = (await get(other.auth, '/promo-results/promos').expect(200))
       .body;
     expect(list.promos).toEqual([]);
+  });
+
+  it('the PDF says what the screen says: no "naik" without a comparison, the running cut and the 366-day cut (g69-06, g69-21)', async () => {
+    const s = await shop();
+    await s.sell(1);
+    const pdf = async (query: string) => {
+      const res = await http()
+        .get(`/promo-results/pdf?${query}`)
+        .set('Authorization', s.auth)
+        .buffer(true)
+        .parse((r, cb) => {
+          const chunks: Buffer[] = [];
+          r.on('data', (c: Buffer) => chunks.push(c));
+          r.on('end', () => cb(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      return pdfText(res.body as Buffer).text.replace(/\s+/g, ' ');
+    };
+    const first = await pdf(`from=${today}&to=${today}`);
+    expect(first).toContain('Omzet selama promo');
+    expect(first).toContain('Tidak ada penjualan');
+    expect(first).not.toContain('Omzet naik');
+
+    const long = (await s.voucher('SETAHUN', day(-500), day(30)).expect(201))
+      .body as { id: string };
+    const cut = await pdf(`from=${day(-365)}&to=${day(30)}&promo=${long.id}`);
+    expect(cut).toContain('366 hari terakhir');
+    expect(cut).toContain('Pembanding dipotong sama panjang');
+    const own = await pdf(`from=${day(-3)}&to=${day(-1)}`);
+    expect(own).not.toContain('366 hari terakhir');
   });
 });

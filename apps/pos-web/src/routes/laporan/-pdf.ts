@@ -18,7 +18,7 @@ export const PDF_PATHS: Record<string, string> = {
   'hasil-promosi': '/promo-results/pdf',
 }
 
-const PASS = ['from', 'to', 'period', 'filter', 'scale', 'count', 'include', 'shift'] as const
+const PASS = ['from', 'to', 'period', 'filter', 'scale', 'count', 'include', 'shift', 'category', 'promo'] as const
 
 /** Only the keys pos-api reads; a tenant id or anything else never leaves the relay. */
 export function pdfQuery(params: URLSearchParams): string {

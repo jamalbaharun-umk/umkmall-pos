@@ -233,6 +233,15 @@ export class PromoResultsService {
 const range = (from: string, to: string) =>
   from === to ? dateLabel(from) : `${dateLabel(from)} sampai ${dateLabel(to)}`;
 
+/** The PDF's optional promotion: its own start date tells whether the window was cut to the last 366 days (g69-21). */
+const PdfPromo = z.object({
+  promo: z
+    .string()
+    .uuid({ message: 'Promosi tidak dikenal' })
+    .optional()
+    .catch(undefined),
+});
+
 @Controller('promo-results')
 @RequirePermission('reports.view')
 export class PromoResultsController {
@@ -259,19 +268,46 @@ export class PromoResultsController {
   ) {
     const query = validate(PromoResultInput, q);
     const r = await this.service.result(s.tenantId, query);
+    const promoId = PdfPromo.parse(q ?? {}).promo;
+    const promo = promoId
+      ? (await this.service.promos(s.tenantId)).promos.find(
+          (p) => p.id === promoId,
+        )
+      : undefined;
+    const cut = !!promo && promo.startDate < r.during.from;
     const file = await this.pdf.custom(s, {
       title: 'Hasil promosi',
       period: `Selama promo ${range(r.during.from, r.during.to)}${r.running ? ' (berjalan)' : ''}, sebelum promo ${range(r.before.from, r.before.to)}`,
       filename: `hasil-promosi-${r.during.from}-${r.during.to}.pdf`,
       build: (b) => {
+        // g69-06, g69-21: the PDF says what the screen says. Nothing sold before: no "naik", only what the promotion
+        // took, and the empty days are named.
+        const d = r.change.revenue;
         b.summary([
-          {
-            label: r.change.revenue >= 0 ? 'Omzet naik' : 'Omzet turun',
-            value: rp(Math.abs(r.change.revenue)),
-            strong: true,
-          },
+          r.comparable
+            ? {
+                label:
+                  d === 0 ? 'Omzet sama' : d > 0 ? 'Omzet naik' : 'Omzet turun',
+                value: rp(Math.abs(d)),
+                strong: true,
+              }
+            : {
+                label: 'Omzet selama promo',
+                value: rp(r.during.revenue),
+                strong: true,
+              },
           { label: 'Diskon voucher diberikan', value: rp(r.discountGiven) },
         ]);
+        if (!r.comparable)
+          b.note(
+            `Tidak ada penjualan ${range(r.before.from, r.before.to)}, jadi persen tidak dihitung.`,
+          );
+        if (r.running)
+          b.note(`Pembanding dipotong sama panjang: ${r.days} hari.`);
+        if (cut)
+          b.note(
+            `Promosi ini lebih dari ${MAX_SPAN_DAYS} hari, jadi yang dihitung hanya ${MAX_SPAN_DAYS} hari terakhir.`,
+          );
         b.chart(PromoResultsService.visual(r));
         const pctText = (x: number | null) =>
           x === null
