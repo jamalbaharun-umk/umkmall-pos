@@ -1,6 +1,6 @@
 import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note'
 import { MoneyPreview } from '@/components/money-shortcuts'
-import { Alert, Button, CheckBox, Icon, Select, TextField, Upload, toast } from '@umkmall/ui/primitives'
+import { Alert, Button, CheckBox, Icon, Select, Switch, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
@@ -45,6 +45,8 @@ import {
   type UnitRow,
 } from './-helpers'
 import { ActionRow } from '@/components/action-row'
+import { useCan } from '@/components/shell'
+import { ETALASE_TEXT, LOCK_TEXT, NEVER_TEXT, NOT_LIVE_TEXT, SAVED_TOAST, storefrontRefusal } from './-storefront'
 import { PackCostHelper } from './-pack-cost'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import { fieldScanResult, normalizeCode, type ScanResult } from '@/lib/barcode-scan'
@@ -74,7 +76,7 @@ const FIELD_LABELS: Record<string, string> = {
 }
 const FIELD_ORDER = ['file', 'name', 'barcodes', 'sku', 'categoryId', 'stock', 'lowStockThreshold', 'unit', 'costPrice', 'sellingPrice', 'units', 'priceTiers']
 
-const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers'] as const
+const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers', 'storefront'] as const
 
 /**
  * Lakasir's product form: images, name, barcodes (repeater), SKU (blank = generated), category, stock (create only),
@@ -96,6 +98,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
     sellingPrice: '',
     type: 'product' as ProductType,
     isActive: true,
+    storefront: false,
     barcodes: [] as string[],
     stock: '',
     lowStockThreshold: '5',
@@ -114,6 +117,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           sellingPrice: String(product.sellingPrice),
           type: product.type,
           isActive: product.isActive,
+          storefront: product.storefront ?? false,
           barcodes: product.barcodes,
           lowStockThreshold: String(product.lowStockThreshold),
           units: unitRowsOf(product.units),
@@ -132,6 +136,13 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   }
   const belowCost = !hasSellingPrice(form.type) ? null : belowCostText(Number(moneyPlain(form.costPrice) || '0'), Number(moneyPlain(form.sellingPrice) || '0'), form.unit)
   const verb = product ? 'menyimpan produk' : 'membuat produk'
+  const seesCost = useCan('reports.view')
+  // V3-13 (design 70): the switch locks for a product that cannot be shown, judged on what the form holds now.
+  const storefrontLock = storefrontRefusal({
+    isActive: form.isActive,
+    type: form.type,
+    sellingPrice: hasSellingPrice(form.type) ? Number(moneyPlain(form.sellingPrice) || '0') : 0,
+  })
   const fail = (failure: FailureLike | string) => {
     const f = typeof failure === 'string' ? { error: failure } : failure
     setError(f.error)
@@ -164,6 +175,8 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       sellingPrice,
       type: product ? form.type : typeOnCreate(form.type, form.stock),
       isActive: form.isActive,
+      // A locked switch sends nothing, so the stored choice stays for when the product can be shown again.
+      ...(storefrontLock ? {} : { storefront: form.storefront }),
       lowStockThreshold: Number(plainNumber(form.lowStockThreshold) || '5'),
       barcodes: form.barcodes.map((b) => b.trim()).filter(Boolean),
       units: unitsToInput(form.units),
@@ -197,8 +210,11 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
         const r = await uploadImage({ data: body })
         if (r.error) problems.push(`${file.name}: ${r.error}`)
       }
+      const newlyShown = input.storefront === true && !product?.storefront
       notifySuccess(
-        product
+        newlyShown
+          ? SAVED_TOAST
+          : product
           ? `Produk ${input.name} disimpan`
           : input.type === 'non_stock' && form.type === 'product'
             ? `Produk ${input.name} dibuat, bisa langsung dijual`
@@ -510,6 +526,37 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             checked={form.isActive}
             onChange={(e) => set('isActive', e.target.checked)}
           />
+        </div>
+        <div className="flex flex-col gap-2 md:col-span-2">
+          <Switch
+            label="Tampilkan di Etalase"
+            checked={form.storefront && !storefrontLock}
+            disabled={storefrontLock !== null}
+            onCheckedChange={(on) => set('storefront', on)}
+          />
+          <p className="text-sm text-default-secondary">
+            {storefrontLock ? LOCK_TEXT[storefrontLock] : form.storefront ? 'Siap tampil saat Etalase aktif.' : ETALASE_TEXT}
+          </p>
+          {errors.storefront && (
+            <p className="text-sm text-default-error" role="alert">
+              {errors.storefront}
+            </p>
+          )}
+          {form.storefront && !storefrontLock && (
+            <>
+              {files.length === 0 && (product?.images?.length ?? 0) === 0 && (
+                <p className="text-sm text-default-secondary">Belum ada foto. Produk dengan foto lebih menarik bagi pembeli.</p>
+              )}
+              {seesCost && belowCost && (
+                <Alert variant="warning" size="small" role="status">
+                  Harga jual di bawah modal. Produk tetap bisa siap tampil di Etalase.
+                </Alert>
+              )}
+            </>
+          )}
+          <Alert variant="info" size="small">
+            {NOT_LIVE_TEXT} {NEVER_TEXT}
+          </Alert>
         </div>
       </Panel>
 

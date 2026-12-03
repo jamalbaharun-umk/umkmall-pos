@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Dialog } from '@umkmall/ui'
-import { Alert, Badge, Button, SegmentedControl, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'

@@ -56,6 +56,11 @@ import { detectImage, OBJECT_STORAGE, type ObjectStorage } from './storage';
 /** a6-06: how many days ahead a batch's expiry counts as "Segera kedaluwarsa" (the dashboard widget's default). */
 export const EXPIRING_DAYS = 30;
 import { type AuditActor, recordAudit } from '../audit/record';
+import {
+  storefrontReady,
+  storefrontRefusal,
+  storefrontRefused,
+} from '../storefront/storefront';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -103,6 +108,7 @@ const productColumns = {
   sellingPrice: products.sellingPrice,
   type: products.type,
   isActive: products.isActive,
+  storefront: products.storefront,
   lowStockThreshold: products.lowStockThreshold,
   // UMK-2163: the till shows a group's variants as one tile with a size/colour picker.
   variantGroupId: products.variantGroupId,
@@ -252,6 +258,7 @@ export class CatalogService {
     // products summary tile counts the same set.
     if (q.cost === 'missing')
       filters.push(eq(products.costPrice, 0), ne(products.type, 'ingredient'));
+    if (q.storefront === 'ready') filters.push(storefrontReady);
     const where = and(...filters);
     const [rows, [{ total }], [stockCounts]] = await Promise.all([
       this.db
@@ -416,6 +423,14 @@ export class CatalogService {
       tiers: input.priceTiers ?? [],
     };
     this.assertPricing(pricing);
+    if (input.storefront) {
+      const refused = storefrontRefusal({
+        isActive: input.isActive ?? true,
+        type: input.type ?? 'product',
+        sellingPrice: input.sellingPrice,
+      });
+      if (refused) throw storefrontRefused(refused);
+    }
     const generate = !input.sku;
     // A generated SKU can race another create; retry with the next number.
     for (let attempt = 0; ; attempt++) {
@@ -442,6 +457,7 @@ export class CatalogService {
               sellingPrice: input.sellingPrice,
               type: input.type,
               isActive: input.isActive,
+              storefront: input.storefront,
               lowStockThreshold: input.lowStockThreshold,
               awaitingPrice,
             })
@@ -600,11 +616,26 @@ export class CatalogService {
       pricing = await this.db.transaction(async (tx) => {
         // The row lock makes "read the stored units and tiers, check, write" one step per product.
         const [locked] = await tx
-          .select({ unit: products.unit, sellingPrice: products.sellingPrice })
+          .select({
+            unit: products.unit,
+            sellingPrice: products.sellingPrice,
+            isActive: products.isActive,
+            type: products.type,
+            storefront: products.storefront,
+          })
           .from(products)
           .where(and(this.live(tenantId), eq(products.id, id)))
           .for('update');
         if (!locked) throw new NotFoundException();
+        // V3-13: turning the switch on is refused for a product that cannot be shown, judged on the saved result.
+        if (fields.storefront === true) {
+          const refused = storefrontRefusal({
+            isActive: fields.isActive ?? locked.isActive,
+            type: fields.type ?? locked.type,
+            sellingPrice: fields.sellingPrice ?? locked.sellingPrice,
+          });
+          if (refused) throw storefrontRefused(refused);
+        }
         const stored = (await loadPricing(tx, tenantId, [id])).get(id);
         const merged: ProductPricing = {
           unit: fields.unit ?? locked.unit,

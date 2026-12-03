@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."products" ADD COLUMN "storefront" boolean DEFAULT false NOT NULL;

@@ -5,6 +5,7 @@ import { refusalOf } from '@/lib/refusal'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
 import type { SaveWarning, TierInput, UnitInput } from './products/-helpers'
 import type { VariantBody } from './products/-variants'
+import type { BatchResult } from './products/-storefront'
 
 // Server functions for the catalog screens: every call goes server-side through the session client,
 // so the browser never holds the POS token. Mutations return { error } instead of throwing, for forms.
@@ -24,6 +25,8 @@ export type Product = {
   sellingPrice: number
   type: ProductType
   isActive: boolean
+  /** V3-13: the owner's "Tampilkan di Etalase" (shown only while eligible, `-storefront.ts`). */
+  storefront: boolean
   lowStockThreshold: number
   /** List responses only: on-hand for a tracked product, null for service and non-stock. */
   stock?: number | null
@@ -78,6 +81,8 @@ export type ProductInput = {
   sellingPrice: number
   type: ProductType
   isActive: boolean
+  /** V3-13: left out while the product cannot be shown, so a locked switch keeps the stored choice. */
+  storefront?: boolean
   lowStockThreshold: number
   barcodes: string[]
   // Each list replaces the stored one.
@@ -125,6 +130,8 @@ export type ProductSearch = {
   categoryId?: string
   stock?: 'low' | 'out' | 'expiring'
   cost?: 'missing'
+  /** V3-13: "Siap tampil" only. */
+  storefront?: 'ready'
   /** a6-04: newest first when absent. */
   sort?: ProductSort
   /** a6-04: rows per page, PER_PAGE when absent. */
@@ -144,6 +151,7 @@ export const listProducts = createServerFn({ method: 'GET' })
     if (data.categoryId) qs.set('categoryId', data.categoryId)
     if (data.stock) qs.set('stock', data.stock)
     if (data.cost) qs.set('cost', data.cost)
+    if (data.storefront) qs.set('storefront', data.storefront)
     if (data.sort) qs.set('sort', data.sort)
     qs.set('page', String(data.page ?? 1))
     qs.set('perPage', String(data.perPage ?? PER_PAGE))
@@ -361,4 +369,13 @@ export const updateVariant = createServerFn({ method: 'POST' })
       'PATCH',
       body,
     )
+  })
+
+/** V3-13 (design 70): "Tampilkan" or "Sembunyikan" for the chosen products; pos-api says what it left out and why. */
+export const setStorefront = createServerFn({ method: 'POST' })
+  .validator((d: { productIds: string[]; show: boolean }) => d)
+  .handler(async ({ data }): Promise<{ ok: true; result: BatchResult } | ({ ok: false } & Result)> => {
+    const res = await api('/storefront/products', { method: 'PUT', body: JSON.stringify(data) })
+    if (!res.ok) return { ok: false, ...(await refusalOf(res)) }
+    return { ok: true, result: (await res.json()) as BatchResult }
   })

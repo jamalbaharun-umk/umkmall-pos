@@ -30,6 +30,7 @@ import { SummariesModule } from './summaries/summaries.controller';
 import { InsightsModule } from './insights/insights.controller';
 import { BuyerSourcesModule } from './buyer-sources/buyer-sources.controller';
 import { PromoResultsModule } from './promo-results/promo-results.controller';
+import { StorefrontModule } from './storefront/storefront.controller';
 import { StoreModule } from './store/store.controller';
 import { VoidModule } from './void/void.controller';
 import { PaymentsModule } from './payments-client/payments.module';
@@ -71,6 +72,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     InsightsModule,
     BuyerSourcesModule,
     PromoResultsModule,
+    StorefrontModule,
     VoidModule,
     PaymentsModule,
     AuditModule,
