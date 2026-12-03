@@ -15,7 +15,7 @@ export const Route = createFileRoute('/laporan/csv/$jenis')({
         // Untung rugi and Pengeluaran show a period; the other reports a date range.
         const target = periodPath
           ? `${periodPath}?${periodCsvQuery(q.get('period'))}`
-          : `/reports/${report!.kind}/csv?${new URLSearchParams({ from: q.get('from') ?? '', to: q.get('to') ?? '', ...(q.get('cashier') && report!.kind === 'sales' ? { cashier: q.get('cashier')! } : {}) })}`
+          : `/reports/${report!.kind}/csv?${new URLSearchParams({ from: q.get('from') ?? '', to: q.get('to') ?? '', ...(q.get('cashier') && report!.kind === 'sales' ? { cashier: q.get('cashier')! } : {}), ...(q.get('category') && report!.kind === 'products' ? { category: q.get('category')! } : {}) })}`
         const res = await api(target).catch((e: unknown) => {
           if (isRedirect(e)) throw e
           return null

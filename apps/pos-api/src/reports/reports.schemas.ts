@@ -57,6 +57,14 @@ export const CashierQuery = z.object({
   ),
 });
 
+/** Product report and "Tidak laku": one category. Empty or missing means every product. */
+export const CategoryQuery = z.object({
+  category: z.preprocess(
+    (v) => (v === undefined || asText(v) === '' ? undefined : asText(v)),
+    z.string().uuid('Kategori tidak dikenal').optional(),
+  ),
+});
+
 export const PERIODS = ['today', 'week', 'month', 'year'] as const;
 export const DashboardQuery = z.object({
   period: z.preprocess(

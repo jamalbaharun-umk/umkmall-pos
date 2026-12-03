@@ -17,6 +17,7 @@ import { toCsv } from './csv';
 import { ReceivablesReportService } from './receivables-report.service';
 import {
   CashierQuery,
+  CategoryQuery,
   DashboardQuery,
   DateRange,
   ReceivablesCsvQuery,
@@ -257,15 +258,32 @@ export class ReportsController {
   @AgentRoute()
   @Get('products')
   products(@CurrentSession() s: PosSession, @Query() q: unknown) {
-    return this.reports.products(s.tenantId, parse(DateRange, q));
+    return this.reports.products(
+      s.tenantId,
+      parse(DateRange, q),
+      parse(CategoryQuery, q).category,
+    );
+  }
+
+  /** R10 r10-a8-02: stock that sold nothing in the last 30 store days, most valuable first. */
+  @Get('unsold')
+  unsold(@CurrentSession() s: PosSession, @Query() q: unknown) {
+    return this.reports.unsold(s.tenantId, {
+      categoryId: parse(CategoryQuery, q).category,
+    });
   }
 
   @Get('products/csv')
   @Header('Content-Type', CSV)
   @Header('Content-Disposition', 'attachment; filename="laporan-produk.csv"')
   async productsCsv(@CurrentSession() s: PosSession, @Query() q: unknown) {
-    const r = await this.reports.products(s.tenantId, parse(DateRange, q));
+    const r = await this.reports.products(
+      s.tenantId,
+      parse(DateRange, q),
+      parse(CategoryQuery, q).category,
+    );
     const t = r.totals;
+    const rt = r.rowTotals;
     return toCsv(
       [
         'SKU',
@@ -284,13 +302,27 @@ export class ReportsController {
           x.cost,
           x.grossProfit,
         ]),
-        ['Total', null, t.qty, t.netSales, t.cost, null],
-        ['Diskon pesanan', null, null, t.orderDiscount, null, null],
-        ['Voucher', null, null, t.voucher, null, null],
-        ['Pajak', null, null, t.tax, null, null],
-        ['Uang masuk dari jualan', null, null, t.revenue, null, null],
-        ['Untung dari jualan', null, null, t.grossProfit, null, null],
-        ['Pembulatan', null, null, t.rounding, null, null],
+        // One category: its rows' sum only; receipt-level lines are not split by category.
+        ...(r.category
+          ? [
+              [
+                `Total ${r.category.name}`,
+                null,
+                rt.qty,
+                rt.sales,
+                rt.cost,
+                rt.grossProfit,
+              ],
+            ]
+          : [
+              ['Total', null, t.qty, t.netSales, t.cost, null],
+              ['Diskon pesanan', null, null, t.orderDiscount, null, null],
+              ['Voucher', null, null, t.voucher, null, null],
+              ['Pajak', null, null, t.tax, null, null],
+              ['Uang masuk dari jualan', null, null, t.revenue, null, null],
+              ['Untung dari jualan', null, null, t.grossProfit, null, null],
+              ['Pembulatan', null, null, t.rounding, null, null],
+            ]),
       ],
     );
   }

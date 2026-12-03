@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { expiringFooter, expiryText, formatDay } from '@/lib/expiry'
+import { UNSOLD_TITLE, unsoldDetail, unsoldFooter, unsoldValue } from '@/lib/unsold'
 import { loadProfitLoss } from '../laporan/-api'
 import { alertDetail, alertsFooter, alertTitle } from '../resep/-recipe'
 import {
@@ -26,6 +27,7 @@ import {
   loadOverview,
   loadPaymentMix,
   loadTopProducts,
+  loadUnsold,
   type Overview,
 } from './api'
 import { useWidget, type WidgetContext, type WidgetState } from './use-widget'
@@ -407,6 +409,47 @@ export function ExpiringCard({ ctx }: { ctx: WidgetContext }) {
               <Badge color={r.expired ? 'danger' : 'warning'} className="shrink-0 whitespace-nowrap">
                 {expiryText(r.daysLeft)}
               </Badge>
+            </li>
+          ))}
+        </ul>
+      </ChartFrame>
+    </WidgetCard>
+  )
+}
+
+/** R10 r10-a8-02: stock that sold nothing in 30 days, most money held first, so the owner sees which items to clear. */
+export function UnsoldCard({ ctx }: { ctx: WidgetContext }) {
+  const [state, reload] = useWidget(ctx, 'memuat barang yang tidak laku', () => loadUnsold())
+  if (state.status === 'hidden') return null
+  const d = state.status === 'ready' ? state.data : null
+  const empty = d !== null && d.rows.length === 0
+  return (
+    <WidgetCard
+      link={
+        <ReportButton>
+          <Link to="/laporan/$jenis" params={{ jenis: 'produk' }} hash="tidak-laku">
+            Buka laporan produk
+          </Link>
+        </ReportButton>
+      }
+    >
+      <ChartFrame
+        title={UNSOLD_TITLE}
+        description="Barang yang masih ada stoknya tetapi tidak terjual 30 hari terakhir, dihitung dengan harga beli."
+        state={stateOf(state, empty)}
+        onRetry={reload}
+        errorText={FAILED}
+        emptyText="Semua barang yang ada stoknya terjual dalam 30 hari terakhir."
+        footer={d && !empty ? <p className="mt-2 text-sm text-default-secondary">{unsoldFooter(d.total, d.rows.length, d.value)}</p> : undefined}
+      >
+        <ul className="flex flex-col divide-y divide-border-light">
+          {(d?.rows ?? []).map((r) => (
+            <li key={r.productId} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+              <div className="min-w-0 flex-[1_1_10rem]">
+                <p className="text-sm font-medium [overflow-wrap:anywhere]">{r.name}</p>
+                <p className="text-xs text-default-secondary">{unsoldDetail(r)}</p>
+              </div>
+              <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{unsoldValue(r.value)}</span>
             </li>
           ))}
         </ul>

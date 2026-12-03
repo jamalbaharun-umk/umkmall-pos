@@ -1,6 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
+import type { Unsold } from '@/lib/unsold'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
 
 // Server functions for U5 reports. pos-api computes every number (integer rupiah); these only relay.
@@ -29,6 +30,10 @@ export type Report = {
   totals: Record<string, number>
   /** Sales report: everyone with a row in the range, for the cashier filter. */
   cashiers?: { id: string; name: string }[]
+  /** Product report (R10 a8-15): the store's categories, the one picked, and the sum of the rows shown. */
+  categories?: { id: string; name: string }[]
+  category?: { id: string; name: string } | null
+  rowTotals?: { qty: number; sales: number; cost: number; grossProfit: number }
 }
 export type FieldErrors = Record<string, string>
 export type Failure = { ok: false; status: number; error: string; errors?: FieldErrors }
@@ -68,7 +73,7 @@ export const loadDashboard = createServerFn()
 
 /** A report for `from..to`; with neither date, today in the store's timezone. Bad dates go to pos-api, which names them. */
 export const loadReport = createServerFn()
-  .validator((d: { kind: Kind; from?: string; to?: string; cashier?: string }) => d)
+  .validator((d: { kind: Kind; from?: string; to?: string; cashier?: string; category?: string }) => d)
   .handler(async ({ data }) => {
     let { from, to } = data
     if (from === undefined && to === undefined) {
@@ -78,8 +83,14 @@ export const loadReport = createServerFn()
     }
     const query = new URLSearchParams({ from: from ?? '', to: to ?? '' })
     if (data.cashier && data.kind === 'sales') query.set('cashier', data.cashier)
+    if (data.category && data.kind === 'products') query.set('category', data.category)
     return load<Report>(`/reports/${data.kind}?${query}`)
   })
+
+/** R10 r10-a8-02 "Tidak laku 30 hari" on Laporan produk, for one category or all. */
+export const loadUnsold = createServerFn()
+  .validator((category: string | undefined) => category)
+  .handler(({ data }) => load<Unsold>(`/reports/unsold${data ? `?category=${encodeURIComponent(data)}` : ''}`))
 
 export const loadSettings = createServerFn().handler(() => load<{ timezone: string }>('/reports/settings'))
 

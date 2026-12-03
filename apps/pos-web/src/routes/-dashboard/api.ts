@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import type { Unsold } from '@/lib/unsold'
 import { loadWidget, type Result } from '../laporan/-api'
 import type { CostAlerts } from '../resep/-recipe'
 import type { Period } from './wording'
@@ -113,6 +114,9 @@ export const loadTopProducts = createServerFn().handler(() =>
 export const loadLowStock = createServerFn().handler(() => get<LowStock>('/reports/widgets/low-stock?limit=5'))
 
 export const loadExpiring = createServerFn().handler(() => get<Expiring>('/reports/widgets/expiring?days=30&limit=5'))
+
+/** R10 r10-a8-02: the card "Tidak laku 30 hari", the 5 most valuable. */
+export const loadUnsold = createServerFn().handler(() => get<Unsold>('/reports/widgets/unsold?limit=5'))
 
 export const loadAging = createServerFn().handler(() => get<Aging>('/reports/receivables/aging'))
 
