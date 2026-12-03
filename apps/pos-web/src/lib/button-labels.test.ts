@@ -31,6 +31,6 @@ describe('button labels', () => {
     expect(src).toContain('flex flex-wrap gap-1 rounded-xl bg-default-primary p-1 max-sm:hidden')
     expect(src).not.toContain('SCROLL_ROW')
     const tabs = src.match(/className="whitespace-nowrap rounded-lg px-3 py-2/g) ?? []
-    expect(tabs.length).toBe(6)
+    expect(tabs.length).toBe(7)
   })
 })

@@ -185,6 +185,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Lihat dari mana pembeli datang dan berapa omzet tiap asal.',
     'Kasir memilih asal pembeli di layar bayar bila fitur ini dinyalakan di Pengaturan.',
   ),
+  '/laporan/hasil-promosi': screen(
+    'Hasil promosi',
+    'Bandingkan omzet dan pesanan selama promo dengan hari sebelum promo.',
+    'Pilih promosi atau ubah tanggal; kedua rentang selalu sama panjang.',
+  ),
   '/laporan/kasbon': screen(
     'Laporan kasbon',
     'Lihat siapa yang masih berutang, berapa, dan siapa yang terlambat.',
