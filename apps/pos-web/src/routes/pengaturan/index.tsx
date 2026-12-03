@@ -495,7 +495,8 @@ function ScanBeepCard() {
           Bunyi singkat saat kamera berhasil membaca barcode. Pilihan ini disimpan di perangkat ini.
         </p>
       </div>
-      <Switch label="Bunyi scan" checked={on} onCheckedChange={setOn} />
+      {/* g68-09: the card title is the label; repeating it beside the switch wrapped to three lines at 360. */}
+      <Switch label={<span className="sr-only">Bunyi scan</span>} checked={on} onCheckedChange={setOn} />
     </Panel>
   )
 }
@@ -541,7 +542,7 @@ function BuyerSourceCard({ enabled }: { enabled: boolean | null }) {
         </p>
       </div>
       <Switch
-        label="Catat asal pembeli"
+        label={<span className="sr-only">Catat asal pembeli</span>}
         checked={on}
         loading={busy}
         disabled={enabled === null}

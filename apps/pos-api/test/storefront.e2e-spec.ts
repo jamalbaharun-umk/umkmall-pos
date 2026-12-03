@@ -93,16 +93,23 @@ describe('storefront (V3-13)', () => {
     expect(shown).toEqual({
       show: true,
       changed: 2,
+      already: 0,
       refused: { inactive: 1, ingredient: 0, no_price: 0 },
       missing: 1,
     });
+    // g70-12: showing a product that is already ready changes nothing and says so.
+    const again = (
+      await s.batch(s.auth, { productIds: [a], show: true }).expect(200)
+    ).body;
+    expect(again).toMatchObject({ changed: 0, already: 1 });
     expect((await s.ready()).sort()).toEqual(['A', 'B']);
     expect(await other.ready()).toEqual([]);
 
     const hidden = (
       await s.batch(s.auth, { productIds: [a, c], show: false }).expect(200)
     ).body;
-    expect(hidden).toMatchObject({ changed: 2, missing: 0 });
+    // C was never shown: hiding it is no change.
+    expect(hidden).toMatchObject({ changed: 1, already: 1, missing: 0 });
     expect(await s.ready()).toEqual(['B']);
 
     // Store B acting on store A's ids changes nothing.

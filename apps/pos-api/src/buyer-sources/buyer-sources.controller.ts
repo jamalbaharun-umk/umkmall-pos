@@ -103,8 +103,9 @@ export class BuyerSourcesService {
     };
   }
 
-  /** The bars of the screen and the PDF: revenue per source, "Tidak diisi" in grey. */
+  /** The PDF chart: revenue per chosen source ("Tidak diisi" is in the table only). */
   static visual(r: Awaited<ReturnType<BuyerSourcesService['report']>>) {
+    const chosen = r.rows.filter((x) => x.source !== 'unset');
     const v: BarsVisual = {
       kind: 'bars',
       id: 'asal-pembeli',
@@ -112,19 +113,14 @@ export class BuyerSourcesService {
       unit: 'rupiah',
       categoryLabel: 'Asal pembeli',
       orientation: 'horizontal',
-      categories: r.rows.map((x) => x.label),
-      // Two stacked series so "Tidak diisi" draws grey and the chosen sources blue.
-      stacked: true,
+      // g68-05: only the chosen sources, so "Tidak diisi" (often most of a first month) does not shrink them to
+      // slivers; it stays in the table below.
+      categories: chosen.map((x) => x.label),
       series: [
         {
           label: 'Omzet tanpa pajak',
           color: 1,
-          values: r.rows.map((x) => (x.source === 'unset' ? 0 : x.revenue)),
-        },
-        {
-          label: BUYER_SOURCE_LABELS.unset,
-          color: 4,
-          values: r.rows.map((x) => (x.source === 'unset' ? x.revenue : 0)),
+          values: chosen.map((x) => x.revenue),
         },
       ],
     };

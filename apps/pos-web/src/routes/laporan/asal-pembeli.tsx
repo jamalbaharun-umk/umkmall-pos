@@ -6,7 +6,7 @@ import { useCan } from '@/components/shell'
 import { PdfButton } from './-pdf-button'
 import { rangeLabel } from './-pdf'
 import { loadBuyerSources, rupiah } from './-api'
-import { asSourcePeriod, barWidth, isEmptyReport, salesText, SOURCE_PERIODS, type BuyerSourceReport } from './-asal-pembeli'
+import { asSourcePeriod, barScale, barWidth, isEmptyReport, salesText, SOURCE_PERIODS, type BuyerSourceReport } from './-asal-pembeli'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 
 // V3-08 (design 68) "Omzet per asal pembeli": revenue without tax and the number of sales per source the till
@@ -71,7 +71,7 @@ function NoSources() {
 }
 
 function Sources({ r }: { r: BuyerSourceReport }) {
-  const max = Math.max(0, ...r.rows.map((x) => x.revenue))
+  const max = barScale(r.rows)
   return (
     <Card variant="outlined" padding="medium" className="flex max-w-2xl flex-col gap-4">
       <p className="text-sm text-default-secondary">
@@ -96,7 +96,7 @@ function Sources({ r }: { r: BuyerSourceReport }) {
                 aria-label={`${x.label}: ${rupiah(x.revenue)}, ${salesText(x.sales, false)}`}
               >
                 <div
-                  className={`h-full rounded-full ${unset ? 'bg-disable-primary' : 'bg-default-brand'}`}
+                  className={`h-full rounded-full ${unset ? 'bg-[rgb(var(--border-default-invert))]' : 'bg-default-brand'}`}
                   style={{ width: `${barWidth(x.revenue, max)}%` }}
                 />
               </div>

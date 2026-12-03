@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import request from 'supertest';
+import { BuyerSourcesService } from '../src/buyer-sources/buyer-sources.controller';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
@@ -82,8 +83,8 @@ describe('buyer sources (V3-08)', () => {
       .set('Authorization', s.auth)
       .expect(200);
     expect(settings.body.buyerSourceEnabled).toBe(false);
-    const ignored = await s.sell(1, { buyerSource: 'instagram' });
-    expect(await sourceOf(ignored.id)).toBeNull();
+    const plain = await s.sell(1);
+    expect(await sourceOf(plain.id)).toBeNull();
 
     expect((await s.setting(s.auth, true).expect(200)).body).toEqual({
       enabled: true,
@@ -116,6 +117,10 @@ describe('buyer sources (V3-08)', () => {
 
     const r = (await report(s.auth).expect(200)).body;
     expect(r.totals).toEqual({ sales: 4, revenue: 70_000, withSource: 3 });
+    // g68-05: the PDF chart draws the chosen sources only; "Tidak diisi" stays in the table.
+    const chart = BuyerSourcesService.visual(r);
+    expect(chart.categories).not.toContain('Tidak diisi');
+    expect(chart.categories).toContain('Instagram');
     expect(r.rows.slice(0, 2)).toEqual([
       { source: 'instagram', label: 'Instagram', sales: 2, revenue: 30_000 },
       { source: 'whatsapp', label: 'WhatsApp', sales: 1, revenue: 30_000 },
@@ -141,9 +146,11 @@ describe('buyer sources (V3-08)', () => {
     expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
     await report(s.auth, today, '2020-01-01').expect(422);
 
-    // Off again: a new sale keeps no source; the figures already kept stay.
+    // Off again: the till stops asking, but a sale rung up while it asked (queued offline) keeps its answer (g68-03).
     await s.setting(s.auth, false).expect(200);
-    const after = await s.sell(1, { buyerSource: 'whatsapp' });
+    const queued = await s.sell(1, { buyerSource: 'whatsapp' });
+    expect(await sourceOf(queued.id)).toBe('whatsapp');
+    const after = await s.sell(1);
     expect(await sourceOf(after.id)).toBeNull();
   });
 

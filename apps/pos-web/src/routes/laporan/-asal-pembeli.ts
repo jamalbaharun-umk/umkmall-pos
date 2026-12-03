@@ -34,7 +34,17 @@ export const isEmptyReport = (r: BuyerSourceReport) => r.totals.withSource === 0
 /** Bar width in percent of the largest revenue; a source with sales keeps a sliver so it is never invisible. */
 export function barWidth(revenue: number, max: number): number {
   if (max <= 0 || revenue <= 0) return 0
-  return Math.max(2, Math.round((revenue * 100) / max))
+  return Math.min(100, Math.max(2, Math.round((revenue * 100) / max)))
+}
+
+/**
+ * The scale of the bars: the largest CHOSEN source (g68-05), so "Tidak diisi", often most of a first month, does not
+ * shrink the real sources to slivers. Its own bar is then cut at full width.
+ */
+export function barScale(rows: SourceRow[]): number {
+  const chosen = rows.filter((r) => r.source !== 'unset').map((r) => r.revenue)
+  const max = Math.max(0, ...chosen)
+  return max > 0 ? max : Math.max(0, ...rows.map((r) => r.revenue))
 }
 
 /** "58 penjualan" where there is room, "58" on a phone next to the amount (verdict note on design 68). */

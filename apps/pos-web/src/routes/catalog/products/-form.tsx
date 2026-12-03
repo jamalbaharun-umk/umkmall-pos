@@ -175,7 +175,9 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       costPrice,
       sellingPrice,
       type: product ? form.type : typeOnCreate(form.type, form.stock),
-      isActive: form.isActive,
+      // g70-07: an edit sends Aktif only when it was changed here, so a stale form never re-activates a product another
+      // device just turned off (pos-api then judges the Etalase switch on the stored state and says why).
+      ...(product && form.isActive === product.isActive ? {} : { isActive: form.isActive }),
       // A locked switch sends nothing, so the stored choice stays for when the product can be shown again.
       ...(storefrontLock ? {} : { storefront: form.storefront }),
       lowStockThreshold: Number(plainNumber(form.lowStockThreshold) || '5'),

@@ -798,11 +798,10 @@ export class SalesService {
         holdNumber: charged ? settings.number : null,
         holdDay: charged ? settings.day : null,
         completedAt: charged ? null : sql`clock_timestamp()`,
-        // V3-08: the till's answer, only while the store asks for it; an agent's sale never carries one.
-        buyerSource:
-          settings.buyerSourceEnabled && s.kind !== 'agent'
-            ? (input.buyerSource ?? null)
-            : null,
+        // V3-08: the till's answer follows its receipt. The till asks only while the store has it on, so a sale rung up
+        // offline keeps its answer even when the owner turned the setting off before it was sent (g68-03). An agent's
+        // sale never carries one.
+        buyerSource: s.kind !== 'agent' ? (input.buyerSource ?? null) : null,
         shiftId: shift.id,
         actorId: s.actorId,
         actorKind: s.kind,

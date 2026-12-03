@@ -41,35 +41,54 @@ const reasonsText = (counts: Partial<Record<StorefrontRefusal, number>>) =>
     .map((k) => `${counts[k]} ${COUNT_WORD[k]}`)
     .join(', ')
 
-/** Before "Tampilkan": how many of the chosen can be shown, and why the others cannot. */
-export function showPreview(chosen: Shown[]) {
+/** Before "Tampilkan": how many of the chosen will change, which are already shown, and why the others cannot. */
+export function showPreview(chosen: (Shown & { storefront?: boolean })[]) {
   const refused: Partial<Record<StorefrontRefusal, number>> = {}
   let ok = 0
+  let already = 0
   for (const p of chosen) {
     const why = storefrontRefusal(p)
     if (why) refused[why] = (refused[why] ?? 0) + 1
+    else if (p.storefront) already += 1
     else ok += 1
   }
-  const others = reasonsText(refused)
+  const others = [already ? `${already} sudah siap tampil` : '', reasonsText(refused)].filter(Boolean).join(', ')
   return {
     ok,
-    title: ok > 0 ? `Tampilkan ${ok} produk?` : 'Tidak ada produk yang bisa tampil',
+    title: ok > 0 ? `Tampilkan ${ok} produk?` : already > 0 && !reasonsText(refused) ? 'Semua sudah siap tampil' : 'Tidak ada produk yang bisa tampil',
     detail: `Dari ${chosen.length} produk: ${ok} bisa${others ? `, ${others}` : ''}.`,
   }
 }
 
-export type BatchResult = { show: boolean; changed: number; refused: Record<StorefrontRefusal, number>; missing: number }
+/** Before "Sembunyikan": only products chosen for the Etalase change; the rest are already hidden. */
+export function hidePreview(chosen: { storefront?: boolean }[]) {
+  const ok = chosen.filter((p) => p.storefront).length
+  const already = chosen.length - ok
+  return {
+    ok,
+    title: ok > 0 ? `Sembunyikan ${ok} produk?` : 'Produk ini sudah tidak tampil',
+    detail: already > 0 ? `Dari ${chosen.length} produk: ${ok} disembunyikan, ${already} sudah tidak tampil.` : undefined,
+  }
+}
 
-/** The toast after a bulk action, with what was left out. */
-export function batchToast(r: BatchResult): string {
+export type BatchResult = {
+  show: boolean
+  changed: number
+  already: number
+  refused: Record<StorefrontRefusal, number>
+  missing: number
+}
+
+/** The words after a bulk action, with what was left out. `changed: 0` is not a success (g70-06). */
+export function batchToast(r: BatchResult): { text: string; changed: boolean } {
   const left = reasonsText(r.refused)
+  const same = r.already > 0 ? `${r.already} sudah ${r.show ? 'siap tampil' : 'tidak tampil'}` : ''
   const gone = r.missing > 0 ? `${r.missing} sudah dihapus` : ''
-  const rest = [left, gone].filter(Boolean).join(', ')
+  const rest = [same, left, gone].filter(Boolean).join(', ')
+  if (r.changed === 0) return { text: rest ? `Tidak ada produk yang berubah: ${rest}.` : 'Tidak ada produk yang berubah.', changed: false }
   const main = r.show
     ? `Disimpan. ${r.changed} produk siap tampil saat Etalase UMKMall aktif`
     : `${r.changed} produk disembunyikan dari Etalase`
-  return rest ? `${main}. Tidak berubah: ${rest}` : main
+  return { text: rest ? `${main}. Tidak berubah: ${rest}` : main, changed: true }
 }
 
-/** The selection, as a toggle of one id. */
-export const toggleId = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])

@@ -80,7 +80,8 @@ export type ProductInput = {
   costPrice: number
   sellingPrice: number
   type: ProductType
-  isActive: boolean
+  /** Left out on an edit that did not change it (g70-07). */
+  isActive?: boolean
   /** V3-13: left out while the product cannot be shown, so a locked switch keeps the stored choice. */
   storefront?: boolean
   lowStockThreshold: number

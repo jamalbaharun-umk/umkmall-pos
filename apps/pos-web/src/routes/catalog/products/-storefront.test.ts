@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batchToast, showPreview, storefrontLabel, storefrontRefusal, toggleId } from './-storefront'
+import { batchToast, hidePreview, showPreview, storefrontLabel, storefrontRefusal } from './-storefront'
 
 const p = (o: Partial<{ isActive: boolean; type: string; sellingPrice: number; storefront: boolean }> = {}) => ({
   isActive: true,
@@ -31,21 +31,33 @@ describe('Tampilkan di Etalase (design 70)', () => {
       detail: 'Dari 3 produk: 2 bisa, 1 tidak aktif.',
     })
     expect(showPreview([p({ type: 'ingredient' })])).toMatchObject({ ok: 0, title: 'Tidak ada produk yang bisa tampil' })
+    // g70-12: a product already ready is not counted again.
+    expect(showPreview([p({ storefront: true }), p()])).toMatchObject({ ok: 1, detail: 'Dari 2 produk: 1 bisa, 1 sudah siap tampil.' })
+    expect(showPreview([p({ storefront: true })])).toMatchObject({ ok: 0, title: 'Semua sudah siap tampil' })
+    expect(hidePreview([p({ storefront: true }), p()])).toEqual({
+      ok: 1,
+      title: 'Sembunyikan 1 produk?',
+      detail: 'Dari 2 produk: 1 disembunyikan, 1 sudah tidak tampil.',
+    })
+    expect(hidePreview([p()])).toMatchObject({ ok: 0, title: 'Produk ini sudah tidak tampil' })
   })
 
   it('tells what changed and what was left out', () => {
     const none = { inactive: 0, ingredient: 0, no_price: 0 }
-    expect(batchToast({ show: true, changed: 3, refused: { ...none, inactive: 1 }, missing: 0 })).toBe(
-      'Disimpan. 3 produk siap tampil saat Etalase UMKMall aktif. Tidak berubah: 1 tidak aktif',
-    )
-    expect(batchToast({ show: false, changed: 2, refused: none, missing: 1 })).toBe(
+    expect(batchToast({ show: true, changed: 3, already: 0, refused: { ...none, inactive: 1 }, missing: 0 })).toEqual({
+      text: 'Disimpan. 3 produk siap tampil saat Etalase UMKMall aktif. Tidak berubah: 1 tidak aktif',
+      changed: true,
+    })
+    expect(batchToast({ show: false, changed: 2, already: 0, refused: none, missing: 1 }).text).toBe(
       '2 produk disembunyikan dari Etalase. Tidak berubah: 1 sudah dihapus',
     )
-    expect(batchToast({ show: true, changed: 1, refused: none, missing: 0 })).toBe('Disimpan. 1 produk siap tampil saat Etalase UMKMall aktif')
-  })
-
-  it('toggles one id in the selection', () => {
-    expect(toggleId(['a'], 'b')).toEqual(['a', 'b'])
-    expect(toggleId(['a', 'b'], 'a')).toEqual(['b'])
+    expect(batchToast({ show: true, changed: 1, already: 1, refused: none, missing: 0 }).text).toBe(
+      'Disimpan. 1 produk siap tampil saat Etalase UMKMall aktif. Tidak berubah: 1 sudah siap tampil',
+    )
+    // g70-06: nothing changed is never a green "Disimpan".
+    expect(batchToast({ show: true, changed: 0, already: 0, refused: { ...none, inactive: 1 }, missing: 0 })).toEqual({
+      text: 'Tidak ada produk yang berubah: 1 tidak aktif.',
+      changed: false,
+    })
   })
 })

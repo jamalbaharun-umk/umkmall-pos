@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barWidth, isEmptyReport, periodRange, salesText, type BuyerSourceReport } from './-asal-pembeli'
+import { barScale, barWidth, isEmptyReport, periodRange, salesText, type BuyerSourceReport } from './-asal-pembeli'
 
 describe('Omzet per asal pembeli (V3-08)', () => {
   it('reads this month up to today and the whole of last month', () => {
@@ -25,6 +25,15 @@ describe('Omzet per asal pembeli (V3-08)', () => {
     expect(barWidth(50, 100)).toBe(50)
     expect(barWidth(1, 1_000_000)).toBe(2)
     expect(barWidth(10, 0)).toBe(0)
+    // g68-05: scaled to the largest chosen source; "Tidak diisi" is cut at full width.
+    const rows = [
+      { source: 'tiktok', label: 'TikTok', sales: 1, revenue: 20_000 },
+      { source: 'instagram', label: 'Instagram', sales: 1, revenue: 5_000 },
+      { source: 'unset', label: 'Tidak diisi', sales: 154, revenue: 1_513_500 },
+    ]
+    expect(barScale(rows)).toBe(20_000)
+    expect(rows.map((x) => barWidth(x.revenue, barScale(rows)))).toEqual([100, 25, 100])
+    expect(barScale([{ source: 'unset', label: 'Tidak diisi', sales: 1, revenue: 9 }])).toBe(9)
   })
 
   it('says the count in full where there is room', () => {

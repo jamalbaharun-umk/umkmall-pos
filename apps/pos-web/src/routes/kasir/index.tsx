@@ -422,6 +422,8 @@ function Register({
   const [discounting, setDiscounting] = useState<DiscountTarget>()
   const [member, setMember] = useState<MemberOption | null>(null)
   const [voucher, setVoucher] = useState<AppliedVoucher | null>(null)
+  // V3-08 (g68-02): the buyer source belongs to the order, so closing the pay sheet or holding the cart keeps it.
+  const [buyerSource, setBuyerSource] = useState<BuyerSource | null>(null)
   // The open bill is kept per tab while the cashier visits other pages; restored once on mount (after hydration).
   const [restored, setRestored] = useState(false)
   useEffect(() => {
@@ -472,6 +474,7 @@ function Register({
     setMember(null)
     setVoucher(null)
     setDiscounts({})
+    setBuyerSource(null)
   }
   // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
   const holdTap = useRef<{ sig: string; key: string } | null>(null)
@@ -482,6 +485,7 @@ function Register({
       discounts: savedDiscounts,
       memberId: member?.id ?? null,
       voucherCode: voucher?.code ?? null,
+      buyerSource,
     }
     // The same cart tapped again after a lost answer keeps its key (one hold); a changed cart gets a new one.
     holdTap.current = holdTapFor(holdTap.current, body)
@@ -512,6 +516,7 @@ function Register({
     // F2-02: the voucher comes back with its code; the voucher row checks it against the reopened cart at once and
     // removes it with a reason when it no longer applies.
     setVoucher(taken.cart.voucherCode ? { code: taken.cart.voucherCode, discount: 0 } : null)
+    setBuyerSource(taken.cart.buyerSource ?? null)
     notifySuccess(openedNotice(taken.number, back.lines.length, taken.cart.lines.length))
     return true
   }
@@ -1313,6 +1318,8 @@ function Register({
           banks={banks}
           onlineBlocked={onlineBlocked(pend.state)}
           buyerSourceEnabled={buyerSourceEnabled}
+          buyerSource={buyerSource}
+          onBuyerSourceChange={setBuyerSource}
           qris={qris}
           member={member}
           onMemberChange={setMember}
@@ -1462,6 +1469,8 @@ function PayDialog({
   onAwaiting,
   onlineBlocked,
   buyerSourceEnabled,
+  buyerSource,
+  onBuyerSourceChange: setBuyerSource,
 }: {
   subtotal: number
   /** UMK-1990: the cart's line discounts, and the amount after them and the voucher (tax comes after both). */
@@ -1496,9 +1505,11 @@ function PayDialog({
   onlineBlocked: boolean
   /** V3-08: show the folded "Pembeli tahu dari" row. */
   buyerSourceEnabled: boolean
+  /** The order's buyer source, kept by the register (g68-02). */
+  buyerSource: BuyerSource | null
+  onBuyerSourceChange: (s: BuyerSource | null) => void
 }) {
   const lost = useLost()
-  const [buyerSource, setBuyerSource] = useState<BuyerSource | null>(null)
   const router = useRouter()
   const navigate = useNavigate()
   // UMK-2162: "Ke Pembelian" on a short recipe ingredient is for the owner only (design 66).
@@ -1992,6 +2003,8 @@ function PayDialog({
               )}
             </p>
           )}
+          {/* g68-01: above the amount and keypad, so the sticky Tutup/Bayar footer never covers it. */}
+          {buyerSourceEnabled && <BuyerSourceRow value={buyerSource} onChange={setBuyerSource} disabled={busy} />}
           {step !== 'confirm' && step !== 'online' && (
             <>
               <TextField
@@ -2083,7 +2096,6 @@ function PayDialog({
               </div>
             </>
           )}
-          {buyerSourceEnabled && <BuyerSourceRow value={buyerSource} onChange={setBuyerSource} disabled={busy} />}
           {!pend.durable && (
             <Alert variant="warning" size="small" role="alert">
               {NOT_STORED_TEXT}

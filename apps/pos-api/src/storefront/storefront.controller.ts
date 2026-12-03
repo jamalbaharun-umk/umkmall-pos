@@ -43,6 +43,7 @@ export class StorefrontService {
           isActive: products.isActive,
           type: products.type,
           sellingPrice: products.sellingPrice,
+          storefront: products.storefront,
         })
         .from(products)
         .where(
@@ -59,9 +60,12 @@ export class StorefrontService {
         no_price: 0,
       };
       const change: string[] = [];
+      // Already in the asked state: counted apart, so "changed" is only what this request changed (g70-12).
+      let already = 0;
       for (const r of rows) {
         const why = input.show ? storefrontRefusal(r) : null;
         if (why) refused[why] += 1;
+        else if (r.storefront === input.show) already += 1;
         else change.push(r.id);
       }
       if (change.length)
@@ -74,6 +78,7 @@ export class StorefrontService {
       return {
         show: input.show,
         changed: change.length,
+        already,
         refused,
         missing: ids.length - rows.length,
       };
