@@ -47,7 +47,7 @@ import {
 } from './-helpers'
 import { ActionRow } from '@/components/action-row'
 import { useCan } from '@/components/shell'
-import { ETALASE_TEXT, LOCK_TEXT, NEVER_TEXT, NOT_LIVE_TEXT, SAVED_TOAST, storefrontRefusal } from './-storefront'
+import { ETALASE_TEXT, LOCK_TEXT, NEVER_TEXT, NOT_LIVE_TEXT, SAVED_TOAST, STALE_TEXT, storefrontRefusal } from './-storefront'
 import { PackCostHelper } from './-pack-cost'
 import { BarcodeScanSheet, canShowScan, primeBeep, useScanSupport } from '@/components/barcode-scanner'
 import { fieldScanResult, normalizeCode, type ScanResult } from '@/lib/barcode-scan'
@@ -190,6 +190,8 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       const saved = await saveProduct({ data: { id: product?.id, input } })
       if (saved.error) {
         const placed = placeErrors({ error: saved.error, errors: saved.errors }, FIELDS)
+        // The form allows the switch, so pos-api judged a stored product that changed elsewhere: say that.
+        if (placed.byField.storefront && !storefrontLock) placed.byField.storefront = STALE_TEXT
         setErrors(placed.byField)
         if (placed.formError) setError(placed.formError)
         // L7-05: the server's field messages (SKU or barcode of another product, a6-11) go under their fields only.

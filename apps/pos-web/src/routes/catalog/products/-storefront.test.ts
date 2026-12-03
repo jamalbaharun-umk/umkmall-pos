@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batchToast, hidePreview, showPreview, storefrontLabel, storefrontRefusal } from './-storefront'
+import { batchToast, hidePreview, overBatchText, showPreview, storefrontLabel, storefrontRefusal } from './-storefront'
 
 const p = (o: Partial<{ isActive: boolean; type: string; sellingPrice: number; storefront: boolean }> = {}) => ({
   isActive: true,
@@ -59,5 +59,10 @@ describe('Tampilkan di Etalase (design 70)', () => {
       text: 'Tidak ada produk yang berubah: 1 tidak aktif.',
       changed: false,
     })
+  })
+
+  it('says the 100-product limit on the bar, before any confirm (g70b-02)', () => {
+    expect(overBatchText(100)).toBeNull()
+    expect(overBatchText(101)).toBe('Paling banyak 100 produk sekali ubah. Hapus centang 1 produk dulu.')
   })
 })
