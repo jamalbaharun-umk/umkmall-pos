@@ -28,7 +28,8 @@ Content-Type: application/json
   network address (429 after that); requests with the right key are never limited here.
 - `scopes`: what the owner consented to on UMKMall's Koneksi page. Reading and acting are separate permissions:
   `pos.read` (always granted) reads the catalog with cost and every report; `pos.write` also creates categories and
-  products, records sales into the owner's open shift, members, kasbon payments and suppliers (UMK-1981), and reads
+  products, records sales into the owner's open shift, members, kasbon payments and suppliers (UMK-1981), creates new
+  vouchers (V3-07, at most 30% off), and reads
   member and kasbon data and the open shift (personal or till data). Without `pos.write` every write tool answers "izin pos.write" and changes nothing.
 - `consentRef` (optional, `A-Z a-z 0-9 : . _ -`, up to 100): stored on every call record and in every write's
   provenance, so a result can be traced to the consent that allowed it.
@@ -85,7 +86,11 @@ owner (the route's own message and field errors); a fault is always the same gen
 - **Registry:** every tool in `tools/list` carries `_meta["umkmall/registry"]`: `scope` (`pos.read` | `pos.write`),
   `modes` (`agentic`, and `guided` for writes), `suits` (which UMKMall goal or tool it serves), `manualPath` (where
   the owner does it by hand in pos-web: the hand-over path when they say no or prefer to do it themselves),
-  `connection: "UMKMall POS"` and `coinCost: 0` (coins are off).
+  `connection: "UMKMall POS"`, `coinCost: 0` (coins are off) and `serves` (V3-05): the ids of the New Teman AI
+  solutions the tool serves (`V3_SOLUTIONS` in `src/agent/tools.ts`: `target-bisnis`, `rapor-goal`, `asisten`,
+  `hasil-saya`, `hpp`, `catatan-keuangan`, `upgrade-foto-produk`, `konten-feed-9-kotak`, `kemasan-siap-jual`,
+  `latihan-chat`, `cek-chat`, `balasan-siap-pakai`, `caption-writer`), so V3 wires a tool to a goal or an assistant
+  by id.
 - **Limits:** at most 300 `/mcp` requests per store per minute (429 with an Indonesian sentence).
 - **Usage:** every call is recorded in `pos.agent_tool_calls` (kept 180 days): tool, outcome (`ok`, `preview`, `refused`), the four
   context headers, the consent, the user acted for, the ids a write created and the duration. Never the input or the
@@ -119,8 +124,11 @@ Every write tool takes `idempotencyKey` (8 to 100 of `A-Z a-z 0-9 : . _ -`, requ
 
 ### `business_context`
 The business layer of New Teman AI context: `store` (name, business type, address), `categories`, `productCount`,
-`thisMonth` (the dashboard for this month). Read it at the start of a session instead of asking the owner to
-re-explain their business.
+`thisMonth` (the dashboard for this month) and `profile` (`GET /insights/business-profile`, V3-04):
+`bestSellers90Days` (top 5 by sales), `priceRange` (lowest, median, highest selling price of active sellable
+products), `busiestHours30Days` (top 3 hours by orders), `revenueLast30Days` as a band (`band`, `label`: never the
+figure), `salesDaysLast30Days`, `firstSaleDate`. Read it at the start of a session and before a Target Bisnis
+assessment instead of asking the owner what the POS already knows.
 
 ### `search_products`
 Catalog search. In: `q?`, `sku?` (exact, e.g. `UMK-<ref>`), `categoryId?`, `stock?` (`low` | `out`), `type?` (`product` | `service` | `non_stock` | `ingredient`: the
@@ -322,6 +330,74 @@ portions of the sub-recipe. **Packaging (plastic, box, sticker) is an ordinary i
   (`POST /recipes/:id/apply-cost`) is not an agent route, and no selling price changes.
 - Refused with the route's own message: unknown or other-store ingredient or sub-recipe (404), a product that is not
   an ingredient, a cycle or a sub-recipe nest deeper than the limit, waste above the limit, a cost above Rp1 trillion.
+
+### `goal_outcome`
+Real orders before and after a goal, for Rapor Goal (V3: reach is not orders). `GET /insights/goal-outcome`,
+`reports.view`. In: `beforeFrom`, `beforeTo`, `afterFrom`, `afterTo` (YYYY-MM-DD store days; each window at most
+366 days, the before window ends before the after one starts), optional `productIds` (up to 50 ids: the products the
+goal promoted) or `categoryId`, and optional `voucherCode` (a campaign voucher, matched without case). Out: `before`
+and `after`, each `{ from, to, days, orders, revenue, averageOrder, itemsSold, customers, newCustomers,
+returningCustomers, ordersWithoutCustomer, perDay: { orders, revenue, itemsSold } }`; `change` (percent, one
+decimal, of the per-day figures, the average order and customers; null when the before figure is 0); `counts` (the
+rule in a sentence); `unknowns` (Indonesian sentences: sales outside the POS, cause is not proven, a window still
+running, windows of different length, orders without a customer). Put `unknowns` in the report beside the numbers.
+
+- Completed sales only, by `paid_at`; a voided sale is left out of both windows (so a later void lowers the window
+  it was sold in). Revenue is `total - tax` (after every discount); with a product or category scope it is the
+  matching lines net of their line discounts, and `orders` counts sales with at least one matching line.
+- A customer is new when the window holds their first completed sale at the store. Only sales that name a customer
+  count towards customers.
+- A product or category id of another store matches nothing (zero); it is never echoed as found.
+
+### `business_alerts`
+What needs the owner today (`GET /insights/alerts`, `reports.view`), for "apa yang perlu saya urus hari ini" and
+for nudges (pull only: the POS pushes nothing yet). Out: `date` (store day), `total` (alerts that are not `info`),
+`alerts`: each `{ kind, severity (high | medium | info), count, message, items }`. Kinds, only when they hold:
+
+| kind | items |
+|---|---|
+| `stock_out`, `stock_low` | `productId`, `name`, `onHand`, `threshold`, `unit` (the dashboard's low-stock rule) |
+| `expiring` | stock expiring within 7 days or past its date (the dashboard's rule), `high` when one is past |
+| `cost_rise` | recipe cost per portion 5% or more above the stored cost price (UMK-2126): costs, price, `risePercent` |
+| `kasbon_overdue` | `receivableId`, `rest`, `dueDate`, `daysLate`: never the customer's name or phone |
+| `shift_left_open` | `shiftId`, `openedOn`: a till session opened on an earlier store day and not closed |
+| `awaiting_payment` | none: the count of sales still waiting for a payment |
+| `daily_target` | `target`, `today`, `percent` (`info`; only when the owner set a target; `count` 0 once reached) |
+
+At most 10 items per kind; `count` counts them all.
+
+### `promo_candidates`
+Products worth promoting, best first (`GET /insights/promo-candidates`, `reports.view`), before Konten Feed 9 Kotak,
+the caption writer or Upgrade Foto Produk picks products. In: `limit?` (1 to 50, default 10). Out: `windowDays` (30),
+`rule`, `total`, `rows`: `{ productId, name, sku, category, sellingPrice, unitCost, marginPercent, soldLast30Days,
+salesLast30Days, trend (up | down | flat: the last 15 days against the 15 before), onHand (null when not
+stock-tracked), hasPhoto, score, reasons }` (`reasons`: Indonesian sentences to show the owner).
+
+- Left out: products sold at a loss (margin 0 or less), out of stock, without a price or awaiting one, inactive,
+  deleted, and ingredients.
+- `unitCost` is the average cost of what sold in the 30 days, else the stored cost price, else null (margin
+  unknown, said in `reasons`).
+- `score` adds the margin (capped at 80, 15 when unknown), 15 for any sale in the window, 10 for a rising trend, 10
+  for comfortable stock (more than twice the low-stock threshold, or not tracked) and 5 for a photo.
+
+### `create_voucher`
+A NEW voucher for a promotion (V3-07, `POST /vouchers/agent`, `vouchers.manage` from `pos.write`). In: `name`,
+`code` (no spaces, stored upper case, unique per store: 409 otherwise), `type` (`percentage` | `flat`), `nominal`,
+`kuota` (1 to 10000), `startDate`, `expired` (store days), `minimalBuying?`, plus `confirm` and `idempotencyKey`.
+Out: the voucher as `POST /vouchers` answers it.
+
+- At most 30% off: a percentage voucher up to 30; a flat one only with `minimalBuying`, and `nominal` at most 30% of
+  it. It starts on the store's today or later and runs at most 92 days. A breach answers 422 on its field.
+- The agent never changes or deletes a voucher: `PATCH` and `DELETE /vouchers/:id` are not agent routes.
+- The preview checks the same limits (except the start date against today, checked on confirm) and shows the
+  discount on a sample purchase (`example`).
+
+### `voucher_report`
+How vouchers did (V3-07, `GET /insights/vouchers`, `reports.view`). In: `from`, `to` (store days), `code?`. Out:
+`from`, `to`, `totals { uses, discountGiven, revenue }`, `vouchers`: `{ id, code, name, type, nominal, minimalBuying,
+startDate, expired, kuotaLeft, deleted, uses, discountGiven, revenue, averageOrder }`, most used first, and
+`unknowns`. Completed sales only, by paid date; revenue is without tax. A deleted voucher shows only when it was used
+in the window.
 
 ## 6. Not yet
 
