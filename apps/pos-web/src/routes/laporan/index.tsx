@@ -54,6 +54,18 @@ function ReportIndex() {
             <p className="mt-1 text-sm text-default-secondary">Siapa yang masih berhutang, berapa, dan siapa yang sudah jatuh tempo.</p>
           </Card>
         </Link>
+        <Link to="/laporan/asal-pembeli" className="block">
+          <Card variant="outlined" padding="medium" className="h-full hover:border-default-brand">
+            <h2 className="font-semibold text-default-primary">Omzet per asal pembeli</h2>
+            <p className="mt-1 text-sm text-default-secondary">Omzet dari pembeli langsung, WhatsApp, marketplace, dan asal lain.</p>
+          </Card>
+        </Link>
+        <Link to="/laporan/hasil-promosi" className="block">
+          <Card variant="outlined" padding="medium" className="h-full hover:border-default-brand">
+            <h2 className="font-semibold text-default-primary">Hasil promosi</h2>
+            <p className="mt-1 text-sm text-default-secondary">Omzet dan pesanan selama promo dibanding hari sebelumnya.</p>
+          </Card>
+        </Link>
       </div>
       <TimezoneSetting current={settings.data.timezone} />
     </ReportLayout>

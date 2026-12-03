@@ -1,5 +1,5 @@
 import { notifySuccess, showError } from '@/lib/feedback'
-import { pdfFailure, pdfFilename } from './-pdf'
+import { describePdfError, pdfFailure, pdfFilename } from './-pdf'
 
 /**
  * Downloads a report's PDF through the session route: a success toast ("PDF laporan … siap diunduh"), or the error
@@ -13,7 +13,7 @@ export async function downloadPdf(params: { jenis: string; query: Record<string,
     const body = res?.headers.get('content-type')?.includes('application/json')
       ? ((await res.json().catch(() => null)) as { message?: unknown; code?: unknown } | null)
       : null
-    showError(pdfFailure(res?.status ?? 0, body), { action: 'membuat PDF', fallback: 'PDF laporan belum bisa dibuat.', retry: params.retry })
+    showError(pdfFailure(res?.status ?? 0, body), { action: 'membuat PDF', fallback: 'PDF laporan belum bisa dibuat.', retry: params.retry }, describePdfError)
     return false
   }
   const url = URL.createObjectURL(await res.blob())
@@ -26,3 +26,4 @@ export async function downloadPdf(params: { jenis: string; query: Record<string,
   notifySuccess(`PDF laporan ${params.label} siap diunduh`)
   return true
 }
+

@@ -1,4 +1,4 @@
-import type { FailureLike } from '@/lib/describe-error'
+import { describeError, type ErrorDescription, type FailureLike } from '../../lib/describe-error'
 
 // The PDF download of a report (design feature 37): the screen asks the session route `/laporan/pdf/<laporan>`, which
 // streams pos-api's PDF. These are the pure parts: which report goes to which pos-api path, which query keys pass, and
@@ -63,4 +63,11 @@ export function rangeLabel(from: string, to: string): string {
   if (a.y === b.y && a.m === b.m) return `${a.d} sampai ${b.d} ${MONTHS[b.m - 1]} ${b.y}`
   if (a.y === b.y) return `${a.d} ${MONTHS[a.m - 1]} sampai ${b.d} ${MONTHS[b.m - 1]} ${b.y}`
   return `${a.d} ${MONTHS[a.m - 1]} ${a.y} sampai ${b.d} ${MONTHS[b.m - 1]} ${b.y}`
+}
+
+/** g69-15: offline, a download has nothing to save or keep, so it says so in download words. */
+export function describePdfError(error: unknown, fallback: string): ErrorDescription {
+  const d = describeError(error, fallback)
+  if (d.code !== 'OFFLINE') return d
+  return { ...d, what: 'Tidak terhubung ke internet, jadi PDF belum bisa diunduh.', todo: 'Cek sinyal, lalu tekan Coba lagi.' }
 }

@@ -218,6 +218,23 @@ describe('promotion results (V3-09)', () => {
     await result(s.auth, { from: today, to: today, shift: 'x' }).expect(422);
     await result(s.auth, { from: today }).expect(422);
 
+    // g69-01: a voucher valid for years opens up to today; only the span after that cut is capped.
+    const long = (
+      await result(s.auth, { from: day(-365), to: day(400) }).expect(200)
+    ).body;
+    expect(long.running).toBe(true);
+    expect(long.during.to).toBe(today);
+    const tooLong = await result(s.auth, {
+      from: day(-366),
+      to: day(400),
+    }).expect(422);
+    expect(tooLong.body.errors.to).toMatch(/366 hari/);
+    const reversed = await result(s.auth, {
+      from: day(-1),
+      to: day(-3),
+    }).expect(422);
+    expect(reversed.body.errors.to).toMatch(/sebelum tanggal mulai/);
+
     const cashier = await createCashier(app, s);
     await result(cashier.auth, { from: today, to: today }).expect(403);
     await get(cashier.auth, '/promo-results/promos').expect(403);

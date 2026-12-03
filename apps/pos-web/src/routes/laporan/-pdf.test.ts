@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PDF_PATHS, pdfFailure, pdfFilename, pdfQuery, rangeLabel } from './-pdf'
+import { describePdfError, PDF_PATHS, pdfFailure, pdfFilename, pdfQuery, rangeLabel } from './-pdf'
 
 describe('pdfQuery', () => {
   it('passes only the keys pos-api reads', () => {
@@ -42,5 +42,14 @@ describe('rangeLabel', () => {
     expect(rangeLabel('2026-10-30', '2026-11-05')).toBe('30 Okt sampai 5 Nov 2026')
     expect(rangeLabel('2025-12-30', '2026-01-05')).toBe('30 Des 2025 sampai 5 Jan 2026')
     expect(rangeLabel('2026-11-26', '2026-11-26')).toBe('26 Nov 2026')
+  })
+})
+
+describe('describePdfError (g69-15)', () => {
+  it('says a download failed offline, not that a form was kept', () => {
+    const d = describePdfError({ status: 0 }, 'PDF laporan belum bisa dibuat.')
+    expect(d.what).toMatch(/PDF belum bisa diunduh/)
+    expect(`${d.what} ${d.todo}`).not.toMatch(/tersimpan|Isian/)
+    expect(describePdfError({ status: 500, error: 'Server sibuk' }, 'x').what).not.toMatch(/diunduh/)
   })
 })

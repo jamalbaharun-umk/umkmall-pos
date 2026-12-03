@@ -184,6 +184,10 @@ export type PromoPage = {
   result: PromoResult | null
   /** The promotion is longer than pos-api reads: only its last days are counted. */
   clipped: boolean
+  /** The figures could not be read: the page keeps the picker and own dates beside the message (g69-01). */
+  error?: string
+  /** The window that was asked for, so "Ubah tanggal" opens on it after an error. */
+  asked?: { from: string; to: string }
 }
 
 /** V3-09 "Hasil promosi": the list to pick from, then the figures of the chosen promotion or own dates. */
@@ -197,6 +201,8 @@ export const loadPromoResults = createServerFn()
     if (!w) return { ok: true, data: { today, promos, promo: null, result: null, clipped: false } }
     const q = new URLSearchParams({ from: w.from, to: w.to, shift: data.shift ?? 'previous' })
     const r = await load<PromoResult>(`/promo-results?${q.toString()}`)
-    if (!r.ok) return r
-    return { ok: true, data: { today, promos, promo: w.promo ?? null, result: r.data, clipped: w.clipped } }
+    const promo = w.promo ?? null
+    const asked = { from: w.from, to: w.to }
+    if (!r.ok) return { ok: true, data: { today, promos, promo, result: null, clipped: w.clipped, error: r.error, asked } }
+    return { ok: true, data: { today, promos, promo, result: r.data, clipped: w.clipped, asked } }
   })
