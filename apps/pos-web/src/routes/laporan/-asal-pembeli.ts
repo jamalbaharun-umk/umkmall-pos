@@ -39,12 +39,20 @@ export function barWidth(revenue: number, max: number): number {
 
 /**
  * The scale of the bars: the largest CHOSEN source (g68-05), so "Tidak diisi", often most of a first month, does not
- * shrink the real sources to slivers. Its own bar is then cut at full width.
+ * shrink the real sources to slivers. "Tidak diisi" gets no bar on that scale (g68b-04: a bar cut at full width made
+ * Rp1,56 jt look as long as Rp25.000); it shows its share of the omzet in words instead (`unsetShare`).
  */
 export function barScale(rows: SourceRow[]): number {
   const chosen = rows.filter((r) => r.source !== 'unset').map((r) => r.revenue)
   const max = Math.max(0, ...chosen)
   return max > 0 ? max : Math.max(0, ...rows.map((r) => r.revenue))
+}
+
+/** "Tidak diisi" as words: its share of the period's omzet, "kurang dari 1%" for a sliver, never a bar. */
+export function unsetShare(revenue: number, total: number): string {
+  if (total <= 0 || revenue <= 0) return '0% dari omzet'
+  const pct = Math.round((revenue * 100) / total)
+  return pct < 1 ? 'kurang dari 1% dari omzet' : `${pct}% dari omzet`
 }
 
 /** "58 penjualan" where there is room, "58" on a phone next to the amount (verdict note on design 68). */

@@ -431,18 +431,21 @@ function Register({
     if (saved.lines.length) setCart(saved.lines)
     if (saved.note) setNote(saved.note)
     setDiscounts(saved.discounts)
+    setBuyerSource(saved.buyerSource)
     setRestored(true)
   }, [])
   // A removed line takes its discount with it (not before the restore: the first render's empty cart would drop them).
   const keys = cart.map(entryKey)
   useEffect(() => {
     if (restored) setDiscounts((d) => pruneDiscounts(d, keys))
+    // g68b-01: the last line removed ends the order, so its buyer source goes too; the next buyer starts unasked.
+    if (restored && keys.length === 0) setBuyerSource(null)
   }, [restored, keys.join('|')])
   // Kind and value only: a PIN approval never leaves this screen's memory.
   const savedDiscounts = Object.fromEntries(Object.entries(discounts).map(([k, d]) => [k, { kind: d.kind, value: d.value }]))
   useEffect(() => {
-    if (restored) writeCart({ lines: savedLines(cart), note, discounts: savedDiscounts })
-  }, [restored, cart, note, JSON.stringify(savedDiscounts)])
+    if (restored) writeCart({ lines: savedLines(cart), note, discounts: savedDiscounts, buyerSource })
+  }, [restored, cart, note, JSON.stringify(savedDiscounts), buyerSource])
   // The cashier changed the order (not the first render, nor the restore after a reload): the reducer decides whether
   // that is another sale. The Idempotency-Key is never made or kept here.
   const orderSig = JSON.stringify([savedLines(cart), note, member?.id ?? null, voucher?.code ?? null, discounts])
@@ -1841,7 +1844,15 @@ function PayDialog({
         }}
         className="grid max-h-[88dvh] grid-cols-[minmax(0,1fr)] gap-6 overflow-y-auto p-4 [@media(max-height:899px)_and_(max-width:767px)]:max-h-[96dvh] sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]"
       >
-        <div className="min-w-0 space-y-3">
+        {/* g68b-02: on a short phone (360x640, 375x667) the buyer source row costs one line, so the sheet gives it back
+            from its spacing and the amount label (kept for screen readers, see the amount field), and the keypad stays above Tutup/Bayar. */}
+        <div
+          className={`min-w-0 space-y-3 ${
+            buyerSourceEnabled
+              ? '[@media(max-height:719px)_and_(max-width:767px)]:space-y-2'
+              : ''
+          }`}
+        >
           {/* r8-01: the notice is the first thing on the sheet; "Simpan tanpa sinyal" replaces Bayar in the sticky row. */}
           {unsent && !busy && (
             <Alert variant="warning" size="small" role="status">
@@ -2007,6 +2018,13 @@ function PayDialog({
           {buyerSourceEnabled && <BuyerSourceRow value={buyerSource} onChange={setBuyerSource} disabled={busy} />}
           {step !== 'confirm' && step !== 'online' && (
             <>
+              <div
+                className={
+                  buyerSourceEnabled && !isCredit
+                    ? '[@media(max-height:719px)_and_(max-width:767px)]:[&_label]:sr-only'
+                    : undefined
+                }
+              >
               <TextField
                 label={isCredit ? 'Bayar di muka (boleh kosong)' : 'Uang diterima'}
                 prefix="Rp"
@@ -2017,6 +2035,7 @@ function PayDialog({
                 autoFocus={!isCredit}
                 error={amountError}
               />
+              </div>
               <MoneyPreview value={paidText} />
               {isCredit && (
                 <DueDays

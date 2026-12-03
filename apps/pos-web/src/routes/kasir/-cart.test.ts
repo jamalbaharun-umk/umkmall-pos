@@ -8,7 +8,7 @@ describe('open bill restore', () => {
   ]
   it('matches saved lines to current products and keeps the note', () => {
     const r = restoreCart({ lines: [{ productId: 'b', qty: 2 }], note: 'tanpa gula' }, products)
-    expect(r).toEqual({ lines: [{ product: products[1], unit: null, qty: 2 }], note: 'tanpa gula', discounts: {} })
+    expect(r).toEqual({ lines: [{ product: products[1], unit: null, qty: 2 }], note: 'tanpa gula', discounts: {}, buyerSource: null })
   })
   it('drops products no longer on sale and bad quantities; survives garbage', () => {
     const r = restoreCart(
@@ -23,8 +23,8 @@ describe('open bill restore', () => {
       products,
     )
     expect(r.lines).toEqual([{ product: products[1], unit: null, qty: 3 }])
-    expect(restoreCart(null, products)).toEqual({ lines: [], note: '', discounts: {} })
-    expect(restoreCart('junk', products)).toEqual({ lines: [], note: '', discounts: {} })
+    expect(restoreCart(null, products)).toEqual({ lines: [], note: '', discounts: {}, buyerSource: null })
+    expect(restoreCart('junk', products)).toEqual({ lines: [], note: '', discounts: {}, buyerSource: null })
   })
   it('keeps a unit the product still has (any case, spelled as the product does) and drops one it lost', () => {
     const r = restoreCart(
@@ -86,5 +86,12 @@ describe('open bill restore', () => {
     expect(r.discounts).toEqual({ 'a:': { kind: 'price', value: 3500 } })
     const odd = restoreCart({ lines: [{ productId: 'a', qty: 1 }], discounts: { 'a:': { kind: 'gratis', value: 1 } } }, products)
     expect(odd.discounts).toEqual({})
+  })
+
+  it('keeps the buyer source with its lines after a reload, never without a line (g68b-01, g68b-03)', () => {
+    const one = [{ productId: 'a', qty: 1 }]
+    expect(restoreCart({ lines: one, note: '', buyerSource: 'instagram' }, products).buyerSource).toBe('instagram')
+    expect(restoreCart({ lines: [], note: '', buyerSource: 'instagram' }, products).buyerSource).toBeNull()
+    expect(restoreCart({ lines: one, note: '', buyerSource: 'radio' }, products).buyerSource).toBeNull()
   })
 })

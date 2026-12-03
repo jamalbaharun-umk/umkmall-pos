@@ -6,7 +6,7 @@ import { useCan } from '@/components/shell'
 import { PdfButton } from './-pdf-button'
 import { rangeLabel } from './-pdf'
 import { loadBuyerSources, rupiah } from './-api'
-import { asSourcePeriod, barScale, barWidth, isEmptyReport, salesText, SOURCE_PERIODS, type BuyerSourceReport } from './-asal-pembeli'
+import { asSourcePeriod, barScale, barWidth, isEmptyReport, salesText, SOURCE_PERIODS, unsetShare, type BuyerSourceReport } from './-asal-pembeli'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 
 // V3-08 (design 68) "Omzet per asal pembeli": revenue without tax and the number of sales per source the till
@@ -90,22 +90,23 @@ function Sources({ r }: { r: BuyerSourceReport }) {
                   <span className="max-sm:hidden">{salesText(x.sales, false)}</span>
                 </span>
               </div>
-              <div
-                className="h-2 w-full overflow-hidden rounded-full bg-default-secondary"
-                role="img"
-                aria-label={`${x.label}: ${rupiah(x.revenue)}, ${salesText(x.sales, false)}`}
-              >
+              {unset ? (
+                <p className="text-xs text-default-secondary">{unsetShare(x.revenue, r.totals.revenue)}</p>
+              ) : (
                 <div
-                  className={`h-full rounded-full ${unset ? 'bg-[rgb(var(--border-default-invert))]' : 'bg-default-brand'}`}
-                  style={{ width: `${barWidth(x.revenue, max)}%` }}
-                />
-              </div>
+                  className="h-2 w-full overflow-hidden rounded-full bg-default-secondary"
+                  role="img"
+                  aria-label={`${x.label}: ${rupiah(x.revenue)}, ${salesText(x.sales, false)}`}
+                >
+                  <div className="h-full rounded-full bg-default-brand" style={{ width: `${barWidth(x.revenue, max)}%` }} />
+                </div>
+              )}
             </li>
           )
         })}
       </ul>
       <p className="text-xs text-default-secondary">
-        <span className="sm:hidden">Angka kedua: jumlah penjualan. </span>Tidak diisi: penjualan tanpa pilihan asal. Hanya
+        <span className="sm:hidden">Angka kedua: jumlah penjualan. </span>Tidak diisi: penjualan tanpa pilihan asal, ditulis sebagai bagian dari omzet. Hanya
         penjualan selesai; struk yang dibatalkan tidak dihitung.
       </p>
     </Card>

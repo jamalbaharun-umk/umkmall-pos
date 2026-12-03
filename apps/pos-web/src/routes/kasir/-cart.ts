@@ -2,11 +2,18 @@
 // per browser tab in sessionStorage: only product ids, units, quantities and the note, re-read against today's products.
 import { entryKey, findUnit, type SavedLine, type UnitProduct } from './-helpers'
 import type { LineDiscount } from './-discount'
+import { BUYER_SOURCES, type BuyerSource } from './-buyer-source'
 
 // UMK-1990: a line's discount is kept with its line (kind and value only). A PIN approval is never kept: a discount
 // above 30% comes back without it and asks for the PIN again before the sale.
 export type SavedDiscount = Pick<LineDiscount, 'kind' | 'value'>
-export type SavedCart = { lines: SavedLine[]; note: string; discounts?: Record<string, SavedDiscount> }
+// g68b-03: the buyer source is part of the order, so a reload keeps it with the lines.
+export type SavedCart = {
+  lines: SavedLine[]
+  note: string
+  discounts?: Record<string, SavedDiscount>
+  buyerSource?: BuyerSource | null
+}
 
 const isSavedDiscount = (d: unknown): d is SavedDiscount => {
   const x = d as Partial<SavedDiscount> | null
@@ -29,6 +36,7 @@ export function restoreCart<P extends UnitProduct>(
   lines: { product: P; unit: string | null; qty: number }[]
   note: string
   discounts: Record<string, SavedDiscount>
+  buyerSource: BuyerSource | null
 } {
   const s = saved as Partial<SavedCart> | null
   const byId = new Map(products.map((p) => [p.id, p]))
@@ -50,7 +58,10 @@ export function restoreCart<P extends UnitProduct>(
     const d = (keptDiscounts as Record<string, unknown>)[k]
     if (isSavedDiscount(d)) discounts[k] = { kind: d.kind, value: d.value }
   }
-  return { lines, note: typeof s?.note === 'string' ? s.note.slice(0, 200) : '', discounts }
+  // A source without a line belongs to no order (g68b-01): it is dropped with the empty cart.
+  const buyerSource =
+    lines.length && (BUYER_SOURCES as readonly unknown[]).includes(s?.buyerSource) ? (s?.buyerSource as BuyerSource) : null
+  return { lines, note: typeof s?.note === 'string' ? s.note.slice(0, 200) : '', discounts, buyerSource }
 }
 
 export function readCart(): unknown {
