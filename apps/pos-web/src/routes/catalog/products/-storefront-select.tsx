@@ -51,7 +51,7 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border-light bg-default-primary p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm font-medium text-default-primary" aria-live="polite">
+        <p className="whitespace-nowrap text-sm font-medium text-default-primary" aria-live="polite">
           {n} terpilih
         </p>
         <ActionRow>
