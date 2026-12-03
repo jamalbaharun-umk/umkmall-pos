@@ -26,7 +26,7 @@ import { VOUCHER_TYPES, vouchers } from '../db/schema';
 import { isUniqueViolation, parseId } from '../staff/http';
 import { RequirePermission } from '../staff/require-permission';
 import type { Tx } from '../stock/stock.service';
-import { CurrentSession } from '../tenancy/decorators';
+import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 
 const code = z
@@ -61,6 +61,58 @@ const VoucherUpdate = Fields.partial().refine(
   (o) => Object.keys(o).length > 0,
   'Tidak ada yang diubah',
 );
+/**
+ * V3-07: the agent may create NEW vouchers only, never change or delete one (owner decision 2026-12-03), and at
+ * most 30% off: a percentage voucher up to 30, a flat one only with a minimum purchase and at most 30% of it.
+ * It starts today or later and runs at most `AGENT_VOUCHER_MAX_DAYS`.
+ */
+export const AGENT_VOUCHER_MAX_PERCENT = 30;
+export const AGENT_VOUCHER_MAX_DAYS = 92;
+export const AGENT_VOUCHER_MAX_KUOTA = 10_000;
+export const AgentVoucherInput = Fields.extend({
+  kuota: z
+    .number()
+    .int('Harus bilangan bulat')
+    .min(1, 'Kuota paling sedikit 1')
+    .max(
+      AGENT_VOUCHER_MAX_KUOTA,
+      `Kuota paling banyak ${AGENT_VOUCHER_MAX_KUOTA}`,
+    ),
+})
+  .refine(
+    (v) => v.type !== 'percentage' || v.nominal <= AGENT_VOUCHER_MAX_PERCENT,
+    {
+      message: `Asisten hanya boleh membuat diskon paling besar ${AGENT_VOUCHER_MAX_PERCENT}%`,
+      path: ['nominal'],
+    },
+  )
+  .refine((v) => v.type !== 'flat' || v.minimalBuying > 0, {
+    message: 'Voucher potongan rupiah dari asisten butuh belanja minimal',
+    path: ['minimalBuying'],
+  })
+  .refine(
+    (v) =>
+      v.type !== 'flat' ||
+      v.nominal * 100 <= v.minimalBuying * AGENT_VOUCHER_MAX_PERCENT,
+    {
+      message: `Potongan paling besar ${AGENT_VOUCHER_MAX_PERCENT}% dari belanja minimal`,
+      path: ['nominal'],
+    },
+  )
+  .refine((v) => v.expired >= v.startDate, {
+    message: 'Tanggal berakhir harus sama dengan atau setelah tanggal mulai',
+    path: ['expired'],
+  })
+  .refine(
+    (v) =>
+      (Date.parse(v.expired) - Date.parse(v.startDate)) / 86_400_000 <
+      AGENT_VOUCHER_MAX_DAYS,
+    {
+      message: `Voucher dari asisten berlaku paling lama ${AGENT_VOUCHER_MAX_DAYS} hari`,
+      path: ['expired'],
+    },
+  );
+
 const CheckInput = z.object({ code, amount: Rupiah }).strict();
 
 const columns = {
@@ -185,6 +237,17 @@ export class VouchersService {
     });
   }
 
+  /** V3-07: a new voucher from the agent, within its limits; starts on the store's today or later. */
+  async createForAgent(tenantId: string, body: unknown) {
+    const input = validate(AgentVoucherInput, body);
+    const [{ today }] = await this.db.execute<{ today: string }>(
+      sql`select ${storeToday(tenantId)}::text as today`,
+    );
+    if (input.startDate < today)
+      throw fieldError('startDate', 'Tanggal mulai paling cepat hari ini');
+    return this.create(tenantId, input);
+  }
+
   async update(tenantId: string, id: string, body: unknown) {
     const changes = validate(VoucherUpdate, body);
     const c = await this.get(tenantId, id);
@@ -240,6 +303,14 @@ export class VouchersController {
   @RequirePermission('vouchers.manage')
   create(@CurrentSession() s: PosSession, @Body() body: unknown) {
     return this.vouchers.create(s.tenantId, validate(VoucherInput, body));
+  }
+
+  // V3-07: the agent's one voucher write. No agent route changes or deletes a voucher.
+  @AgentRoute()
+  @Post('agent')
+  @RequirePermission('vouchers.manage')
+  createForAgent(@CurrentSession() s: PosSession, @Body() body: unknown) {
+    return this.vouchers.createForAgent(s.tenantId, body);
   }
 
   // The cashier's preview of a code; the sale re-validates and takes the quota.

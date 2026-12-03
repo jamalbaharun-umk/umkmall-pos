@@ -58,6 +58,8 @@ export const AGENT_SCOPE_PERMISSIONS: Record<
     'members.manage',
     'receivables.manage',
     'purchasing.manage',
+    // V3-07: only `POST /vouchers/agent` is an agent route (new vouchers, at most 30% off).
+    'vouchers.manage',
   ],
 };
 
