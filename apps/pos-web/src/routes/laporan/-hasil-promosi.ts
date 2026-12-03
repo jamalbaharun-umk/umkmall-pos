@@ -61,15 +61,34 @@ export function asPromoSearch(s: Record<string, unknown>): PromoSearch {
 /** The promotion a plain link opens: the first one that has started (pos-api lists running ones first). */
 export const defaultPromo = (promos: Promo[]) => promos.find((p) => p.status !== 'upcoming')
 
+/** pos-api's longest range (`MAX_SPAN_DAYS`), in days counting both ends. */
+export const MAX_WINDOW_DAYS = 366
+const DAY_MS = 86_400_000
+const minusDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) - n * DAY_MS).toISOString().slice(0, 10)
+
+/**
+ * A promotion's window as pos-api can read it: cut at the store's today (a running or long voucher), then to the last
+ * MAX_WINDOW_DAYS days. `clipped` says the start moved, so the page can say so.
+ */
+export function clampWindow(from: string, to: string, today: string): { from: string; to: string; clipped: boolean } {
+  const end = to > today ? today : to
+  const earliest = minusDays(end, MAX_WINDOW_DAYS - 1)
+  return from < earliest ? { from: earliest, to: end, clipped: true } : { from, to: end, clipped: false }
+}
+
 /**
  * What the page compares: own dates win (title of the promotion they came from, if any), else the chosen promotion's
- * own dates, else the default one. Null when there is nothing to show yet.
+ * own dates, else the default one, always clamped to what pos-api reads. Null when there is nothing to show yet.
  */
-export function chosenWindow(promos: Promo[], s: PromoSearch): { promo?: Promo; from: string; to: string } | null {
+export function chosenWindow(
+  promos: Promo[],
+  s: PromoSearch,
+  today: string,
+): { promo?: Promo; from: string; to: string; clipped: boolean } | null {
   const picked = (s.promo && promos.find((p) => p.id === s.promo)) || (s.from ? undefined : defaultPromo(promos))
-  if (s.from && s.to) return { promo: picked || undefined, from: s.from, to: s.to }
+  if (s.from && s.to) return { promo: picked || undefined, ...clampWindow(s.from, s.to, today) }
   if (!picked) return null
-  return { promo: picked, from: picked.startDate, to: picked.expired }
+  return { promo: picked, ...clampWindow(picked.startDate, picked.expired, today) }
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
@@ -86,7 +105,9 @@ export function shortRange(from: string, to: string): string {
 export const duringText = (r: PromoResult) =>
   r.running ? `Berjalan, sampai hari ini (${dm(r.today)})` : `Selama promo ${shortRange(r.during.from, r.during.to)}`
 
-export const beforeText = (r: PromoResult) => `Sebelum promo ${shortRange(r.before.from, r.before.to)}`
+/** "Sebelum promo 21 sampai 24 Nov"; `inSentence` starts it lower case and keeps the month as written. */
+export const beforeText = (r: PromoResult, inSentence = false) =>
+  `${inSentence ? 'sebelum' : 'Sebelum'} promo ${shortRange(r.before.from, r.before.to)}`
 
 /** The sentence by the main figure: revenue up or down, and the voucher discount given. Never "untung". */
 export function headline(r: PromoResult): string {
@@ -130,5 +151,6 @@ export function rangeError(from: string, to: string, today: string): string | un
   if (!isDate(from) || !isDate(to)) return 'Isi kedua tanggal'
   if (from > to) return 'Tanggal akhir tidak boleh sebelum tanggal mulai'
   if (from > today) return 'Promosi belum mulai. Pilih tanggal mulai sampai hari ini.'
+  if (clampWindow(from, to, today).clipped) return `Rentang paling lama ${MAX_WINDOW_DAYS} hari sampai hari ini`
   return undefined
 }

@@ -48,7 +48,7 @@ function PromoResultsPage() {
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<'pick' | 'dates' | null>(null)
   if (!result.ok) return <ReportError message={result.error} />
-  const { promos, promo, result: r, today } = result.data
+  const { promos, promo, result: r, today, clipped } = result.data
   const go = (next: PromoSearch) => void navigate({ to: '/laporan/hasil-promosi', search: next })
   const shift: CompareShift = search.shift ?? 'previous'
 
@@ -75,9 +75,12 @@ function PromoResultsPage() {
               {promo && <Badge color={STATUS_TONE[promo.status]}>{STATUS_LABEL[promo.status]}</Badge>}
             </div>
             <p className="text-sm text-default-secondary">
-              {duringText(r)}, {beforeText(r).toLowerCase()}.
+              {duringText(r)}, {beforeText(r, true)}.
               {r.running && ` Pembanding dipotong sama panjang: ${r.days} hari.`}
             </p>
+            {clipped && (
+              <p className="text-sm text-default-secondary">Promosi ini lebih dari 366 hari, jadi yang dihitung hanya 366 hari terakhir.</p>
+            )}
             <SegmentedControl
               aria-label="Pembanding"
               className="max-w-md"
