@@ -10,6 +10,7 @@ import postgres from 'postgres';
 import request from 'supertest';
 import { withMargins } from '../src/agent/hpp';
 import { AGENT_TOOL_NAMES, redact, V3_SOLUTIONS } from '../src/agent/tools';
+import { InsightsService } from '../src/insights/insights.service';
 import { ADMIN_DATABASE_URL, APP_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
@@ -466,6 +467,12 @@ describe('UMKMall agent: session and MCP tools', () => {
       expect(context.data?.profile).toMatchObject({
         revenueLast30Days: { band: 'under_10m' },
       });
+      // The profile is optional: when it cannot be read, the old keys still answer.
+      jest
+        .spyOn(InsightsService.prototype, 'businessProfile')
+        .mockRejectedValueOnce(new Error('down'));
+      const partial = await call(client, 'business_context');
+      expect(partial.data).toMatchObject({ profile: null, productCount: 1 });
     });
 
     it('read tools answer what the REST routes answer', async () => {

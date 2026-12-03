@@ -549,7 +549,6 @@ export function buildAgentServer(
       if (!cats.ok) return refused(cats.message);
       if (!products.ok) return refused(products.message);
       if (!month.ok) return refused(month.message);
-      if (!shape.ok) return refused(shape.message);
       const p = profile.data as Record<string, unknown>;
       return ok({
         store: {
@@ -564,7 +563,8 @@ export function buildAgentServer(
         productCount: (products.data as { total: number }).total,
         thisMonth: month.data,
         // V3-04: best sellers, price range, busy hours, revenue band, first sale (so the assessment asks less).
-        profile: shape.data,
+        // Optional: when it cannot be read the old keys still answer, with profile null.
+        profile: shape.ok ? shape.data : null,
       });
     },
   );
