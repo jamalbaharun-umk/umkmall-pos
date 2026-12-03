@@ -1,5 +1,4 @@
-import { Dialog } from '@umkmall/ui'
-import { Badge, Button, CheckBox } from '@umkmall/ui/primitives'
+import { Badge, Button, CheckBox, Dialog } from '@umkmall/ui/primitives'
 import { useRouter } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
