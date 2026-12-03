@@ -2,10 +2,39 @@ import { actionLabel, type LogRow } from './-log-helpers'
 
 // Words of "Asisten UMKMall" (UMK-2171, design 64), kept apart from the screen so they are tested.
 
-export const AGENT_CAN = 'Asisten bisa mencatat penjualan dan stok atas perintah Anda. Tidak bisa void atau mengubah harga.'
+// V3-06 (design 67): two switches. The lists follow what the agent's tools do today (src/agent/tools.ts in pos-api).
+export const READ_TITLE = 'Membaca data toko'
+export const READ_TEXT = 'Laporan, stok, dan produk'
+export const WRITE_TITLE = 'Mencatat dan membuat'
+export const WRITE_CAN = [
+  'Catat penjualan, stok masuk, dan bayar kasbon',
+  'Buka sesi kasir',
+  'Tambah produk, kategori, resep, dan foto produk',
+  'Melihat dan menambah pelanggan, melihat kasbon',
+  'Tambah pemasok',
+  'Buat voucher baru, diskon paling besar 30%, dengan pratinjau dulu',
+]
+export const NEVER = [
+  'Membatalkan struk',
+  'Mengubah harga',
+  'Menghapus data',
+  'Mengubah voucher yang ada',
+  'Mengambil uang laci',
+]
+export const NEW_STORE_HINT = 'Toko baru: semua mati sampai Anda menyalakannya.'
+export const PIN_TEXT =
+  'Masukkan 6 angka PIN pemilik untuk mengizinkan asisten mencatat. Salah 5 kali berturut-turut, PIN terkunci 5 menit.'
+export const WRITE_OFF_TOAST = 'Asisten berhenti mencatat. Aksi yang sedang berjalan ditolak.'
+export const READ_OFF_TOAST = 'Asisten berhenti membaca dan mencatat.'
+export const WRITE_ON_TOAST = 'Asisten diizinkan mencatat'
+export const READ_ON_TOAST = 'Asisten diizinkan membaca'
 
-export const AGENT_OFF_CONFIRM =
-  'Asisten langsung berhenti dan tidak bisa mencatat apa pun di toko ini sampai Anda menyalakannya lagi.'
+/** The line under the switches: what goes with what, so a switch that moves the other one never surprises. */
+export function linkText(read: boolean, write: boolean): string {
+  if (write) return 'Mematikan satu saklar langsung berlaku. Mematikan Membaca ikut mematikan Mencatat.'
+  if (read) return 'Menyalakan Mencatat butuh PIN pemilik setiap kali.'
+  return NEW_STORE_HINT
+}
 
 export const todayText = (count: number) => (count === 0 ? 'Belum ada aksi asisten hari ini.' : `Hari ini ${count} aksi`)
 

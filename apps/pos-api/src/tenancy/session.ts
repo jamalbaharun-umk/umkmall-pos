@@ -39,6 +39,8 @@ export type PosSession = {
   helperSessionId?: string;
   /** Agent sessions only: the consented scopes (read is always there) and UMKMall's consent record id. */
   agentScopes?: readonly AgentScope[];
+  /** Agent sessions only, set by the session guard: UMKMall consented to writing but the owner's "Mencatat" is off. */
+  agentWriteOff?: boolean;
   consentRef?: string;
   /**
    * Owner sessions only (UMK-2054): when the owner SIGNED IN (epoch seconds). Set by a sign-in, never by the

@@ -28,6 +28,8 @@ import type { AgentUsage, CallContext } from './usage';
 const SERVER_TROUBLE = 'Terjadi kesalahan di POS. Coba lagi sebentar lagi.';
 const NO_WRITE_CONSENT =
   'Pemilik belum mengizinkan agent mengubah data POS (izin pos.write). Minta izinnya di Koneksi UMKMall.';
+const WRITE_SWITCHED_OFF =
+  'Pemilik mematikan izin Mencatat untuk asisten di POS (Pengaturan, Asisten UMKMall). Minta pemilik menyalakannya.';
 const UNKNOWN_OUTCOME =
   'Hasilnya belum pasti karena POS tidak menjawab. Cek katalog dulu; bila memang belum tercatat, kirim lagi dengan kunci baru.';
 const UNKNOWN_REPLAYABLE =
@@ -454,7 +456,9 @@ export function buildAgentServer(
     routeIdempotent = false,
   ): Promise<CallToolResult> => {
     if (!session.agentScopes?.includes('pos.write'))
-      return refused(NO_WRITE_CONSENT);
+      return refused(
+        session.agentWriteOff ? WRITE_SWITCHED_OFF : NO_WRITE_CONSENT,
+      );
     const key = args.idempotencyKey;
     if (typeof key !== 'string' || !KEY_RE.test(key))
       return refused(
@@ -1737,7 +1741,9 @@ export function buildAgentServer(
       void _c;
       void _k;
       if (!session.agentScopes?.includes('pos.write'))
-        return refused(NO_WRITE_CONSENT);
+        return refused(
+          session.agentWriteOff ? WRITE_SWITCHED_OFF : NO_WRITE_CONSENT,
+        );
       if ((rawProduct === undefined) === (rawProductId === undefined))
         return refused(
           'Kirim tepat satu: newProduct (produk baru) atau productId (draf untuk produk yang sudah ada).',

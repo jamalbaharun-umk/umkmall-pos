@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
+import { allowAgent } from './support/agent-access';
 
 type Store = Awaited<ReturnType<typeof createStore>>;
 
@@ -31,6 +32,7 @@ describe('permission and tenancy sweep of the 30 Nov routes', () => {
     call(auth, 'post', url, body);
 
   const agentAuth = async (userId: string) => {
+    await allowAgent(userId);
     const r = await http()
       .post('/auth/dev/agent-session')
       .send({ userId, scopes: ['pos.read', 'pos.write'] })

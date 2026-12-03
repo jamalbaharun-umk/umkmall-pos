@@ -27,7 +27,7 @@ export type CallRecord = CallContext & {
 export const AGENT_CALL_RETENTION_DAYS = 180;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** False only after the owner turned UMKMall's agent off (no row = on until UMK-2059's opt-in). */
+/** "Membaca" is on: the owner let UMKMall's agent in (V3-06: no row = off, a store starts with it off). */
 export async function agentEnabled(
   db: Pick<Db, 'select'>,
   tenantId: string,
@@ -36,7 +36,7 @@ export async function agentEnabled(
     .select({ enabled: agentAccess.enabled })
     .from(agentAccess)
     .where(eq(agentAccess.tenantId, tenantId));
-  return row?.enabled ?? true;
+  return row?.enabled ?? false;
 }
 
 /** New Teman AI usage and provenance for the POS side: every agent call, and the owner's revocation. */
@@ -118,7 +118,10 @@ export class AgentUsage {
       .limit(limit);
   }
 
-  /** Turns the agent off for good (until the owner turns it on) and refuses every session issued so far. */
+  /**
+   * "Membaca" off: the agent is turned off for good (until the owner turns it on), "Mencatat" goes off with it, and
+   * every session issued so far is refused.
+   */
   async revokeAll(actor: AuditActor): Promise<Date> {
     const now = new Date();
     await this.db.transaction(async (tx) => {
@@ -127,12 +130,18 @@ export class AgentUsage {
         .values({
           tenantId: actor.tenantId,
           enabled: false,
+          writeEnabled: false,
           revokedBefore: now,
           updatedAt: now,
         })
         .onConflictDoUpdate({
           target: agentAccess.tenantId,
-          set: { enabled: false, revokedBefore: now, updatedAt: now },
+          set: {
+            enabled: false,
+            writeEnabled: false,
+            revokedBefore: now,
+            updatedAt: now,
+          },
         });
       // UMK-2171: the switch is an access change, logged with it.
       await recordAudit(tx, actor, 'agent_access_off');
@@ -140,7 +149,7 @@ export class AgentUsage {
     return now;
   }
 
-  /** The owner lets the agent in again; sessions revoked before stay refused. */
+  /** "Membaca" on: the owner lets the agent in again; sessions revoked before stay refused, "Mencatat" stays as is. */
   async enable(actor: AuditActor): Promise<void> {
     const now = new Date();
     await this.db.transaction(async (tx) => {
@@ -155,7 +164,30 @@ export class AgentUsage {
     });
   }
 
-  isEnabled(tenantId: string): Promise<boolean> {
-    return agentEnabled(this.db, tenantId);
+  /**
+   * V3-06 "Mencatat": on also turns "Membaca" on (the caller checked the owner's PIN first); off applies to every
+   * session at its next request, so a write already on its way is refused.
+   */
+  async setWrite(actor: AuditActor, on: boolean): Promise<void> {
+    const now = new Date();
+    const set = on
+      ? { enabled: true, writeEnabled: true, updatedAt: now }
+      : { writeEnabled: false, updatedAt: now };
+    await this.db.transaction(async (tx) => {
+      await tx
+        .insert(agentAccess)
+        .values({ tenantId: actor.tenantId, ...set })
+        .onConflictDoUpdate({ target: agentAccess.tenantId, set });
+      await recordAudit(tx, actor, on ? 'agent_write_on' : 'agent_write_off');
+    });
+  }
+
+  /** Both switches; a store without a row has both off. */
+  async access(tenantId: string): Promise<{ read: boolean; write: boolean }> {
+    const [row] = await this.db
+      .select({ read: agentAccess.enabled, write: agentAccess.writeEnabled })
+      .from(agentAccess)
+      .where(eq(agentAccess.tenantId, tenantId));
+    return { read: row?.read ?? false, write: !!row?.read && !!row?.write };
   }
 }

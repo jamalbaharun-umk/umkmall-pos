@@ -14,6 +14,7 @@ import { ADMIN_DATABASE_URL } from './support/env';
 import { syncWorkLeft } from './support/sync-work';
 import { createStore } from './support/fixtures';
 import { PaymentApi, startPaymentApi } from './support/payment-api';
+import { allowAgent } from './support/agent-access';
 
 type Store = Awaited<ReturnType<typeof createStore>>;
 type PaymentRow = {
@@ -276,6 +277,7 @@ describe('pos-api with payment-api on (UMK-1991)', () => {
 
     it("UMK-1981: an agent's sale goes through payment-api like the till's, with actor agent:<owner id>", async () => {
       const s = await shop();
+      await allowAgent(s.userId);
       const session = await http()
         .post('/auth/dev/agent-session')
         .send({ userId: s.userId, scopes: ['pos.read', 'pos.write'] })

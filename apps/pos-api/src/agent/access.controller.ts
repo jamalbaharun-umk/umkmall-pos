@@ -1,9 +1,11 @@
 import {
+  Body,
   Controller,
   ForbiddenException,
   Get,
   HttpCode,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -11,6 +13,7 @@ import { validate } from '../common/validation';
 import { RequirePermission } from '../staff/require-permission';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
+import { VoidPins } from '../void/void-pin';
 import { AgentUsage } from './usage';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -26,10 +29,24 @@ const ActivityQuery = z
   })
   .strict();
 
+/** V3-06 "Mencatat": on needs the owner's PIN every time (never remembered); off needs nothing. */
+const WriteSwitch = z.discriminatedUnion('enabled', [
+  z
+    .object({
+      enabled: z.literal(true),
+      pin: z.string().regex(/^\d{6}$/, 'PIN harus 6 angka'),
+    })
+    .strict(),
+  z.object({ enabled: z.literal(false) }).strict(),
+]);
+
 /** What UMKMall's agent did in this store, and the owner's switch to cut it off (New Teman AI consent). */
 @Controller('agent')
 export class AgentAccessController {
-  constructor(private readonly usage: AgentUsage) {}
+  constructor(
+    private readonly usage: AgentUsage,
+    private readonly pins: VoidPins,
+  ) {}
 
   @AgentRoute()
   @Get('activity')
@@ -69,9 +86,29 @@ export class AgentAccessController {
     return { enabled: true };
   }
 
+  /**
+   * V3-06: "Mencatat" (write) for UMKMall's agent. On checks the owner's PIN (same count, lock and answers as the
+   * owner's other approvals) and turns "Membaca" on with it; off applies at every session's next request.
+   */
+  @Put('access/write')
+  async setWrite(@CurrentSession() s: PosSession, @Body() body: unknown) {
+    if (s.kind !== 'owner') throw new ForbiddenException();
+    const input = validate(WriteSwitch, body);
+    if (input.enabled)
+      await this.pins.verifyOwner(s.tenantId, s.actorId, input.pin);
+    await this.usage.setWrite(s, input.enabled);
+    return this.answer(s.tenantId);
+  }
+
   @Get('access')
   async access(@CurrentSession() s: PosSession) {
     if (s.kind !== 'owner') throw new ForbiddenException();
-    return { enabled: await this.usage.isEnabled(s.tenantId) };
+    return this.answer(s.tenantId);
+  }
+
+  /** `enabled` is "Membaca" (kept for older screens), `read` and `write` the two switches. */
+  private async answer(tenantId: string) {
+    const { read, write } = await this.usage.access(tenantId);
+    return { enabled: read, read, write };
   }
 }

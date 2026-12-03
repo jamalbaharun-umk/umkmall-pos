@@ -69,15 +69,17 @@ export const agentToolCalls = pos
   )
   .enableRLS();
 
-// The owner's switch for UMKMall's agent, persistent: `enabled = false` (set by revoke) refuses every new agent
-// session until the owner turns it on again, and sessions issued before `revoked_before` are refused at once.
-// No row = enabled (UMK-2059 makes the default off with an explicit opt-in).
+// The owner's switches for UMKMall's agent, persistent. `enabled` is "Membaca" (read): false refuses every agent
+// session, and sessions issued before `revoked_before` are refused at once. `write_enabled` is "Mencatat" (V3-06,
+// UMK-2059): false drops `pos.write` from every session whatever UMKMall's consent says. A store starts with both
+// off; no row = off (migration 0082 gave every store that existed a row with its old state).
 export const agentAccess = pos
   .table('agent_access', {
     tenantId: uuid('tenant_id')
       .primaryKey()
       .references(() => tenants.id, { onDelete: 'restrict' }),
-    enabled: boolean('enabled').notNull().default(true),
+    enabled: boolean('enabled').notNull().default(false),
+    writeEnabled: boolean('write_enabled').notNull().default(false),
     revokedBefore: timestamp('revoked_before', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .notNull()

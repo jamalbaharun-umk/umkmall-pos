@@ -46,12 +46,21 @@ owner's browser with its own answer; dropping them signs the owner out of UMKMal
 
 **Only UMKMall's agent backend may hold the token.** It is the owner's full UMKMall credential: whoever holds it can
 act as the owner at UMKMall. Never send it to a model, a log, a browser script or a
-third party. Follow-up: UMK-2059, an owner opt-in before any agent session is issued.
+third party. The owner's opt-in (UMK-2059) is the switches below.
 
-**The owner can turn the agent off from the POS, and it stays off:** `POST /agent/access/revoke` (owner session only)
-refuses every agent session issued so far (401) and every new one (403, "Pemilik toko mematikan akses agent UMKMall")
-until the owner calls `POST /agent/access/enable`. `GET /agent/access` answers `{ enabled }`. A store that never
-touched the switch is on (UMK-2059 makes it an explicit opt-in).
+**The owner holds two switches in the POS (V3-06, UMK-2059, Pengaturan, Asisten UMKMall), and a store starts with
+both off:**
+
+- **Membaca** (read): `POST /agent/access/enable` turns it on; `POST /agent/access/revoke` turns it off, takes
+  Mencatat with it, refuses every agent session issued so far (401) and every new one (403, "Pemilik toko mematikan
+  akses agent UMKMall") until the owner turns it on again.
+- **Mencatat** (write): `PUT /agent/access/write { "enabled": true, "pin": "<owner PIN>" }` checks the owner's PIN
+  every time (5 wrong in a row lock it for 5 minutes, 429; no PIN yet 422 `owner_pin_missing`) and turns Membaca on
+  with it; `{ "enabled": false }` needs no PIN. While it is off, a session keeps `pos.read` only, whatever UMKMall's
+  consent says, from its next request: every write tool answers "Pemilik mematikan izin Mencatat". No new consent or
+  session is needed when it comes back on.
+- `GET /agent/access` answers `{ enabled, read, write }` (`enabled` is Membaca). Owner sessions only.
+- Stores that existed before migration `0082` kept their state: on became both on, off both off.
 
 Locally, without UMKMall: `POST /auth/dev/agent-session { "userId": "<a public.users id>", "scopes": [...] }`, only
 when `NODE_ENV` is `development` or `test` (an unset `NODE_ENV` refuses it).
