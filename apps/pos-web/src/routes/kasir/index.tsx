@@ -78,6 +78,7 @@ import {
   type CartEntry,
   type Quote,
   canProceedToPayment,
+  totalBreakdown,
 } from './-helpers'
 import {
   confirmButtonLabel,
@@ -1627,7 +1628,9 @@ function PayDialog({
   const amountBox = useRef<HTMLDivElement>(null)
   const manyMethods = methods.length > 4
   const pointerPick = useRef(false)
-  const typeAmount = () => setTimeout(() => amountBox.current?.querySelector('input')?.focus(), 0)
+  // g68g-03: `preventScroll`, because the field sits in the sticky block at the end of the sheet: a plain focus scrolls
+  // the sheet to its end and leaves the subtotal and the tax under the header until a swipe.
+  const typeAmount = () => setTimeout(() => amountBox.current?.querySelector('input')?.focus({ preventScroll: true }), 0)
   const pickMethod = (v: string) => {
     // g68d-04: cash handed over is not a down payment (nor the other way round): moving between Kasbon and
     // another method empties the amount.
@@ -1644,8 +1647,9 @@ function PayDialog({
   }
   // g68f-03: with a mouse and keyboard (or a scanner) the sheet opens on the amount, whatever the dialog focused first.
   // A touch screen keeps its on-screen keypad and gets no system keyboard pushed up.
+  // On a touch screen it opens on the amount for cash as before (it was `autoFocus`), never for a kasbon.
   useEffect(() => {
-    if (window.matchMedia?.('(pointer: fine)').matches) typeAmount()
+    if (!isCredit || window.matchMedia?.('(pointer: fine)').matches) typeAmount()
   }, [])
   useEffect(() => {
     if (error && !amountError) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -1691,6 +1695,10 @@ function PayDialog({
   const rounding = isCash ? cashRounding(due) : 0
   const payable = due + rounding
   const plainTotal = tax === 0 && lineDiscount === 0 && !voucher && rounding === 0
+  // g68g-03: what the total is made of, on the total line itself, so it is on screen whatever scrolls behind.
+  const cut = lineDiscount + (voucher?.discount ?? 0)
+  const totalParts = totalBreakdown(subtotal, cut, tax, taxBps, rupiah)
+  const totalPartsShort = totalBreakdown(subtotal, cut, tax, taxBps, rupiah, true)
   const paid = parseRupiah(paidText)
   const change = Number.isNaN(paid) ? null : paid - payable
   // "Terbaca: Rp20.000" as MoneyPreview says it (feature 50), on the change line for a cash sale (g68c-01).
@@ -2002,7 +2010,12 @@ function PayDialog({
                 aria-label="Metode pembayaran"
                 options={methods.map((m) => ({ value: m.id, label: m.name }))}
                 value={methodId}
-                onValueChange={pickMethod}
+                onValueChange={(v) => {
+                  pickMethod(v)
+                  // g68g-01: the list hands focus back to its button when it closes; the amount takes it after, so
+                  // a hardware keyboard or a scanner types into it.
+                  setTimeout(typeAmount, 0)
+                }}
               />
             </div>
           )}
@@ -2012,7 +2025,9 @@ function PayDialog({
               {member && <DebtNotice credit={credit} onRetry={() => creditOf(member.id)} />}
             </div>
           )}
-          <dl className="space-y-1 text-sm">
+          {/* g68g-03: below 900 px of height the block at the bottom names the subtotal, discount and tax on its total
+              line, so this breakdown (which that block would cover at rest) is left out there. */}
+          <dl className="space-y-1 text-sm [@media(max-height:899px)]:hidden">
             {/* R9-a1-01: with no tax and no discount Subtotal and Pajak only repeat Total, so a short screen (a phone or
                 a 768/800 px laptop, g68c-01) drops them to keep the keypad above the Bayar row. */}
             <div className={`contents ${plainTotal ? '[@media(max-height:899px)]:hidden' : ''}`}>
@@ -2222,19 +2237,21 @@ function PayDialog({
           {/* g68d-01/08: the amount, the keypad, the error and Tutup/Bayar are one block stuck to the bottom of the sheet
               (R7-a1-01 kept Bayar on screen; now the keys stay with it). Whatever the method, tax or Asal pembeli puts
               above it scrolls behind, so no key row ever sits under the footer or below the fold. */}
-          <div className="sticky bottom-0 z-10 -mx-4 space-y-2 bg-default-primary px-4 pt-2 pb-1 border-t border-default-primary sm:-mx-6 sm:px-6 [@media(max-height:719px)_and_(max-width:767px)]:space-y-1.5">
+          <div className="sticky bottom-0 z-10 -mx-4 space-y-2 bg-default-primary px-4 pt-2 pb-1 border-t border-default-primary sm:-mx-6 sm:px-6 [@media(max-height:719px)_and_(max-width:767px)]:space-y-1 [@media(max-height:719px)_and_(max-width:767px)]:pt-1">
             {/* The amount to pay rides with the keypad, so it is on screen whatever scrolls behind (g68d-08). */}
             {/* g68f-01: one or two lines here; the tax and the rounding are named on them, so nothing needed to pay
                 hides behind the block (the full breakdown stays above it). */}
-            {/* On a short phone a kasbon drops this line: the kasbon summary above names the amount, and the customer
-                row takes its place so the method picker is not covered at rest. */}
-            <dl
-              className={`space-y-1 text-sm ${isCredit ? '[@media(max-height:719px)_and_(max-width:767px)]:hidden' : ''}`}
-            >
+            <dl className="space-y-1 text-sm">
               <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold">
                 <dt>
                   Total
-                  {tax > 0 && <span className="font-normal text-default-secondary"> (termasuk pajak {rupiah(tax)})</span>}
+                  {totalParts && (
+                    <span className="font-normal text-default-secondary">
+                      {' '}
+                      <span className="max-sm:hidden">({totalParts})</span>
+                      <span className="sm:hidden">({totalPartsShort})</span>
+                    </span>
+                  )}
                 </dt>
                 <dd className="text-default-brand">{rupiah(due)}</dd>
               </div>
@@ -2271,7 +2288,6 @@ function PayDialog({
                   value={paidText}
                   onChange={(e) => setPaidText(formatMoneyInput(e.target.value, paidText))}
                   placeholder="0"
-                  autoFocus={!isCredit}
                   error={amountError}
                 />
                 </div>

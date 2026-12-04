@@ -16,7 +16,7 @@ export type CreditState = { state: 'idle' } | { state: 'loading' } | { state: 'e
 export function KasbonSummary({ due, downPayment, credit }: { due: number; downPayment: number; credit: CreditState }) {
   const kasbon = newKasbon(due, downPayment)
   return (
-    <dl className="space-y-1 rounded-ds-xl border border-default-primary p-3 text-sm [@media(max-height:719px)_and_(max-width:767px)]:p-2" aria-label="Ringkasan kasbon">
+    <dl className="space-y-1 rounded-ds-xl border border-default-primary p-3 text-sm [@media(max-height:799px)]:space-y-0.5 [@media(max-height:799px)]:py-1.5" aria-label="Ringkasan kasbon">
       <div className="flex justify-between gap-3 font-bold">
         <dt>Kasbon baru</dt>
         <dd className="text-default-brand tabular-nums">{rupiah(kasbon)}</dd>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addEntry,
+  totalBreakdown,
   storeDay,
   historyRange,
   baseEquivalent,
@@ -250,5 +251,16 @@ describe('historyRange', () => {
   it('keeps a chosen date, and searches all time when only a search is given', () => {
     expect(historyRange({ from: '2026-01-01' }, now)).toEqual({ from: '2026-01-01', to: undefined, isDefault: false })
     expect(historyRange({ q: '#12' }, now)).toEqual({ from: undefined, to: undefined, isDefault: false })
+  })
+})
+
+describe('totalBreakdown (g68g-03)', () => {
+  const rp = (n: number) => `Rp${n.toLocaleString('id-ID')}`
+  it('names subtotal, discount and tax, and nothing when the total is the subtotal', () => {
+    expect(totalBreakdown(5_000, 0, 550, 1100, rp)).toBe('subtotal Rp5.000 + pajak 11% Rp550')
+    expect(totalBreakdown(5_000, 500, 495, 1100, rp)).toBe('subtotal Rp5.000 − diskon Rp500 + pajak 11% Rp495')
+    expect(totalBreakdown(5_000, 500, 0, 0, rp)).toBe('subtotal Rp5.000 − diskon Rp500')
+    expect(totalBreakdown(5_000, 0, 0, 0, rp)).toBeUndefined()
+    expect(totalBreakdown(5_000, 500, 495, 1100, rp, true)).toBe('Rp5.000 − diskon Rp500 + pajak Rp495')
   })
 })
