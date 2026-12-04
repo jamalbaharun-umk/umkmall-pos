@@ -2,7 +2,7 @@ import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, Switch, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { Panel, RequiredLabel } from '@/components/page'
@@ -130,6 +130,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [errors, setErrors] = useState<Errors>({})
+  const storefrontRef = useRef<HTMLDivElement>(null)
   // Editing a field clears its message; the next submit checks again.
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
     setForm((f) => ({ ...f, [k]: v }))
@@ -191,7 +192,20 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
       if (saved.error) {
         const placed = placeErrors({ error: saved.error, errors: saved.errors }, FIELDS)
         // The form allows the switch, so pos-api judged a stored product that changed elsewhere: say that.
-        if (placed.byField.storefront && !storefrontLock) placed.byField.storefront = STALE_TEXT
+        if (placed.byField.storefront && !storefrontLock) {
+          // g70d-01: the switch sits far down a phone's form; bring it into view and say it in the error sheet too,
+          // so a refused save is never silent.
+          setErrors({ ...placed.byField, storefront: STALE_TEXT })
+          storefrontRef.current?.scrollIntoView({ block: 'center' })
+          showError(STALE_TEXT, { action: 'menyimpan produk', title: 'Produk belum disimpan' }, () => ({
+            what: STALE_TEXT,
+            todo: 'Muat ulang halaman, lalu simpan lagi.',
+            code: 'STOREFRONT_STALE',
+            primary: 'none',
+            closeLabel: 'Tutup',
+          }))
+          return
+        }
         setErrors(placed.byField)
         if (placed.formError) setError(placed.formError)
         // L7-05: the server's field messages (SKU or barcode of another product, a6-11) go under their fields only.
@@ -530,7 +544,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
             onChange={(e) => set('isActive', e.target.checked)}
           />
         </div>
-        <div className="flex flex-col gap-2 md:col-span-2">
+        <div ref={storefrontRef} className="flex flex-col gap-2 md:col-span-2">
           <Switch
             label="Tampilkan di Etalase"
             checked={form.storefront && !storefrontLock}

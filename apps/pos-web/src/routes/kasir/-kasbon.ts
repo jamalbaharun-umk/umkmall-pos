@@ -27,8 +27,14 @@ export function downPaymentProblem(due: number, downPayment: number): 'pay_cash'
 
 export const DOWN_PAYMENT_TEXT = {
   pay_cash: 'Bayar di muka sama dengan total. Pakai Tunai saja.',
-  invalid: 'Bayar di muka harus kurang dari total, misalnya 10.000.',
 } as const
+
+/**
+ * The refusal for a down payment. g68d-09: no fixed example (a "misalnya 10.000" on a Rp10.000 bill was itself refused);
+ * the total it must stay under is named instead.
+ */
+export const downPaymentText = (problem: 'pay_cash' | 'invalid', due: number, rupiah: Format) =>
+  problem === 'pay_cash' ? DOWN_PAYMENT_TEXT.pay_cash : `Bayar di muka harus angka rupiah di bawah total ${rupiah(due)}, atau dikosongkan.`
 
 export const dueText = (days: number) => `Jatuh tempo ${days} hari.`
 

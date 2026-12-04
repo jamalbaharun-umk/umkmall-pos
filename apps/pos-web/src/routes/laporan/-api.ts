@@ -162,8 +162,13 @@ export { rupiah } from '@/components/page'
 /** V3-08 "Omzet per asal pembeli": the period's dates come from the store's today (its timezone). */
 export const loadBuyerSources = createServerFn()
   .validator((p: SourcePeriod) => p)
-  .handler(async ({ data }): Promise<Result<BuyerSourceReport>> => {
-    const s = await load<{ timezone: string }>('/reports/settings')
+  .handler(async ({ data }): Promise<Result<BuyerSourceReport & { enabled: boolean | null }>> => {
+    const [s, sales] = await Promise.all([
+      load<{ timezone: string }>('/reports/settings'),
+      // g68d: the empty state tells "switched off" from "on, but nobody picked one"; unknown when it cannot be read.
+      load<{ buyerSourceEnabled?: boolean }>('/sales/settings'),
+    ])
+    const enabled = sales.ok && typeof sales.data.buyerSourceEnabled === 'boolean' ? sales.data.buyerSourceEnabled : null
     const tz = s.ok ? s.data.timezone : 'Asia/Jakarta'
     let today: string
     try {
@@ -172,7 +177,8 @@ export const loadBuyerSources = createServerFn()
       today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
     }
     const { from, to } = periodRange(data, today)
-    return load<BuyerSourceReport>(`/buyer-sources/report?from=${from}&to=${to}`)
+    const r = await load<BuyerSourceReport>(`/buyer-sources/report?from=${from}&to=${to}`)
+    return r.ok ? { ok: true, data: { ...r.data, enabled } } : r
   })
 
 export type PromoPage = {

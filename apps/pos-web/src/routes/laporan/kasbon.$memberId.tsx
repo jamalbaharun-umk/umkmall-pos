@@ -10,11 +10,12 @@ import { loadKasbonCustomer, rupiah } from './-api'
 import { shortDate, statusLabel, type KasbonDetail, type KasbonItem } from './-kasbon'
 import { downloadKasbonCsv } from './-kasbon-download'
 import { ReportError } from './-ui'
+import { offlineSafe } from './-offline'
 
 // UMK-1964 customer detail of the kasbon report: their open kasbon and the payments in the book.
 
 export const Route = createFileRoute('/laporan/kasbon/$memberId')({
-  loader: ({ params }) => loadKasbonCustomer({ data: params.memberId }),
+  loader: ({ params }) => offlineSafe(loadKasbonCustomer({ data: params.memberId })),
   component: CustomerPage,
   pendingComponent: PageLoading,
   errorComponent: ({ error }) => <ReportError error={error} />,

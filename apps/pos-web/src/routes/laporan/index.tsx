@@ -4,6 +4,7 @@ import { useCan } from '@/components/shell'
 import { loadSettings, REPORT_FORBIDDEN } from './-api'
 import { REPORTS } from './-reports'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
+import { offlineSafe } from './-offline'
 
 // Labels for Indonesia's three zones; any other IANA zone shows as its name.
 const ZONES = [
@@ -13,7 +14,7 @@ const ZONES = [
 ]
 
 export const Route = createFileRoute('/laporan/')({
-  loader: () => loadSettings(),
+  loader: () => offlineSafe(loadSettings()),
   component: ReportIndex,
   pendingComponent: ReportPending,
   errorComponent: ({ error }) => <ReportError error={error} />,

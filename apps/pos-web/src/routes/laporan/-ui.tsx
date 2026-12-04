@@ -5,6 +5,7 @@ import { Alert, Button, Select } from '@umkmall/ui/primitives'
 import { Forbidden, Page, PageLoading } from '@/components/page'
 import { OfflineNotice } from '@/components/offline-notice'
 import { looksOffline } from '@/lib/offline-error'
+import { REPORT_OFFLINE } from './-offline'
 import { PERMISSION_LABELS } from '../staf/-permission-help'
 import { REPORT_FORBIDDEN } from './-api'
 import { REPORTS } from './-reports'
@@ -63,7 +64,7 @@ export const ReportPending = PageLoading
 export function ReportError({ message, error }: { message?: string; error?: unknown }) {
   const router = useRouter()
   // g69c-01: no signal is not a fault of the report. Say so, and load again by itself when the signal returns.
-  if (message !== REPORT_FORBIDDEN && looksOffline(error ?? message))
+  if (message === REPORT_OFFLINE || (message !== REPORT_FORBIDDEN && looksOffline(error ?? message)))
     return (
       <ReportLayout title="Laporan">
         <OfflineNotice />

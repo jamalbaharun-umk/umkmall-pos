@@ -8,6 +8,7 @@ import { UNSOLD_TITLE, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue, typ
 import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
+import { offlineSafe } from './-offline'
 import { ActionRow } from '@/components/action-row'
 import { ReportVisuals } from '@/components/report-visual'
 import { downloadPdf } from './-pdf-download'
@@ -26,7 +27,7 @@ export const Route = createFileRoute('/laporan/$jenis')({
   loaderDeps: ({ search }) => search,
   loader: async ({ params, deps }) => {
     if (!Object.hasOwn(REPORTS, params.jenis)) throw notFound()
-    return loadReport({ data: { kind: REPORTS[params.jenis].kind, ...deps } })
+    return offlineSafe(loadReport({ data: { kind: REPORTS[params.jenis].kind, ...deps } }))
   },
   component: ReportPage,
   pendingComponent: ReportPending,
@@ -282,7 +283,8 @@ function RangeForm({
               {
                 id: 'pdf',
                 // g69-18: the product PDF follows the category; a cashier's table goes out as CSV, and the label says why.
-                label: cashier ? 'Unduh PDF (pilih Semua kasir dulu)' : 'Unduh PDF',
+                // g69d-02: short enough to stay on one line in the menu.
+                label: cashier ? 'Unduh PDF (semua kasir)' : 'Unduh PDF',
                 disabled: !!serverErrors || !!cashier,
                 onSelect: () =>
                   void exportWith(() => downloadPdf({ jenis, query: { from, to, category }, label: rangeLabel(from, to) })),

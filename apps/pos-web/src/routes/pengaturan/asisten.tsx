@@ -1,7 +1,7 @@
 import { Dialog } from '@umkmall/ui'
 import { Alert, Button, Skeleton, Switch } from '@umkmall/ui/primitives'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Empty, Page, Panel } from '@/components/page'
 import { describeError, notifySuccess, showError, type ErrorDescription } from '@/lib/feedback'
@@ -58,6 +58,42 @@ function Bullets({ items }: { items: string[] }) {
         <li key={i}>{i}</li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * g67d-01: the confirm lists scroll inside the dialog on a short screen (360x640, 640x360) so the buttons stay in reach;
+ * while more is below, a line under the list says so and a rule marks where it is cut.
+ */
+function ScrollList({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4)
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    // The dialog opens and the window turns: the box's own size changes, so watch that, not only the window.
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(check)
+    seen?.observe(el)
+    return () => {
+      el.removeEventListener('scroll', check)
+      seen?.disconnect()
+    }
+  }, [])
+  return (
+    <div className="flex flex-col gap-2">
+      <div
+        ref={box}
+        tabIndex={more ? 0 : undefined}
+        aria-label={more ? 'Daftar izin, bisa digulir' : undefined}
+        className={`flex max-h-[calc(100dvh-18rem)] min-h-20 flex-col gap-4 overflow-y-auto ${more ? 'border-b border-default-primary pb-2' : ''}`}
+      >
+        {children}
+      </div>
+      {more && <p className="text-xs text-default-secondary">Gulir daftar ini untuk melihat semuanya.</p>}
+    </div>
   )
 }
 
@@ -202,7 +238,7 @@ function AgentScreen() {
       <Dialog open={step === 'confirm'} onOpenChange={(o) => !o && cancel()} title="Izinkan asisten mencatat?" size="small" centered>
         <div className="flex flex-col gap-4 px-6 pt-2 pb-6">
           {/* g67-01: on a 360x640 phone the lists scroll; the buttons stay inside the panel, always in reach (16rem left Batal 4 px past it). */}
-          <div className="flex max-h-[calc(100dvh-18rem)] flex-col gap-4 overflow-y-auto">
+          <ScrollList>
             <div className="flex flex-col gap-1">
               <p className="text-sm font-medium text-default-primary">Asisten boleh</p>
               <Bullets items={WRITE_CAN} />
@@ -212,7 +248,7 @@ function AgentScreen() {
               <Bullets items={NEVER} />
             </div>
             {!read && <Alert variant="info" size="small">{READ_TITLE} ikut menyala.</Alert>}
-          </div>
+          </ScrollList>
           <ActionRow>
             <Button type="outline" color="light" width="auto" onClick={cancel}>
               Batal

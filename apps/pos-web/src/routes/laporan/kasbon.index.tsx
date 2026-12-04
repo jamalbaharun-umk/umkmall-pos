@@ -38,6 +38,7 @@ import {
 } from './-kasbon'
 import { downloadKasbonCsv } from './-kasbon-download'
 import { ReportError, ReportLayout } from './-ui'
+import { offlineSafe } from './-offline'
 
 // UMK-1964 "Laporan kasbon" (design feature 28): who still owes, how much, and who is overdue. Every number is
 // pos-api's, from the kasbon and the append-only payment book.
@@ -48,7 +49,7 @@ export const Route = createFileRoute('/laporan/kasbon/')({
     return filter === 'all' ? {} : { filter }
   },
   loaderDeps: ({ search }) => ({ filter: search.filter ?? 'all' }),
-  loader: ({ deps }) => loadKasbon({ data: deps.filter }),
+  loader: ({ deps }) => offlineSafe(loadKasbon({ data: deps.filter })),
   component: KasbonPage,
   pendingComponent: KasbonPending,
   errorComponent: ({ error }) => <ReportError error={error} />,

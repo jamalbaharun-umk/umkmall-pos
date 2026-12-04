@@ -10,11 +10,12 @@ import { costMissingText, dailyCostNote, noExpensesNote } from './-reports'
 import { asPeriod, barPercent, PERIODS, periodNoun, profitChangeText } from '../pengeluaran/-helpers'
 import { loadProfitLoss, rupiah, type ProfitLoss } from './-api'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
+import { offlineSafe } from './-offline'
 
 export const Route = createFileRoute('/laporan/untung-rugi')({
   validateSearch: (s) => ({ period: asPeriod(s.period) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadProfitLoss({ data: deps.period }),
+  loader: ({ deps }) => offlineSafe(loadProfitLoss({ data: deps.period })),
   component: ProfitLossPage,
   pendingComponent: ReportPending,
   errorComponent: ({ error }) => <ReportError error={error} />,

@@ -40,6 +40,7 @@ import {
 import { noExpensesNote, dailyCostNote } from './-reports'
 import { loadTrend } from './-visuals-api'
 import { ReportError, ReportLayout } from './-ui'
+import { offlineSafe } from './-offline'
 
 // Design feature 37 "Laporan dengan diagram batang dan ekspor PDF": sales and expenses per day, month or year with the
 // change from the period before, a chart and the table twin. Every figure is pos-api's (the profit and loss figures);
@@ -50,7 +51,7 @@ type Search = { scale: Scale; metric: Metric; to?: string }
 export const Route = createFileRoute('/laporan/penjualan-pengeluaran')({
   validateSearch: (s: Record<string, unknown>): Search => ({ scale: asScale(s.scale), metric: asMetric(s.metric), to: asDate(s.to) }),
   loaderDeps: ({ search }) => ({ scale: search.scale, to: search.to }),
-  loader: ({ deps }) => loadTrend({ data: deps }),
+  loader: ({ deps }) => offlineSafe(loadTrend({ data: deps })),
   component: TrendPage,
   pendingComponent: TrendPending,
   errorComponent: ({ error }) => <ReportError error={error} />,

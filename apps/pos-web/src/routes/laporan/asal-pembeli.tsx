@@ -8,6 +8,7 @@ import { rangeLabel } from './-pdf'
 import { loadBuyerSources, rupiah } from './-api'
 import { asSourcePeriod, barScale, barWidth, isEmptyReport, salesText, SOURCE_PERIODS, unsetShare, type BuyerSourceReport } from './-asal-pembeli'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
+import { offlineSafe } from './-offline'
 
 // V3-08 (design 68) "Omzet per asal pembeli": revenue without tax and the number of sales per source the till
 // recorded. Completed sales only, by paid date; "Tidak diisi" (no source) in grey, last. The PDF is made by pos-api.
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/laporan/asal-pembeli')({
   validateSearch: (s: Record<string, unknown>): { period?: 'last_month' } =>
     asSourcePeriod(s.period) === 'last_month' ? { period: 'last_month' } : {},
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadBuyerSources({ data: asSourcePeriod(deps.period) }),
+  loader: ({ deps }) => offlineSafe(loadBuyerSources({ data: asSourcePeriod(deps.period) })),
   component: BuyerSourcesPage,
   pendingComponent: ReportPending,
   errorComponent: ({ error }) => <ReportError error={error} />,
@@ -43,13 +44,22 @@ function BuyerSourcesPage() {
           void navigate({ to: '/laporan/asal-pembeli', search: value === 'last_month' ? { period: value } : {} })
         }
       />
-      {empty ? <NoSources /> : <Sources r={r} />}
+      {empty ? <NoSources enabled={r.enabled} /> : <Sources r={r} />}
     </ReportLayout>
   )
 }
 
-function NoSources() {
+function NoSources({ enabled }: { enabled: boolean | null }) {
   const canSet = useCan('catalog.manage')
+  // g68d: with the setting already on, "Nyalakan" was wrong; say where the cashier picks it instead.
+  if (enabled)
+    return (
+      <Panel>
+        <Empty title="Belum ada penjualan dengan asal pembeli di periode ini">
+          Catat asal pembeli sudah menyala. Kasir memilihnya di layar bayar, di baris Pembeli tahu dari, sebelum menekan Bayar.
+        </Empty>
+      </Panel>
+    )
   return (
     <Panel>
       <Empty
