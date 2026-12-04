@@ -14,7 +14,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { fieldError } from '../common/validation';
+import { fieldError, validate } from '../common/validation';
+import { ListQuery } from '../common/paging';
 import { AgentRoute, CurrentSession, HelperRoute } from '../tenancy/decorators';
 import { hasPermission, RequirePermission } from '../staff/require-permission';
 import type { PosSession } from '../tenancy/session';
@@ -44,7 +45,11 @@ export class CategoriesController {
 
   @AgentRoute()
   @Get()
-  async list(@CurrentSession() s: PosSession) {
+  async list(@CurrentSession() s: PosSession, @Query() query: unknown) {
+    // Design 71: the Kategori screen and the pickers read one page; without `page` the whole list (UMKMall's agent).
+    const q = validate(ListQuery, query);
+    if (q.page)
+      return this.catalog.pageCategories(s.tenantId, { ...q, page: q.page });
     return { data: await this.catalog.listCategories(s.tenantId) };
   }
 

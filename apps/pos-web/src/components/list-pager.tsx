@@ -7,7 +7,8 @@ import { footerOf, PER_PAGE, PER_PAGE_OPTIONS, PHONE_PER_PAGE, rangeText, sliceP
  * The one list footer of the POS (owner rule 2026-12-04, design 71): every table and list pages. "Menampilkan 21
  * sampai 40 dari 134 pembelian", the rows-per-page choice and the page buttons.
  *
- * From `sm`: one row, the count and the choice on the left, @umkmall/ui `Pagination` (numbered) on the right.
+ * In a card 48rem wide or more: one row, the count and the choice on the left, @umkmall/ui `Pagination` (numbered) on
+ * the right.
  * On a phone: "Halaman 3 dari 7", then Sebelumnya and Berikutnya side by side (no row of numbers), then the count, then
  * "Per halaman".
  * Ten rows or fewer: no footer. One page: the count alone. A page past the end moves to the last page. While the next
@@ -70,9 +71,10 @@ export function ListPager({
       </label>
     )
   return (
-    <div className="border-t border-default-primary p-4">
-      {/* Phone: no row of numbers. */}
-      <div className="flex flex-col items-center gap-3 sm:hidden">
+    <div className="@container border-t border-default-primary p-4">
+      {/* Narrow card (a phone, or a tablet beside the sidebar, g67h-01): no row of numbers. The numbered row needs a
+          card of 48rem, measured on the card itself, not the screen. */}
+      <div className="flex flex-col items-center gap-3 @3xl:hidden">
         <span className="whitespace-nowrap text-sm font-semibold text-default-primary" aria-current="page">
           Halaman {page} dari {f.pages}
         </span>
@@ -88,7 +90,7 @@ export function ListPager({
         {summary}
         {choice('Per halaman')}
       </div>
-      <div className="hidden items-center justify-between gap-3 sm:flex">
+      <div className="hidden flex-wrap items-center justify-between gap-3 @3xl:flex">
         <div className="flex flex-wrap items-center gap-3">
           {summary}
           {choice('Baris per halaman')}

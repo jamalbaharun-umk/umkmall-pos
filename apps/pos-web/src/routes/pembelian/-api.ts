@@ -224,9 +224,15 @@ async function drawerState(): Promise<Drawer> {
   return { canUse: true, open: !!body.shift, autoOpen: body.autoOpen === true }
 }
 
+/** The supplier picker's search (design 71 rule 6): the first 20 matches of name or phone. */
+export const searchSuppliers = createServerFn()
+  .validator((q: string) => q)
+  .handler(async ({ data }) => (await load<{ data: Supplier[] }>(`/suppliers?page=1&perPage=20&q=${enc(data)}`)).data)
+
 export const loadOrderForm = createServerFn().handler(async () => {
   const [suppliers, products, drawer] = await Promise.all([
-    load<{ data: Supplier[] }>('/suppliers'),
+    // The picker starts with the first 20 by name and searches the rest (design 71 rule 6).
+    load<{ data: Supplier[] }>('/suppliers?page=1&perPage=20'),
     productsForForm('purchase'),
     drawerState(),
   ])

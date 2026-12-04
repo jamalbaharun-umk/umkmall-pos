@@ -20,10 +20,10 @@ import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { required } from '@/lib/validate'
-import { deleteCategory, listCategories, saveCategory, type Category } from './-api'
+import { deleteCategory, loadCategoryPage, saveCategory, type Category } from './-api'
 import { ActionRow } from '@/components/action-row'
 import { CategoriesSummary } from '../ringkasan/-panels'
-import { useLocalPager } from '@/components/list-pager'
+import { ListPager } from '@/components/list-pager'
 
 export const Route = createFileRoute('/catalog/categories')({
   // The page and the search live in the address (design 71): reload and Kembali keep them.
@@ -32,7 +32,9 @@ export const Route = createFileRoute('/catalog/categories')({
     page: pageOf(s.page),
     perPage: perPageOf(s.perPage),
   }),
-  loader: () => listCategories(),
+  loaderDeps: ({ search }) => search,
+  // One page from pos-api, searched there (design 71).
+  loader: ({ deps }) => loadCategoryPage({ data: deps }),
   pendingComponent: PageLoading,
   errorComponent: PageError,
   component: CategoriesPage,
@@ -40,7 +42,7 @@ export const Route = createFileRoute('/catalog/categories')({
 
 /** Lakasir's category list: search, name column, Ubah/Hapus per row; create and edit take one field, in a modal. */
 function CategoriesPage() {
-  const categories = Route.useLoaderData()
+  const list = Route.useLoaderData()
   const router = useRouter()
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
@@ -55,14 +57,18 @@ function CategoriesPage() {
     return () => clearTimeout(t)
   }, [q, search.q, navigate])
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
-  const word = (search.q ?? '').toLowerCase()
-  const found = categories.filter((c) => c.name.toLowerCase().includes(word))
-  const { shown, pager } = useLocalPager(found, 'kategori', '', {
-    page: search.page,
-    perPage: search.perPage,
-    onPage: (n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) }),
-    onPerPage: (n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) }),
-  })
+  const shown = list.data
+  const pager = (
+    <ListPager
+      page={list.page}
+      perPage={list.perPage}
+      total={list.total}
+      shown={shown.length}
+      noun="kategori"
+      onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+      onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
+    />
+  )
 
   const remove = (c: Category) =>
     confirm.ask(`Hapus kategori ${c.name}?`, async () => {
@@ -98,7 +104,7 @@ function CategoriesPage() {
             />
           </div>
         </div>
-        {found.length === 0 ? (
+        {list.total === 0 ? (
           search.q ? (
             <Empty title="Kategori tidak ditemukan">Coba kata kunci lain.</Empty>
           ) : (

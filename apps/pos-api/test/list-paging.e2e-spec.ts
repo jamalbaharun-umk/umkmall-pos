@@ -161,4 +161,35 @@ describe('list paging (design 71)', () => {
       await get(a, `/stock-opnames${bad}`).expect(422);
     expect((await get(b, '/stock-opnames').expect(200)).body.total).toBe(0);
   });
+  it('pages categories by name and searches the name', async () => {
+    const c = await createStore();
+    const made: string[] = [];
+    for (const name of ['Bumbu', 'Makanan', 'Minuman'])
+      made.push(
+        (
+          await http()
+            .post('/catalog/categories')
+            .set('Authorization', c.auth)
+            .send({ name })
+            .expect(201)
+        ).body.id,
+      );
+    const first = await get(c, '/catalog/categories?page=1&perPage=2').expect(
+      200,
+    );
+    expect(first.body).toMatchObject({ total: 3, page: 1, perPage: 2 });
+    expect(ids(first)).toEqual(made.slice(0, 2));
+    expect(
+      ids(await get(c, '/catalog/categories?page=2&perPage=2').expect(200)),
+    ).toEqual([made[2]]);
+    expect(
+      ids(await get(c, '/catalog/categories?page=1&q=minum').expect(200)),
+    ).toEqual([made[2]]);
+    expect(ids(await get(c, '/catalog/categories').expect(200))).toEqual(made);
+    await get(c, '/catalog/categories?page=1&perPage=101').expect(422);
+    expect(
+      (await get(b, '/catalog/categories?page=1&q=minum').expect(200)).body
+        .total,
+    ).toBe(0);
+  });
 });

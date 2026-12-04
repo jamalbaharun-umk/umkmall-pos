@@ -67,6 +67,7 @@ import {
   storefrontRefusal,
   storefrontRefused,
 } from '../storefront/storefront';
+import { containing, type ListQuery } from '../common/paging';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -151,6 +152,30 @@ export class CatalogService {
       .from(categories)
       .where(this.liveCategory(tenantId))
       .orderBy(asc(categories.name));
+  }
+
+  /** One page by name (design 71); `q` matches the name. */
+  async pageCategories(tenantId: string, q: ListQuery & { page: number }) {
+    const where = and(
+      this.liveCategory(tenantId),
+      q.q ? ilike(categories.name, containing(q.q)) : undefined,
+    );
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(categories)
+      .where(where);
+    const data = await this.db
+      .select({
+        id: categories.id,
+        name: categories.name,
+        createdAt: categories.createdAt,
+      })
+      .from(categories)
+      .where(where)
+      .orderBy(asc(categories.name), asc(categories.id))
+      .limit(q.perPage)
+      .offset((q.page - 1) * q.perPage);
+    return { data, total, page: q.page, perPage: q.perPage };
   }
 
   async createCategory(tenantId: string, name: string, actor?: AuditActor) {
