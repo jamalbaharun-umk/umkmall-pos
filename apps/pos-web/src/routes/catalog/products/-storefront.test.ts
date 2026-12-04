@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batchToast, hidePreview, overBatchText, showPreview, storefrontLabel, storefrontRefusal } from './-storefront'
+import { answerLost, batchToast, hidePreview, lostAnswerText, overBatchText, showPreview, storefrontLabel, storefrontRefusal } from './-storefront'
 
 const p = (o: Partial<{ isActive: boolean; type: string; sellingPrice: number; storefront: boolean }> = {}) => ({
   isActive: true,
@@ -72,5 +72,21 @@ describe('Tampilkan di Etalase (design 70)', () => {
   it('says the 100-product limit on the bar, before any confirm (g70b-02)', () => {
     expect(overBatchText(100)).toBeNull()
     expect(overBatchText(101)).toBe('Paling banyak 100 produk sekali ubah. Hapus centang 1 produk dulu.')
+  })
+})
+
+describe('a lost answer (V3f-03)', () => {
+  it('is no signal, a timeout or a server error, never a refusal', () => {
+    expect(answerLost({ ok: false, status: 0 })).toBe(true)
+    expect(answerLost({ ok: false })).toBe(true)
+    expect(answerLost({ ok: false, status: 502 })).toBe(true)
+    expect(answerLost({ ok: false, status: 422 })).toBe(false)
+    expect(answerLost({ ok: true })).toBe(false)
+  })
+  it('never says the batch was not saved', () => {
+    const t = lostAnswerText(true)
+    expect(t.what).toBe('Jawaban dari server tidak sampai, jadi belum pasti produk sudah tampil di Etalase.')
+    expect(t.what).not.toMatch(/belum tersimpan/)
+    expect(t.primary).toBe('retry')
   })
 })

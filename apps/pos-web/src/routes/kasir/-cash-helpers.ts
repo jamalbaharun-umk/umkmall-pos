@@ -2,6 +2,7 @@
 // refusal and returns the drawer figures; these check obvious mistakes before sending and word the results.
 import { rupiah } from '../pengeluaran/-helpers'
 import type { CorrectionMark } from './-cash-correction'
+import { DRAWER_AMOUNT_TOO_BIG, MAX_DRAWER_CASH } from '../../lib/money-out'
 
 export type CashDirection = 'in' | 'out'
 export type CashReason = { reason: string; label: string; noteRequired: boolean }
@@ -96,6 +97,7 @@ export function cashFormErrors(
 ): Partial<Record<'amount' | 'reason' | 'note', string>> {
   const errors: Partial<Record<'amount' | 'reason' | 'note', string>> = {}
   if (!(f.amount > 0)) errors.amount = 'Harus lebih dari Rp0'
+  else if (f.amount > MAX_DRAWER_CASH) errors.amount = DRAWER_AMOUNT_TOO_BIG
   else if (f.direction === 'out' && f.amount > drawerCash)
     errors.amount = `Jumlah lebih besar dari uang di laci (${rupiah(maxTakeOut(drawerCash))})`
   const chosen = reasons[f.direction].find((r) => r.reason === f.reason)

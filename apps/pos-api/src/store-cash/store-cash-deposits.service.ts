@@ -7,7 +7,7 @@ import {
   codedError,
   formatRupiah,
   Paging,
-  Rupiah,
+  DrawerRupiah,
   UuidField,
 } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
@@ -23,7 +23,7 @@ export const DepositInput = z
   .object({
     // The staff member who collected the cash and hands it over.
     collectorId: UuidField.transform((v) => v.toLowerCase()),
-    amount: Rupiah.positive('Harus lebih dari 0'),
+    amount: DrawerRupiah.positive('Harus lebih dari 0'),
     note: z.string().trim().max(200).optional(),
     // An owner may name the open shift whose drawer takes the cash; everyone else uses their own.
     shiftId: UuidField.transform((v) => v.toLowerCase()).optional(),

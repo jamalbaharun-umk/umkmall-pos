@@ -112,3 +112,20 @@ export function batchToast(r: BatchResult): { text: string; changed: boolean } {
   return { text: rest ? `${main}. Tidak berubah: ${rest}` : main, changed: true }
 }
 
+
+/**
+ * V3f-03: no answer (no signal, a timeout, a 5xx) does not say the batch failed: pos-api may have saved it. A repeat
+ * of the same batch is harmless (it sets the same state and counts the rest as already so), so the screen sends it
+ * once more by itself before it says anything.
+ */
+export const answerLost = (r: { ok: boolean; status?: number }) => !r.ok && (!r.status || r.status >= 500)
+
+/** The words when even the repeat got no answer: not "belum tersimpan", because it may have been saved. */
+export function lostAnswerText(show: boolean) {
+  return {
+    what: `Jawaban dari server tidak sampai, jadi belum pasti produk sudah ${show ? 'tampil di' : 'disembunyikan dari'} Etalase.`,
+    todo: 'Tekan Coba lagi saat sinyal ada. Produk yang sudah tersimpan tidak berubah dua kali.',
+    code: 'NO_ANSWER',
+    primary: 'retry' as const,
+  }
+}

@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { recordAudit } from '../audit/record';
-import { codedError } from '../common/validation';
+import { codedError, MAX_DRAWER_CASH } from '../common/validation';
 import type { Db } from '../db/db.module';
 import {
   type CASH_DIRECTIONS,
@@ -189,7 +189,9 @@ export async function autoOpeningCash(tx: Tx, tenantId: string) {
     .where(and(eq(shifts.tenantId, tenantId), isNotNull(shifts.closedAt)))
     .orderBy(desc(shifts.closedAt), desc(shifts.id))
     .limit(1);
-  return Math.max(0, last?.countedCash ?? 0);
+  // A count above any drawer (a typo stored before the caps) is not carried into the next day.
+  const counted = Math.max(0, last?.countedCash ?? 0);
+  return counted > MAX_DRAWER_CASH ? 0 : counted;
 }
 
 /**

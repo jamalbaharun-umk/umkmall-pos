@@ -347,6 +347,8 @@ describe('manual drawer cash in/out (UMK-1924 U3)', () => {
       [{ ...cashIn(1), amount: '1000' }, 'amount'],
       [{ direction: 'in', reason: 'tambah_modal' }, 'amount'],
       [cashIn(1_000_000_000_001), 'amount'],
+      // A drawer movement is capped like the drawer itself (Rp100 jt).
+      [cashIn(100_000_001), 'amount'],
       [{ ...cashIn(1000), direction: 'sideways' }, 'direction'],
       [{ amount: 1000, reason: 'tambah_modal' }, 'direction'],
       [{ ...cashIn(1000), reason: 'iseng' }, 'reason'],
@@ -381,6 +383,8 @@ describe('manual drawer cash in/out (UMK-1924 U3)', () => {
     await entry(s.auth, cashIn(1000), 'has spaces in the key').expect(422);
     expect(await written(s.tenantId)).toEqual({ manual: 0, ledger: 0 });
 
+    const big = await entry(s.auth, cashIn(100_000_001));
+    expect(big.body.errors.amount).toMatch(/Paling banyak Rp100\.000\.000/);
     // "Lainnya" with a note is accepted.
     const other = await entry(
       s.auth,
