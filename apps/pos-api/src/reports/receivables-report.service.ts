@@ -59,7 +59,12 @@ export class ReceivablesReportService {
                   then ${today} - r.due_date end as overdue_days
         from pos.receivables r
         join pos.members m on m.tenant_id = r.tenant_id and m.id = r.member_id
-        join pos.sales s on s.tenant_id = r.tenant_id and s.id = r.sale_id and s.status in (${FINAL_LIST})
+        -- One primary-key lookup per kasbon. Joined plainly, the planner hashed every sale of the store (perf/README.md);
+        -- "offset 0" keeps the subquery from being pulled up into that join.
+        cross join lateral (
+          select s.number from pos.sales s
+           where s.tenant_id = r.tenant_id and s.id = r.sale_id and s.status in (${FINAL_LIST})
+          offset 0) s
         left join lateral (
           select sum(rp.amount) as paid from pos.receivable_payments rp
            where rp.tenant_id = r.tenant_id and rp.receivable_id = r.id) p on true
