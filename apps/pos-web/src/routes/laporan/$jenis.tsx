@@ -30,7 +30,7 @@ export const Route = createFileRoute('/laporan/$jenis')({
   },
   component: ReportPage,
   pendingComponent: ReportPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 const cell = (c: Column, v: string | number | null | undefined) =>

@@ -3,6 +3,8 @@ import { Link, useRouter, useRouterState } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
 import { Alert, Button, Select } from '@umkmall/ui/primitives'
 import { Forbidden, Page, PageLoading } from '@/components/page'
+import { OfflineNotice } from '@/components/offline-notice'
+import { looksOffline } from '@/lib/offline-error'
 import { PERMISSION_LABELS } from '../staf/-permission-help'
 import { REPORT_FORBIDDEN } from './-api'
 import { REPORTS } from './-reports'
@@ -58,8 +60,15 @@ export function ReportLayout({ title, children, actions }: { title: string; chil
 
 export const ReportPending = PageLoading
 
-export function ReportError({ message }: { message?: string }) {
+export function ReportError({ message, error }: { message?: string; error?: unknown }) {
   const router = useRouter()
+  // g69c-01: no signal is not a fault of the report. Say so, and load again by itself when the signal returns.
+  if (message !== REPORT_FORBIDDEN && looksOffline(error ?? message))
+    return (
+      <ReportLayout title="Laporan">
+        <OfflineNotice />
+      </ReportLayout>
+    )
   // F9-06: a cashier without reports.view gets the shared no-access page, never "Coba lagi".
   if (message === REPORT_FORBIDDEN)
     // R9-a9-01: no tab row of report names above the refusal.

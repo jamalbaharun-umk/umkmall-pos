@@ -77,17 +77,18 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
 
   return (
     <div ref={top} className="flex scroll-mt-20 flex-col">
-      <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border-light bg-default-primary p-4 xl:flex-row xl:items-center xl:justify-between">
+      {/* g70c: the over-limit warning takes its own line under the count and the buttons, so it never squeezes them. */}
+      <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-border-light bg-default-primary p-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
         <p ref={head} tabIndex={-1} className="shrink-0 whitespace-nowrap text-sm font-medium text-default-primary outline-none" aria-live="polite">
           {n} terpilih{elsewhere > 0 ? `, ${elsewhere} di luar daftar ini` : ''}
         </p>
         {over && (
-          <p role="alert" className="text-sm text-default-error">
+          <p role="alert" className="text-sm text-default-error xl:order-last xl:basis-full">
             {over}
           </p>
         )}
         {/* g70-02: the buttons wrap instead of running under the sidebar on a tablet. */}
-        <ActionRow className="sm:flex-wrap">
+        <ActionRow className="sm:flex-wrap xl:w-auto">
           <Button type="outline" color="light" width="auto" onClick={onDone}>
             Batal pilih
           </Button>

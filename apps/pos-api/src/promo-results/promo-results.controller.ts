@@ -377,7 +377,7 @@ export class PromoResultsController {
             ]),
           });
         b.note(
-          'Hari ramai, libur, atau gajian bisa ikut memengaruhi. Angka hanya dari penjualan selesai di POS, menurut tanggal bayar, omzet tanpa pajak; struk yang dibatalkan tidak dihitung. Pelanggan dihitung dalam orang; pesanan tanpa nama pelanggan tidak masuk hitungan pelanggan.',
+          'Hari ramai, libur, atau gajian bisa ikut memengaruhi. Angka hanya dari penjualan selesai di POS, menurut tanggal bayar, omzet tanpa pajak; struk yang dibatalkan tidak dihitung. Pelanggan dihitung dalam orang; pesanan tanpa nama pelanggan (kasir tidak memilih pelanggan saat bayar) tidak masuk hitungan pelanggan.',
         );
       },
     });

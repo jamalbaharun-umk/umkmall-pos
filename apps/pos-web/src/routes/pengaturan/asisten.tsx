@@ -132,7 +132,8 @@ function AgentScreen() {
       setBusy(null)
       return showError(res, { action: next ? 'menyalakan Membaca' : 'mematikan Membaca', ...NOT_CHANGED, retry: () => void setRead(next) })
     }
-    done({ read: next }, next ? READ_ON_TOAST : READ_OFF_TOAST)
+    // g67c-01: pos-api turns Mencatat off with Membaca, so the switch shows it at once instead of after the refetch.
+    done(next ? { read: true } : { read: false, write: false }, next ? READ_ON_TOAST : READ_OFF_TOAST)
   }
 
   async function writeOff() {

@@ -97,22 +97,27 @@ const dm = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 
 
 /**
  * "25 sampai 28 Nov", "28 Nov sampai 3 Des", "3 Des". The year is left out, as in the design, unless the range crosses
- * one (g69-17): "28 Des 2025 sampai 3 Jan 2026".
+ * one (g69-17): "28 Des 2025 sampai 3 Jan 2026", or lies in another year than `today` (g69c-02): "1 sampai 5 Jan 2025".
  */
-export function shortRange(from: string, to: string): string {
-  if (from === to) return dm(from)
+export function shortRange(from: string, to: string, today?: string): string {
   if (from.slice(0, 4) !== to.slice(0, 4)) return `${dm(from)} ${from.slice(0, 4)} sampai ${dm(to)} ${to.slice(0, 4)}`
-  if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8, 10))} sampai ${dm(to)}`
-  return `${dm(from)} sampai ${dm(to)}`
+  const year = today && today.slice(0, 4) !== from.slice(0, 4) ? ` ${from.slice(0, 4)}` : ''
+  if (from === to) return `${dm(from)}${year}`
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8, 10))} sampai ${dm(to)}${year}`
+  return `${dm(from)} sampai ${dm(to)}${year}`
 }
+
+/** A promotion's dates in the picker: "1 Jan 2025 sampai sekarang" while it runs, else its own range. */
+export const promoDates = (p: Promo, today: string) =>
+  p.status === 'running' ? `${shortRange(p.startDate, p.startDate, today)} sampai sekarang` : shortRange(p.startDate, p.expired, today)
 
 /** "Selama promo 25 sampai 28 Nov" or, while it runs, "Berjalan, sampai hari ini (3 Des)". */
 export const duringText = (r: PromoResult) =>
-  r.running ? `Berjalan, sampai hari ini (${dm(r.today)})` : `Selama promo ${shortRange(r.during.from, r.during.to)}`
+  r.running ? `Berjalan, sampai hari ini (${dm(r.today)})` : `Selama promo ${shortRange(r.during.from, r.during.to, r.today)}`
 
 /** "Sebelum promo 21 sampai 24 Nov"; `inSentence` starts it lower case and keeps the month as written. */
 export const beforeText = (r: PromoResult, inSentence = false) =>
-  `${inSentence ? 'sebelum' : 'Sebelum'} promo ${shortRange(r.before.from, r.before.to)}`
+  `${inSentence ? 'sebelum' : 'Sebelum'} promo ${shortRange(r.before.from, r.before.to, r.today)}`
 
 /** The sentence by the main figure: revenue up or down, and the voucher discount given. Never "untung". */
 export function headline(r: PromoResult): string {
@@ -125,7 +130,7 @@ export function headline(r: PromoResult): string {
 
 /** Why there are no percents: no sale in the window before, named by its dates (the store may have sold earlier). */
 export const noBeforeText = (r: PromoResult) =>
-  `Tidak ada penjualan ${shortRange(r.before.from, r.before.to)}, jadi persen tidak dihitung.`
+  `Tidak ada penjualan ${shortRange(r.before.from, r.before.to, r.today)}, jadi persen tidak dihitung.`
 
 /** "+40%", "-12,5%", or nothing when there was no sale before to compare with. */
 export function pctText(x: number | null): string | null {
@@ -147,7 +152,8 @@ export const voucherUseText = (v: { uses: number; kuotaLeft: number }) => `${v.u
 /** Customers are people; orders without a name are said apart and never added to them (verdict on design 69). */
 export function customerNote(r: PromoResult): string {
   const b = r.before
-  return `${r.during.ordersWithoutCustomer} pesanan tanpa nama pelanggan tidak dihitung. Sebelum promo: ${b.newCustomers} baru, ${b.returningCustomers} kembali, ${b.ordersWithoutCustomer} tanpa nama.`
+  // P0069: "tanpa nama" alone left owners guessing; it means no customer was picked at the till.
+  return `${r.during.ordersWithoutCustomer} pesanan tanpa nama pelanggan, artinya kasir tidak memilih pelanggan saat bayar. Pesanan ini tidak masuk hitungan Baru atau Kembali. Sebelum promo: ${b.newCustomers} baru, ${b.returningCustomers} kembali, ${b.ordersWithoutCustomer} pesanan tanpa nama pelanggan.`
 }
 
 /** The picker's search: name or code, any case. */
@@ -157,11 +163,19 @@ export function filterPromos(promos: Promo[], q: string): Promo[] {
   return promos.filter((p) => p.name.toLowerCase().includes(t) || p.code.toLowerCase().includes(t))
 }
 
+const futureStartText = (today: string) => `Tanggal mulai paling lambat hari ini, ${dm(today)}.`
+
+/**
+ * g69c-03: own dates typed into the URL that start after today. Said before anything is asked, because cutting the window
+ * at today would turn it into an end before its start and the wrong message.
+ */
+export const futureStartError = (s: PromoSearch, today: string) => (s.from && s.from > today ? futureStartText(today) : undefined)
+
 /** What is wrong with a date range the "Ubah tanggal" form would send, and which field says it (g69-19). */
 export function rangeProblem(from: string, to: string, today: string): { on: 'from' | 'to'; message: string } | undefined {
   if (!isDate(from)) return { on: 'from', message: 'Isi tanggal mulai' }
   if (!isDate(to)) return { on: 'to', message: 'Isi tanggal akhir' }
-  if (from > today) return { on: 'from', message: `Tanggal mulai paling lambat hari ini, ${dm(today)}.` }
+  if (from > today) return { on: 'from', message: futureStartText(today) }
   if (from > to) return { on: 'to', message: 'Tanggal akhir tidak boleh sebelum tanggal mulai' }
   if (clampWindow(from, to, today).clipped)
     return { on: 'from', message: `Rentang paling lama ${MAX_WINDOW_DAYS} hari sampai hari ini. Pilih tanggal mulai yang lebih baru.` }

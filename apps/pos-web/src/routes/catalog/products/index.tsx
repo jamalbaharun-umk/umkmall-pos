@@ -320,7 +320,8 @@ function ProductsPage() {
                   }}
                 >
                   <TableCell>{p.category.name}</TableCell>
-                  <TableCell>
+                  {/* g70c: a long name wraps inside its cell instead of pushing the table past 1280 (the table is nowrap). */}
+                  <TableCell className="min-w-44 whitespace-normal">
                     {/* g70-05: Jenis, Satuan, SKU and Status fold into this cell so Etalase fits at 1280 without a
                         sideways scroll; only "Nonaktif" is said, as on the phone card. */}
                     <span className="flex flex-wrap items-center gap-2">

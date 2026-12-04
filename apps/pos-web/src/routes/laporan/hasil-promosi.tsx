@@ -20,7 +20,7 @@ import {
   pairWidths,
   pctText,
   rangeProblem,
-  shortRange,
+  promoDates,
   SHIFTS,
   STATUS_LABEL,
   STATUS_TONE,
@@ -40,7 +40,7 @@ export const Route = createFileRoute('/laporan/hasil-promosi')({
   loader: ({ deps }) => loadPromoResults({ data: deps }),
   component: PromoResultsPage,
   pendingComponent: ReportPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 function PromoResultsPage() {
@@ -124,6 +124,7 @@ function PromoResultsPage() {
       <PickDialog
         open={dialog === 'pick'}
         promos={promos}
+        today={today}
         chosen={promo?.id}
         onClose={() => setDialog(null)}
         onPick={(p) => {
@@ -260,12 +261,14 @@ function Pair({ title, before, during, pct, money }: { title: string; before: nu
 function PickDialog({
   open,
   promos,
+  today,
   chosen,
   onClose,
   onPick,
 }: {
   open: boolean
   promos: Promo[]
+  today: string
   chosen?: string
   onClose: () => void
   onPick: (p: Promo) => void
@@ -296,7 +299,7 @@ function PickDialog({
                     <Badge color={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Badge>
                   </span>
                   <span className="text-default-secondary">
-                    {p.code} · {p.status === 'running' ? `${shortRange(p.startDate, p.startDate)} sampai sekarang` : shortRange(p.startDate, p.expired)}
+                    {p.code} · {promoDates(p, today)}
                   </span>
                 </button>
               </li>

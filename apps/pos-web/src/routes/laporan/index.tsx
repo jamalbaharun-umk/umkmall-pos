@@ -16,7 +16,7 @@ export const Route = createFileRoute('/laporan/')({
   loader: () => loadSettings(),
   component: ReportIndex,
   pendingComponent: ReportPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 function ReportIndex() {

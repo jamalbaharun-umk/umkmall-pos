@@ -7,11 +7,13 @@ import {
   customerNote,
   duringText,
   filterPromos,
+  futureStartError,
   headline,
   noBeforeText,
   SHIFTS,
   pairWidths,
   pctText,
+  promoDates,
   rangeError,
   rangeProblem,
   shortRange,
@@ -91,6 +93,15 @@ describe('Hasil promosi (design 69)', () => {
     expect(shortRange('2026-11-28', '2026-12-03')).toBe('28 Nov sampai 3 Des')
     // g69-17: a range across a year names both years.
     expect(shortRange('2025-12-28', '2026-01-03')).toBe('28 Des 2025 sampai 3 Jan 2026')
+    // g69c-02: dates wholly in another year than today's name it; this year's stay short.
+    expect(shortRange('2025-01-01', '2025-01-05', '2026-12-03')).toBe('1 sampai 5 Jan 2025')
+    expect(shortRange('2025-03-01', '2025-04-02', '2026-12-03')).toBe('1 Mar sampai 2 Apr 2025')
+    expect(shortRange('2025-01-01', '2025-01-01', '2026-12-03')).toBe('1 Jan 2025')
+    expect(shortRange('2026-11-25', '2026-11-28', '2026-12-03')).toBe('25 sampai 28 Nov')
+    const old: Promo = { id: 'y', code: 'LAMA', name: 'Lama', startDate: '2025-01-01', expired: '2027-12-31', status: 'running' }
+    expect(promoDates(old, '2026-12-03')).toBe('1 Jan 2025 sampai sekarang')
+    expect(promoDates(promos[0], '2026-12-03')).toBe('1 Des sampai sekarang')
+    expect(promoDates({ ...old, expired: '2025-02-01', status: 'ended' }, '2026-12-03')).toBe('1 Jan sampai 1 Feb 2025')
     expect(duringText(result())).toBe('Selama promo 25 sampai 28 Nov')
     expect(duringText(result({ running: true }))).toBe('Berjalan, sampai hari ini (3 Des)')
     // Mid-sentence the word is lower case but the month keeps its capital (README thread QA).
@@ -129,7 +140,7 @@ describe('Hasil promosi (design 69)', () => {
 
   it('counts people apart from orders without a name', () => {
     expect(customerNote(result())).toBe(
-      '12 pesanan tanpa nama pelanggan tidak dihitung. Sebelum promo: 12 baru, 41 kembali, 11 tanpa nama.',
+      '12 pesanan tanpa nama pelanggan, artinya kasir tidak memilih pelanggan saat bayar. Pesanan ini tidak masuk hitungan Baru atau Kembali. Sebelum promo: 12 baru, 41 kembali, 11 pesanan tanpa nama pelanggan.',
     )
     expect(voucherUseText({ uses: 37, kuotaLeft: 63 })).toBe('37 dipakai, sisa kuota 63')
   })
@@ -145,5 +156,9 @@ describe('Hasil promosi (design 69)', () => {
     expect(rangeProblem('2026-12-05', '2026-12-06', '2026-12-03')).toEqual({ on: 'from', message: 'Tanggal mulai paling lambat hari ini, 3 Des.' })
     expect(rangeProblem('2026-12-05', '2026-12-04', '2026-12-03')?.on).toBe('from')
     expect(rangeError('2026-12-01', '2026-12-06', '2026-12-03')).toBeUndefined()
+    // g69c-03: own dates in the URL that start after today get the start's message, not "akhir sebelum mulai".
+    expect(futureStartError({ from: '2027-01-01', to: '2027-01-05' }, '2026-12-03')).toBe('Tanggal mulai paling lambat hari ini, 3 Des.')
+    expect(futureStartError({ from: '2026-12-03', to: '2027-01-05' }, '2026-12-03')).toBeUndefined()
+    expect(futureStartError({}, '2026-12-03')).toBeUndefined()
   })
 })

@@ -51,7 +51,7 @@ export const Route = createFileRoute('/laporan/kasbon/')({
   loader: ({ deps }) => loadKasbon({ data: deps.filter }),
   component: KasbonPage,
   pendingComponent: KasbonPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 /** Loading: the summary tiles and five list rows, as skeletons. */

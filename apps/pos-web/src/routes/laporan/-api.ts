@@ -4,7 +4,7 @@ import { api } from '@/lib/api.server'
 import type { Unsold } from '@/lib/unsold'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
 import { periodRange, type BuyerSourceReport, type SourcePeriod } from './-asal-pembeli'
-import { asPromoSearch, chosenWindow, type Promo, type PromoResult, type PromoSearch } from './-hasil-promosi'
+import { asPromoSearch, chosenWindow, futureStartError, type Promo, type PromoResult, type PromoSearch } from './-hasil-promosi'
 
 // Server functions for U5 reports. pos-api computes every number (integer rupiah); these only relay.
 
@@ -197,6 +197,9 @@ export const loadPromoResults = createServerFn()
     const list = await load<{ today: string; promos: Promo[] }>('/promo-results/promos')
     if (!list.ok) return list
     const { today, promos } = list.data
+    const future = futureStartError(data, today)
+    if (future && data.from && data.to)
+      return { ok: true, data: { today, promos, promo: null, result: null, clipped: false, error: future, asked: { from: data.from, to: data.to } } }
     const w = chosenWindow(promos, data, today)
     if (!w) return { ok: true, data: { today, promos, promo: null, result: null, clipped: false } }
     const q = new URLSearchParams({ from: w.from, to: w.to, shift: data.shift ?? 'previous' })

@@ -19,7 +19,7 @@ export const Route = createFileRoute('/laporan/asal-pembeli')({
   loader: ({ deps }) => loadBuyerSources({ data: asSourcePeriod(deps.period) }),
   component: BuyerSourcesPage,
   pendingComponent: ReportPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 function BuyerSourcesPage() {
