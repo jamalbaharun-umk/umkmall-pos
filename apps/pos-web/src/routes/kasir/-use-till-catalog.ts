@@ -1,9 +1,11 @@
 import { isRedirect, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { showError } from '@/lib/feedback'
 import { findProductByBarcode, loadTillProductsByIds, loadVariantRows, searchTillProducts, type Product } from './-api'
 import {
   ALL_CATEGORIES,
   deviceCategories,
+  failureKind,
   findDeviceBarcode,
   hasMorePages,
   isBrowsingFirstPage,
@@ -25,11 +27,8 @@ export type CatalogSource = 'first' | 'server' | 'device'
 let fallbackStore: CatalogStore | null = null
 const storeOf = (): CatalogStore => deviceCatalogStore() ?? (fallbackStore ??= memoryCatalogStore())
 
-/**
- * The request got no answer at all (no signal, or pos-web out of reach): the device's copy may answer. An answer that
- * is an error (pos-api refused or failed) is shown as one, never covered by the device's copy.
- */
-const noAnswer = (e: unknown) => offlineNow() || e instanceof TypeError
+const noAnswer = (e: unknown) => failureKind(e, offlineNow()) === 'no_answer'
+const isRefusal = (e: unknown) => failureKind(e, offlineNow()) === 'refused'
 
 export function useTillCatalog({
   first,
@@ -82,7 +81,11 @@ export function useTillCatalog({
       .then((c) => live && c && setDevice(c))
       .catch(() => {})
     if (offlineNow() || !actorId) return
-    void warmDeviceCatalog(store, actorId, (page) => searchTillProducts({ data: { q: '', categoryId: ALL_CATEGORIES, page } }), {
+    void warmDeviceCatalog(store, actorId, async (page) => {
+      const r = await searchTillProducts({ data: { q: '', categoryId: ALL_CATEGORIES, page } })
+      if (!r.ok) throw r // a refused page stops the fill and keeps the old copy
+      return r.data
+    }, {
       live: () => live,
     })
       .then(async (r) => {
@@ -129,15 +132,21 @@ export function useTillCatalog({
       searchTillProducts({ data: { q, categoryId: category, page: 1 } })
         .then((r) => {
           if (n !== seq.current) return
-          remember(r.data)
-          setResults({ data: r.data, total: r.total, page: 1, source: 'server' })
+          // pr252-01: pos-api answered with an error. That is not "no signal": the error state and the dialog say so.
+          if (!r.ok) {
+            setFailed(true)
+            return showError(r, { action: 'mencari produk', retry: () => setAttempt((a) => a + 1) })
+          }
+          remember(r.data.data)
+          setResults({ data: r.data.data, total: r.data.total, page: 1, source: 'server' })
         })
         .catch((e: unknown) => {
           if (n !== seq.current) return
-          follow(e)
+          if (isRedirect(e)) return follow(e)
           const d = noAnswer(e) ? fromDevice(q, category, 1) : null
-          if (d) setResults(d)
-          else setFailed(true)
+          if (d) return setResults(d)
+          setFailed(true)
+          if (!noAnswer(e)) showError(e, { action: 'mencari produk', retry: () => setAttempt((a) => a + 1) })
         })
         .finally(() => n === seq.current && setLoading(false))
     }, TILL_SEARCH_DEBOUNCE_MS)
@@ -157,8 +166,10 @@ export function useTillCatalog({
     }
     setLoadingMore(true)
     try {
-      const r = await searchTillProducts({ data: { q, categoryId: category, page } })
+      const answer = await searchTillProducts({ data: { q, categoryId: category, page } })
       if (n !== seq.current) return
+      if (!answer.ok) throw answer // pos-api's error: the caller's dialog says so, never the device note
+      const r = answer.data
       remember(r.data)
       setResults((prev) => ({
         data: [...new Map([...prev.data, ...r.data].map((p) => [p.id, p])).values()],
@@ -169,6 +180,7 @@ export function useTillCatalog({
     } catch (e) {
       if (isRedirect(e)) return follow(e)
       if (n !== seq.current) return
+      if (isRefusal(e)) throw e
       // No answer: the device's copy carries on from what is shown.
       const d = noAnswer(e) ? fromDevice(q, category, Math.ceil(results.data.length / TILL_PAGE_SIZE) + 1) : null
       if (d) setResults(d)
@@ -184,10 +196,13 @@ export function useTillCatalog({
     if (missing.length > 0) {
       const found = offlineNow()
         ? []
-        : await loadTillProductsByIds({ data: missing }).catch((e: unknown) => {
-            follow(e)
-            return [] as Product[]
-          })
+        : await loadTillProductsByIds({ data: missing }).then(
+            (r) => (r.ok ? r.data : []),
+            (e: unknown) => {
+              follow(e)
+              return [] as Product[]
+            },
+          )
       const kept = (deviceRef.current?.products ?? []).filter((p) => missing.includes(p.id))
       // pos-api's copy wins over the device's.
       remember(kept, found)
@@ -202,10 +217,13 @@ export function useTillCatalog({
   const variantRows = async (groupId: string, shownRows: Product[]): Promise<Product[]> => {
     const rows = offlineNow()
       ? null
-      : await loadVariantRows({ data: groupId }).catch((e: unknown) => {
-          follow(e)
-          return null
-        })
+      : await loadVariantRows({ data: groupId }).then(
+          (r) => (r.ok ? r.data : null),
+          (e: unknown) => {
+            follow(e)
+            return null
+          },
+        )
     const fallback = (deviceRef.current?.products ?? []).filter((p) => p.variantGroupId === groupId)
     const best = rows ?? (fallback.length ? fallback : shownRows)
     remember(best)
@@ -215,11 +233,12 @@ export function useTillCatalog({
   /** D7: a scanned code: pos-api; without an answer, the device's copy (null = unknown there too). */
   const scan = async (code: string): Promise<Product | null> => {
     try {
-      const p = await findProductByBarcode({ data: code })
-      if (p) remember([p])
-      return p
+      const r = await findProductByBarcode({ data: code })
+      if (!r.ok) throw r // pos-api's error: the scan's dialog names it, never the device's copy
+      if (r.data) remember([r.data])
+      return r.data
     } catch (e) {
-      if (isRedirect(e) || !noAnswer(e)) throw e
+      if (isRedirect(e) || isRefusal(e) || !noAnswer(e)) throw e
       const c = deviceRef.current
       if (!c) throw e
       return findDeviceBarcode(c.products, code)

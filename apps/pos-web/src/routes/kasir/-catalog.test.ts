@@ -3,6 +3,7 @@ import type { Product } from './-api'
 import {
   ALL_CATEGORIES,
   deviceCategories,
+  failureKind,
   findDeviceBarcode,
   hasMorePages,
   isBrowsingFirstPage,
@@ -119,5 +120,18 @@ describe('products the till knows', () => {
     const line = (id: string, qty: number) => ({ product: p(id), unit: null, qty })
     expect(mergeRestored([line('teh', 2), line('kopi', 1)], [line('kopi', 5)])).toEqual([line('teh', 2), line('kopi', 5)])
     expect(mergeRestored([line('teh', 2)], [])).toEqual([line('teh', 2)])
+  })
+})
+
+describe('why a till read failed (pr252-01)', () => {
+  it('never takes a server error for a lost signal', () => {
+    expect(failureKind({ ok: false, status: 500, error: 'x' }, false)).toBe('refused')
+    // pos-api out of reach from pos-web: pos-web answered, so it is a server error too
+    expect(failureKind({ ok: false, status: 0, error: 'x' }, false)).toBe('refused')
+    expect(failureKind({ ok: false, status: 500, error: 'x' }, true)).toBe('refused')
+    expect(failureKind(new TypeError('Failed to fetch'), false)).toBe('no_answer')
+    expect(failureKind(new Error('boom'), true)).toBe('no_answer')
+    expect(failureKind(new Error('boom'), false)).toBe('error')
+    expect(failureKind(null, false)).toBe('error')
   })
 })

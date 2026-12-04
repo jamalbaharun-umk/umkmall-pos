@@ -45,6 +45,7 @@ import {
   type ProductUnit,
 } from './pricing';
 import { loadPricing, type StoredPricing } from './pricing-store';
+import { lockSkuNumbering } from './sku-lock';
 import type {
   ProductCreate,
   QuickProductCreate,
@@ -854,6 +855,7 @@ export class CatalogService {
     bump: number,
   ) {
     const prefix = `${alnum(category).slice(0, 3) || 'PRD'}-${alnum(name).slice(0, 3) || 'X'}`;
+    await lockSkuNumbering(tx, tenantId);
     const [{ n }] = await tx
       .select({ n: count() })
       .from(products)

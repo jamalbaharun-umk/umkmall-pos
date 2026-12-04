@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { lockSkuNumbering } from './sku-lock';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import { fieldError } from '../common/validation';
 import type { Db } from '../db/db.module';
@@ -399,6 +400,7 @@ export class VariantsService {
     attempt: number,
   ) {
     const prefix = `${alnum(t.categoryName).slice(0, 3) || 'PRD'}-${alnum(t.name).slice(0, 3) || 'X'}`;
+    await lockSkuNumbering(tx, tenantId);
     const [{ n }] = await tx
       .select({ n: count() })
       .from(products)
