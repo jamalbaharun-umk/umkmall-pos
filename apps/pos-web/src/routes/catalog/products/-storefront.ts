@@ -97,6 +97,14 @@ export function batchToast(r: BatchResult): { text: string; changed: boolean } {
   const same = r.already > 0 ? `${r.already} sudah ${r.show ? 'siap tampil' : 'tidak tampil'}` : ''
   const gone = r.missing > 0 ? `${r.missing} sudah dihapus` : ''
   const rest = [same, left, gone].filter(Boolean).join(', ')
+  // V3f-03: a repeat after a lost answer finds them already as asked; that is the outcome wanted, so it is a success.
+  if (r.changed === 0 && r.already > 0) {
+    const done = r.show
+      ? `Sudah tersimpan. ${r.already} produk siap tampil saat Etalase UMKMall aktif`
+      : `Sudah tersimpan. ${r.already} produk tidak tampil di Etalase`
+    const other = [left, gone].filter(Boolean).join(', ')
+    return { text: other ? `${done}. Tidak berubah: ${other}` : done, changed: true }
+  }
   if (r.changed === 0) return { text: rest ? `Tidak ada produk yang berubah: ${rest}.` : 'Tidak ada produk yang berubah.', changed: false }
   const main = r.show
     ? `Disimpan. ${r.changed} produk siap tampil saat Etalase UMKMall aktif`

@@ -143,6 +143,7 @@ describe('Hasil promosi (design 69)', () => {
       '12 pesanan tanpa nama pelanggan, artinya kasir tidak memilih pelanggan saat bayar. Pesanan ini tidak masuk hitungan Baru atau Kembali. Sebelum promo: 12 baru, 41 kembali, 11 pesanan tanpa nama pelanggan.',
     )
     expect(voucherUseText({ uses: 37, kuotaLeft: 63 })).toBe('37 dipakai, sisa kuota 63')
+    expect(voucherUseText({ uses: 4, kuotaLeft: 4, deleted: true })).toBe('4 dipakai, voucher sudah dihapus')
   })
 
   it('searches by name or code, and checks own dates', () => {

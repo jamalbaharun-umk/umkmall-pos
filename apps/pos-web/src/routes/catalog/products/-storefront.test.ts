@@ -54,6 +54,14 @@ describe('Tampilkan di Etalase (design 70)', () => {
     expect(batchToast({ show: true, changed: 1, already: 1, refused: none, missing: 0 }).text).toBe(
       'Disimpan. 1 produk siap tampil saat Etalase UMKMall aktif. Tidak berubah: 1 sudah siap tampil',
     )
+    // V3f-03: a retry after a lost answer finds the products already as asked: a success, not a problem.
+    expect(batchToast({ show: true, changed: 0, already: 1, refused: none, missing: 0 })).toEqual({
+      text: 'Sudah tersimpan. 1 produk siap tampil saat Etalase UMKMall aktif',
+      changed: true,
+    })
+    expect(batchToast({ show: false, changed: 0, already: 2, refused: none, missing: 1 }).text).toBe(
+      'Sudah tersimpan. 2 produk tidak tampil di Etalase. Tidak berubah: 1 sudah dihapus',
+    )
     // g70-06: nothing changed is never a green "Disimpan".
     expect(batchToast({ show: true, changed: 0, already: 0, refused: { ...none, inactive: 1 }, missing: 0 })).toEqual({
       text: 'Tidak ada produk yang berubah: 1 tidak aktif.',

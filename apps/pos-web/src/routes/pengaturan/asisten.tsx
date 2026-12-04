@@ -88,7 +88,7 @@ function ScrollList({ children }: { children: ReactNode }) {
         ref={box}
         tabIndex={more ? 0 : undefined}
         aria-label={more ? 'Daftar izin, bisa digulir' : undefined}
-        className={`flex max-h-[calc(100dvh-18rem)] min-h-20 flex-col gap-4 overflow-y-auto ${more ? 'border-b border-default-primary pb-2' : ''}`}
+        className={`flex max-h-[calc(100dvh-20rem)] min-h-20 flex-col gap-4 overflow-y-auto ${more ? 'border-b border-default-primary pb-2' : ''}`}
       >
         {children}
       </div>

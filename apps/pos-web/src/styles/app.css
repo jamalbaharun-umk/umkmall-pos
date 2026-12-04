@@ -426,3 +426,8 @@ button[role='switch'] + label {
 button[role='switch'][aria-checked='false']:not(:disabled) {
   border-color: rgb(var(--neutral-n200));
 }
+
+/* g69d-02: a menu's items (the report "Unduh" menu: CSV, PDF, Cetak) are 40 px in the library; 44 px like every tap target. */
+[role='menu'] [role='menuitem'] {
+  min-height: 44px;
+}

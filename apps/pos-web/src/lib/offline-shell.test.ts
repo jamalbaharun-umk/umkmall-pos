@@ -89,6 +89,26 @@ describe('offline till shell (sw.js)', () => {
     expect(await (await sw.send('/assets/main-abc.js'))!.text()).toBe('asset')
   })
 
+  it('keeps every chunk of the build list too, so a page never opened still loads offline (V3f-02)', async () => {
+    network.current = async (req) => {
+      const path = new URL(req.url).pathname
+      if (path === '/kasir') return html('<script src="/assets/main-abc.js"></script>till')
+      if (path === '/build-assets.json')
+        return new Response(JSON.stringify(['/assets/laporan-hasil-promosi-1.js', '/assets/app-1.css', '../evil.js']), { status: 200 })
+      return new Response('asset', { status: 200 })
+    }
+    await sw.send('/kasir', { navigate: true })
+    expect(await sw.cached('/assets/laporan-hasil-promosi-1.js')).toBeTruthy()
+    expect(await sw.cached('/assets/app-1.css')).toBeTruthy()
+    expect(await sw.cached('../evil.js')).toBeUndefined()
+  })
+
+  it('the offline page for any other address loads again by itself when the signal returns (V3f-02)', async () => {
+    const page = await (await sw.send('/laporan/hasil-promosi', { navigate: true }))!.text()
+    expect(page).toContain('Halaman ini butuh sinyal')
+    expect(page).toContain('addEventListener("online"')
+  })
+
   it('without a kept copy, an offline /kasir still fails as before', async () => {
     await expect(sw.send('/kasir', { navigate: true })).rejects.toThrow('Failed to fetch')
   })

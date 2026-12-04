@@ -26,7 +26,7 @@ export type PromoResult = {
   during: Window
   change: { revenue: number; revenuePct: number | null; ordersPct: number | null; averageOrderPct: number | null }
   discountGiven: number
-  vouchers: { code: string; name: string; uses: number; kuotaLeft: number; discountGiven: number }[]
+  vouchers: { code: string; name: string; uses: number; kuotaLeft: number; deleted?: boolean; discountGiven: number }[]
 }
 export type PromoSearch = { promo?: string; from?: string; to?: string; shift?: 'week' }
 
@@ -146,8 +146,9 @@ export function pairWidths(before: number, during: number): [number, number] {
   return [w(before), w(during)]
 }
 
-/** "37 dipakai, sisa kuota 63". */
-export const voucherUseText = (v: { uses: number; kuotaLeft: number }) => `${v.uses} dipakai, sisa kuota ${v.kuotaLeft}`
+/** "37 dipakai, sisa kuota 63"; a voucher deleted since (V3f-04) has no quota to show: "4 dipakai, voucher sudah dihapus". */
+export const voucherUseText = (v: { uses: number; kuotaLeft: number; deleted?: boolean }) =>
+  v.deleted ? `${v.uses} dipakai, voucher sudah dihapus` : `${v.uses} dipakai, sisa kuota ${v.kuotaLeft}`
 
 /** Customers are people; orders without a name are said apart and never added to them (verdict on design 69). */
 export function customerNote(r: PromoResult): string {

@@ -201,6 +201,8 @@ export class PromoResultsService {
         name: v.name,
         uses: v.uses,
         kuotaLeft: v.kuotaLeft,
+        // V3f-04: a voucher deleted since it was used has no quota left to speak of; the screen says "dihapus".
+        deleted: v.deleted,
         discountGiven: v.discountGiven,
       })),
     };
@@ -372,7 +374,7 @@ export class PromoResultsController {
             rows: r.vouchers.map((v) => [
               v.code,
               int(v.uses),
-              int(v.kuotaLeft),
+              v.deleted ? 'Dihapus' : int(v.kuotaLeft),
               rp(v.discountGiven),
             ]),
           });
