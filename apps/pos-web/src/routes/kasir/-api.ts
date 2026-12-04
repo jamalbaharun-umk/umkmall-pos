@@ -1,5 +1,6 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { perPageFor } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import { forgetMe, getSessionToken, nativeSid, refreshOwner, sameOriginRequest, storeSession } from '@/lib/session.server'
 import { sessionKind } from '@/lib/sign-in'
@@ -483,15 +484,17 @@ export const loadReceipt = createServerFn()
     }
   })
 
-export type HistoryQuery = { page: number; from?: string; to?: string; q?: string }
+export type HistoryQuery = { page: number; perPage?: number; from?: string; to?: string; q?: string }
 export const loadHistory = createServerFn()
   .validator((q: HistoryQuery) => q)
-  .handler(({ data: { page, from, to, q } }) => {
-    const qs = new URLSearchParams({ page: String(page), perPage: '20' })
+  .handler(async ({ data: { page, from, to, q, ...d } }) => {
+    const perPage = perPageFor(d.perPage)
+    const qs = new URLSearchParams({ page: String(page), perPage: String(perPage) })
     if (from) qs.set('from', from)
     if (to) qs.set('to', to)
     if (q) qs.set('q', q)
-    return load<{ data: SaleRow[]; total: number; summary: SalesSummary }>(`/sales?${qs}`)
+    const res = await load<{ data: SaleRow[]; total: number; summary: SalesSummary }>(`/sales?${qs}`)
+    return { ...res, page, perPage }
   })
 
 export const loadCurrentShift = createServerFn().handler(() =>

@@ -2,36 +2,32 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
-import { ListFooter } from '../../pelanggan/-ui'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { loadShifts } from '../-shift-api'
 import { shiftCashier } from '../-shift-helpers'
 import { useSolo } from '@/components/shell'
 import { showCashier } from '@/lib/solo'
 
-const PER_PAGE = 20
-
 // Shift history: opening cash, cash sales, cash in/out and the count difference per shift. A cashier sees their own
 // shifts, `reports.view` the store's (pos-api scopes the list).
 export const Route = createFileRoute('/kasir/shift/')({
-  validateSearch: (s: Record<string, unknown>): { page?: number } => ({
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): PageSearch => ({ page: pageOf(s.page), perPage: perPageOf(s.perPage) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadShifts({ data: deps.page ?? 1 }),
+  loader: ({ deps }) => loadShifts({ data: deps }),
   component: ShiftsPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
 })
 
 function ShiftsPage() {
-  const { data, total } = Route.useLoaderData()
-  const { page = 1 } = Route.useSearch()
+  const { data, total, page, perPage } = Route.useLoaderData()
   const navigate = useNavigate({ from: '/kasir/shift/' })
   const withCashier = showCashier(useSolo(), data.map(shiftCashier))
   return (
     <Page title="Riwayat kasir" crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Riwayat kasir' }]}>
       <Card variant="outlined" padding="none" className="overflow-hidden">
-        {data.length === 0 ? (
+        {total === 0 ? (
           <Empty title="Belum ada sesi kasir" hint="Sesi kasir muncul di sini setelah dibuka dari layar Kasir." />
         ) : (
           <>
@@ -97,13 +93,14 @@ function ShiftsPage() {
           </>
         )}
         {total > 0 && (
-          <ListFooter
+          <ListPager
             page={page}
-            perPage={PER_PAGE}
+            perPage={perPage}
             total={total}
             shown={data.length}
             noun="sesi kasir"
-            onPage={(n) => void navigate({ search: { page: n > 1 ? n : undefined } })}
+            onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+            onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
           />
         )}
       </Card>

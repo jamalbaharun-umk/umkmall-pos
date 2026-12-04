@@ -6,7 +6,6 @@ import {
   Chip,
   Icon,
   Menu,
-  Pagination,
   SegmentedControl,
   Select,
   Table,
@@ -26,6 +25,7 @@ import { SCROLL_ROW } from '@/lib/scroll-row'
 import { ScrollCue } from '@/components/scroll-cue'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, rupiah } from '@/components/page'
+import { ListPager } from '@/components/list-pager'
 import { deleteProduct, listCategories, listProducts, PAGE_SIZES, PER_PAGE, type ProductSearch } from '../-api'
 import { TYPE_LABEL } from './-form'
 import { profitText } from './-helpers'
@@ -402,34 +402,16 @@ function ProductsPage() {
           </>
         )}
 
-        {page.total > 0 && (
-          <div className="flex flex-col items-center gap-3 border-t border-border-light p-4 sm:flex-row sm:justify-between">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="text-sm text-default-secondary">
-                Menampilkan {first}–{Math.min(first + page.data.length - 1, page.total)} dari {page.total} produk
-              </span>
-              <div className="w-44">
-                <Select
-                  aria-label="Baris per halaman"
-                  size="small"
-                  options={PAGE_SIZES.map((n) => ({ value: String(n), label: `${n} / halaman` }))}
-                  value={String(page.perPage)}
-                  onValueChange={(v) =>
-                    void navigate({ search: (s) => ({ ...s, perPage: Number(v) === PER_PAGE ? undefined : Number(v), page: undefined }) })
-                  }
-                />
-              </div>
-            </div>
-            {pages > 1 && (
-              <Pagination
-                page={page.page}
-                pageCount={pages}
-                size="small"
-                onPageChange={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
-              />
-            )}
-          </div>
-        )}
+        <ListPager
+          page={page.page}
+          perPage={page.perPage}
+          total={page.total}
+          shown={page.data.length}
+          noun="produk"
+          perPageOptions={PAGE_SIZES}
+          onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+          onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n === PER_PAGE ? undefined : n, page: undefined }) })}
+        />
       </Panel>
       <ProductsSummary />
       {confirm.dialog}

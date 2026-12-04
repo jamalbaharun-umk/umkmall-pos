@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Badge, BarChart, Button, Pagination, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui'
+import { Badge, BarChart, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
+import { ListPager } from '@/components/list-pager'
 import { Empty, LoadError, Page, Pending } from '@/components/pos-page'
 import { loadRuns } from './-api'
-import { dayText, differenceText, parseListSearch, PER_PAGE, quantityText, rangeError, signedText, yieldBars, type RunSummary } from './-run'
+import { dayText, differenceText, parseListSearch, quantityText, rangeError, signedText, yieldBars, type RunSummary } from './-run'
 
 // UMK-2132, design 45 (screen 3): the production runs, newest first, with a date filter and the way to a new one.
 export const Route = createFileRoute('/produksi/')({
@@ -27,7 +28,7 @@ function Difference({ r }: { r: RunSummary }) {
 }
 
 function RunsPage() {
-  const { data, total } = Route.useLoaderData()
+  const { data, total, page, perPage } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/produksi/' })
   const [from, setFrom] = useState(search.from ?? '')
@@ -95,7 +96,7 @@ function RunsPage() {
             )}
           </ActionRow>
         </form>
-        {data.length === 0 ? (
+        {total === 0 ? (
           <Empty
             title={filtered ? 'Tidak ada produksi di periode ini' : 'Belum ada produksi'}
             hint={filtered ? 'Ubah tanggal filter.' : 'Catat produksi pertama: bahan keluar dari stok dan barang jadi masuk stok.'}
@@ -150,12 +151,14 @@ function RunsPage() {
                 </li>
               ))}
             </ul>
-            <Pagination
-              className="p-4"
-              page={search.page ?? 1}
-              pageCount={Math.max(1, Math.ceil(total / PER_PAGE))}
-              onPageChange={(page) => void navigate({ search: (s) => ({ ...s, page: page > 1 ? page : undefined }) })}
-              summary={`Menampilkan ${data.length} dari ${total} produksi`}
+            <ListPager
+              page={page}
+              perPage={perPage}
+              total={total}
+              shown={data.length}
+              noun="produksi"
+              onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+              onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
             />
           </>
         )}

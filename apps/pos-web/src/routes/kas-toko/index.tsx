@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-r
 import { useState } from 'react'
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
-import { ListFooter } from '../pelanggan/-ui'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { storeKindLabel } from '../kasir/-shift-helpers'
 import { CollectorsPanel, ReceiveDepositButton } from './-collectors'
 import { storeLine, totalHeld } from './-deposit-helpers'
@@ -14,11 +15,9 @@ import { CashCorrectionDialog } from '../kasir/-cash-correction-dialog'
 // without a shift. The balance is everything in minus everything out over the whole ledger. A collector deposit typed
 // wrong is cancelled (its shift still open) or corrected here (UMK-2173).
 export const Route = createFileRoute('/kas-toko/')({
-  validateSearch: (s: Record<string, unknown>): { page?: number } => ({
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): PageSearch => ({ page: pageOf(s.page), perPage: perPageOf(s.perPage) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadStoreCash({ data: deps.page ?? 1 }),
+  loader: ({ deps }) => loadStoreCash({ data: deps }),
   component: StoreCashPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -66,7 +65,7 @@ function StoreCashPage() {
       </Alert>
       <CollectorsPanel collectors={list.collectors} />
       <Card variant="outlined" padding="none" className="overflow-hidden">
-        {list.data.length === 0 ? (
+        {list.total === 0 ? (
           <Empty
             title="Belum ada entri kas"
             hint="Kasbon tunai yang dibayar di luar jam kasir akan muncul di sini."
@@ -137,13 +136,14 @@ function StoreCashPage() {
           </>
         )}
         {list.total > 0 && (
-          <ListFooter
+          <ListPager
             page={list.page}
             perPage={list.perPage}
             total={list.total}
             shown={list.data.length}
             noun="catatan"
-            onPage={(n) => void navigate({ search: { page: n > 1 ? n : undefined } })}
+            onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+            onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
           />
         )}
       </Card>

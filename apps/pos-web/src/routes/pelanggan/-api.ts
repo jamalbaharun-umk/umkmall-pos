@@ -2,6 +2,7 @@ import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { api, trySetStatus } from '@/lib/api.server'
+import { perPageFor } from '@/lib/paging.server'
 import { refusalOf } from '@/lib/refusal'
 import type { ApproversAnswer } from '../kasir/-void-api'
 import type { Approver } from '../kasir/-void-helpers'
@@ -164,8 +165,10 @@ const query = (params: Record<string, string | number | undefined>) => {
 
 /** One page of members (GET /members: search name/code/phone, 20 per page). */
 export const loadMembers = createServerFn()
-  .validator((d: { q?: string; page?: number }) => d)
-  .handler(({ data }) => load<Paged<Member>>(`/members${query({ q: data.q, page: data.page })}`))
+  .validator((d: { q?: string; page?: number; perPage?: number }) => d)
+  .handler(({ data }) =>
+    load<Paged<Member>>(`/members${query({ q: data.q, page: data.page, perPage: perPageFor(data.perPage) })}`),
+  )
 
 export const listResource = createServerFn()
   .validator((d: { resource: Resource; q?: string }) => d)
@@ -188,8 +191,12 @@ export const removeResource = createServerFn({ method: 'POST' })
 
 /** One page of receivables with the outstanding summary (GET /receivables: member name or sale number). */
 export const loadReceivables = createServerFn()
-  .validator((d: { status?: 'open' | 'settled'; q?: string; page?: number }) => d)
-  .handler(({ data }) => load<ReceivablePage>(`/receivables${query({ status: data.status, q: data.q, page: data.page })}`))
+  .validator((d: { status?: 'open' | 'settled'; q?: string; page?: number; perPage?: number }) => d)
+  .handler(({ data }) =>
+    load<ReceivablePage>(
+      `/receivables${query({ status: data.status, q: data.q, page: data.page, perPage: perPageFor(data.perPage) })}`,
+    ),
+  )
 
 /** What the actor holds from instalments taken outside a shift and has not handed over (GET /store-cash/mine, own rows). */
 export const loadHeldByMe = createServerFn().handler(async () => {

@@ -2,6 +2,7 @@
 // mirror pos-api's zod rules, the payload builder, the refusal texts, the idempotency key and the figures the screens
 // show. No React, no I/O. pos-api computes every quantity and cost; nothing here recomputes one.
 import { check, compact, type FieldErrors } from '../../lib/form-checks'
+import { pageOf, perPageOf, PER_PAGE } from '../../lib/paging'
 
 export type PlanIngredient = {
   productId: string
@@ -52,7 +53,7 @@ export type Shortage = { productId?: string; name: string; unit: string; needed:
 export const MAX_BATCHES = 1_000
 export const MAX_YIELD = 10_000_000
 export const MAX_NOTE = 500
-export const PER_PAGE = 20
+export { PER_PAGE }
 
 /** A whole-number field as typed: "1.500" and "1500" both mean 1500; anything else is NaN. */
 export const whole = (v: string): number => {
@@ -215,17 +216,18 @@ export const successText = (yieldQty: number, unit: string) => `Produksi dicatat
 // --- List filters ---
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-export type ListSearch = { page?: number; from?: string; to?: string }
+export type ListSearch = { page?: number; perPage?: number; from?: string; to?: string }
 /** The list's filters from the address bar: anything unknown is dropped. */
 export function parseListSearch(s: Record<string, unknown>): ListSearch {
-  const page = Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined
+  const page = pageOf(s.page)
+  const perPage = perPageOf(s.perPage)
   const from = typeof s.from === 'string' && DAY.test(s.from) ? s.from : undefined
   const to = typeof s.to === 'string' && DAY.test(s.to) ? s.to : undefined
-  return { ...(page && { page }), ...(from && { from }), ...(to && { to }) }
+  return { ...(page && { page }), ...(perPage && { perPage }), ...(from && { from }), ...(to && { to }) }
 }
-/** The query of `GET /production-runs`. */
-export function listQuery(s: ListSearch): string {
-  const q = new URLSearchParams({ page: String(s.page ?? 1), perPage: String(PER_PAGE) })
+/** The query of `GET /production-runs`; `perPage` is the size the request settled on (the device's default). */
+export function listQuery(s: ListSearch, perPage = s.perPage ?? PER_PAGE): string {
+  const q = new URLSearchParams({ page: String(s.page ?? 1), perPage: String(perPage) })
   if (s.from) q.set('from', s.from)
   if (s.to) q.set('to', s.to)
   return q.toString()

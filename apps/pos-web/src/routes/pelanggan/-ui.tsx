@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   Dialog,
-  Pagination,
   Select,
   Table,
   TableBody,
@@ -16,6 +15,8 @@ import {
 } from '@umkmall/ui'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
+import { ListPager } from '@/components/list-pager'
+import { PER_PAGE, slicePage } from '@/lib/paging'
 import { Empty, Page, PageError, PageLoading, type Crumb } from '@/components/page'
 import { checkFields, toBody, visibleFields, type Errors, type Field, type Values } from './-form'
 import { removeResource, saveResource, type Resource, type Result } from './-api'
@@ -33,36 +34,6 @@ export { Empty, Page, PageError as LoadError, PageLoading as Pending }
 export { formatDay, formatMomentDay } from './-form'
 
 export type { Field } from './-form'
-
-/** Table footer like the product list: the range shown out of the total, and page buttons when there are several. */
-export function ListFooter({
-  page,
-  perPage,
-  total,
-  shown,
-  noun,
-  onPage,
-}: {
-  page: number
-  perPage: number
-  total: number
-  shown: number
-  noun: string
-  onPage: (page: number) => void
-}) {
-  const pages = Math.max(1, Math.ceil(total / perPage))
-  const first = (page - 1) * perPage + 1
-  return (
-    <div className="flex flex-col items-center gap-3 border-t border-default-primary p-4 sm:flex-row sm:justify-between">
-      <span className="text-sm text-default-secondary">
-        {shown === 0
-          ? `Halaman ${page} kosong dari ${total} ${noun}`
-          : `Menampilkan ${first}–${first + shown - 1} dari ${total} ${noun}`}
-      </span>
-      {pages > 1 && <Pagination page={page} pageCount={pages} size="small" onPageChange={onPage} />}
-    </div>
-  )
-}
 
 export type Column<T> = {
   label: string
@@ -87,7 +58,8 @@ export function ResourcePage<T extends { id: string }>(props: {
   /** The picture summary above the list (design feature 39). */
   summary?: ReactNode
   /** Server paging (Lakasir's table footer: "Menampilkan X–Y dari Z" and page buttons). */
-  paging?: { page: number; perPage: number; total: number; onPage: (page: number) => void }
+  /** Without it the rows the screen holds are paged here (a short list), 20 a page. */
+  paging?: { page: number; perPage: number; total: number; onPage: (page: number) => void; onPerPage?: (perPage: number) => void }
   /** After a create succeeded, with what was typed (F3-02: a store-QRIS method asks for the QRIS picture). */
   onCreated?: (values: Values) => void
   /** A refused delete that has a way forward (design 60: a customer who owes opens their kasbon): the dialog's button. */
@@ -193,6 +165,19 @@ export function ResourcePage<T extends { id: string }>(props: {
     setFieldErrors(({ [name]: _gone, ...rest }) => rest)
   }
   const manage = props.canManage ?? (() => true)
+  const [localPage, setLocalPage] = useState(1)
+  const [localPerPage, setLocalPerPage] = useState(PER_PAGE)
+  const paging = props.paging ?? {
+    page: localPage,
+    perPage: localPerPage,
+    total: props.rows.length,
+    onPage: setLocalPage,
+    onPerPage: (n: number) => {
+      setLocalPerPage(n)
+      setLocalPage(1)
+    },
+  }
+  const rows = props.paging ? props.rows : slicePage(props.rows, localPage, localPerPage)
 
   return (
     <Page
@@ -203,12 +188,12 @@ export function ResourcePage<T extends { id: string }>(props: {
       {props.summary}
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {props.toolbar && <div className="border-b border-default-primary p-4">{props.toolbar}</div>}
-        {props.rows.length === 0 ? (
+        {paging.total === 0 ? (
           <Empty title={`Belum ada ${props.singular}`}>{props.emptyHint}</Empty>
         ) : (
           <>
           <CardList label={props.title}>
-            {props.rows.map((row) => {
+            {rows.map((row) => {
               const [first, ...rest] = props.columns
               return (
                 <MobileCard
@@ -254,7 +239,7 @@ export function ResourcePage<T extends { id: string }>(props: {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {props.rows.map((row) => (
+              {rows.map((row) => (
                 <TableRow key={row.id}>
                   {props.columns.map((c) => (
                     <TableCell key={c.label} className={c.right ? 'text-right' : undefined}>
@@ -283,9 +268,7 @@ export function ResourcePage<T extends { id: string }>(props: {
           </WideTable>
           </>
         )}
-        {props.paging && props.paging.total > 0 && (
-          <ListFooter {...props.paging} shown={props.rows.length} noun={props.singular} />
-        )}
+        <ListPager {...paging} shown={rows.length} noun={props.singular} />
       </Card>
 
       <Dialog

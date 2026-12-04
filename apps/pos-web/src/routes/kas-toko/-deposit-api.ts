@@ -1,6 +1,8 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
+import type { PageSearch } from '@/lib/paging'
+import { pageParams } from '@/lib/paging.server'
 
 import { refusalOf } from '@/lib/refusal'
 import type { Failure } from '../kasir/-cash-helpers'
@@ -13,9 +15,9 @@ export type DepositResult = { ok: true; data: DepositRow } | ({ ok: false } & Fa
 export type DepositPage = { data: DepositRow[]; total: number; page: number; perPage: number }
 
 export const loadDeposits = createServerFn()
-  .validator((page: number) => page)
+  .validator((d: PageSearch) => d)
   .handler(async ({ data }) => {
-    const res = await api(`/store-cash/deposits?page=${data}&perPage=20`)
+    const res = await api(`/store-cash/deposits?${pageParams(data.page, data.perPage)}`)
     if (!res.ok)
       throw new Error(res.status === 403 ? 'Anda tidak punya izin melihat setoran.' : 'Gagal memuat riwayat setoran.')
     return (await res.json()) as DepositPage

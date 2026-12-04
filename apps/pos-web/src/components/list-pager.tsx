@@ -1,0 +1,98 @@
+import { useEffect, useRef } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { Button, Pagination, Select } from '@umkmall/ui'
+import { footerOf, PER_PAGE_OPTIONS, rangeText } from '@/lib/paging'
+
+/**
+ * The one list footer of the POS (owner rule 2026-12-04, design 71): every table and list pages. "Menampilkan 21
+ * sampai 40 dari 134 pembelian", the rows-per-page choice and the page buttons.
+ *
+ * From `sm`: one row, the count and the choice on the left, @umkmall/ui `Pagination` (numbered) on the right.
+ * On a phone: Sebelumnya, "3 dari 7", Berikutnya on top (no row of numbers), then the count, then "Per halaman".
+ * Ten rows or fewer: no footer. One page: the count alone. A page past the end moves to the last page. While the next
+ * page loads every control is inert and the rows on screen stay.
+ */
+export function ListPager({
+  page,
+  perPage,
+  total,
+  shown,
+  noun,
+  onPage,
+  onPerPage,
+  perPageOptions = PER_PAGE_OPTIONS,
+}: {
+  page: number
+  perPage: number
+  total: number
+  /** Rows on this page. */
+  shown: number
+  /** What the rows are: "pembelian", "produk", "baris". */
+  noun: string
+  onPage: (page: number) => void
+  /** Omit to offer no rows-per-page choice. */
+  onPerPage?: (perPage: number) => void
+  perPageOptions?: readonly number[]
+}) {
+  const loading = useRouterState({ select: (s) => s.status === 'pending' })
+  const f = footerOf(page, perPage, total, shown)
+  const go = useRef(onPage)
+  go.current = onPage
+  useEffect(() => {
+    if (f.moveTo) go.current(f.moveTo)
+  }, [f.moveTo])
+  if (f.kind === 'none') return null
+  if (f.moveTo)
+    return (
+      <div className="border-t border-default-primary p-4 text-center text-sm text-default-secondary sm:text-left" role="status">
+        Halaman {page} tidak ada. Memindahkan ke halaman {f.moveTo}.
+      </div>
+    )
+  const summary = <span className="text-sm text-default-secondary">{rangeText(page, perPage, total, shown, noun)}</span>
+  if (f.kind === 'count')
+    return <div className="flex justify-center border-t border-default-primary p-4 sm:justify-start">{summary}</div>
+  const sizes = [...new Set([...perPageOptions, perPage])].sort((a, b) => a - b)
+  const choice = (label: string) =>
+    onPerPage && (
+      <label className="flex items-center gap-2 text-sm text-default-secondary">
+        <span className="whitespace-nowrap">{label}</span>
+        <span className="w-24">
+          <Select
+            aria-label="Baris per halaman"
+            size="small"
+            disabled={loading}
+            value={String(perPage)}
+            options={sizes.map((n) => ({ value: String(n), label: String(n) }))}
+            onValueChange={(v) => onPerPage(Number(v))}
+          />
+        </span>
+      </label>
+    )
+  return (
+    <div className="border-t border-default-primary p-4">
+      {/* Phone: no row of numbers. */}
+      <div className="flex flex-col items-center gap-3 sm:hidden">
+        <div className="flex w-full items-center justify-between gap-2">
+          <Button htmlType="button" type="outline" color="light" width="auto" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>
+            Sebelumnya
+          </Button>
+          <span className="whitespace-nowrap text-sm font-semibold text-default-primary" aria-current="page">
+            {page} dari {f.pages}
+          </span>
+          <Button htmlType="button" type="outline" color="light" width="auto" disabled={loading || page >= f.pages} onClick={() => onPage(page + 1)}>
+            Berikutnya
+          </Button>
+        </div>
+        {summary}
+        {choice('Per halaman')}
+      </div>
+      <div className="hidden items-center justify-between gap-3 sm:flex">
+        <div className="flex flex-wrap items-center gap-3">
+          {summary}
+          {choice('Baris per halaman')}
+        </div>
+        <Pagination page={page} pageCount={f.pages} onPageChange={onPage} disabled={loading} size="small" />
+      </div>
+    </div>
+  )
+}

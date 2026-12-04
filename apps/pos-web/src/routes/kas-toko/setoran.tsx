@@ -1,17 +1,16 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
-import { ListFooter } from '../pelanggan/-ui'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { loadDeposits } from './-deposit-api'
 
 // The audit of collector deposits (design feature 21): who handed cash over, who received it, how much and when.
 // Read only: a deposit is recorded from the store cash page and is never edited.
 export const Route = createFileRoute('/kas-toko/setoran')({
-  validateSearch: (s: Record<string, unknown>): { page?: number } => ({
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
-  }),
+  validateSearch: (s: Record<string, unknown>): PageSearch => ({ page: pageOf(s.page), perPage: perPageOf(s.perPage) }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadDeposits({ data: deps.page ?? 1 }),
+  loader: ({ deps }) => loadDeposits({ data: deps }),
   component: DepositsPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -26,7 +25,7 @@ function DepositsPage() {
       crumbs={[{ label: 'Laporan' }, { label: 'Kas toko', to: '/kas-toko' }, { label: 'Riwayat setoran' }]}
     >
       <Card variant="outlined" padding="none" className="overflow-hidden">
-        {list.data.length === 0 ? (
+        {list.total === 0 ? (
           <Empty
             title="Belum ada setoran penagih"
             hint="Setoran yang diterima dari penagih akan muncul di sini, lengkap dengan siapa yang menyerahkan dan menerima."
@@ -78,13 +77,14 @@ function DepositsPage() {
           </>
         )}
         {list.total > 0 && (
-          <ListFooter
+          <ListPager
             page={list.page}
             perPage={list.perPage}
             total={list.total}
             shown={list.data.length}
             noun="setoran"
-            onPage={(n) => void navigate({ search: { page: n > 1 ? n : undefined } })}
+            onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+            onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
           />
         )}
       </Card>

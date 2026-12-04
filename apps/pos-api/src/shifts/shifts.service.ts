@@ -635,6 +635,8 @@ export class ShiftsService {
         expectedCash: live[i],
       })),
       total,
+      page,
+      perPage,
     };
   }
 
