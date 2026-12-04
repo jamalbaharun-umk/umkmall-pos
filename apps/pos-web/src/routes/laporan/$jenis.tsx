@@ -37,10 +37,19 @@ export const Route = createFileRoute('/laporan/$jenis')({
 const cell = (c: Column, v: string | number | null | undefined) =>
   v == null ? (c.cashDiff ? 'Belum dihitung' : 'Tidak ada') : c.cashDiff ? cashDiff(Number(v)) : c.money ? rupiah(Number(v)) : String(v)
 
+// V3f-01: on A4 (portrait or landscape) every column and the totals fit the page: the table's scroll box no longer
+// clips, text columns wrap, money stays on one line, and the type and padding shrink to fit.
 const PRINT_CSS = `@media print {
+  @page { margin: 10mm; }
   body * { visibility: hidden; }
   #laporan-cetak, #laporan-cetak * { visibility: visible; }
-  #laporan-cetak { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; }
+  #laporan-cetak { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; padding: 0; }
+  #laporan-cetak div { overflow: visible !important; }
+  #laporan-cetak table { width: 100% !important; min-width: 0 !important; table-layout: auto; font-size: 7.5pt; }
+  #laporan-cetak th, #laporan-cetak td { white-space: normal !important; padding: 2px 3px !important; height: auto !important; }
+  #laporan-cetak td.tabular-nums, #laporan-cetak th.text-right { white-space: nowrap !important; }
+  #laporan-cetak tr { break-inside: avoid; }
+  #laporan-cetak dl { break-inside: avoid; font-size: 9pt; }
 }`
 
 const dateLabel = (d: string) =>

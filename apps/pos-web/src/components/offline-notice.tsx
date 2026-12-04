@@ -1,6 +1,6 @@
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { Button } from '@umkmall/ui/primitives'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { useActorId } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
@@ -16,11 +16,19 @@ export function OfflineNotice({ onRetry }: { onRetry?: () => void } = {}) {
   const extra = offlineExtra(useRouterState({ select: (s) => s.location.pathname }))
   const actorId = useActorId()
   const waiting = saleOutbox.read(deviceStore(), actorId).length
-  const retry = () => (onRetry ? onRetry() : void router.invalidate())
+  const [still, setStill] = useState(false)
+  const reload = () => (onRetry ? onRetry() : void router.invalidate())
+  // V3f-05 / g69d-01: pressed with no signal at all, a reload only fails again, takes the menu and header down with it
+  // and logs errors; say it is still offline instead. The page reloads by itself on the 'online' event.
+  const retry = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return setStill(true)
+    setStill(false)
+    reload()
+  }
   // R10 a8-01: a report (or any page) that needs signal loads again by itself when the signal returns, as the
   // dashboard does; "Coba lagi" stays for a network the browser still calls online.
   const retryRef = useRef(retry)
-  retryRef.current = retry
+  retryRef.current = reload
   useEffect(() => {
     const up = () => retryRef.current()
     window.addEventListener('online', up)
@@ -32,6 +40,11 @@ export function OfflineNotice({ onRetry }: { onRetry?: () => void } = {}) {
       <p className="text-sm text-default-secondary">
         Halaman ini dimuat lagi sendiri saat sinyal kembali. Kasir tetap bisa dipakai tanpa sinyal.
       </p>
+      {still && (
+        <p className="text-sm font-medium text-default-primary" aria-live="polite">
+          Masih belum ada sinyal. Halaman dimuat lagi sendiri begitu sinyal kembali.
+        </p>
+      )}
       {extra && <p className="text-sm text-default-primary">{extra}</p>}
       {waiting > 0 && (
         <p className="text-sm text-default-primary">

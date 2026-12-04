@@ -10,10 +10,13 @@ export function BuyerSourceRow({
   value,
   onChange,
   disabled,
+  onChosen,
 }: {
   value: BuyerSource | null
   onChange: (s: BuyerSource | null) => void
   disabled?: boolean
+  /** g68f-03: after a source is picked, the next keystrokes belong to the amount; the sheet moves focus there. */
+  onChosen?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const row = useRef<HTMLButtonElement>(null)
@@ -92,7 +95,9 @@ export function BuyerSourceRow({
                   }`}
                   onClick={() => {
                     onChange(toggleSource(value, s))
-                    close()
+                    if (!onChosen) return close()
+                    setOpen(false)
+                    window.setTimeout(onChosen, 0)
                   }}
                 >
                   <span className="flex-1 text-left">{BUYER_SOURCE_LABEL[s]}</span>

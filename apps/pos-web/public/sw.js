@@ -61,8 +61,14 @@ async function till(request) {
 // differs from the one kept) drops the files of the old build that the new page no longer names.
 const BUILD = '/__build'
 async function keepAssets(cache, html) {
-  const paths = [...new Set(html.match(/\/assets\/[\w.-]+\.(?:js|css|woff2?|svg|png)/g) || [])]
-  const build = paths.find((p) => p.endsWith('.js')) || ''
+  const named = html.match(/\/assets\/[\w.-]+\.(?:js|css|woff2?|svg|png)/g) || []
+  const build = named.find((p) => p.endsWith('.js')) || ''
+  // V3f-02: every route chunk of this build too (about 3.6 MB), so a report never opened before still opens inside
+  // the app with no signal and says so there, instead of this worker's bare page.
+  const listed = await fetch('/build-assets.json')
+    .then((r) => (r.ok ? r.json() : []))
+    .catch(() => [])
+  const paths = [...new Set([...named, ...(Array.isArray(listed) ? listed.filter((p) => typeof p === 'string' && /^\/assets\/[\w.-]+$/.test(p)) : [])])]
   const kept = await cache.match(BUILD)
   if (kept && (await kept.text()) !== build) {
     const names = new Set(paths)
@@ -84,8 +90,10 @@ function offlinePage() {
     + '<style>body{margin:0;font-family:system-ui,sans-serif;color:#0b1f3a;background:#fff}main{max-width:28rem;margin:0 auto;padding:4rem 1rem;text-align:center}'
     + 'p{margin:.75rem 0;line-height:1.5}a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;margin:.25rem;border-radius:12px;font-weight:600;text-decoration:none;border:1px solid #0b5fd7;color:#0b5fd7}'
     + 'a.main{background:#0b5fd7;color:#fff}</style></head><body><main role="status"><p style="font-size:1.125rem;font-weight:600">Halaman ini butuh sinyal</p>'
-    + '<p style="font-size:.875rem">Sambungkan ke internet, lalu coba lagi. Kasir tetap bisa dipakai tanpa sinyal.</p>'
-    + '<a href="">Coba lagi</a><a class="main" href="/kasir">Kembali ke kasir</a></main></body></html>'
+    + '<p style="font-size:.875rem">Halaman ini dimuat lagi sendiri saat sinyal kembali. Kasir tetap bisa dipakai tanpa sinyal.</p>'
+    + '<a href="">Coba lagi</a><a class="main" href="/kasir">Kembali ke kasir</a></main>'
+    // V3f-02: loads the page again by itself when the signal returns, like the app's own signal screen.
+    + '<script>addEventListener("online",function(){location.reload()})</script></body></html>'
   return new Response(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })
 }
 

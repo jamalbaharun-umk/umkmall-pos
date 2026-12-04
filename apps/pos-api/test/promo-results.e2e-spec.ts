@@ -117,7 +117,9 @@ describe('promotion results (V3-09)', () => {
   it('lists promotions, running first, and compares a running one with as many days before it', async () => {
     const s = await shop();
     await s.voucher('LAMA', day(-20), day(-10));
-    await s.voucher('GAJIAN10', day(-2), day(5));
+    const gajian = (await s.voucher('GAJIAN10', day(-2), day(5))).body as {
+      id: string;
+    };
     await s.voucher('NANTI', day(3), day(9));
     const list = (await get(s.auth, '/promo-results/promos').expect(200)).body;
     expect(list.today).toBe(today);
@@ -183,6 +185,7 @@ describe('promotion results (V3-09)', () => {
         name: 'Promo GAJIAN10',
         uses: 1,
         kuotaLeft: 99,
+        deleted: false,
         discountGiven: 4_000,
       },
     ]);
@@ -201,6 +204,18 @@ describe('promotion results (V3-09)', () => {
       .set('Authorization', s.auth)
       .expect(200);
     expect(pdf.headers['content-type']).toMatch(/application\/pdf/);
+
+    // V3f-04: a voucher deleted after it was used stays in the list, marked deleted.
+    await http()
+      .delete(`/vouchers/${gajian.id}`)
+      .set('Authorization', s.auth)
+      .expect((res) => expect(res.status).toBeLessThan(300));
+    const gone = (
+      await result(s.auth, { from: day(-2), to: day(5) }).expect(200)
+    ).body;
+    expect(gone.vouchers).toEqual([
+      expect.objectContaining({ code: 'GAJIAN10', uses: 1, deleted: true }),
+    ]);
   });
 
   it('says there is nothing to compare with, refuses a promotion not yet started, and stays in its store', async () => {

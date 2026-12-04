@@ -8,6 +8,7 @@ import {
   Dialog,
   Icon,
   SegmentedControl,
+  Select,
   Spinner,
   Tabs,
   TabsList,
@@ -1583,6 +1584,16 @@ function PayDialog({
   // Tutup/Bayar row covers on a 360x640 phone, so it is scrolled into view (design 51 walk, 30 Nov).
   const amountError = error !== undefined && AMOUNT_ERRORS.has(error) ? error : undefined
   const errorRef = useRef<HTMLDivElement>(null)
+  const amountBox = useRef<HTMLDivElement>(null)
+  const manyMethods = methods.length > 4
+  const pickMethod = (v: string) => {
+    // g68d-04: cash handed over is not a down payment (nor the other way round): moving between Kasbon and
+    // another method empties the amount.
+    if ((methods.find((m) => m.id === v)?.kind === 'credit') !== isCredit) setPaidText('')
+    setMethodId(v)
+    setBankCode(heldBank(pend.state, v))
+    setError(undefined)
+  }
   useEffect(() => {
     if (error && !amountError) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [error, amountError])
@@ -1915,25 +1926,26 @@ function PayDialog({
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
             // g68c-01: narrower padding on a phone fits five short method names (Tunai, Debit, Kasbon, Transfer, GoPay) on one row at 360 px.
-            className="flex max-w-full flex-wrap rounded-ds-xl [&>*]:min-h-11 max-sm:[&>*]:px-1.5"
+            className={`flex max-w-full flex-wrap rounded-ds-xl [&>*]:min-h-11 max-sm:[&>*]:px-1.5 ${manyMethods ? 'max-sm:hidden' : ''}`}
             options={methods.map((m) => ({ value: m.id, label: m.name }))}
             value={methodId}
-            onChange={(v) => {
-              // g68d-04: cash handed over is not a down payment (nor the other way round): moving between Kasbon and
-              // another method empties the amount.
-              if ((methods.find((m) => m.id === v)?.kind === 'credit') !== isCredit) setPaidText('')
-              setMethodId(v)
-              setBankCode(heldBank(pend.state, v))
-              setError(undefined)
-            }}
+            onChange={pickMethod}
           />
-          {isCredit && (
+          {/* g68f-01: on a phone, more than four methods wrap to a second row that the bottom block would cover; one
+              dropdown row instead. */}
+          {manyMethods && (
+            <div className="sm:hidden">
+              <Select
+                aria-label="Metode pembayaran"
+                options={methods.map((m) => ({ value: m.id, label: m.name }))}
+                value={methodId}
+                onValueChange={pickMethod}
+              />
+            </div>
+          )}
+          {isCredit && member && (
             <div className="space-y-1 text-sm">
-              <dl>
-                <MemberRow member={member} onChange={onMemberChange} />
-              </dl>
-              {/* An instruction until Simpan is pressed without one; the refusal itself is the error below. */}
-              {!member && <p className="text-default-secondary">Pilih pelanggan untuk kasbon.</p>}
+              {/* g68f-01: the customer row itself rides in the block at the bottom, never under it. */}
               {member && <DebtNotice credit={credit} onRetry={() => creditOf(member.id)} />}
             </div>
           )}
@@ -2056,7 +2068,6 @@ function PayDialog({
             </p>
           )}
           {/* g68-01: above the amount and keypad, so the sticky Tutup/Bayar footer never covers it. */}
-          {buyerSourceEnabled && <BuyerSourceRow value={buyerSource} onChange={setBuyerSource} disabled={busy} />}
           {isCredit && step !== 'confirm' && step !== 'online' && (
             <DueDays days={dueDays} text={dueDaysText} onText={setDueDaysText} disabled={busy} />
           )}
@@ -2148,25 +2159,48 @@ function PayDialog({
           {/* g68d-01/08: the amount, the keypad, the error and Tutup/Bayar are one block stuck to the bottom of the sheet
               (R7-a1-01 kept Bayar on screen; now the keys stay with it). Whatever the method, tax or Asal pembeli puts
               above it scrolls behind, so no key row ever sits under the footer or below the fold. */}
-          <div className="sticky bottom-0 z-10 -mx-4 space-y-2 bg-default-primary px-4 pt-2 pb-1 border-t border-default-primary sm:-mx-6 sm:px-6">
+          <div className="sticky bottom-0 z-10 -mx-4 space-y-2 bg-default-primary px-4 pt-2 pb-1 border-t border-default-primary sm:-mx-6 sm:px-6 [@media(max-height:719px)_and_(max-width:767px)]:space-y-1.5">
             {/* The amount to pay rides with the keypad, so it is on screen whatever scrolls behind (g68d-08). */}
-            <dl className="space-y-1 text-sm">
-              <div className="flex justify-between font-bold">
-                <dt>Total</dt>
+            {/* g68f-01: one or two lines here; the tax and the rounding are named on them, so nothing needed to pay
+                hides behind the block (the full breakdown stays above it). */}
+            {/* On a short phone a kasbon drops this line: the kasbon summary above names the amount, and the customer
+                row takes its place so the method picker is not covered at rest. */}
+            <dl
+              className={`space-y-1 text-sm ${isCredit ? '[@media(max-height:719px)_and_(max-width:767px)]:hidden' : ''}`}
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold">
+                <dt>
+                  Total
+                  {tax > 0 && <span className="font-normal text-default-secondary"> (termasuk pajak {rupiah(tax)})</span>}
+                </dt>
                 <dd className="text-default-brand">{rupiah(due)}</dd>
               </div>
               {rounding > 0 && (
-                <>
-                  <Row label="Pembulatan" value={<span className="text-default-brand">{rupiah(rounding)}</span>} />
-                  <div className="flex justify-between font-bold">
-                    <dt>Harus dibayar</dt>
-                    <dd className="text-default-brand">{rupiah(payable)}</dd>
-                  </div>
-                </>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold">
+                  <dt>
+                    Harus dibayar
+                    <span className="font-normal text-default-secondary"> (pembulatan {rupiah(rounding)})</span>
+                  </dt>
+                  <dd className="text-default-brand">{rupiah(payable)}</dd>
+                </div>
               )}
             </dl>
+            {isCredit && (
+              <dl className="text-sm">
+                <MemberRow member={member} onChange={onMemberChange} />
+              </dl>
+            )}
+            {buyerSourceEnabled && (
+              <BuyerSourceRow
+                value={buyerSource}
+                onChange={setBuyerSource}
+                disabled={busy}
+                onChosen={() => amountBox.current?.querySelector('input')?.focus()}
+              />
+            )}
             {step !== 'confirm' && step !== 'online' && (
               <>
+                <div ref={amountBox}>
                 <TextField
                   label={isCredit ? 'Bayar di muka (boleh kosong)' : 'Uang diterima'}
                   prefix="Rp"
@@ -2177,6 +2211,7 @@ function PayDialog({
                   autoFocus={!isCredit}
                   error={amountError}
                 />
+                </div>
                 {isCredit && <MoneyPreview value={paidText} />}
                 {!isCredit && (
                 // g68c-01: "Terbaca" and "Kembalian" share one line that is always there, so the first key pressed never
