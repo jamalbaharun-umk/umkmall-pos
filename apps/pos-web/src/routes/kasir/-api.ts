@@ -307,31 +307,47 @@ export const loadCashier = createServerFn().handler(async () => {
 
 export type TillPage = { data: Product[]; total: number }
 
+/**
+ * A till read whose failure is an answer, never a throw (persona retest pr252-01): pos-api refusing or failing gives its
+ * status, and pos-api out of reach from pos-web gives status 0. Only a call that never reached pos-web throws, which
+ * is what lets the till tell "no signal" (answer from the device) from a server error (say so).
+ */
+async function read<T>(path: string): Promise<Result<T>> {
+  const res = await api(path).catch((e: unknown) => {
+    if (isRedirect(e)) throw e // the session ended: the screen follows the sign-in redirect
+    return null
+  })
+  if (!res) return { ok: false, status: 0, error: 'Server toko tidak menjawab. Coba lagi sebentar lagi.' }
+  if (!res.ok) return { ok: false, ...(await refusalOf(res)) }
+  const body = (await res.json().catch(() => null)) as T | null
+  return body === null ? { ok: false, status: 502, error: 'Jawaban server tidak terbaca. Coba lagi.' } : { ok: true, data: body }
+}
+
 /** Plan 2026-12-04-001 D3: one page of what the till sells matching a search and a category (pos-api searches). */
 export const searchTillProducts = createServerFn()
   .validator((d: { q: string; categoryId: string; page: number }) => d)
-  .handler(async ({ data }): Promise<TillPage> => {
+  .handler(async ({ data }): Promise<Result<TillPage>> => {
     const page = Number.isInteger(data.page) && data.page > 0 ? Math.min(data.page, 1000) : 1
-    const r = await load<TillPage>(tillProductsPath({ q: String(data.q ?? ''), categoryId: String(data.categoryId ?? ''), page }))
-    return { data: r.data.map(asTillProduct), total: r.total }
+    const r = await read<TillPage>(tillProductsPath({ q: String(data.q ?? ''), categoryId: String(data.categoryId ?? ''), page }))
+    return r.ok ? { ok: true, data: { data: r.data.data.map(asTillProduct), total: r.data.total } } : r
   })
 
 /** D5: the till's products with these ids (a saved cart or a reopened hold past the first page). */
 export const loadTillProductsByIds = createServerFn()
   .validator((ids: string[]) => (Array.isArray(ids) ? ids.filter((x) => typeof x === 'string' && UUID.test(x)).slice(0, IDS_PER_LOOKUP) : []))
-  .handler(async ({ data }): Promise<Product[]> => {
-    if (data.length === 0) return []
-    const r = await load<TillPage>(tillProductsPath({ ids: data }))
-    return r.data.map(asTillProduct)
+  .handler(async ({ data }): Promise<Result<Product[]>> => {
+    if (data.length === 0) return { ok: true, data: [] }
+    const r = await read<TillPage>(tillProductsPath({ ids: data }))
+    return r.ok ? { ok: true, data: r.data.data.map(asTillProduct) } : r
   })
 
 /** D6: the sellable rows of one variant group, wherever they sit in the list. */
 export const loadVariantRows = createServerFn()
   .validator((groupId: string) => (typeof groupId === 'string' && UUID.test(groupId) ? groupId : ''))
-  .handler(async ({ data }): Promise<Product[]> => {
-    if (!data) return []
-    const r = await load<TillPage>(tillProductsPath({ variantGroupId: data }))
-    return r.data.map(asTillProduct)
+  .handler(async ({ data }): Promise<Result<Product[]>> => {
+    if (!data) return { ok: true, data: [] }
+    const r = await read<TillPage>(tillProductsPath({ variantGroupId: data }))
+    return r.ok ? { ok: true, data: r.data.data.map(asTillProduct) } : r
   })
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -611,10 +627,11 @@ export const createQuickProduct = createServerFn({ method: 'POST' })
  */
 export const findProductByBarcode = createServerFn()
   .validator((code: string) => code)
-  .handler(async ({ data }): Promise<Product | null> => {
-    const page = await load<{ data: (Product & { barcodes: string[] })[] }>(barcodePath(data))
-    const found = exactMatch(page.data.filter((p) => p.isActive), data)
-    return found ? asTillProduct(found) : null
+  .handler(async ({ data }): Promise<Result<Product | null>> => {
+    const page = await read<{ data: (Product & { barcodes: string[] })[] }>(barcodePath(data))
+    if (!page.ok) return page
+    const found = exactMatch(page.data.data.filter((p) => p.isActive), data)
+    return { ok: true, data: found ? asTillProduct(found) : null }
   })
 
 /** UMK-2155 "Tahan keranjang": a cart put aside on the server (POST /holds). Not a sale: no stock, no number of a receipt. */

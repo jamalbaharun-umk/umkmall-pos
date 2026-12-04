@@ -105,6 +105,18 @@ export function shownLabel(shown: number, total: number | null): string | null {
 /** Whether pos-api says a next page exists. */
 export const hasMorePages = (page: number, total: number) => page * TILL_PAGE_SIZE < total
 
+/**
+ * Why a till read failed (persona retest pr252-01). `refused`: pos-web answered with pos-api's error or pos-api out of
+ * reach (a `Result` with `ok: false`): shown as an error, never as "no signal". `no_answer`: the call never reached
+ * pos-web (the browser is offline, or the request itself failed): the device's copy may answer. `error`: anything
+ * else, shown as an error.
+ */
+export function failureKind(e: unknown, offline: boolean): 'refused' | 'no_answer' | 'error' {
+  if (!!e && typeof e === 'object' && (e as { ok?: unknown }).ok === false) return 'refused'
+  if (offline || e instanceof TypeError) return 'no_answer'
+  return 'error'
+}
+
 /** Said over the grid when the products come from the device. */
 export const DEVICE_CATALOG_NOTE = 'Tidak ada sinyal. Produk dari HP ini, bisa belum terbaru.'
 /** Said when there is no signal and the device has no copy yet. */
