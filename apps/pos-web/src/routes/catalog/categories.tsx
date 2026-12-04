@@ -11,8 +11,9 @@ import {
   TableRow,
   TextField,
 } from '@umkmall/ui/primitives'
-import { createFileRoute, useRouter } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { useConfirm } from '@/components/confirm'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
@@ -25,6 +26,12 @@ import { CategoriesSummary } from '../ringkasan/-panels'
 import { useLocalPager } from '@/components/list-pager'
 
 export const Route = createFileRoute('/catalog/categories')({
+  // The page and the search live in the address (design 71): reload and Kembali keep them.
+  validateSearch: (s: Record<string, unknown>): { q?: string } & PageSearch => ({
+    q: s.q == null || s.q === '' ? undefined : String(s.q),
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
+  }),
   loader: () => listCategories(),
   pendingComponent: PageLoading,
   errorComponent: PageError,
@@ -37,10 +44,25 @@ function CategoriesPage() {
   const router = useRouter()
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
-  const [q, setQ] = useState('')
+  const search = Route.useSearch()
+  const navigate = useNavigate({ from: '/catalog/categories' })
+  const [q, setQ] = useState(search.q ?? '')
+  // The typed search goes to the address after a short pause, back to page 1.
+  useEffect(() => {
+    const typed = q.trim()
+    if (typed === (search.q ?? '')) return
+    const t = setTimeout(() => void navigate({ search: (s) => ({ ...s, q: typed || undefined, page: undefined }), replace: true }), 300)
+    return () => clearTimeout(t)
+  }, [q, search.q, navigate])
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
-  const found = categories.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()))
-  const { shown, pager } = useLocalPager(found, 'kategori', q.trim())
+  const word = (search.q ?? '').toLowerCase()
+  const found = categories.filter((c) => c.name.toLowerCase().includes(word))
+  const { shown, pager } = useLocalPager(found, 'kategori', '', {
+    page: search.page,
+    perPage: search.perPage,
+    onPage: (n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) }),
+    onPerPage: (n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) }),
+  })
 
   const remove = (c: Category) =>
     confirm.ask(`Hapus kategori ${c.name}?`, async () => {
@@ -77,7 +99,7 @@ function CategoriesPage() {
           </div>
         </div>
         {found.length === 0 ? (
-          q ? (
+          search.q ? (
             <Empty title="Kategori tidak ditemukan">Coba kata kunci lain.</Empty>
           ) : (
             <Empty

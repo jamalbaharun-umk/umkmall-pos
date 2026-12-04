@@ -101,9 +101,15 @@ export function ListPager({
 
 /**
  * Paging in the screen for a short list the server answers whole (design 71, section E): roles, devices, collectors.
- * `resetKey` is the search or filter: when it changes the list goes back to page 1.
+ * `resetKey` is the search or filter: when it changes the list goes back to page 1. Pass `url` to keep the page in
+ * the address (design 71 rule 9) instead of in the screen's state.
  */
-export function useLocalPager<T>(rows: readonly T[], noun: string, resetKey = '') {
+export function useLocalPager<T>(
+  rows: readonly T[],
+  noun: string,
+  resetKey = '',
+  url?: { page?: number; perPage?: number; onPage: (page: number) => void; onPerPage: (perPage: number) => void },
+) {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(PER_PAGE)
   // A phone starts at 10 rows like the server-paged lists (design 71, g67g-02); the server render has no screen size.
@@ -115,16 +121,19 @@ export function useLocalPager<T>(rows: readonly T[], noun: string, resetKey = ''
     setKey(resetKey)
     setPage(1)
   }
-  const shown = slicePage(rows, page, perPage)
+  const at = url ? (url.page ?? 1) : page
+  const size = url?.perPage ?? perPage
+  const shown = slicePage(rows, at, size)
   const pager = (
     <ListPager
-      page={page}
-      perPage={perPage}
+      page={at}
+      perPage={size}
       total={rows.length}
       shown={shown.length}
       noun={noun}
-      onPage={setPage}
+      onPage={url ? url.onPage : setPage}
       onPerPage={(n) => {
+        if (url) return url.onPerPage(n)
         setPerPage(n)
         setPage(1)
       }}
