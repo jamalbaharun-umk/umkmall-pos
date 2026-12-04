@@ -40,6 +40,8 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(queryOf({}, 1)).toBe('page=1&perPage=20&days=7')
     expect(queryOf({ group: 'access', staff: 'owner', period: '30' }, 3)).toBe('page=3&perPage=20&group=access&actor=owner&days=30')
     expect(queryOf({ period: 'all' }, 2)).toBe('page=2&perPage=20')
+    expect(queryOf({ period: 'all' }, 2, 10)).toBe('page=2&perPage=10')
+    expect(parseSearch({ page: '3', perPage: '50', group: 'money' })).toEqual({ group: 'money', page: 3, perPage: 50 })
     expect(isFiltered({})).toBe(false)
     expect(isFiltered({ period: 'all' })).toBe(true)
     expect(isFiltered({ staff: 'owner' })).toBe(true)

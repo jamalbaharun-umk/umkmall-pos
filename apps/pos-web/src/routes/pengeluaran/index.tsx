@@ -3,15 +3,22 @@ import { Badge, Button, SegmentedControl } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { useCan } from '@/components/shell'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { CsvButton } from '../laporan/-csv-button'
 import { loadExpenses } from './-api'
+import type { ExpensePeriod } from './-helpers'
 import { OutboxPanel } from './-outbox-panel'
 import { asPeriod, dayLabel, groupByDate, PERIODS, periodNoun, rupiah, sourceLabel, timeLabel } from './-helpers'
 
 export const Route = createFileRoute('/pengeluaran/')({
-  validateSearch: (s) => ({ period: asPeriod(s.period) }),
+  validateSearch: (s: Record<string, unknown>): { period: ExpensePeriod } & PageSearch => ({
+    period: asPeriod(s.period),
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
+  }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadExpenses({ data: deps.period }),
+  loader: ({ deps }) => loadExpenses({ data: deps }),
   pendingComponent: PageLoading,
   errorComponent: PageError,
   component: ExpenseList,
@@ -19,7 +26,7 @@ export const Route = createFileRoute('/pengeluaran/')({
 
 function ExpenseList() {
   const { list, timeZone } = Route.useLoaderData()
-  const { period } = Route.useSearch()
+  const { period, perPage } = Route.useSearch()
   const navigate = useNavigate()
   const groups = groupByDate(list.data)
   // Without reports.view pos-api lists and totals only the expenses the actor recorded.
@@ -39,7 +46,7 @@ function ExpenseList() {
         className="max-w-md"
         options={PERIODS.map((p) => ({ value: p.value, label: p.label }))}
         value={period}
-        onChange={(value) => void navigate({ to: '/pengeluaran', search: { period: value } })}
+        onChange={(value) => void navigate({ to: '/pengeluaran', search: { period: value, perPage } })}
       />
       <OutboxPanel />
       <Card variant="outlined" padding="medium">
@@ -52,7 +59,7 @@ function ExpenseList() {
           </p>
         )}
       </Card>
-      {groups.length === 0 ? (
+      {list.total === 0 ? (
         <Panel>
           <Empty
             title="Belum ada pengeluaran"
@@ -99,11 +106,17 @@ function ExpenseList() {
               </Panel>
             </section>
           ))}
-          {list.total > list.data.length && (
-            <p className="text-center text-sm text-default-secondary">
-              Menampilkan {list.data.length} catatan terbaru dari {list.total}. Total di atas mencakup semuanya.
-            </p>
-          )}
+          <Panel>
+            <ListPager
+              page={list.page}
+              perPage={list.perPage}
+              total={list.total}
+              shown={list.data.length}
+              noun="pengeluaran"
+              onPage={(n) => void navigate({ to: '/pengeluaran', search: { period, perPage, page: n > 1 ? n : undefined } })}
+              onPerPage={(n) => void navigate({ to: '/pengeluaran', search: { period, perPage: n } })}
+            />
+          </Panel>
         </div>
       )}
     </Page>

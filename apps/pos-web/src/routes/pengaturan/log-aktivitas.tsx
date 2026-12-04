@@ -1,7 +1,7 @@
 import { Badge, Button, Icon, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useState } from 'react'
-import { ActionRow } from '@/components/action-row'
+import { ListPager } from '@/components/list-pager'
 import { Forbidden, Page, Panel } from '@/components/page'
 import { Empty } from '@/components/pos-page'
 import { showError } from '@/lib/feedback'
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/pengaturan/log-aktivitas')({
   loader: async ({ deps }) => {
     // A call that never got an answer (offline) is a failure to show in the dialog, not a crashed page.
     const [first, staff] = await Promise.all([
-      loadLog({ data: { search: deps, page: 1 } }).catch((): LogFailure => ({ ok: false, status: 0, error: '' })),
+      loadLog({ data: { search: deps, page: deps.page ?? 1 } }).catch((): LogFailure => ({ ok: false, status: 0, error: '' })),
       loadLogStaff().catch(() => []),
     ])
     return { first, staff }
@@ -68,11 +68,6 @@ function LogScreen() {
   const router = useRouter()
   const filtered = isFiltered(search)
 
-  // The first page comes from the loader; "Muat lebih banyak" appends the next ones. Both reset with the filters.
-  const [more, setMore] = useState<{ key: string; rows: LogRow[]; page: number }>({ key: '', rows: [], page: 1 })
-  const key = JSON.stringify(search)
-  const extra = more.key === key ? more : { key, rows: [], page: 1 }
-  const [loadingMore, setLoadingMore] = useState(false)
   const [open, setOpen] = useState<string>()
 
   // The load failed: the error dialog says what happened and offers "Muat ulang".
@@ -82,18 +77,9 @@ function LogScreen() {
     if (failed && failed.status !== 403) showFailure(failed, () => void router.invalidate())
   }, [failed, router])
 
+  // A new filter starts again at page 1 and keeps the page size.
   function setFilter(next: Partial<LogSearch>) {
-    void navigate({ search: parseSearch({ ...search, ...next }) })
-  }
-
-  async function loadMore() {
-    setLoadingMore(true)
-    const res = await loadLog({ data: { search, page: extra.page + 1 } }).catch(
-      (): LogFailure => ({ ok: false, status: 0, error: '' }),
-    )
-    setLoadingMore(false)
-    if (!res.ok) return showFailure(res, () => void loadMore())
-    setMore({ key, rows: [...extra.rows, ...res.page.data], page: extra.page + 1 })
+    void navigate({ search: parseSearch({ ...search, ...next, page: undefined }) })
   }
 
   if (failed?.status === 403)
@@ -122,8 +108,7 @@ function LogScreen() {
     )
 
   const page = (first as { ok: true; page: LogPage }).page
-  const rows = [...page.data, ...extra.rows]
-  const hasMore = rows.length < page.total
+  const rows = page.data
   const timezone = page.timezone
 
   return (
@@ -164,7 +149,7 @@ function LogScreen() {
       </div>
 
       <Panel>
-        {rows.length === 0 ? (
+        {page.total === 0 ? (
           filtered ? (
             <Empty
               title="Tidak ada aktivitas untuk filter ini."
@@ -251,18 +236,15 @@ function LogScreen() {
                 </TableBody>
               </Table>
             </div>
-            <div className="flex flex-col items-center gap-3 border-t border-default-primary p-4 sm:flex-row sm:justify-between">
-              <span className="text-sm text-default-secondary">
-                Menampilkan {rows.length} dari {page.total} aktivitas
-              </span>
-              {hasMore && (
-                <ActionRow>
-                  <Button width="auto" type="outline" color="light" isLoading={loadingMore} onClick={() => void loadMore()}>
-                    Muat lagi
-                  </Button>
-                </ActionRow>
-              )}
-            </div>
+            <ListPager
+              page={page.page}
+              perPage={page.perPage}
+              total={page.total}
+              shown={rows.length}
+              noun="aktivitas"
+              onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+              onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
+            />
           </>
         )}
       </Panel>

@@ -1,5 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import type { PageSearch } from '@/lib/paging'
+import { pageParams } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import { refusalOf, type Refusal } from '@/lib/refusal'
 import type { EditChanges, ExpensePeriod, ExpenseSource } from './-helpers'
@@ -86,10 +88,10 @@ async function timezone(): Promise<string> {
 }
 
 export const loadExpenses = createServerFn()
-  .validator((period: ExpensePeriod) => period)
+  .validator((d: { period: ExpensePeriod } & PageSearch) => d)
   .handler(async ({ data }) => {
     const [list, timeZone] = await Promise.all([
-      load<ExpenseList>(`/expenses?period=${enc(data)}&perPage=100`),
+      load<ExpenseList>(`/expenses?period=${enc(data.period)}&${pageParams(data.page, data.perPage)}`),
       timezone(),
     ])
     return { list, timeZone }

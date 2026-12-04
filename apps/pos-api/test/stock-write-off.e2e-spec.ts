@@ -88,7 +88,7 @@ describe('stock write-off (a6-07)', () => {
     const history = await get(s.auth, `/stock/products/${id}/movements`).expect(
       200,
     );
-    expect(history.body[0]).toMatchObject({
+    expect(history.body.data[0]).toMatchObject({
       delta: -3,
       reason: 'write_off',
       detail: 'Kedaluwarsa: jamur',

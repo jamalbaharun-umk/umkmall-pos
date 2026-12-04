@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { Uuid } from '../catalog/catalog.schemas';
-import { LocalDate, validate } from '../common/validation';
+import { LocalDate, Paging, validate } from '../common/validation';
 import { WRITE_OFF_REASONS } from '../db/schema';
 import { IdempotencyKey } from '../sales/sales.schemas';
 import { parseId } from '../staff/http';
@@ -59,9 +59,15 @@ export class StockController {
     return this.stock.onHand(s.tenantId, validate(OnHandQuery, query).ids);
   }
 
+  /** Paged (design 71): newest first, `page`/`perPage` (at most 100), with the total. */
   @Get('products/:id/movements')
-  movements(@CurrentSession() s: PosSession, @Param('id') id: string) {
-    return this.stock.movements(s.tenantId, parseId(id));
+  movements(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @Query() query: unknown,
+  ) {
+    const q = validate(z.object(Paging), query);
+    return this.stock.movements(s.tenantId, parseId(id), q.page, q.perPage);
   }
 
   @AgentRoute()

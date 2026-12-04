@@ -1,3 +1,4 @@
+import { pageOf, perPageOf, PER_PAGE } from '../../lib/paging'
 // Pure logic of "Log aktivitas" (UMK-1969, design 32): what a row of the staff audit log says, in Indonesian, and the
 // filters of the screen. No React, no I/O. The log never holds a PIN, token, phone number or customer name, so nothing
 // here needs to hide one; a note typed by staff is not stored either.
@@ -21,9 +22,9 @@ export const PERIODS = [
 ] as const
 export type Period = (typeof PERIODS)[number]['value']
 export const DEFAULT_PERIOD: Period = '7'
-export const PER_PAGE = 20
+export { PER_PAGE }
 
-export type LogSearch = { group?: GroupFilter; staff?: string; period?: Period }
+export type LogSearch = { group?: GroupFilter; staff?: string; period?: Period; page?: number; perPage?: number }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -32,12 +33,14 @@ export function parseSearch(s: Record<string, unknown>): LogSearch {
   const group = GROUPS.find((g) => g.value === s.group && g.value !== 'all')?.value
   const period = PERIODS.find((p) => p.value === s.period && p.value !== DEFAULT_PERIOD)?.value
   const staff = typeof s.staff === 'string' && (s.staff === 'owner' || UUID.test(s.staff)) ? s.staff : undefined
-  return { ...(group && { group }), ...(staff && { staff }), ...(period && { period }) }
+  const page = pageOf(s.page)
+  const perPage = perPageOf(s.perPage)
+  return { ...(group && { group }), ...(staff && { staff }), ...(period && { period }), ...(page && { page }), ...(perPage && { perPage }) }
 }
 
 /** The query of `GET /audit-log` for these filters and page. */
-export function queryOf(search: LogSearch, page: number): string {
-  const q = new URLSearchParams({ page: String(page), perPage: String(PER_PAGE) })
+export function queryOf(search: LogSearch, page: number, perPage = search.perPage ?? PER_PAGE): string {
+  const q = new URLSearchParams({ page: String(page), perPage: String(perPage) })
   if (search.group && search.group !== 'all') q.set('group', search.group)
   if (search.staff) q.set('actor', search.staff)
   const period = search.period ?? DEFAULT_PERIOD
