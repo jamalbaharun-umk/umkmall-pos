@@ -15,7 +15,13 @@ export const InjectDb = () => Inject(DB);
   providers: [
     {
       provide: SQL,
-      useFactory: () => postgres(loadEnv().DATABASE_URL, { max: 10 }),
+      // JIT off: short OLTP queries whose row estimates are rough (generate_series, correlated subqueries) crossed
+      // jit_above_cost and spent 50 to 270 ms compiling for a query that runs in 5 ms (perf/README.md).
+      useFactory: () =>
+        postgres(loadEnv().DATABASE_URL, {
+          max: 10,
+          connection: { jit: 'off' },
+        }),
     },
     {
       provide: DB,

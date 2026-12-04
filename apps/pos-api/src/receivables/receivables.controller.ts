@@ -241,6 +241,16 @@ export async function cancelReceivable(
   return { id: r.id, cancelled: r.rest, payments };
 }
 
+// Joined on the composite keys, so the planner reads only the store's rows of sales and members (perf/README.md).
+const saleOf = and(
+  eq(sales.tenantId, receivables.tenantId),
+  eq(sales.id, receivables.saleId),
+);
+const memberOf = and(
+  eq(members.tenantId, receivables.tenantId),
+  eq(members.id, receivables.memberId),
+);
+
 /** Receivables (Lakasir ReceivableResource + ReceivablePaymentService), append-only payments. */
 @Injectable()
 export class ReceivablesService {
@@ -254,8 +264,8 @@ export class ReceivablesService {
     return this.db
       .select(columns(tenantId))
       .from(receivables)
-      .innerJoin(sales, eq(sales.id, receivables.saleId))
-      .innerJoin(members, eq(members.id, receivables.memberId));
+      .innerJoin(sales, saleOf)
+      .innerJoin(members, memberOf);
   }
 
   /**
@@ -303,8 +313,8 @@ export class ReceivablesService {
       this.db
         .select({ total: count() })
         .from(receivables)
-        .innerJoin(sales, eq(sales.id, receivables.saleId))
-        .innerJoin(members, eq(members.id, receivables.memberId))
+        .innerJoin(sales, saleOf)
+        .innerJoin(members, memberOf)
         .where(where),
       this.db
         .select({
@@ -313,15 +323,15 @@ export class ReceivablesService {
           outsideShiftCollected: sql<string>`coalesce(sum(${outsideShiftCollected}), 0)`,
         })
         .from(receivables)
-        .innerJoin(sales, eq(sales.id, receivables.saleId))
-        .innerJoin(members, eq(members.id, receivables.memberId))
+        .innerJoin(sales, saleOf)
+        .innerJoin(members, memberOf)
         .where(search),
       // UMK-1973: customers with a phone number whose open balance is past due, oldest first ("Kirim pengingat ke
       // yang terlambat"), over the whole store: a reminder queue does not follow the list's search.
       this.db
         .select({ memberId: receivables.memberId })
         .from(receivables)
-        .innerJoin(members, eq(members.id, receivables.memberId))
+        .innerJoin(members, memberOf)
         .where(
           and(
             eq(receivables.tenantId, tenantId),

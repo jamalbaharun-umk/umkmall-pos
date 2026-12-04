@@ -16,6 +16,7 @@ import {
   ne,
   or,
   sql,
+  type SQL,
 } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { StockService } from '../stock/stock.service';
@@ -275,7 +276,7 @@ export class CatalogService {
       filters.push(eq(products.costPrice, 0), ne(products.type, 'ingredient'));
     if (q.storefront === 'ready') filters.push(storefrontReady);
     const where = and(...filters);
-    const [rows, [{ total }], [stockCounts]] = await Promise.all([
+    const [rows, [{ total }], stockCounts] = await Promise.all([
       this.db
         .select(productColumns)
         .from(products)
@@ -289,15 +290,7 @@ export class CatalogService {
         .limit(q.perPage)
         .offset((q.page - 1) * q.perPage),
       this.db.select({ total: count() }).from(products).where(where),
-      this.db
-        .select({
-          low: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'low')})::int`,
-          out: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'out')})::int`,
-          expiring: sql<number>`count(*) filter (where ${this.stockStateIs(tenantId, 'expiring')})::int`,
-          costMissing: sql<number>`count(*) filter (where ${products.costPrice} = 0 and ${products.type} <> 'ingredient')::int`,
-        })
-        .from(products)
-        .where(countsWhere),
+      this.stockCounts(tenantId, countsWhere),
     ]);
     const facets =
       q.facets === 'categories'
@@ -357,6 +350,34 @@ export class CatalogService {
       costMissingCount: stockCounts.costMissing,
       ...(facets ? { categories: facets } : {}),
     };
+  }
+
+  /**
+   * The filter chips' counts over `where`: the same rules as `stockStateIs`, with the batches read once per product
+   * (one lateral sum) instead of once per rule. Four correlated sums over a 10 000-product store took ~50 ms a list
+   * (perf/README.md).
+   */
+  private async stockCounts(tenantId: string, where: SQL | undefined) {
+    const stocked = inArray(products.type, [...STOCKED_TYPES]);
+    const [row] = await this.db.execute<{
+      low: number;
+      out: number;
+      expiring: number;
+      costMissing: number;
+    }>(sql`
+      select count(*) filter (where ${stocked} and b.on_hand > 0 and b.on_hand <= ${products.lowStockThreshold})::int as low,
+             count(*) filter (where ${stocked} and b.on_hand = 0)::int as out,
+             count(*) filter (where ${stocked} and b.expiring)::int as expiring,
+             count(*) filter (where ${products.costPrice} = 0 and ${products.type} <> 'ingredient')::int as "costMissing"
+        from ${products}
+        cross join lateral (
+          select coalesce(sum(sb.qty_remaining), 0) as on_hand,
+                 coalesce(bool_or(sb.qty_remaining > 0 and sb.expires_at is not null
+                   and sb.expires_at <= ${storeToday(tenantId)}::date + ${EXPIRING_DAYS}::int), false) as expiring
+            from ${stockBatches} sb
+           where sb.product_id = ${products.id} and sb.tenant_id = ${tenantId}) b
+       where ${where}`);
+    return row;
   }
 
   private onHandSql(tenantId: string) {

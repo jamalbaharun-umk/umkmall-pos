@@ -362,6 +362,12 @@ export const sales = pos
       index('sales_tenant_created_idx').on(t.tenantId, t.createdAt),
       index('sales_tenant_paid_idx').on(t.tenantId, t.paidAt),
       index('sales_shift_idx').on(t.shiftId),
+      // perf/README.md: a shift's sales by the composite FK (the shift list's cash-sale count), and a member's sales
+      // (new vs returning customers, a customer's history) without reading every sale of the store.
+      index('sales_tenant_shift_idx').on(t.tenantId, t.shiftId),
+      index('sales_tenant_member_idx')
+        .on(t.tenantId, t.memberId)
+        .where(sql`${t.memberId} is not null`),
       foreignKey({
         columns: [t.tenantId, t.shiftId],
         foreignColumns: [shifts.tenantId, shifts.id],
@@ -440,6 +446,10 @@ export const saleLines = pos
     },
     (t) => [
       index('sale_lines_sale_idx').on(t.saleId),
+      // perf/README.md: a report's lines by the composite FK (a nested loop instead of a scan of every store's lines),
+      // and a product's lines ("Tidak laku 30 hari": its last sale, which timed out without it).
+      index('sale_lines_tenant_sale_idx').on(t.tenantId, t.saleId),
+      index('sale_lines_tenant_product_idx').on(t.tenantId, t.productId),
       foreignKey({
         columns: [t.tenantId, t.saleId],
         foreignColumns: [sales.tenantId, sales.id],
