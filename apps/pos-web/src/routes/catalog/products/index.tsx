@@ -26,7 +26,7 @@ import { ScrollCue } from '@/components/scroll-cue'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, rupiah } from '@/components/page'
 import { ListPager } from '@/components/list-pager'
-import { deleteProduct, listCategories, listProducts, PAGE_SIZES, PER_PAGE, type ProductSearch } from '../-api'
+import { deleteProduct, listCategories, listProducts, PAGE_SIZES, type ProductSearch } from '../-api'
 import { TYPE_LABEL } from './-form'
 import { profitText } from './-helpers'
 import { filterLabel, stockState } from '../../kasir/-stock'
@@ -43,7 +43,7 @@ export const Route = createFileRoute('/catalog/products/')({
     cost: s.cost === 'missing' ? 'missing' : undefined,
     storefront: s.storefront === 'ready' ? 'ready' : undefined,
     sort: s.sort === 'name' || s.sort === 'stock' || s.sort === 'price' ? s.sort : undefined,
-    perPage: PAGE_SIZES.includes(Number(s.perPage) as (typeof PAGE_SIZES)[number]) && Number(s.perPage) !== PER_PAGE ? Number(s.perPage) : undefined,
+    perPage: PAGE_SIZES.includes(Number(s.perPage) as (typeof PAGE_SIZES)[number]) ? Number(s.perPage) : undefined,
     page: Number(s.page) >= 1 ? Math.floor(Number(s.page)) : undefined,
   }),
   loaderDeps: ({ search }) => search,
@@ -410,7 +410,7 @@ function ProductsPage() {
           noun="produk"
           perPageOptions={PAGE_SIZES}
           onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
-          onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n === PER_PAGE ? undefined : n, page: undefined }) })}
+          onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
         />
       </Panel>
       <ProductsSummary />

@@ -113,6 +113,77 @@ describe('reports and dashboard (U5)', () => {
   const today = (tz = 'Asia/Jakarta') =>
     new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
 
+  it('pages the report tables on the server with figures from every row (design 71 rule 5)', async () => {
+    const store = await createStore();
+    const teh = await product(store, 'Es Teh', 5000, 3000);
+    await openShift(store);
+    for (let i = 0; i < 3; i++)
+      await sell(store, { lines: [{ productId: teh, qty: 1 }], paid: 5000 });
+    const today = new Date().toLocaleDateString('sv-SE', {
+      timeZone: 'Asia/Jakarta',
+    });
+    const range = `from=${today}&to=${today}`;
+    const whole = (await get(store, `/reports/sales?${range}`).expect(200))
+      .body as { rows: unknown[]; totals: unknown; rowCount?: number };
+    const first = (
+      await get(store, `/reports/sales?${range}&page=1&perPage=2`).expect(200)
+    ).body;
+    expect(first.rows).toEqual(whole.rows.slice(0, 2));
+    expect(first).toMatchObject({
+      rowCount: whole.rows.length,
+      page: 1,
+      perPage: 2,
+      totals: whole.totals,
+    });
+    expect(first.cashierNames).toHaveLength(1);
+    const second = (
+      await get(store, `/reports/sales?${range}&page=2&perPage=2`).expect(200)
+    ).body;
+    expect(second.rows).toEqual(whole.rows.slice(2, 4));
+    // Without page the answer stays whole (UMKMall's agent, PDF, CSV).
+    expect(whole.rowCount).toBeUndefined();
+    await get(store, `/reports/sales?${range}&page=1&perPage=101`).expect(422);
+    await get(store, `/reports/products?${range}&page=0`).expect(422);
+    const products = (
+      await get(store, `/reports/products?${range}&page=1&perPage=1`).expect(
+        200,
+      )
+    ).body;
+    expect(products).toMatchObject({ rowCount: 1, page: 1 });
+    // "Laporan kasir": the per-cashier panel counts every shift; the pick narrows only the table.
+    const shifts = (
+      await get(store, `/reports/shifts?${range}&page=1`).expect(200)
+    ).body;
+    expect(shifts.rowCount).toBe(1);
+    expect(shifts.cashierSummary).toHaveLength(1);
+    expect(shifts.cashierSummary[0].shifts).toBe(1);
+    const picked = (
+      await get(
+        store,
+        `/reports/shifts?${range}&page=1&shiftCashier=${encodeURIComponent(shifts.cashierSummary[0].id)}`,
+      ).expect(200)
+    ).body;
+    expect(picked.rowCount).toBe(1);
+    const nobody = (
+      await get(
+        store,
+        `/reports/shifts?${range}&page=1&shiftCashier=name:Tidak%20ada`,
+      ).expect(200)
+    ).body;
+    expect(nobody).toMatchObject({ rowCount: 0, rows: [] });
+    expect(nobody.cashierSummary).toHaveLength(1);
+    expect(
+      (await get(store, `/reports/purchasing?${range}&page=1`).expect(200)).body
+        .rowCount,
+    ).toBe(0);
+    // Another store's report has none of these rows.
+    const other = await createStore();
+    expect(
+      (await get(other, `/reports/sales?${range}&page=1`).expect(200)).body
+        .rowCount,
+    ).toBe(0);
+  });
+
   it('slice check: after a 3 × Rp5.000 sale with cost Rp3.000, revenue Rp15.000 and profit Rp6.000', async () => {
     const store = await createStore();
     const teh = await product(store, 'Es Teh', 5000, 3000);
