@@ -13,7 +13,7 @@ import {
   shownLabel,
   tillProductsPath,
 } from './-catalog'
-import { mergeRestored } from './-cart'
+import { addUnloaded, linesToKeep, mergeRestored, NO_UNLOADED, unloadedPart, unloadedText } from './-cart'
 
 const p = (id: string, extra: Partial<Product> = {}): Product => ({
   id,
@@ -133,5 +133,40 @@ describe('why a till read failed (pr252-01)', () => {
     expect(failureKind(new Error('boom'), true)).toBe('no_answer')
     expect(failureKind(new Error('boom'), false)).toBe('error')
     expect(failureKind(null, false)).toBe('error')
+  })
+})
+
+describe('lines whose products could not be loaded (PR 255 review)', () => {
+  const saved = {
+    lines: [
+      { productId: 'teh', qty: 2 },
+      { productId: 'beras', qty: 1, unit: 'Karung' },
+      { productId: 'beras', qty: 0 },
+      null,
+    ],
+    note: '',
+    discounts: { 'beras:karung': { kind: 'amount', value: 500 }, 'teh:': { kind: 'percent', value: 10 } },
+  }
+
+  it('keeps the waiting lines with their discounts, never the loaded ones or bad lines', () => {
+    expect(unloadedPart(saved, ['beras'])).toEqual({
+      lines: [{ productId: 'beras', qty: 1, unit: 'Karung' }],
+      discounts: { 'beras:karung': { kind: 'amount', value: 500 } },
+    })
+    expect(unloadedPart(saved, [])).toEqual(NO_UNLOADED)
+    expect(unloadedPart('junk', ['beras'])).toEqual(NO_UNLOADED)
+  })
+
+  it('stores them after the cart, adds new ones once, and still has them after a failed reload', () => {
+    const waiting = unloadedPart(saved, ['beras'])
+    expect(linesToKeep([{ productId: 'teh', qty: 2 }], waiting)).toEqual([
+      { productId: 'teh', qty: 2 },
+      { productId: 'beras', qty: 1, unit: 'Karung' },
+    ])
+    const again = addUnloaded(waiting, unloadedPart(saved, ['beras', 'teh']))
+    expect(again.lines.map((l) => l.productId)).toEqual(['beras', 'teh'])
+    // a reload that got no answer keeps every waiting line
+    expect(unloadedPart(again, ['beras', 'teh'])).toEqual(again)
+    expect(unloadedText(2)).toContain('2 barang')
   })
 })

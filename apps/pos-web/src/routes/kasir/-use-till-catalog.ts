@@ -190,27 +190,35 @@ export function useTillCatalog({
     }
   }
 
-  /** D5: the products with these ids, from what the till knows, then pos-api, then the device's copy. */
-  const resolve = async (ids: string[]): Promise<Product[]> => {
+  /**
+   * D5: the products with these ids, from what the till knows, then pos-api, then the device's copy. `unloaded` names
+   * the ids that are still unknown because the lookup got an error or no answer: the caller keeps those lines. An id
+   * pos-api answered without (deleted or switched off) is not in it: that line goes, as before.
+   */
+  const resolve = async (ids: string[]): Promise<{ products: Product[]; unloaded: string[] }> => {
     const missing = ids.filter((id) => !knownRef.current.has(id))
+    let answered = true
     if (missing.length > 0) {
       const found = offlineNow()
-        ? []
+        ? null
         : await loadTillProductsByIds({ data: missing }).then(
-            (r) => (r.ok ? r.data : []),
+            (r) => (r.ok ? r.data : null),
             (e: unknown) => {
               follow(e)
-              return [] as Product[]
+              return null
             },
           )
+      answered = found !== null
       const kept = (deviceRef.current?.products ?? []).filter((p) => missing.includes(p.id))
       // pos-api's copy wins over the device's.
-      remember(kept, found)
+      remember(kept, found ?? [])
     }
-    return ids.flatMap((id) => {
+    const products = ids.flatMap((id) => {
       const p = knownRef.current.get(id)
       return p ? [p] : []
     })
+    const unloaded = answered ? [] : ids.filter((id) => !knownRef.current.has(id))
+    return { products, unloaded }
   }
 
   /** D6: a variant group's sellable rows: pos-api, else the device's copy, else the rows the grid shows. */
