@@ -134,6 +134,25 @@ export async function endOwnerSession(): Promise<void> {
   clearSessionToken()
 }
 
+/**
+ * A till sign-in (cashier PIN) on this browser. The owner who may have signed in here before loses their POS session
+ * with it: their UMKMall native session is ended (best effort) and its cookie and the last /tenant/me are dropped,
+ * so nobody at the till can turn the cashier's browser back into an owner session (security audit 2026-12-04).
+ */
+export async function storeTillSession(sessionToken: string, expiresIn: number): Promise<void> {
+  const native = parseNativeSession(getCookie(NATIVE))
+  if (native)
+    await fetch(`${posApiUrl()}/auth/umkmall/sign-out`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(native),
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null)
+  deleteCookie(NATIVE, { path: '/' })
+  deleteCookie(LAST_ME, { path: '/' })
+  setSessionToken(sessionToken, expiresIn)
+}
+
 // Set by /masuk/ulang (UMK-2054): the next sign-in lands on the page that asked for it. Holds a key of RETURN_PATHS.
 const RETURN_TO = 'pos_kembali'
 

@@ -66,7 +66,8 @@ export type Batch = {
   id: string
   qtyInitial: number
   qtyRemaining: number
-  unitCost: number
+  /** Absent for an actor who may not see costs (pos-api hides it like the catalog's costPrice). */
+  unitCost?: number
   source: string
   receivedAt: string
   /** F6-03: the store calendar day the batch expires, and the days left (negative = past); null without a date. */

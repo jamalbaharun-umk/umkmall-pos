@@ -42,9 +42,10 @@ export async function api(path: string, init: RequestInit = {}): Promise<Respons
     clearSessionToken()
     throw redirect({ to: '/kasir/masuk', search: { berakhir: 1 } })
   }
-  // UMK-2124: a helper session never refreshes. Its 401 means the handover ended or ran out (12 hours); the owner's
-  // parked native session stays refused by pos-api, so the owner signs in again by WhatsApp.
-  if (sessionKind(token) === 'helper') {
+  // Only an owner session refreshes. UMK-2124: a helper session never does (its 401 means the handover ended or ran
+  // out; the owner's parked native session stays refused by pos-api, so the owner signs in again by WhatsApp), and a
+  // cookie that is no POS token at all is signed out, never turned into the owner by a stored native session.
+  if (sessionKind(token) !== 'owner') {
     clearSessionToken()
     throw redirect({ to: '/' })
   }

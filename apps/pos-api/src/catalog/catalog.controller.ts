@@ -17,7 +17,8 @@ import type { Response } from 'express';
 import { fieldError, validate } from '../common/validation';
 import { ListQuery } from '../common/paging';
 import { AgentRoute, CurrentSession, HelperRoute } from '../tenancy/decorators';
-import { hasPermission, RequirePermission } from '../staff/require-permission';
+import { seesProductCost } from '../staff/cost-visibility';
+import { RequirePermission } from '../staff/require-permission';
 import type { PosSession } from '../tenancy/session';
 import {
   AgentProductCreate,
@@ -89,12 +90,7 @@ export class CategoriesController {
 /** Photos UMKMall's agent may add to one product (the owner can add more in the POS). */
 export const AGENT_MAX_IMAGES = 10;
 
-/** Cost price is margin data: only actors who manage the catalog, read reports or buy stock see it. */
-/** Who may see a product's cost (and so which products have none). */
-const seesCost = (s: PosSession) =>
-  (['catalog.manage', 'reports.view', 'purchasing.manage'] as const).some((k) =>
-    hasPermission(s, k),
-  );
+const seesCost = seesProductCost;
 
 function withoutCost<T extends Record<string, unknown>>(s: PosSession, p: T) {
   if (seesCost(s)) return p;
