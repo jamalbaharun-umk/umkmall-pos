@@ -12,3 +12,34 @@ export function refreshTillCopy(): void {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || !navigator.onLine) return
   navigator.serviceWorker.ready.then((r) => r.active?.postMessage('refresh-till')).catch(() => {})
 }
+
+/**
+ * g68g-02: a /kasir page the worker served by a navigation was already stored by it (`till()` in `public/sw.js`), so
+ * asking for a fresh copy as the till opens would download the page a second time. True when that is the case: the
+ * page's own navigation was to /kasir and the worker handled it (`workerStart` of the navigation timing is set; a
+ * worker that only took over after the page loaded did not store it).
+ */
+export function servedByWorker(navigationUrl: string | undefined, workerStart: number | undefined): boolean {
+  if (!workerStart || workerStart <= 0 || !navigationUrl) return false
+  try {
+    return new URL(navigationUrl).pathname.replace(/\/$/, '') === '/kasir'
+  } catch {
+    return false
+  }
+}
+
+let openedOnce = false
+
+/**
+ * Called when the till opens. Only the first opening in a page that navigated to /kasir through the worker skips the
+ * refresh; an in-app link to the till, or opening it again later in the same page, asks for a fresh copy as before.
+ */
+export function refreshTillCopyOnOpen(): void {
+  const first = !openedOnce
+  openedOnce = true
+  if (first && typeof performance !== 'undefined') {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    if (servedByWorker(nav?.name, nav?.workerStart)) return
+  }
+  refreshTillCopy()
+}

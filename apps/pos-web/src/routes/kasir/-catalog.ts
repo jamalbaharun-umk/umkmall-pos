@@ -117,7 +117,24 @@ export function failureKind(e: unknown, offline: boolean): 'refused' | 'no_answe
   return 'error'
 }
 
-/** Said over the grid when the products come from the device. */
+/** Why the grid has no results to show: no signal and no copy, the server out of reach, or a server error. */
+export type SearchFailure = 'offline' | 'unreachable' | 'server'
+
+/** The line of the grid's error state for each failure (persona retest pr252-01: a server error never says "koneksi"). */
+export function searchFailureText(f: SearchFailure): string {
+  if (f === 'offline') return NO_DEVICE_CATALOG
+  if (f === 'unreachable') return 'Server kasir belum menjawab. Coba lagi sebentar lagi.'
+  return 'Produk belum bisa dicari karena ada gangguan di sistem kami. Coba lagi sebentar lagi.'
+}
+
+/**
+ * Said over the grid when the products come from the device: "no signal" only when the browser says so; with signal
+ * the server did not answer (pr252-01).
+ */
+export const deviceCatalogNote = (online: boolean) =>
+  online ? 'Server kasir belum menjawab. Produk dari HP ini, bisa belum terbaru.' : DEVICE_CATALOG_NOTE
+
+/** Said over the grid when the products come from the device without signal. */
 export const DEVICE_CATALOG_NOTE = 'Tidak ada sinyal. Produk dari HP ini, bisa belum terbaru.'
 /** Said when there is no signal and the device has no copy yet. */
 export const NO_DEVICE_CATALOG = 'Belum ada daftar produk di HP ini. Buka kasir sekali dengan sinyal, lalu cari lagi.'

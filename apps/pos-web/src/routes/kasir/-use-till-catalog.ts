@@ -5,6 +5,7 @@ import { findProductByBarcode, loadTillProductsByIds, loadVariantRows, searchTil
 import {
   ALL_CATEGORIES,
   deviceCategories,
+  type SearchFailure,
   failureKind,
   findDeviceBarcode,
   hasMorePages,
@@ -29,6 +30,11 @@ const storeOf = (): CatalogStore => deviceCatalogStore() ?? (fallbackStore ??= m
 
 const noAnswer = (e: unknown) => failureKind(e, offlineNow()) === 'no_answer'
 const isRefusal = (e: unknown) => failureKind(e, offlineNow()) === 'refused'
+/**
+ * A thrown failure as the error dialog reads it (pr252-01): no answer is status 0 (the dialog says the server is out of
+ * reach, or no signal when the browser is offline); pos-web's own failure is a 500 ("gangguan di sistem kami").
+ */
+const asFailure = (e: unknown) => (isRefusal(e) ? e : { ok: false as const, status: noAnswer(e) ? 0 : 500 })
 
 export function useTillCatalog({
   first,
@@ -52,7 +58,7 @@ export function useTillCatalog({
   })
   const [loading, setLoading] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<SearchFailure | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [device, setDevice] = useState<DeviceCatalog | null>(null)
   const deviceRef = useRef<DeviceCatalog | null>(null)
@@ -114,7 +120,7 @@ export function useTillCatalog({
   const seq = useRef(0)
   useEffect(() => {
     const n = ++seq.current
-    setFailed(false)
+    setFailed(null)
     if (isBrowsingFirstPage(q, category)) {
       setLoading(false)
       setResults({ data: first, total: firstTotal, page: 1, source: 'first' })
@@ -124,7 +130,7 @@ export function useTillCatalog({
       setLoading(false)
       const d = fromDevice(q, category, 1)
       if (d) setResults(d)
-      else setFailed(true)
+      else setFailed('offline')
       return
     }
     setLoading(true)
@@ -134,7 +140,7 @@ export function useTillCatalog({
           if (n !== seq.current) return
           // pr252-01: pos-api answered with an error. That is not "no signal": the error state and the dialog say so.
           if (!r.ok) {
-            setFailed(true)
+            setFailed('server')
             return showError(r, { action: 'mencari produk', retry: () => setAttempt((a) => a + 1) })
           }
           remember(r.data.data)
@@ -145,8 +151,11 @@ export function useTillCatalog({
           if (isRedirect(e)) return follow(e)
           const d = noAnswer(e) ? fromDevice(q, category, 1) : null
           if (d) return setResults(d)
-          setFailed(true)
-          if (!noAnswer(e)) showError(e, { action: 'mencari produk', retry: () => setAttempt((a) => a + 1) })
+          // No answer and no copy: the server is out of reach (the browser has signal) or the browser is offline.
+          if (noAnswer(e)) return setFailed(offlineNow() ? 'offline' : 'unreachable')
+          // pos-web itself failed (a 500 of its own): a server error, said as one.
+          setFailed('server')
+          showError({ status: 500 }, { action: 'mencari produk', retry: () => setAttempt((a) => a + 1) })
         })
         .finally(() => n === seq.current && setLoading(false))
     }, TILL_SEARCH_DEBOUNCE_MS)
@@ -184,7 +193,7 @@ export function useTillCatalog({
       // No answer: the device's copy carries on from what is shown.
       const d = noAnswer(e) ? fromDevice(q, category, Math.ceil(results.data.length / TILL_PAGE_SIZE) + 1) : null
       if (d) setResults(d)
-      else throw e
+      else throw asFailure(e)
     } finally {
       setLoadingMore(false)
     }
@@ -246,9 +255,10 @@ export function useTillCatalog({
       if (r.data) remember([r.data])
       return r.data
     } catch (e) {
-      if (isRedirect(e) || isRefusal(e) || !noAnswer(e)) throw e
+      if (isRedirect(e) || isRefusal(e)) throw e
+      if (!noAnswer(e)) throw asFailure(e)
       const c = deviceRef.current
-      if (!c) throw e
+      if (!c) throw asFailure(e)
       return findDeviceBarcode(c.products, code)
     }
   }
