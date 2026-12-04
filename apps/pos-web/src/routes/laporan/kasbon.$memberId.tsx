@@ -17,7 +17,7 @@ export const Route = createFileRoute('/laporan/kasbon/$memberId')({
   loader: ({ params }) => loadKasbonCustomer({ data: params.memberId }),
   component: CustomerPage,
   pendingComponent: PageLoading,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 const crumbs = (name: string) => [

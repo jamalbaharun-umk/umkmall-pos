@@ -17,7 +17,7 @@ export const Route = createFileRoute('/laporan/untung-rugi')({
   loader: ({ deps }) => loadProfitLoss({ data: deps.period }),
   component: ProfitLossPage,
   pendingComponent: ReportPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 function ProfitLossPage() {

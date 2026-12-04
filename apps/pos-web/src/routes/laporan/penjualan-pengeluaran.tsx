@@ -53,7 +53,7 @@ export const Route = createFileRoute('/laporan/penjualan-pengeluaran')({
   loader: ({ deps }) => loadTrend({ data: deps }),
   component: TrendPage,
   pendingComponent: TrendPending,
-  errorComponent: () => <ReportError />,
+  errorComponent: ({ error }) => <ReportError error={error} />,
 })
 
 const TITLE = 'Penjualan dan pengeluaran'

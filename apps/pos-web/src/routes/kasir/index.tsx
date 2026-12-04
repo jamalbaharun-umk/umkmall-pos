@@ -45,7 +45,7 @@ import {
   type PaymentMethod,
   type Product,
 } from './-api'
-import { formatMoneyInput, moneyTextError, moneyValue } from '@/lib/money-input'
+import { formatMoneyInput, moneyTextError, moneyValue, readMoney } from '@/lib/money-input'
 import { ScrollCue } from '@/components/scroll-cue'
 import { SCROLL_TABS } from '@/lib/scroll-row'
 import { MoneyPreview, MoneyShortcuts } from '@/components/money-shortcuts'
@@ -1439,7 +1439,8 @@ function NoteDialog({
 }
 
 // Lakasir's payment numpad: 7-8-9 on top, 000 for round notes, backspace.
-const NUMPAD = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '000', '0', 'hapus'] as const
+// g68c-01: four keys a row, so the keypad is three rows and stays above Tutup/Bayar on a phone and a 768 px laptop.
+const NUMPAD = ['7', '8', '9', 'hapus', '4', '5', '6', '000', '1', '2', '3', '0'] as const
 const PAID_NOT_RUPIAH = 'Harus bilangan bulat rupiah, misalnya 50.000'
 const PAID_SHORT = 'Uang dibayar kurang dari jumlah yang harus dibayar'
 const AMOUNT_ERRORS: ReadonlySet<string> = new Set([PAID_NOT_RUPIAH, PAID_SHORT])
@@ -1584,6 +1585,11 @@ function PayDialog({
   const plainTotal = tax === 0 && lineDiscount === 0 && !voucher && rounding === 0
   const paid = parseRupiah(paidText)
   const change = Number.isNaN(paid) ? null : paid - payable
+  // "Terbaca: Rp20.000" as MoneyPreview says it (feature 50), on the change line for a cash sale (g68c-01).
+  const readPaid = (() => {
+    const r = readMoney(paidText)
+    return r.ok && r.value > 0 ? r.value : 0
+  })()
   // Design 60 (UMK-2166/2167): the picked customer's debt, the due days the cashier may change for this sale, and the
   // "Melewati batas utang" screen with the owner's PIN.
   const [credit, setCredit] = useState<CreditState>({ state: 'idle' })
@@ -1849,7 +1855,7 @@ function PayDialog({
         <div
           className={`min-w-0 space-y-3 ${
             buyerSourceEnabled
-              ? '[@media(max-height:719px)_and_(max-width:767px)]:space-y-2'
+              ? '[@media(max-height:719px)_and_(max-width:767px)]:space-y-2 [@media(max-height:659px)_and_(max-width:767px)]:space-y-1.5'
               : ''
           }`}
         >
@@ -1864,7 +1870,8 @@ function PayDialog({
           <SegmentedControl
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
-            className="flex max-w-full flex-wrap rounded-ds-xl [&>*]:min-h-11"
+            // g68c-01: narrower padding on a phone fits five short method names (Tunai, Debit, Kasbon, Transfer, GoPay) on one row at 360 px.
+            className="flex max-w-full flex-wrap rounded-ds-xl [&>*]:min-h-11 max-sm:[&>*]:px-1.5"
             options={methods.map((m) => ({ value: m.id, label: m.name }))}
             value={methodId}
             onChange={(v) => {
@@ -1884,9 +1891,9 @@ function PayDialog({
             </div>
           )}
           <dl className="space-y-1 text-sm">
-            {/* R9-a1-01: with no tax and no discount Subtotal and Pajak only repeat Total, so a short phone drops them
-                to keep the keypad above the Bayar row. */}
-            <div className={`contents ${plainTotal ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
+            {/* R9-a1-01: with no tax and no discount Subtotal and Pajak only repeat Total, so a short screen (a phone or
+                a 768/800 px laptop, g68c-01) drops them to keep the keypad above the Bayar row. */}
+            <div className={`contents ${plainTotal ? '[@media(max-height:899px)]:hidden' : ''}`}>
             <Row label="Subtotal" value={<span className="text-default-brand">{rupiah(subtotal)}</span>} />
             </div>
             {lineDiscount > 0 && (
@@ -1901,10 +1908,10 @@ function PayDialog({
             {(lineDiscount > 0 || voucher) && (
               <Row label="Setelah diskon" value={<span className="text-default-brand">{rupiah(afterDiscount)}</span>} />
             )}
-            <div className={`contents ${plainTotal ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
+            <div className={`contents ${plainTotal ? '[@media(max-height:899px)]:hidden' : ''}`}>
             <Row label={`Pajak ${taxBps / 100}%`} value={<span className="text-default-brand">{rupiah(tax)}</span>} />
             </div>
-            <div className="flex justify-between border-t border-default-primary pt-2 font-bold">
+            <div className="flex justify-between border-t border-default-primary pt-2 font-bold [@media(max-height:719px)_and_(max-width:767px)]:pt-1">
               <dt>Total</dt>
               <dd className="text-default-brand">{rupiah(due)}</dd>
             </div>
@@ -2036,7 +2043,7 @@ function PayDialog({
                 error={amountError}
               />
               </div>
-              <MoneyPreview value={paidText} />
+              {isCredit && <MoneyPreview value={paidText} />}
               {isCredit && (
                 <DueDays
                   days={dueDays}
@@ -2046,8 +2053,14 @@ function PayDialog({
                 />
               )}
               {!isCredit && (
-              <p className={`flex justify-between text-sm ${change === null ? '[@media(max-height:899px)_and_(max-width:767px)]:hidden' : ''}`}>
-                <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'}</span>
+              // g68c-01: "Terbaca" and "Kembalian" share one line that is always there, so the first key pressed never
+              // moves the keypad under the cashier's finger.
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                <span role="status" className="font-semibold text-default-primary">
+                  {readPaid ? `Terbaca: ${rupiah(readPaid)}` : ''}
+                </span>
+                <span className="ml-auto">
+                <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'} </span>
                 <span
                   className={`font-bold ${change !== null && change < 0 ? 'text-default-error' : 'text-default-success'}`}
                 >
@@ -2058,6 +2071,7 @@ function PayDialog({
                       : change < 0
                         ? `Kurang ${rupiah(-change)}`
                         : rupiah(change)}
+                </span>
                 </span>
               </p>
               )}
@@ -2097,7 +2111,7 @@ function PayDialog({
                   ))}
               </div>
               )}
-              <div className="grid grid-cols-3 gap-2 pb-16 sm:pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
+              <div className="grid grid-cols-4 gap-2 pb-16 sm:pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
                 {NUMPAD.map((k) => (
                   <Button
                     width="auto"
