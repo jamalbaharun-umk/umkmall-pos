@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { Button, Pagination, Select } from '@umkmall/ui'
-import { footerOf, PER_PAGE, PER_PAGE_OPTIONS, rangeText, slicePage } from '@/lib/paging'
+import { footerOf, PER_PAGE, PER_PAGE_OPTIONS, PHONE_PER_PAGE, rangeText, slicePage } from '@/lib/paging'
 
 /**
  * The one list footer of the POS (owner rule 2026-12-04, design 71): every table and list pages. "Menampilkan 21
  * sampai 40 dari 134 pembelian", the rows-per-page choice and the page buttons.
  *
  * From `sm`: one row, the count and the choice on the left, @umkmall/ui `Pagination` (numbered) on the right.
- * On a phone: Sebelumnya, "3 dari 7", Berikutnya on top (no row of numbers), then the count, then "Per halaman".
+ * On a phone: "Halaman 3 dari 7", then Sebelumnya and Berikutnya side by side (no row of numbers), then the count, then
+ * "Per halaman".
  * Ten rows or fewer: no footer. One page: the count alone. A page past the end moves to the last page. While the next
  * page loads every control is inert and the rows on screen stay.
  */
@@ -72,14 +73,15 @@ export function ListPager({
     <div className="border-t border-default-primary p-4">
       {/* Phone: no row of numbers. */}
       <div className="flex flex-col items-center gap-3 sm:hidden">
-        <div className="flex w-full items-center justify-between gap-2">
-          <Button htmlType="button" type="outline" color="light" width="auto" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>
+        <span className="whitespace-nowrap text-sm font-semibold text-default-primary" aria-current="page">
+          Halaman {page} dari {f.pages}
+        </span>
+        {/* Two equal columns: both labels fit on a 360 px phone (g67g-01). */}
+        <div className="grid w-full grid-cols-2 gap-2">
+          <Button htmlType="button" type="outline" color="light" size="small" className="min-w-0" disabled={loading || page <= 1} onClick={() => onPage(page - 1)}>
             Sebelumnya
           </Button>
-          <span className="whitespace-nowrap text-sm font-semibold text-default-primary" aria-current="page">
-            {page} dari {f.pages}
-          </span>
-          <Button htmlType="button" type="outline" color="light" width="auto" disabled={loading || page >= f.pages} onClick={() => onPage(page + 1)}>
+          <Button htmlType="button" type="outline" color="light" size="small" className="min-w-0" disabled={loading || page >= f.pages} onClick={() => onPage(page + 1)}>
             Berikutnya
           </Button>
         </div>
@@ -104,6 +106,10 @@ export function ListPager({
 export function useLocalPager<T>(rows: readonly T[], noun: string, resetKey = '') {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(PER_PAGE)
+  // A phone starts at 10 rows like the server-paged lists (design 71, g67g-02); the server render has no screen size.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 639px)').matches) setPerPage(PHONE_PER_PAGE)
+  }, [])
   const [key, setKey] = useState(resetKey)
   if (key !== resetKey) {
     setKey(resetKey)
