@@ -3,6 +3,7 @@
 import { rupiah } from '../../lib/rupiah'
 import { readMoney } from '../../lib/money-input'
 import { describeError, type ErrorDescription } from '../../lib/describe-error'
+import { DRAWER_AMOUNT_TOO_BIG, MAX_DRAWER_CASH } from '../../lib/money-out'
 
 /** The reasons pos-api takes (`CASH_CORRECTION_REASONS`); `other` needs a note. */
 export const CASH_CORRECTION_REASONS = [
@@ -164,6 +165,7 @@ export function correctionErrors(f: CorrectionForm, t: CorrectionTarget): Correc
     const read = readMoney(f.amountText)
     if (!f.amountText.trim()) e.amount = 'Isi jumlah yang benar (0 bila tidak jadi)'
     else if (!read.ok) e.amount = read.error
+    else if (read.value > MAX_DRAWER_CASH) e.amount = DRAWER_AMOUNT_TOO_BIG
     else if (read.value === t.amount) e.amount = 'Jumlahnya sama dengan yang tercatat'
     else corrected = read.value
   }

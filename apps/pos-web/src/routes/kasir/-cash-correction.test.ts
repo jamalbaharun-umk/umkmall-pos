@@ -114,6 +114,12 @@ describe('the owner PIN threshold', () => {
     expect(difference({ direction: 'in', amount: 50_000 }, 'correct', 30_000)).toBe(-20_000)
   })
 
+  it('refuses a corrected amount above Rp100.000.000', () => {
+    expect(correctionErrors(form({ mode: 'correct', amountText: '100.000.001', pin: '582047' }), out(150_000)).amount).toMatch(
+      /Paling banyak Rp100\.000\.000/,
+    )
+  })
+
   it('needs the PIN in the form only when it is needed', () => {
     expect(correctionErrors(form(), out(150_000)).pin).toBeDefined()
     expect(correctionErrors(form({ pin: '582047' }), out(150_000))).toEqual({})

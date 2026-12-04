@@ -122,6 +122,17 @@ export const Rupiah = z
   .nonnegative('Tidak boleh negatif')
   .max(1_000_000_000_000, `Maksimal ${rp(1_000_000_000_000)}`);
 
+/**
+ * The most cash one drawer movement may carry (cash in or out by hand, a collector's deposit, its correction):
+ * Rp100 jt, the same cap as the opening and counted drawer. A drawer never holds more; a bigger figure is a typo of
+ * extra zeros (a QA store showed Rp899 miliar opening cash), refused with words that say so.
+ */
+export const MAX_DRAWER_CASH = 100_000_000;
+export const DrawerRupiah = Rupiah.max(
+  MAX_DRAWER_CASH,
+  `Paling banyak ${rp(MAX_DRAWER_CASH)} sekali catat. Periksa lagi angkanya.`,
+);
+
 /** A real calendar date `YYYY-MM-DD` (2026-02-31 is refused, not rolled over into March). */
 export const LocalDate = z
   .string({ required_error: 'Wajib diisi' })

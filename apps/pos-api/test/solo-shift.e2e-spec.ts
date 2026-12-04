@@ -254,6 +254,15 @@ describe('solo-owner mode: the first cash action opens the shift (UMK-2120)', ()
       await s.sell().expect(201);
       expect((await openShifts(s.tenantId))[0].opening_cash).toBe(0);
     });
+
+    it('a count above any drawer, stored before the caps, is not carried into the next day', async () => {
+      const s = await shop();
+      await open(s.auth, 50_000);
+      await close(s.auth, 70_000);
+      await admin`update pos.shifts set counted_cash = 899123450002 where tenant_id = ${s.tenantId}`;
+      await s.sell().expect(201);
+      expect((await openShifts(s.tenantId))[0].opening_cash).toBe(0);
+    });
   });
 
   describe('who and which store', () => {

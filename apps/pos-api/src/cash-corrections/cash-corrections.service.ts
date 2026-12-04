@@ -12,7 +12,7 @@ import { isSelfApproval } from '../sales/line-discount';
 import {
   codedError,
   formatRupiah,
-  Rupiah,
+  DrawerRupiah,
   UuidField,
 } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
@@ -72,7 +72,7 @@ export const CancelInput = z
   .strict()
   .superRefine(noteForOther);
 export const CorrectInput = z
-  .object({ amount: Rupiah, ...reasonFields })
+  .object({ amount: DrawerRupiah, ...reasonFields })
   .strict()
   .superRefine(noteForOther);
 export type CancelInput = z.infer<typeof CancelInput>;

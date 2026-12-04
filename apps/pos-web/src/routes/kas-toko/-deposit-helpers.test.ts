@@ -37,6 +37,10 @@ describe('depositErrors', () => {
       'Jumlah melebihi uang yang belum disetor (Rp350.000)',
     )
   })
+  it('refuses a deposit above Rp100.000.000 even when more is held', () => {
+    const rich = { ...dedi, outstanding: 900_000_000 }
+    expect(depositErrors({ collectorId: 'c1', amount: 100_000_001 }, [rich]).amount).toMatch(/Paling banyak Rp100\.000\.000/)
+  })
   it('needs a collector and an amount above 0', () => {
     expect(depositErrors({ collectorId: '', amount: 0 }, [dedi])).toEqual({
       collectorId: 'Pilih siapa yang menyerahkan uang',

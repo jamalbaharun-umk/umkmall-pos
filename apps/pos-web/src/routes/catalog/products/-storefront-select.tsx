@@ -5,7 +5,7 @@ import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { setStorefront, type Product } from '../-api'
-import { batchToast, hidePreview, NOT_SHOWN, overBatchText, READY, showPreview, storefrontLabel } from './-storefront'
+import { answerLost, batchToast, hidePreview, lostAnswerText, NOT_SHOWN, overBatchText, READY, showPreview, storefrontLabel } from './-storefront'
 
 /**
  * V3-13 (design 70) "Pilih beberapa": the page's products with a check box each, the count chosen, "Batal pilih", and
@@ -44,20 +44,26 @@ export function StorefrontSelect({ products, onDone }: { products: Product[]; on
     running.current = true
     setBusy(true)
     // Every chosen id goes: pos-api changes only what may change and counts the rest for the toast.
-    const r = await setStorefront({ data: { productIds: chosen.map((p) => p.id), show } }).catch((): { ok: false; error: string; status: number } => ({
-      ok: false,
-      error: 'Tidak bisa terhubung.',
-      status: 0,
-    }))
+    const send = () =>
+      setStorefront({ data: { productIds: chosen.map((p) => p.id), show } }).catch((): { ok: false; error: string; status: number } => ({
+        ok: false,
+        error: 'Tidak bisa terhubung.',
+        status: 0,
+      }))
+    let r = await send()
+    // V3f-03: a lost answer is checked by sending the same batch once more before anything is said.
+    if (answerLost(r)) r = await send()
     running.current = false
     setBusy(false)
     if (!r.ok) {
-      showError(r, {
+      const context = {
         action: show ? 'menampilkan produk di Etalase' : 'menyembunyikan produk dari Etalase',
-        title: 'Etalase belum berubah',
+        title: answerLost(r) ? 'Belum pasti tersimpan' : 'Etalase belum berubah',
         fallback: 'Produk tetap seperti semula.',
         retry: () => void run(show),
-      })
+      }
+      if (answerLost(r)) showError(r, context, () => lostAnswerText(show))
+      else showError(r, context)
       return
     }
     setAsk(null)
