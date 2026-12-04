@@ -98,6 +98,12 @@ const scenarios = [
   { name: 'sales-search', method: 'GET', path: () => `/sales?q=${encodeURIComponent(pick(names))}` },
   { name: 'report-sales-30d', method: 'GET', path: () => `/reports/sales?from=${day(-30)}&to=${day(0)}` },
   { name: 'report-products-30d', method: 'GET', path: () => `/reports/products?from=${day(-30)}&to=${day(0)}` },
+  // Report tables as the screen asks them (design 71 rule 5): one page of 20 rows.
+  { name: 'report-sales-page', method: 'GET', path: () => `/reports/sales?from=${day(-30)}&to=${day(0)}&page=${1 + Math.floor(Math.random() * 50)}&perPage=20` },
+  { name: 'report-products-page', method: 'GET', path: () => `/reports/products?from=${day(-30)}&to=${day(0)}&page=${1 + Math.floor(Math.random() * 50)}&perPage=20` },
+  { name: 'report-shifts-page', method: 'GET', path: () => `/reports/shifts?from=${day(-90)}&to=${day(0)}&page=${1 + Math.floor(Math.random() * 4)}&perPage=20` },
+  { name: 'report-purchasing-page', method: 'GET', path: () => `/reports/purchasing?from=${day(-30)}&to=${day(0)}&page=1&perPage=20` },
+  { name: 'report-receivables-page', method: 'GET', path: () => `/reports/receivables?filter=all&page=${1 + Math.floor(Math.random() * 20)}&perPage=20` },
   { name: 'report-unsold', method: 'GET', path: () => '/reports/unsold' },
   { name: 'profit-loss-30d', method: 'GET', path: () => `/reports/profit-loss?from=${day(-30)}&to=${day(0)}` },
   { name: 'members-list', method: 'GET', path: () => `/members?q=${encodeURIComponent(pick(names))}` },

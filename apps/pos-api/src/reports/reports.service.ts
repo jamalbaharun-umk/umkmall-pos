@@ -16,6 +16,13 @@ import {
   type DateRange,
   type Period,
 } from './reports.schemas';
+import {
+  cashierSummary,
+  namesInOrder,
+  pageFields,
+  pageWindow,
+  type PageArgs,
+} from './report-page';
 
 export const DEFAULT_TIMEZONE = 'Asia/Jakarta';
 /** Line reports return at most this many rows; totals always cover the whole range. */
@@ -356,34 +363,61 @@ export class ReportsService {
    * rules as the whole store, so the filtered totals are computed, never cut from the full ones. `cashiers` always
    * lists everyone with a row in the unfiltered range, for the picker.
    */
-  async sales(tenantId: string, range: DateRange, cashierId?: string) {
+  async sales(
+    tenantId: string,
+    range: DateRange,
+    cashierId?: string,
+    page?: PageArgs,
+  ) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
     const lineRows = this.lineRows(tenantId, start, end, cashierId);
-    const [lines, totals, [q], credit, repaid, people] = await Promise.all([
+    const from = sql`${lineRows} x
+          join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
+          left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id`;
+    const order = sql`order by x.at, x.number, x.kind, x.line_id`;
+    const win = page && pageWindow(page, ROW_CAP);
+    const [lines, totals, credit, repaid, people] = await Promise.all([
       this.rows(sql`
         select x.number, x.kind, to_char(x.at at time zone ${tz}, 'YYYY-MM-DD HH24:MI') as time,
                x.actor_kind, st.name as staff_name,
                p.sku, x.name, x.qty, coalesce(x.unit, p.unit) as unit, x.unit_price, x.line_total, x.discount, x.cost_total
-          from ${lineRows} x
-          join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
-          left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id
-         order by x.at, x.number, x.kind, x.line_id
-         limit ${ROW_CAP + 1}`),
+          from ${from}
+         ${order}
+         ${win ? sql`limit ${win.limit} offset ${win.offset}` : sql`limit ${ROW_CAP + 1}`}`),
       this.salesMetrics(tenantId, start, end, cashierId),
-      // Totalled as rung up, in each line's own unit (UMK-1985); the product report counts base units.
-      this.rows(sql`select coalesce(sum(x.qty), 0) as qty from ${lineRows} x`),
       this.creditRevenue(tenantId, start, end, cashierId),
       this.receivablePaid(tenantId, start, end, cashierId),
+      // One pass over every line of the range, per person: the picker, the quantity total and, for a page, the
+      // row count and the cashier names. The cashier filter keeps exactly the lines of that actor id (`lineRows`).
       this.rows(sql`
-        select distinct x.actor_id, x.actor_kind, st.name as staff_name
+        select x.actor_id, x.actor_kind, st.name as staff_name,
+               count(p.id) as n, coalesce(sum(x.qty), 0) as qty, min(x.at) as first_at
           from ${this.lineRows(tenantId, start, end)} x
-          left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id`),
+          left join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
+          left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id
+         group by x.actor_id, x.actor_kind, st.name`),
     ]);
+    const mine = people.filter((r) => !cashierId || r.actor_id === cashierId);
+    const whole = page ? mine.reduce((a, r) => a + n(r.n), 0) : lines.length;
+    const paged = page && {
+      ...pageFields(page, Math.min(whole, ROW_CAP)),
+      // Who rang up the rows of the range (all of them, also past the cap), by their first row.
+      cashierNames: namesInOrder(
+        mine
+          .filter((r) => n(r.n) > 0)
+          .sort(
+            (a, b) =>
+              new Date(a.first_at as string).getTime() -
+              new Date(b.first_at as string).getTime(),
+          )
+          .map(cashierName),
+      ),
+    };
     return {
       ...range,
       timezone: tz,
-      truncated: lines.length > ROW_CAP,
+      truncated: whole > ROW_CAP,
       cashiers: people
         .map((r) => ({ id: r.actor_id as string, name: cashierName(r) }))
         .sort((a, b) => a.name.localeCompare(b.name, 'id')),
@@ -406,7 +440,8 @@ export class ReportsService {
         grossProfit: n(r.line_total) - n(r.discount) - n(r.cost_total),
       })),
       totals: {
-        qty: n(q.qty),
+        // Totalled as rung up, in each line's own unit (UMK-1985); the product report counts base units.
+        qty: mine.reduce((a, r) => a + n(r.qty), 0),
         ...totals,
         // UMK-1964: revenue split into Lunas and Kasbon (settledSales + creditSales = revenue), and the kasbon
         // instalments received, shown apart: money in, not new revenue.
@@ -414,6 +449,7 @@ export class ReportsService {
         creditSales: credit,
         receivablePaid: repaid,
       },
+      ...paged,
     };
   }
 
@@ -421,27 +457,73 @@ export class ReportsService {
    * Per product; bounded by catalog size, so uncapped. A product's sales are after its line discounts (UMK-1990);
    * the order discount, the voucher and tax appear only in totals.
    */
-  async products(tenantId: string, range: DateRange, categoryId?: string) {
+  async products(
+    tenantId: string,
+    range: DateRange,
+    categoryId?: string,
+    page?: PageArgs,
+  ) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
     const byCategory = categoryId
       ? sql`where p.category_id = ${categoryId}`
       : sql``;
-    const [rows, totals, cats] = await Promise.all([
-      // A product sold and voided inside the range nets to nothing and is left out.
-      this.rows(sql`
+    // A product sold and voided inside the range nets to nothing and is left out.
+    const grouped = sql`
         select p.id, p.sku, p.name, sum(x.base_qty) as qty, sum(x.line_total - x.discount) as sales,
                sum(x.cost_total) as cost
           from ${this.lineRows(tenantId, start, end)} x
           join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
          ${byCategory}
          group by p.id
-        having sum(x.base_qty) <> 0 or sum(x.line_total - x.discount) <> 0 or sum(x.cost_total) <> 0
-         order by sales desc, p.name`),
+        having sum(x.base_qty) <> 0 or sum(x.line_total - x.discount) <> 0 or sum(x.cost_total) <> 0`;
+    const win = page && pageWindow(page);
+    const [rows, totals, cats] = await Promise.all([
+      win
+        ? // One grouping for the page and the sums of every row: the sums come back on each row, and on one row of
+          // nulls when the page is past the end.
+          this.rows(sql`
+            with g as materialized (${grouped}),
+                 t as (select count(*) as row_count, coalesce(sum(qty), 0) as sum_qty,
+                              coalesce(sum(sales), 0) as sum_sales, coalesce(sum(cost), 0) as sum_cost from g)
+            select t.*, r.* from t
+              left join lateral (
+                select g.* from g order by g.sales desc, g.name limit ${win.limit} offset ${win.offset}) r on true`)
+        : this.rows(sql`${grouped} order by sales desc, p.name`),
       this.salesMetrics(tenantId, start, end),
       this.categories(tenantId),
     ]);
-    const items = rows.map((r) => ({
+    if (win) {
+      const [t] = rows;
+      return this.productReport(range, tz, categoryId, cats, totals, {
+        rows: rows.filter((r) => r.id != null),
+        qty: n(t.sum_qty),
+        sales: n(t.sum_sales),
+        cost: n(t.sum_cost),
+        paging: pageFields(page, n(t.row_count)),
+      });
+    }
+    return this.productReport(range, tz, categoryId, cats, totals, {
+      rows,
+    });
+  }
+
+  /** The product report's answer; whole, the row sums are taken from its rows, paged they come from SQL. */
+  private productReport(
+    range: DateRange,
+    tz: string,
+    categoryId: string | undefined,
+    cats: { id: string; name: string }[],
+    totals: ReturnType<typeof metrics> & { voidCount: number },
+    part: {
+      rows: Row[];
+      qty?: number;
+      sales?: number;
+      cost?: number;
+      paging?: ReturnType<typeof pageFields>;
+    },
+  ) {
+    const items = part.rows.map((r) => ({
       productId: r.id as string,
       sku: r.sku as string,
       name: r.name as string,
@@ -453,8 +535,9 @@ export class ReportsService {
     // The rows are net of line discounts. `grossSales` and `discount` keep their meaning of every other report (the
     // agent tools read them); `netSales` (the sum of the rows) and `orderDiscount` (the discount without the line
     // discounts) are the Total row, and netSales - orderDiscount - voucher + tax = revenue.
-    const netSales = items.reduce((a, r) => a + r.sales, 0);
-    const rowCost = items.reduce((a, r) => a + r.cost, 0);
+    const netSales = part.sales ?? items.reduce((a, r) => a + r.sales, 0);
+    const rowCost = part.cost ?? items.reduce((a, r) => a + r.cost, 0);
+    const rowQty = part.qty ?? items.reduce((a, r) => a + r.qty, 0);
     return {
       ...range,
       timezone: tz,
@@ -465,17 +548,18 @@ export class ReportsService {
       // The rows' own sum. With a category this is the total to show: the order discount, the voucher, tax and
       // rounding belong to a receipt, not to a category, so `totals` stays the whole store's.
       rowTotals: {
-        qty: items.reduce((a, r) => a + r.qty, 0),
+        qty: rowQty,
         sales: netSales,
         cost: rowCost,
         grossProfit: netSales - rowCost,
       },
       totals: {
-        qty: items.reduce((a, r) => a + r.qty, 0),
+        qty: rowQty,
         ...totals,
         netSales,
         orderDiscount: totals.discount - (totals.grossSales - netSales),
       },
+      ...part.paging,
     };
   }
 
@@ -556,9 +640,15 @@ export class ReportsService {
   }
 
   /** Shifts opened in the range, with their cashier and sales. A shift's sales count wholly to its row. */
-  async shifts(tenantId: string, range: DateRange) {
+  async shifts(tenantId: string, range: DateRange, page?: PageArgs) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
+    const inRange = sql`sh.tenant_id = ${tenantId} and sh.opened_at >= ${start} and sh.opened_at < ${end}`;
+    const win = page && pageWindow(page);
+    // "Laporan kasir" picks one cashier by the id of their summary line: the shift's actor id (`cashierSummary`).
+    const byCashier = page?.shiftCashier
+      ? sql`and sh.actor_id::text = ${page.shiftCashier}`
+      : sql``;
     const sums = (table: SQL, only: SQL = sql``) => sql`
       select count(*) as n, coalesce(sum(x.subtotal), 0) as gross_sales,
              coalesce(sum(x.discount), 0) as discount,
@@ -616,8 +706,9 @@ export class ReportsService {
                    as purchase_refund_reversals
             from pos.shift_cash_entries e
            where e.tenant_id = sh.tenant_id and e.shift_id = sh.id) c
-       where sh.tenant_id = ${tenantId} and sh.opened_at >= ${start} and sh.opened_at < ${end}
-       order by sh.opened_at`);
+       where ${inRange} ${byCashier}
+       order by sh.opened_at, sh.id
+       ${win ? sql`limit ${win.limit} offset ${win.offset}` : sql``}`);
     // An open shift stores no expected cash yet: the same figure the shift screens and the close use.
     const expectedOf = new Map(
       await Promise.all(
@@ -690,6 +781,13 @@ export class ReportsService {
         | 'rounding'
         | 'voidCount',
     ) => items.reduce((a, r) => a + r[k], 0);
+    if (page)
+      return {
+        ...range,
+        timezone: tz,
+        rows: items,
+        ...(await this.shiftTotals(tenantId, inRange, page)),
+      };
     return {
       ...range,
       timezone: tz,
@@ -710,13 +808,95 @@ export class ReportsService {
     };
   }
 
+  /**
+   * A page of "Laporan kasir": the totals, the per-cashier panel, the cashier names and the row count over every shift
+   * of the range, by the same rules as the whole report. The totals are one sum of the shifts' sales minus their voids.
+   */
+  private async shiftTotals(tenantId: string, inRange: SQL, page: PageArgs) {
+    // Each shift's sales minus its voids, read through `sales (tenant_id, shift_id)` like the rows, summed here: the
+    // totals are the sums of the rows of the whole report.
+    const sums = (table: SQL, only: SQL = sql``) => sql`
+      select count(*) as n, coalesce(sum(x.subtotal), 0) as gross_sales,
+             coalesce(sum(x.discount), 0) as discount,
+             coalesce(sum(x.voucher_discount), 0) as voucher, coalesce(sum(x.tax), 0) as tax,
+             coalesce(sum(x.total), 0) as revenue, coalesce(sum(x.cost_total), 0) as cost,
+             coalesce(sum(x.rounding), 0) as rounding
+        from ${table} x
+       where x.tenant_id = sh.tenant_id and x.shift_id = sh.id ${only}`;
+    const shifts = await this.rows(sql`
+      select sh.id, sh.actor_kind, sh.actor_id, st.name as staff_name, sh.closed_at is null as open,
+             sh.expected_cash, sh.counted_cash,
+             s.n - v.n as sales_count, s.gross_sales - v.gross_sales as gross_sales,
+             s.discount - v.discount as discount, s.voucher - v.voucher as voucher,
+             s.tax - v.tax as tax, s.revenue - v.revenue as revenue, s.cost - v.cost as cost,
+             s.rounding - v.rounding as rounding, v.n as void_count
+        from pos.shifts sh
+        left join pos.staff st on st.tenant_id = sh.tenant_id and st.id = sh.actor_id
+        cross join lateral (${sums(sql`pos.sales`, FINAL)}) s
+        cross join lateral (${sums(sql`pos.sale_voids`)}) v
+       where ${inRange}
+       order by sh.opened_at, sh.id`);
+    // The drawer difference as the rows show it: an open shift's expected cash is worked out, never stored.
+    const rows = await Promise.all(
+      shifts.map(async (r) => {
+        const counted = r.counted_cash == null ? null : n(r.counted_cash);
+        const expected =
+          r.open && counted != null
+            ? await this.shiftsService.expectedCashOf(
+                this.db,
+                tenantId,
+                r.id as string,
+              )
+            : r.expected_cash == null
+              ? null
+              : n(r.expected_cash);
+        return {
+          cashier: cashierName(r),
+          cashierId: r.actor_id as string,
+          difference:
+            counted == null || expected == null ? null : counted - expected,
+        };
+      }),
+    );
+    const each = shifts.map((r) => ({
+      ...metrics(r),
+      voidCount: n(r.void_count),
+    }));
+    const sum = (k: keyof (typeof each)[number]) =>
+      each.reduce((a, r) => a + r[k], 0);
+    return {
+      totals: {
+        shifts: rows.length,
+        salesCount: sum('salesCount'),
+        grossSales: sum('grossSales'),
+        discount: sum('discount'),
+        voucher: sum('voucher'),
+        tax: sum('tax'),
+        revenue: sum('revenue'),
+        cost: sum('cost'),
+        grossProfit: sum('grossProfit'),
+        rounding: sum('rounding'),
+        voidCount: sum('voidCount'),
+      },
+      ...pageFields(
+        page,
+        page.shiftCashier
+          ? rows.filter((r) => r.cashierId === page.shiftCashier).length
+          : rows.length,
+      ),
+      cashierNames: namesInOrder(rows.map((r) => r.cashier)),
+      cashierSummary: cashierSummary(rows),
+    };
+  }
+
   /** Approved purchase lines by approval time (Lakasir ignored the store timezone here). */
-  async purchasing(tenantId: string, range: DateRange) {
+  async purchasing(tenantId: string, range: DateRange, page?: PageArgs) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
     const where = sql`o.tenant_id = ${tenantId} and o.status = 'approved'
       and o.approved_at >= ${start} and o.approved_at < ${end}`;
-    const [lines, [t]] = await Promise.all([
+    const win = page && pageWindow(page, ROW_CAP);
+    const [lines, [t], [c]] = await Promise.all([
       this.rows(sql`
         select o.id as order_id, to_char(o.approved_at at time zone ${tz}, 'YYYY-MM-DD') as date,
                sup.name as supplier, p.sku, p.name, l.qty, l.unit_cost, l.qty * l.unit_cost as line_total
@@ -726,18 +906,31 @@ export class ReportsService {
           join pos.products p on p.tenant_id = l.tenant_id and p.id = l.product_id
          where ${where}
          order by o.approved_at, o.id, l.id
-         limit ${ROW_CAP + 1}`),
+         ${win ? sql`limit ${win.limit} offset ${win.offset}` : sql`limit ${ROW_CAP + 1}`}`),
       this.rows(sql`
         select count(distinct o.id) as orders, coalesce(sum(l.qty), 0) as qty,
                coalesce(sum(l.qty * l.unit_cost), 0) as total
           from pos.purchase_order_lines l
           join pos.purchase_orders o on o.tenant_id = l.tenant_id and o.id = l.order_id
          where ${where}`),
+      // A page: the rows of the whole answer (it joins suppliers and products like the rows), up to the cap.
+      page
+        ? this.rows(sql`
+            select count(*) as n from (
+              select 1
+                from pos.purchase_order_lines l
+                join pos.purchase_orders o on o.tenant_id = l.tenant_id and o.id = l.order_id
+                join pos.suppliers sup on sup.tenant_id = o.tenant_id and sup.id = o.supplier_id
+                join pos.products p on p.tenant_id = l.tenant_id and p.id = l.product_id
+               where ${where}
+               limit ${ROW_CAP + 1}) y`)
+        : Promise.resolve([{ n: 0 }]),
     ]);
+    const whole = page ? n(c.n) : lines.length;
     return {
       ...range,
       timezone: tz,
-      truncated: lines.length > ROW_CAP,
+      truncated: whole > ROW_CAP,
       rows: lines.slice(0, ROW_CAP).map((r) => ({
         orderId: r.order_id as string,
         date: r.date as string,
@@ -749,6 +942,7 @@ export class ReportsService {
         lineTotal: n(r.line_total),
       })),
       totals: { orders: n(t.orders), qty: n(t.qty), total: n(t.total) },
+      ...(page && pageFields(page, Math.min(whole, ROW_CAP))),
     };
   }
 }
