@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /**
  * Report tables page on the server (design 71 rule 5). The figures above the table (totals, the cashier filter,
- * the per-cashier panel, whether a cashier column is shown) are computed from every row of the range; only the rows
- * of one page go to the screen. PDF and CSV keep reading the whole report.
+ * the per-cashier panel, whether a cashier column is shown) are computed from every row of the range by their own
+ * queries; the rows are read one page at a time (LIMIT/OFFSET in SQL). PDF and CSV keep reading the whole report.
  */
 export const ReportPageQuery = z.object({
   page: z.coerce.number().int().min(1).optional(),
@@ -64,35 +64,28 @@ const summaryId = (r: Row) =>
     ? r.cashierId
     : `name:${typeof r.cashier === 'string' && r.cashier ? r.cashier : 'Staf'}`;
 
+/** A paged request: `page` is set. */
+export type PageArgs = ReportPageQuery & { page: number };
+
+export const isPaged = (q: ReportPageQuery): q is PageArgs => q.page != null;
+
 /**
- * The report with one page of its rows. Without `page` the report is answered whole (UMKMall's agent, PDF, CSV).
- * `rowCount` is the rows of the table (after the cashier pick), `cashierNames` every name in the range.
+ * LIMIT and OFFSET of one page. With `cap` (the reports that stop at `ROW_CAP` rows) a page never reaches past the
+ * cap, so a paged answer holds exactly the rows the whole answer holds.
  */
-export function reportPage<R extends { rows: Row[] }>(
-  report: R,
-  q: ReportPageQuery,
-  opts: { perCashier?: boolean } = {},
-) {
-  if (!q.page) return report;
-  const { rows: all, ...rest } = report;
-  const rows =
-    opts.perCashier && q.shiftCashier
-      ? all.filter((r) => summaryId(r) === q.shiftCashier)
-      : all;
-  const names = all.some((r) => 'cashier' in r)
-    ? [
-        ...new Set(
-          all.map((r) => (typeof r.cashier === 'string' ? r.cashier : '')),
-        ),
-      ]
-    : undefined;
-  return {
-    ...rest,
-    rows: rows.slice((q.page - 1) * q.perPage, q.page * q.perPage),
-    rowCount: rows.length,
-    page: q.page,
-    perPage: q.perPage,
-    ...(names ? { cashierNames: names } : {}),
-    ...(opts.perCashier ? { cashierSummary: cashierSummary(all) } : {}),
-  };
+export function pageWindow(q: PageArgs, cap?: number) {
+  const offset = (q.page - 1) * q.perPage;
+  const limit =
+    cap == null ? q.perPage : Math.max(0, Math.min(q.perPage, cap - offset));
+  return { offset, limit };
 }
+
+/** The paging fields of an answer. `rowCount` is the rows of the table (after the cashier pick). */
+export const pageFields = (q: PageArgs, rowCount: number) => ({
+  rowCount,
+  page: q.page,
+  perPage: q.perPage,
+});
+
+/** Each name once, in the order of its first row (the order the whole answer's rows give). */
+export const namesInOrder = (names: string[]) => [...new Set(names)];

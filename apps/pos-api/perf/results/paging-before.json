@@ -1,0 +1,83 @@
+{
+  "concurrency": 10,
+  "durationS": 10,
+  "results": [
+    {
+      "name": "report-sales-30d",
+      "requests": 65,
+      "rps": 6,
+      "p50": 1527,
+      "p95": 2683,
+      "p99": 3340,
+      "max": 3340,
+      "errors": 0,
+      "firstError": null
+    },
+    {
+      "name": "report-products-30d",
+      "requests": 142,
+      "rps": 14,
+      "p50": 706,
+      "p95": 961,
+      "p99": 1075,
+      "max": 1081,
+      "errors": 0,
+      "firstError": null
+    },
+    {
+      "name": "report-sales-page",
+      "requests": 71,
+      "rps": 6,
+      "p50": 1511,
+      "p95": 2003,
+      "p99": 2136,
+      "max": 2136,
+      "errors": 0,
+      "firstError": null
+    },
+    {
+      "name": "report-products-page",
+      "requests": 134,
+      "rps": 13,
+      "p50": 765,
+      "p95": 1146,
+      "p99": 1204,
+      "max": 1247,
+      "errors": 0,
+      "firstError": null
+    },
+    {
+      "name": "report-shifts-page",
+      "requests": 611,
+      "rps": 61,
+      "p50": 151,
+      "p95": 206,
+      "p99": 1000,
+      "max": 1022,
+      "errors": 0,
+      "firstError": null
+    },
+    {
+      "name": "report-purchasing-page",
+      "requests": 11311,
+      "rps": 1130,
+      "p50": 8,
+      "p95": 13,
+      "p99": 16,
+      "max": 34,
+      "errors": 0,
+      "firstError": null
+    },
+    {
+      "name": "report-receivables-page",
+      "requests": 330,
+      "rps": 32,
+      "p50": 302,
+      "p95": 391,
+      "p99": 481,
+      "max": 503,
+      "errors": 0,
+      "firstError": null
+    }
+  ]
+}

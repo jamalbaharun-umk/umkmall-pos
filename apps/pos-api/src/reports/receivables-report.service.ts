@@ -6,6 +6,7 @@ import { InjectDb } from '../db/db.module';
 import { FINAL_SALE_STATUSES } from '../db/schema';
 import type { ReceivableFilter } from './reports.schemas';
 import { ReportsService, ROW_CAP } from './reports.service';
+import { pageFields, pageWindow, type PageArgs } from './report-page';
 
 /** One CSV file holds at most this many kasbon rows (design feature 28, owner decision). */
 export const EXPORT_MAX_ROWS = 10_000;
@@ -165,32 +166,41 @@ export class ReceivablesReportService {
   }
 
   /** Summary plus the customers who still owe, the most overdue first. */
-  async list(tenantId: string, filter: ReceivableFilter) {
+  async list(tenantId: string, filter: ReceivableFilter, page?: PageArgs) {
     const tz = await this.reports.timezone(tenantId);
+    const win = page && pageWindow(page, ROW_CAP);
     const having =
       filter === 'due'
         ? sql`having max(o.overdue_days) is not null`
         : filter === 'not_due'
           ? sql`having max(o.overdue_days) is null`
           : sql``;
-    const [summary, rows] = await Promise.all([
-      this.summary(tenantId),
-      this.rows(sql`
-        select o.member_id, o.member_name, count(*) as kasbon_count, sum(o.total) as total,
+    const order = sql`order by max(o.overdue_days) desc nulls last, min(o.due_date) nulls last, sum(o.rest) desc,
+                  o.member_name, o.member_id`;
+    const customers = sql`
+        select row_number() over (${order}) as rn, o.member_id, o.member_name, count(*) as kasbon_count, sum(o.total) as total,
                sum(o.paid) as paid, sum(o.rest) as rest,
                coalesce(sum(o.rest) filter (where o.overdue_days is not null), 0) as due_rest,
                min(o.due_date) as oldest_due_date, max(o.overdue_days) as overdue_days
           from ${this.open(tenantId, tz)} o
          group by o.member_id, o.member_name
-         ${having}
-         order by max(o.overdue_days) desc nulls last, min(o.due_date) nulls last, sum(o.rest) desc,
-                  o.member_name, o.member_id
-         limit ${ROW_CAP + 1}`),
+         ${having}`;
+    const [summary, found] = await Promise.all([
+      this.summary(tenantId),
+      win
+        ? // One grouping for the page and the count (up to the cap); a page past the end answers one row of nulls.
+          this.rows(sql`
+            with c as materialized (${customers} order by rn limit ${ROW_CAP + 1})
+            select t.n as row_count, r.* from (select count(*) as n from c) t
+              left join lateral (select * from c order by c.rn limit ${win.limit} offset ${win.offset}) r on true`)
+        : this.rows(sql`${customers} order by rn limit ${ROW_CAP + 1}`),
     ]);
+    const rows = win ? found.filter((r) => r.member_id != null) : found;
+    const whole = win ? n(found[0].row_count) : rows.length;
     return {
       filter,
       summary,
-      truncated: rows.length > ROW_CAP,
+      truncated: whole > ROW_CAP,
       rows: rows.slice(0, ROW_CAP).map((r) => {
         const overdueDays = days(r.overdue_days);
         return {
@@ -206,6 +216,7 @@ export class ReceivablesReportService {
           status: overdueDays === null ? 'not_due' : 'due',
         };
       }),
+      ...(page && pageFields(page, Math.min(whole, ROW_CAP))),
     };
   }
 

@@ -26,7 +26,7 @@ import {
 } from './reports.schemas';
 import { ShiftsModule } from '../shifts/shifts.module';
 import { ReportsService } from './reports.service';
-import { ReportPageQuery, reportPage } from './report-page';
+import { ReportPageQuery, isPaged } from './report-page';
 import { DashboardWidgetsController } from './dashboard-widgets.controller';
 import { DashboardWidgetsService } from './dashboard-widgets.service';
 
@@ -62,15 +62,13 @@ export class ReportsController {
 
   @AgentRoute()
   @Get('sales')
-  async sales(@CurrentSession() s: PosSession, @Query() q: unknown) {
+  sales(@CurrentSession() s: PosSession, @Query() q: unknown) {
     const page = parse(ReportPageQuery, q);
-    return reportPage(
-      await this.reports.sales(
-        s.tenantId,
-        parse(DateRange, q),
-        parse(CashierQuery, q).cashier,
-      ),
-      page,
+    return this.reports.sales(
+      s.tenantId,
+      parse(DateRange, q),
+      parse(CashierQuery, q).cashier,
+      isPaged(page) ? page : undefined,
     );
   }
 
@@ -218,17 +216,12 @@ export class ReportsController {
 
   /** UMK-1964 "Laporan kasbon": summary and the customers who still owe, the most overdue first. */
   @Get('receivables')
-  async receivablesReport(
-    @CurrentSession() s: PosSession,
-    @Query() q: unknown,
-  ) {
+  receivablesReport(@CurrentSession() s: PosSession, @Query() q: unknown) {
     const page = parse(ReportPageQuery, q);
-    return reportPage(
-      await this.receivables.list(
-        s.tenantId,
-        parse(ReceivablesQuery, q).filter,
-      ),
-      page,
+    return this.receivables.list(
+      s.tenantId,
+      parse(ReceivablesQuery, q).filter,
+      isPaged(page) ? page : undefined,
     );
   }
 
@@ -272,15 +265,13 @@ export class ReportsController {
 
   @AgentRoute()
   @Get('products')
-  async products(@CurrentSession() s: PosSession, @Query() q: unknown) {
+  products(@CurrentSession() s: PosSession, @Query() q: unknown) {
     const page = parse(ReportPageQuery, q);
-    return reportPage(
-      await this.reports.products(
-        s.tenantId,
-        parse(DateRange, q),
-        parse(CategoryQuery, q).category,
-      ),
-      page,
+    return this.reports.products(
+      s.tenantId,
+      parse(DateRange, q),
+      parse(CategoryQuery, q).category,
+      isPaged(page) ? page : undefined,
     );
   }
 
@@ -347,12 +338,12 @@ export class ReportsController {
   }
 
   @Get('shifts')
-  async shifts(@CurrentSession() s: PosSession, @Query() q: unknown) {
+  shifts(@CurrentSession() s: PosSession, @Query() q: unknown) {
     const page = parse(ReportPageQuery, q);
-    return reportPage(
-      await this.reports.shifts(s.tenantId, parse(DateRange, q)),
-      page,
-      { perCashier: true },
+    return this.reports.shifts(
+      s.tenantId,
+      parse(DateRange, q),
+      isPaged(page) ? page : undefined,
     );
   }
 
@@ -421,11 +412,12 @@ export class ReportsController {
 
   @AgentRoute()
   @Get('purchasing')
-  async purchasing(@CurrentSession() s: PosSession, @Query() q: unknown) {
+  purchasing(@CurrentSession() s: PosSession, @Query() q: unknown) {
     const page = parse(ReportPageQuery, q);
-    return reportPage(
-      await this.reports.purchasing(s.tenantId, parse(DateRange, q)),
-      page,
+    return this.reports.purchasing(
+      s.tenantId,
+      parse(DateRange, q),
+      isPaged(page) ? page : undefined,
     );
   }
 

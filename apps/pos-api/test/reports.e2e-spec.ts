@@ -184,6 +184,174 @@ describe('reports and dashboard (U5)', () => {
     ).toBe(0);
   });
 
+  it('a page read in SQL is exactly the slice of the whole report, figures and panels included (design 71 rule 5)', async () => {
+    const store = await createStore();
+    const PIN = '482913';
+    await http()
+      .put('/void-pin')
+      .set('Authorization', store.freshAuth)
+      .send({ pin: PIN })
+      .expect(200);
+    const ids = [
+      await product(store, 'Es Teh', 5000, 3000),
+      await product(store, 'Kopi Susu', 8000, 4000),
+      await product(store, 'Roti', 6000, 2500),
+      await product(store, 'Gula', 15000, 12000),
+    ];
+    const line = (i: number, qty: number) => ({ productId: ids[i], qty });
+    // Owner: a closed shift short by Rp1.000 with four sales and a void, then a second open shift.
+    await openShift(store);
+    const voided = await sell(store, {
+      lines: [line(0, 2), line(1, 1)],
+      paid: 20_000,
+    });
+    await sell(store, { lines: [line(2, 3)], paid: 18_000 });
+    await sell(store, { lines: [line(3, 1), line(0, 1)], paid: 20_000 });
+    await sell(store, { lines: [line(1, 2)], discount: 1000, paid: 15_000 });
+    await http()
+      .post(`/sales/${voided.id}/void`)
+      .set('Authorization', store.auth)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        reasonCode: 'customer_cancelled',
+        approverId: store.userId,
+        pin: PIN,
+      })
+      .expect(201);
+    const expected = (await get(store, '/shifts/current').expect(200)).body
+      .shift.expectedCash as number;
+    await http()
+      .post('/shifts/current/close')
+      .set('Authorization', store.auth)
+      .send({
+        countedCash: expected - 1000,
+        differenceReason: 'miscount',
+      })
+      .expect(200);
+    await openShift(store);
+    await sell(store, { lines: [line(2, 1)], paid: 6000 });
+    // A cashier's shift with two sales.
+    const cashier = await createCashier(app, store, ['sales.create']);
+    await http()
+      .post('/shifts/open')
+      .set('Authorization', cashier.auth)
+      .send({ openingCash: 0 })
+      .expect(201);
+    for (const body of [
+      { lines: [line(0, 1)], paid: 5000 },
+      { lines: [line(3, 2), line(1, 1)], paid: 40_000 },
+    ])
+      await http()
+        .post('/sales')
+        .set('Authorization', cashier.auth)
+        .set('Idempotency-Key', randomUUID())
+        .send(body)
+        .expect(201);
+    // An approved purchase of three lines.
+    const sup = await http()
+      .post('/suppliers')
+      .set('Authorization', store.auth)
+      .send({ name: 'CV Segar' })
+      .expect(201);
+    const po = await http()
+      .post('/purchasing/orders')
+      .set('Authorization', store.auth)
+      .send({
+        supplierId: sup.body.id,
+        lines: [0, 1, 2].map((i) => ({
+          productId: ids[i],
+          qty: 10 + i,
+          unitCost: 1000 * (i + 1),
+        })),
+      })
+      .expect(201);
+    await http()
+      .post(`/purchasing/orders/${po.body.id}/approve`)
+      .set('Authorization', store.auth)
+      .expect(200);
+
+    const range = `from=${today()}&to=${today()}`;
+    type Report = { rows: Record<string, unknown>[] } & Record<string, unknown>;
+    // The answer PR 262 built in memory from the whole report: the reference a page must equal.
+    const summaryId = (r: Record<string, unknown>) =>
+      typeof r.cashierId === 'string' && r.cashierId
+        ? r.cashierId
+        : `name:${typeof r.cashier === 'string' && r.cashier ? r.cashier : 'Staf'}`;
+    const slice = (
+      whole: Report,
+      page: number,
+      perPage: number,
+      shiftCashier?: string,
+    ) => {
+      const { rows: all, ...rest } = whole;
+      const rows = shiftCashier
+        ? all.filter((r) => summaryId(r) === shiftCashier)
+        : all;
+      const names = all.some((r) => 'cashier' in r)
+        ? [...new Set(all.map((r) => r.cashier as string))]
+        : undefined;
+      return {
+        ...rest,
+        rows: rows.slice((page - 1) * perPage, page * perPage),
+        rowCount: rows.length,
+        page,
+        perPage,
+        ...(names ? { cashierNames: names } : {}),
+      };
+    };
+    const check = async (path: string, shiftCashier?: string) => {
+      const whole = (await get(store, path).expect(200)).body as Report;
+      expect(whole.rows.length).toBeGreaterThan(2);
+      const pick = shiftCashier
+        ? `&shiftCashier=${encodeURIComponent(shiftCashier)}`
+        : '';
+      for (const perPage of [2, 100])
+        for (
+          let page = 1;
+          page <= Math.ceil(whole.rows.length / perPage) + 1;
+          page++
+        ) {
+          const got = (
+            await get(
+              store,
+              `${path}&page=${page}&perPage=${perPage}${pick}`,
+            ).expect(200)
+          ).body as Report;
+          const want = slice(whole, page, perPage, shiftCashier);
+          const { cashierSummary, ...rest } = got;
+          expect(rest).toEqual(want);
+          if (path.startsWith('/reports/shifts')) {
+            expect(cashierSummary).toHaveLength(2);
+            expect(cashierSummary).toEqual(
+              expect.arrayContaining([
+                expect.objectContaining({
+                  shifts: 2,
+                  counted: 1,
+                  difference: -1000,
+                  short: -1000,
+                }),
+                expect.objectContaining({
+                  shifts: 1,
+                  counted: 0,
+                  difference: 0,
+                }),
+              ]),
+            );
+          } else expect(cashierSummary).toBeUndefined();
+        }
+      return whole;
+    };
+    const sales = await check(`/reports/sales?${range}`);
+    expect(sales.rows.some((r) => r.kind === 'void')).toBe(true);
+    await check(`/reports/sales?${range}&cashier=${cashier.staffId}`);
+    await check(`/reports/products?${range}`);
+    const shifts = await check(`/reports/shifts?${range}`);
+    for (const id of new Set(shifts.rows.map(summaryId)))
+      await check(`/reports/shifts?${range}`, id);
+    await check(`/reports/shifts?${range}`, 'name:Tidak ada');
+    await check(`/reports/purchasing?${range}`);
+  });
+
   it('slice check: after a 3 × Rp5.000 sale with cost Rp3.000, revenue Rp15.000 and profit Rp6.000', async () => {
     const store = await createStore();
     const teh = await product(store, 'Es Teh', 5000, 3000);

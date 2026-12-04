@@ -61,6 +61,27 @@ Checkout varies between runs by as much with the new indexes as without them (82
 runs), so the indexes cost it nothing measurable. Ten workers on ONE store serialize on the store's receipt counter,
 which is by design (receipt numbers without gaps); one till rings a sale in 15 to 25 ms.
 
+## Report pages in SQL (2026-12-04, after PR 262)
+
+The report tables page on the server (design 71). Reading the page with LIMIT/OFFSET instead of building the whole
+report and slicing it changes little by itself: what costs is the totals, which must still read every line of the range
+to stay exact. The sales report now reads its lines in two passes instead of four (one per person serves the cashier
+picker, the quantity total, the row count and the cashier names), and a page answers 20 rows instead of up to 5 000.
+Same container, 10 workers, 10 s, two runs after (`perf/results/paging-before.json`, `paging-after-1.json`,
+`paging-after-2.json`):
+
+| Scenario | req/s before | req/s after | p95 before | p95 after |
+| --- | ---: | ---: | ---: | ---: |
+| Sales report, a page of 30 days | 6 | 9 | 2 003 ms | 1 365 to 1 553 ms |
+| Sales report, whole (agent, PDF) | 6 | 8 | 2 683 ms | 1 613 to 1 729 ms |
+| Products report, a page of 30 days | 13 | 15 to 17 | 1 146 ms | 905 to 968 ms |
+| Laporan kasir, a page of 90 days | 61 | 51 to 64 | 206 ms | 220 to 291 ms |
+| Laporan kasbon, a page | 32 | 31 to 36 | 391 ms | 352 to 420 ms |
+
+The kasir and kasbon pages were already cheap and stay within run-to-run noise. The seed has no purchases, so the
+purchasing page measures only the request itself (about 800 req/s). The sales report's remaining cost is its figures over
+57 000 lines a month (see "Left as it is").
+
 ## What was slow and why
 
 1. **JIT compilation** (the biggest single cost). Postgres compiles a query when its estimated cost passes

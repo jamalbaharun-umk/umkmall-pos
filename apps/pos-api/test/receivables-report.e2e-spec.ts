@@ -168,6 +168,27 @@ describe('kasbon report (UMK-1964)', () => {
     expect(paged.rowCount).toBe(3);
     expect(paged.rows).toEqual(all.rows.slice(2));
     expect(paged.summary).toEqual(all.summary);
+    // Every page (read with LIMIT/OFFSET) is the slice of the whole list, filters included.
+    for (const filter of ['all', 'due', 'not_due']) {
+      const whole = (
+        await get(s.auth, `/reports/receivables?filter=${filter}`).expect(200)
+      ).body as { rows: Customer[] };
+      for (let page = 1; page <= 3; page++)
+        expect(
+          (
+            await get(
+              s.auth,
+              `/reports/receivables?filter=${filter}&page=${page}&perPage=1`,
+            ).expect(200)
+          ).body,
+        ).toEqual({
+          ...whole,
+          rows: whole.rows.slice(page - 1, page),
+          rowCount: whole.rows.length,
+          page,
+          perPage: 1,
+        });
+    }
     expect(all.rows).toEqual([
       {
         memberId: rina,

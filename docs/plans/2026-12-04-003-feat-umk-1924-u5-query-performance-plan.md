@@ -23,6 +23,14 @@ pos-api at a realistic volume, fix what is slow, and leave a load test anyone ca
   Riwayat penjualan shows the last 30 store days, with a "30 hari terakhir" chip active and both dates filled in, so its
   summary never adds up every receipt. A search with no date still looks through all time (an old receipt number must
   be found). "Atur ulang" returns to the 30 days. The daily summary table was dropped: measured, it would save ~70 ms.
+- **D8 Report pages read in SQL** (coordinator request 2026-12-04, after PR 262). `GET /reports/sales`, `products`,
+  `shifts`, `purchasing` and `receivables` with `?page=` read one page with LIMIT/OFFSET; totals, the per-cashier panel,
+  the kasbon summary and the row count come from their own aggregate queries, by the same rules as the whole answer.
+  A page of a report that stops at `ROW_CAP` never reads past it (`pageWindow`), so `rowCount` and `truncated` are
+  unchanged. The sales report reads its lines once per person for the picker, the quantity total, the row count and the
+  cashier names (four passes over the lines became two). One change, not a figure: in a page of the sales report
+  `cashierNames` (used only to hide the Kasir column in solo mode) lists everyone in the range, also past the cap.
+  Without `page` every answer is as before (agent, PDF, CSV).
 - **D6 Not changed here:** paging and list screens (thread "Add paging to every table and list"); a default date range
   for the sales history; a daily summary table for reports. Listed in `perf/README.md`.
 
@@ -47,3 +55,10 @@ pos-api at a realistic volume, fix what is slow, and leave a load test anyone ca
 - `apps/pos-api/src/reports/receivables-report.service.ts`, `apps/pos-api/src/receivables/receivables.controller.ts`,
   `apps/pos-api/src/catalog/catalog.service.ts`
 - `apps/pos-api/perf/` (seed, load test, README, results), `apps/pos-api/test/query-performance.e2e-spec.ts`
+- [test] `test/reports.e2e-spec.ts` "a page read in SQL is exactly the slice of the whole report": every page (2 and 100
+  rows, one past the end) of the sales (also one cashier), products, shifts (every summary id, an unknown one) and
+  purchasing reports equals the slice of the whole answer, totals and panels included, on a store with two cashiers, a
+  closed shift short by Rp1.000, a void and a purchase (revert-red: a wrong product sum and a shift total without the
+  voids each fail it). `test/receivables-report.e2e-spec.ts`: every kasbon page for each filter. `report-page.spec.ts`:
+  the cap.
+- [manual] `perf/run.mjs` paged scenarios before and after (`perf/results/paging-*.json`, table in `perf/README.md`).
