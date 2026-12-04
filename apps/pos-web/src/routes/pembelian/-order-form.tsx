@@ -21,7 +21,7 @@ import {
   Text,
   TextField,
 } from '@umkmall/ui'
-import { useEffect, useState, type FormEvent, useRef } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, useRef } from 'react'
 import {
   act,
   check,
@@ -42,6 +42,7 @@ import {
   loadProductUnits,
   type Order,
   saveReceived,
+  searchSuppliers,
   type StockProduct,
   type Supplier,
   updateOrder,
@@ -63,6 +64,7 @@ import {
 } from './-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
+import { SearchPicker } from '@/components/search-picker'
 import { RECIPE_STOCK_WARNING, trackRecipeSold, trackUntracked, UNTRACKED_PURCHASE_NOTE } from '@/lib/product-search'
 
 const NO_DRAWER: Drawer = { canUse: false, open: false, autoOpen: false }
@@ -90,6 +92,8 @@ export function OrderForm({
   const [addingSupplier, setAddingSupplier] = useState(false)
   // R10 a6-03: a new purchase starts on "Pilih pemasok", so it is never saved under a supplier nobody chose.
   const [supplierId, setSupplierId] = useState(order?.supplierId ?? '')
+  const [supplierName, setSupplierName] = useState(order?.supplierName ?? '')
+  const knownSupplier = useMemo(() => (order ? [{ id: order.supplierId, name: order.supplierName } as Supplier] : []), [order])
   const [method, setMethod] = useState<MethodPick>(() => (order ? methodPick(order.paymentMethod) : { choice: 'Tunai', other: '' }))
   const paymentMethod = methodValue(method)
   const [note, setNote] = useState(order?.note ?? '')
@@ -211,8 +215,7 @@ export function OrderForm({
 
   /** "Simpan pembelian": written, received and, when Lunas, paid in full in one step (feature 61). */
   function keepOnPhone(body: Record<string, unknown>): boolean {
-    const supplierName = suppliers.find((x) => x.id === supplierId)?.name ?? 'Pemasok'
-    const kept = purchaseOutbox.add(deviceStore(), { key, actorId, body, supplierName, total, savedAt: new Date().toISOString() })
+    const kept = purchaseOutbox.add(deviceStore(), { key, actorId, body, supplierName: supplierName || 'Pemasok', total, savedAt: new Date().toISOString() })
     if (!kept) return false
     window.dispatchEvent(new Event(PURCHASE_OUTBOX_CHANGED))
     notifySuccess(SAVED_PURCHASE_TEXT)
@@ -305,6 +308,7 @@ export function OrderForm({
           onSaved={(sup) => {
             setSuppliers((list) => [...list, sup].sort((a, b) => a.name.localeCompare(b.name)))
             setSupplierId(sup.id)
+            setSupplierName(sup.name)
             setErrors((e) => clearKeys(e, ['supplierId']))
             setAddingSupplier(false)
           }}
@@ -326,18 +330,20 @@ export function OrderForm({
         <Card variant="outlined" padding="large" className={step === 'pay' ? 'hidden' : undefined}>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="flex flex-col gap-2">
-              {suppliers.length > 0 ? (
-                <Select
+              {suppliers.length > 0 || order ? (
+                <SearchPicker
                   label={req('Pemasok')}
+                  noun="pemasok"
                   error={errors.supplierId}
-                  placeholder="Pilih pemasok"
-                  options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
-                  value={supplierId || undefined}
-                  onValueChange={(v) => {
-                    setSupplierId(v)
+                  initial={suppliers}
+                  known={knownSupplier}
+                  search={(q) => searchSuppliers({ data: q })}
+                  value={supplierId}
+                  onPick={(sup) => {
+                    setSupplierId(sup.id)
+                    setSupplierName(sup.name)
                     setErrors((e) => clearKeys(e, ['supplierId']))
                   }}
-                  showSearch
                 />
               ) : (
                 <p className="text-sm text-default-secondary">

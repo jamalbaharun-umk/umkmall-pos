@@ -5,7 +5,8 @@ import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'
 import { act, Empty, ErrorText, type FieldErrors, LoadError, Page, Pending, req } from '@/components/pos-page'
 import { clearKeys } from '@/lib/form-checks'
-import { createRun, loadPlan, loadRecipeOptions } from './-api'
+import { createRun, loadPlan, loadRecipeOptions, searchRecipeOptions } from './-api'
+import { SearchPicker } from '@/components/search-picker'
 import {
   buildRunPayload,
   initialRunDraft,
@@ -30,7 +31,8 @@ import {
 export const Route = createFileRoute('/produksi/baru')({
   // The recipe page's "Produksi" names the recipe; without it (or with a value that is no uuid) nothing is preselected.
   validateSearch: newRunSearch,
-  loader: () => loadRecipeOptions(),
+  loaderDeps: ({ search }) => ({ recipeId: search.recipeId }),
+  loader: ({ deps }) => loadRecipeOptions({ data: deps.recipeId }),
   component: NewRunPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -45,7 +47,7 @@ type PlanState =
   | { kind: 'error'; message: string }
 
 function NewRunPage() {
-  const recipes = Route.useLoaderData()
+  const { first: recipes, total: recipeTotal } = Route.useLoaderData()
   const { recipeId: wanted } = Route.useSearch()
   const router = useRouter()
   const navigate = useNavigate()
@@ -124,7 +126,7 @@ function NewRunPage() {
     else await navigate({ to: '/produksi' })
   }
 
-  if (recipes.length === 0)
+  if (recipeTotal === 0 && recipes.length === 0)
     return (
       <Page crumbs={[{ label: 'Produksi', to: '/produksi' }, { label: 'Baru' }]} title="Produksi baru">
         <Panel>
@@ -147,16 +149,15 @@ function NewRunPage() {
         <Panel className="p-4 md:p-6">
           <h2 className="mb-3 font-semibold text-default-primary">1. Rencana</h2>
           <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_1fr]">
-            <Select
-                label={req('Resep')}
-                showSearch
-                placeholder="Pilih resep"
-                emptyMessage="Resep tidak ditemukan"
-                error={errors.recipeId}
-                options={recipes.map((r) => ({ value: r.id, label: r.product.name, hint: `${r.yieldQty} ${r.yieldUnit} per batch` }))}
-                value={d.recipeId || undefined}
-                onValueChange={(v) => set({ recipeId: v }, 'recipeId')}
-              />
+            <SearchPicker
+              label={req('Resep')}
+              noun="resep"
+              error={errors.recipeId}
+              initial={recipes}
+              search={(q) => searchRecipeOptions({ data: q })}
+              value={d.recipeId}
+              onPick={(r) => set({ recipeId: r.id }, 'recipeId')}
+            />
             <TextField
               label="Jumlah batch"
               required

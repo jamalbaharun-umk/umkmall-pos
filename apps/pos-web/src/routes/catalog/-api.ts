@@ -115,6 +115,15 @@ export const listCategories = createServerFn({ method: 'GET' }).handler(async ()
   (await read<{ data: Category[] }>('/catalog/categories')).data,
 )
 
+/** One page of the Kategori screen (design 71); `q` matches the name on the server. */
+export const loadCategoryPage = createServerFn({ method: 'GET' })
+  .validator((d: PageSearch & { q?: string }) => d)
+  .handler(async ({ data }) => {
+    const qs = new URLSearchParams(pageParams(data.page, data.perPage))
+    if (data.q) qs.set('q', data.q)
+    return read<{ data: Category[]; total: number; page: number; perPage: number }>(`/catalog/categories?${qs}`)
+  })
+
 export const saveCategory = createServerFn({ method: 'POST' })
   .validator((d: { id?: string; name: string }) => d)
   .handler(({ data }) =>
