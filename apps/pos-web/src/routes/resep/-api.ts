@@ -1,5 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import type { PageSearch } from '@/lib/paging'
+import { pageParams } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import { refusalOf } from '@/lib/refusal'
 import { zeroStock } from './-zero-stock'
@@ -39,7 +41,25 @@ async function send<T>(path: string, method: string, body?: unknown): Promise<Re
   return { ok: false, ...r }
 }
 
-export const loadRecipes = createServerFn().handler(async () => (await load<{ data: RecipeSummary[] }>('/recipes')).data)
+export type RecipePage = {
+  data: RecipeSummary[]
+  total: number
+  page: number
+  perPage: number
+  /** The store's eight costliest recipes, for the chart, whatever the page. */
+  top: RecipeSummary[]
+  /** Recipes in the store, before the search. */
+  storeTotal: number
+}
+
+/** One page of recipes (design 71); `q` matches the product name on the server. */
+export const loadRecipes = createServerFn()
+  .validator((d: PageSearch & { q?: string }) => d)
+  .handler(async ({ data }) => {
+    const q = new URLSearchParams(pageParams(data.page, data.perPage))
+    if (data.q) q.set('q', data.q)
+    return load<RecipePage>(`/recipes?${q}`)
+  })
 
 export const loadRecipe = createServerFn()
   .validator((id: string) => id)

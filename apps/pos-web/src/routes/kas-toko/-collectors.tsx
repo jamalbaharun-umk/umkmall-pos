@@ -15,6 +15,7 @@ import {
   TextField,
 } from '@umkmall/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLocalPager } from '@/components/list-pager'
 import { Empty, rupiah } from '@/components/pos-page'
 import { useCan, type Me } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -42,6 +43,7 @@ const root = getRouteApi('__root__')
 export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] }) {
   const canReceive = useCan('store_cash.manage')
   const [picked, setPicked] = useState<string>()
+  const { shown, pager } = useLocalPager(collectors, 'penagih')
   return (
     <Card variant="outlined" padding="none" className="overflow-hidden">
       <div className="px-4 pt-4">
@@ -59,7 +61,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
       ) : (
         <>
           <ul className="divide-y divide-default-primary lg:hidden">
-            {collectors.map((c) => (
+            {shown.map((c) => (
               <li key={c.collectorId} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-medium text-default-primary">{c.collectorName}</p>
@@ -92,7 +94,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {collectors.map((c) => (
+                {shown.map((c) => (
                   <TableRow key={c.collectorId}>
                     <TableCell>{c.collectorName}</TableCell>
                     <TableCell className="text-right tabular-nums">{rupiah(c.collected)}</TableCell>
@@ -110,6 +112,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
               </TableBody>
             </Table>
           </div>
+          {pager}
         </>
       )}
       {picked && <DepositDialog collectors={collectors} initialId={picked} onClose={() => setPicked(undefined)} />}

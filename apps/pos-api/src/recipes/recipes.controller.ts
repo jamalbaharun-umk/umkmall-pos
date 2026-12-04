@@ -1,3 +1,4 @@
+import { ListQuery, pageOf } from '../common/paging';
 import {
   Body,
   Controller,
@@ -80,8 +81,26 @@ export class RecipesController {
 
   @Get()
   @RequirePermission('catalog.manage')
-  async list(@CurrentSession() s: PosSession) {
-    return { data: await this.recipes.list(s.tenantId) };
+  async list(@CurrentSession() s: PosSession, @Query() query: unknown) {
+    const q = parse(ListQuery, query);
+    const rows = await this.recipes.list(s.tenantId);
+    if (!q.page) return { data: rows };
+    // Costs need every recipe, so the page is cut after costing (design 71): the answer stays one page.
+    const word = q.q?.toLocaleLowerCase('id');
+    const found = word
+      ? rows.filter((r) =>
+          r.product.name.toLocaleLowerCase('id').includes(word),
+        )
+      : rows;
+    // The chart compares the costliest recipes of the whole store, whatever page is shown.
+    const top = [...rows]
+      .sort((a, b) => b.fullCostPerPortion - a.fullCostPerPortion)
+      .slice(0, 8);
+    return {
+      ...pageOf(found, q.page, q.perPage),
+      top,
+      storeTotal: rows.length,
+    };
   }
 
   /** UMK-2126 dashboard card "Biaya naik": recipes whose cost per portion rose 5% or more since the cost price was set. */

@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from '@tanstack/react-router'
+import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import {
   Button,
   Card,
@@ -11,7 +11,7 @@ import {
   TableRow,
   TextField,
 } from '@umkmall/ui'
-import { useState, type FormEvent, useRef } from 'react'
+import { useEffect, useState, type FormEvent, useRef } from 'react'
 import {
   act,
   check,
@@ -25,14 +25,23 @@ import {
   useConfirm,
 } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
-import { deleteSupplier, loadSuppliers, saveSupplier, type Supplier } from '../pembelian/-api'
+import { deleteSupplier, loadSupplierPage, saveSupplier, type Supplier } from '../pembelian/-api'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { ActionRow } from '@/components/action-row'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { SuppliersSummary } from '../ringkasan/-panels'
 
 // Lakasir's Suppliers resource: a table (name, phone, address) with edit/delete row actions and a modal form.
 export const Route = createFileRoute('/pemasok/')({
-  loader: () => loadSuppliers(),
+  validateSearch: (s: Record<string, unknown>): PageSearch & { q?: string } => ({
+    // The router JSON-parses search values, so ?q=0812 arrives as a number.
+    q: s.q == null || s.q === '' ? undefined : String(s.q).slice(0, 60),
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadSupplierPage({ data: deps }),
   component: SuppliersPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -40,15 +49,21 @@ export const Route = createFileRoute('/pemasok/')({
 
 function SuppliersPage() {
   const canManage = useCan('purchasing.manage')
-  const suppliers = Route.useLoaderData()
+  const list = Route.useLoaderData()
+  const search = Route.useSearch()
+  const go = useNavigate({ from: '/pemasok/' })
   const router = useRouter()
   const { ask, dialog } = useConfirm()
   const [editing, setEditing] = useState<Supplier | 'new' | null>(null)
-  const [q, setQ] = useState('')
-  const s = q.trim().toLowerCase()
-  const shown = s
-    ? suppliers.filter((x) => [x.name, x.phone, x.address].some((v) => v?.toLowerCase().includes(s)))
-    : suppliers
+  const [q, setQ] = useState(search.q ?? '')
+  // pos-api searches after a short pause, so a phone keyboard needs no Enter; a new search starts at page 1.
+  useEffect(() => {
+    const typed = q.trim()
+    if (typed === (search.q ?? '')) return
+    const t = setTimeout(() => void go({ search: (x) => ({ ...x, q: typed || undefined, page: undefined }), replace: true }), 350)
+    return () => clearTimeout(t)
+  }, [q, search.q, go])
+  const shown = list.data
 
   // The confirm dialog holds its button busy while this runs: no double delete.
   const remove = (sup: Supplier) =>
@@ -82,16 +97,16 @@ function SuppliersPage() {
               aria-label="Cari pemasok"
               type="search"
               size="small"
-              placeholder="Cari nama, telepon, alamat…"
+              placeholder="Cari nama atau telepon…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
         </div>
-        {shown.length === 0 ? (
+        {list.total === 0 ? (
           <Empty
-            title={suppliers.length === 0 ? 'Belum ada pemasok' : 'Pemasok tidak ditemukan'}
-            hint={suppliers.length === 0 ? 'Tambahkan pemasok tempat Anda membeli barang.' : 'Coba kata lain.'}
+            title={!search.q ? 'Belum ada pemasok' : `Tidak ada pemasok bernama "${search.q}"`}
+            hint={!search.q ? 'Tambahkan pemasok tempat Anda membeli barang.' : 'Cek ejaan atau coba kata lain.'}
           />
         ) : (
           <>
@@ -154,6 +169,15 @@ function SuppliersPage() {
           </WideTable>
           </>
         )}
+        <ListPager
+          page={list.page}
+          perPage={list.perPage}
+          total={list.total}
+          shown={shown.length}
+          noun="pemasok"
+          onPage={(n) => void go({ search: (x) => ({ ...x, page: n > 1 ? n : undefined }) })}
+          onPerPage={(n) => void go({ search: (x) => ({ ...x, perPage: n, page: undefined }) })}
+        />
       </Card>
       <Dialog
         open={editing !== null}

@@ -11,10 +11,12 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, sql } from 'drizzle-orm';
+import { storeDayOf } from '../common/store-day';
 import { z } from 'zod';
-import { validate } from '../common/validation';
+import { LocalDate, Paging, validate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
 import { products, stockOpnameLines, stockOpnames } from '../db/schema';
 import { assertStockProducts } from '../purchasing/purchasing.service';
@@ -54,6 +56,20 @@ const OpnameCreate = z.object(fields).strict();
 const OpnameUpdate = z.object(fields).partial().strict();
 type Lines = z.infer<typeof OpnameCreate>['lines'];
 
+/** `GET /stock-opnames` (design 71): one page, filtered on the server by status and store day. */
+const OpnameListQuery = z
+  .object({
+    ...Paging,
+    status: z.enum(['draft', 'approved']).optional(),
+    from: LocalDate.optional(),
+    to: LocalDate.optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.to >= q.from, {
+    message: 'Harus sama atau setelah tanggal awal',
+    path: ['to'],
+  });
+type OpnameListQuery = z.infer<typeof OpnameListQuery>;
+
 @Injectable()
 export class StockOpnameService {
   constructor(
@@ -61,8 +77,21 @@ export class StockOpnameService {
     private readonly stock: StockService,
   ) {}
 
-  list(tenantId: string) {
-    return this.db
+  /** One page of the store's counts, newest first (design 71). */
+  async list(tenantId: string, q: OpnameListQuery) {
+    const { page, perPage } = q;
+    const day = storeDayOf(tenantId, stockOpnames.createdAt);
+    const where = and(
+      eq(stockOpnames.tenantId, tenantId),
+      q.status ? eq(stockOpnames.status, q.status) : undefined,
+      q.from ? sql`${day} >= ${q.from}::date` : undefined,
+      q.to ? sql`${day} <= ${q.to}::date` : undefined,
+    );
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(stockOpnames)
+      .where(where);
+    const data = await this.db
       .select({
         id: stockOpnames.id,
         status: stockOpnames.status,
@@ -71,9 +100,11 @@ export class StockOpnameService {
         createdAt: stockOpnames.createdAt,
       })
       .from(stockOpnames)
-      .where(eq(stockOpnames.tenantId, tenantId))
-      .orderBy(desc(stockOpnames.createdAt))
-      .limit(200);
+      .where(where)
+      .orderBy(desc(stockOpnames.createdAt), desc(stockOpnames.id))
+      .limit(perPage)
+      .offset((page - 1) * perPage);
+    return { data, total, page, perPage };
   }
 
   async get(tenantId: string, id: string) {
@@ -256,8 +287,8 @@ export class StockOpnameController {
   constructor(private readonly opnames: StockOpnameService) {}
 
   @Get()
-  async list(@CurrentSession() s: PosSession) {
-    return { data: await this.opnames.list(s.tenantId) };
+  list(@CurrentSession() s: PosSession, @Query() query: unknown) {
+    return this.opnames.list(s.tenantId, validate(OpnameListQuery, query));
   }
 
   @Post()

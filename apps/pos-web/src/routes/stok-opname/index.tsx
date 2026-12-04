@@ -11,16 +11,28 @@ import {
   TableRow,
   TextField,
 } from '@umkmall/ui'
-import { useState } from 'react'
 import { Empty, formatDate, LoadError, Page, Pending } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
-import { loadOpnames } from '../pembelian/-api'
-import { inDays, StatusBadge } from '../pembelian/-ui'
+import { loadOpnames, type OpnameSearch } from '../pembelian/-api'
+import { StatusBadge } from '../pembelian/-ui'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf } from '@/lib/paging'
 import { StockOpnameSummary } from '../ringkasan/-panels'
 
 // Lakasir's Stock Opnames list: date, note, status, with status and date filters.
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+// Filters and page live in the address and are applied by pos-api (design 71).
 export const Route = createFileRoute('/stok-opname/')({
-  loader: () => loadOpnames(),
+  validateSearch: (s: Record<string, unknown>): OpnameSearch => ({
+    status: s.status === 'draft' || s.status === 'approved' ? s.status : undefined,
+    from: typeof s.from === 'string' && DAY.test(s.from) ? s.from : undefined,
+    to: typeof s.to === 'string' && DAY.test(s.to) ? s.to : undefined,
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadOpnames({ data: deps }),
   component: OpnamesPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -35,12 +47,20 @@ const STATUSES = [
 
 function OpnamesPage() {
   const canManage = useCan('purchasing.manage')
-  const opnames = Route.useLoaderData()
+  const list = Route.useLoaderData()
+  const search = Route.useSearch()
   const navigate = useNavigate()
-  const [status, setStatus] = useState(ALL)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const shown = opnames.filter((o) => (status === ALL || o.status === status) && inDays(o.createdAt, from, to))
+  const go = useNavigate({ from: '/stok-opname/' })
+  const status = search.status ?? ALL
+  const from = search.from ?? ''
+  const to = search.to ?? ''
+  // A filter change starts again at page 1 and keeps the page size.
+  const filter = (next: Partial<OpnameSearch>) => void go({ search: (s) => ({ ...s, ...next, page: undefined }) })
+  const setStatus = (v: string) => filter({ status: v === 'draft' || v === 'approved' ? v : undefined })
+  const setFrom = (v: string) => filter({ from: v || undefined })
+  const setTo = (v: string) => filter({ to: v || undefined })
+  const filtered = !!(search.status || search.from || search.to)
+  const shown = list.data
   const open = (id: string) => void navigate({ to: '/stok-opname/$id', params: { id } })
 
   return (
@@ -83,12 +103,10 @@ function OpnamesPage() {
             />
           </div>
         </div>
-        {shown.length === 0 ? (
+        {list.total === 0 ? (
           <Empty
-            title={opnames.length === 0 ? 'Belum ada hitung stok' : 'Tidak ada hitungan yang cocok'}
-            hint={
-              opnames.length === 0 ? 'Hitung stok fisik di toko, lalu samakan dengan stok di sistem.' : 'Ubah filter.'
-            }
+            title={!filtered ? 'Belum ada hitung stok' : 'Tidak ada hitungan yang cocok'}
+            hint={!filtered ? 'Hitung stok fisik di toko, lalu samakan dengan stok di sistem.' : 'Ubah filter.'}
           />
         ) : (
           <Table density="comfortable">
@@ -118,6 +136,15 @@ function OpnamesPage() {
             </TableBody>
           </Table>
         )}
+        <ListPager
+          page={list.page}
+          perPage={list.perPage}
+          total={list.total}
+          shown={shown.length}
+          noun="hitungan"
+          onPage={(n) => void go({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+          onPerPage={(n) => void go({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
+        />
       </Card>
     </Page>
   )

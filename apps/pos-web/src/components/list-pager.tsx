@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { Button, Pagination, Select } from '@umkmall/ui'
-import { footerOf, PER_PAGE_OPTIONS, rangeText } from '@/lib/paging'
+import { footerOf, PER_PAGE, PER_PAGE_OPTIONS, rangeText, slicePage } from '@/lib/paging'
 
 /**
  * The one list footer of the POS (owner rule 2026-12-04, design 71): every table and list pages. "Menampilkan 21
@@ -95,4 +95,34 @@ export function ListPager({
       </div>
     </div>
   )
+}
+
+/**
+ * Paging in the screen for a short list the server answers whole (design 71, section E): roles, devices, collectors.
+ * `resetKey` is the search or filter: when it changes the list goes back to page 1.
+ */
+export function useLocalPager<T>(rows: readonly T[], noun: string, resetKey = '') {
+  const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState(PER_PAGE)
+  const [key, setKey] = useState(resetKey)
+  if (key !== resetKey) {
+    setKey(resetKey)
+    setPage(1)
+  }
+  const shown = slicePage(rows, page, perPage)
+  const pager = (
+    <ListPager
+      page={page}
+      perPage={perPage}
+      total={rows.length}
+      shown={shown.length}
+      noun={noun}
+      onPage={setPage}
+      onPerPage={(n) => {
+        setPerPage(n)
+        setPage(1)
+      }}
+    />
+  )
+  return { shown, pager }
 }

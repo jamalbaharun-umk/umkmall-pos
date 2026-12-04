@@ -1,5 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { listResource, type Voucher } from '../pelanggan/-api'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { loadVouchers, type Voucher } from '../pelanggan/-api'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { parseRupiah } from '../pelanggan/-form'
 import { formatDay, LoadError, Pending, ResourcePage, rupiah } from '../pelanggan/-ui'
 import { VouchersSummary } from '../ringkasan/-panels'
@@ -7,17 +8,32 @@ import { isUnlimitedKuota, storeDay, UNLIMITED_KUOTA } from './-defaults'
 
 // Lakasir VoucherResource: percentage or flat, minimum purchase, quota, date range (inclusive, WIB).
 export const Route = createFileRoute('/voucher/')({
-  loader: async () => (await listResource({ data: { resource: 'vouchers' } })) as unknown as Voucher[],
+  validateSearch: (s: Record<string, unknown>): PageSearch => ({ page: pageOf(s.page), perPage: perPageOf(s.perPage) }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadVouchers({ data: deps }),
   pendingComponent: Pending,
   errorComponent: LoadError,
-  component: () => (
+  component: VouchersPage,
+})
+
+function VouchersPage() {
+  const list = Route.useLoaderData()
+  const navigate = useNavigate({ from: '/voucher/' })
+  return (
     <ResourcePage<Voucher>
       title="Voucher"
       summary={<VouchersSummary />}
       crumbs={[{ label: 'Voucher' }, { label: 'Daftar' }]}
       singular="voucher"
       resource="vouchers"
-      rows={Route.useLoaderData()}
+      rows={list.data}
+      paging={{
+        page: list.page,
+        perPage: list.perPage,
+        total: list.total,
+        onPage: (n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) }),
+        onPerPage: (n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) }),
+      }}
       emptyHint="Buat voucher potongan persen atau nominal untuk dipakai di kasir."
       columns={[
         { label: 'Nama', cell: (v) => v.name },
@@ -78,5 +94,5 @@ export const Route = createFileRoute('/voucher/')({
         },
       ]}
     />
-  ),
-})
+  )
+}

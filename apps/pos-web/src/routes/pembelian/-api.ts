@@ -1,5 +1,8 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import type { PageSearch } from '@/lib/paging'
+import { pageParams } from '@/lib/paging.server'
+import type { PayFilter } from './-debt'
 import { api } from '@/lib/api.server'
 import { searchPath, type PickerUse } from '@/lib/product-search'
 import type { Payment, PaymentStatus, PaySource, Refund, RefundDestination, Return } from './-debt'
@@ -174,6 +177,15 @@ export const loadCountCategories = createServerFn().handler(
 
 export const loadSuppliers = createServerFn().handler(async () => (await load<{ data: Supplier[] }>('/suppliers')).data)
 
+/** One page of suppliers for the Pemasok list (design 71); `q` matches the name or the phone on the server. */
+export const loadSupplierPage = createServerFn()
+  .validator((d: PageSearch & { q?: string }) => d)
+  .handler(async ({ data }) => {
+    const q = new URLSearchParams(pageParams(data.page, data.perPage))
+    if (data.q) q.set('q', data.q)
+    return load<{ data: Supplier[]; total: number; page: number; perPage: number }>(`/suppliers?${q}`)
+  })
+
 export const saveSupplier = createServerFn({ method: 'POST' })
   .validator((d: { id?: string; name: string; phone: string | null; address: string | null }) => d)
   .handler(({ data: { id, ...body } }) =>
@@ -184,10 +196,22 @@ export const deleteSupplier = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
   .handler(({ data }) => mutate(`/suppliers/${enc(data)}`, 'DELETE'))
 
-export const loadOrders = createServerFn().handler(async () => {
-  const body = await load<{ data: OrderSummary[]; summary?: DebtSummary }>('/purchasing/orders')
-  return { orders: body.data, summary: body.summary ?? null }
-})
+export type OrderSearch = PageSearch & { pay?: PayFilter; status?: 'draft' | 'approved' | 'cancelled'; from?: string; to?: string }
+
+/** One page of purchases, filtered by pos-api (design 71); the debt summary covers every purchase. */
+export const loadOrders = createServerFn()
+  .validator((d: OrderSearch) => d)
+  .handler(async ({ data }) => {
+    const q = new URLSearchParams(pageParams(data.page, data.perPage))
+    if (data.pay && data.pay !== 'semua') q.set('pay', data.pay)
+    if (data.status) q.set('status', data.status)
+    if (data.from) q.set('from', data.from)
+    if (data.to && (!data.from || data.to >= data.from)) q.set('to', data.to)
+    const body = await load<{ data: OrderSummary[]; total: number; page: number; perPage: number; summary?: DebtSummary }>(
+      `/purchasing/orders?${q}`,
+    )
+    return { orders: body.data, total: body.total, page: body.page, perPage: body.perPage, summary: body.summary ?? null }
+  })
 
 /**
  * The drawer as "Simpan pembelian" sees it (feature 61). /shifts/current needs sales.create: without it the person
@@ -361,9 +385,18 @@ export const orderAction = createServerFn({ method: 'POST' })
       : mutate(`/purchasing/orders/${enc(data.id)}/${data.action}`, 'POST'),
   )
 
-export const loadOpnames = createServerFn().handler(
-  async () => (await load<{ data: OpnameSummary[] }>('/stock-opnames')).data,
-)
+export type OpnameSearch = PageSearch & { status?: 'draft' | 'approved'; from?: string; to?: string }
+
+/** One page of stock counts, filtered by pos-api (design 71). */
+export const loadOpnames = createServerFn()
+  .validator((d: OpnameSearch) => d)
+  .handler(async ({ data }) => {
+    const q = new URLSearchParams(pageParams(data.page, data.perPage))
+    if (data.status) q.set('status', data.status)
+    if (data.from) q.set('from', data.from)
+    if (data.to && (!data.from || data.to >= data.from)) q.set('to', data.to)
+    return load<{ data: OpnameSummary[]; total: number; page: number; perPage: number }>(`/stock-opnames?${q}`)
+  })
 
 export const loadOpnameForm = createServerFn().handler(() => productsForForm())
 

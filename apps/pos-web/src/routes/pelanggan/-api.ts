@@ -170,6 +170,11 @@ export const loadMembers = createServerFn()
     load<Paged<Member>>(`/members${query({ q: data.q, page: data.page, perPage: perPageFor(data.perPage) })}`),
   )
 
+/** One page of vouchers (GET /vouchers: search name/code, design 71). */
+export const loadVouchers = createServerFn()
+  .validator((d: { page?: number; perPage?: number }) => d)
+  .handler(({ data }) => load<Paged<Voucher>>(`/vouchers${query({ page: data.page ?? 1, perPage: perPageFor(data.perPage) })}`))
+
 export const listResource = createServerFn()
   .validator((d: { resource: Resource; q?: string }) => d)
   .handler(async ({ data }) => {
