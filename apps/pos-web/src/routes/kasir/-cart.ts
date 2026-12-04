@@ -130,3 +130,15 @@ export function linesToKeep(cartLines: SavedLine[], unloaded: UnloadedLines): Sa
 /** Said over the cart while lines wait to load. */
 export const unloadedText = (n: number) =>
   `${n} barang di keranjang belum termuat karena server belum menjawab. Barang itu belum masuk pesanan dan tetap disimpan.`
+
+/**
+ * Persona retest: a saved line whose product was deleted or switched off leaves the cart on a reload; the cashier is
+ * told, as when a held cart is opened. How many valid saved lines came back neither into the cart nor waiting to load.
+ */
+export function droppedCount(saved: unknown, restored: number, waiting: number): number {
+  const s = saved as Partial<SavedCart> | null
+  const ids = (Array.isArray(s?.lines) ? s.lines : []).flatMap((l) => (l && typeof l.productId === 'string' ? [l.productId] : []))
+  return Math.max(0, unloadedPart(saved, ids).lines.length - restored - waiting)
+}
+
+export const droppedNotice = (n: number) => `${n} barang di keranjang tersimpan tidak dijual lagi dan dikeluarkan dari pesanan.`

@@ -14,3 +14,15 @@ export async function lockSkuNumbering(tx: Tx, tenantId: string) {
     sql`select pg_advisory_xact_lock(hashtext('pos.product_sku'), hashtext(${tenantId}))`,
   );
 }
+
+const alnum = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/**
+ * CAT-NAM, the first three letters or digits of the category and of the name (never a space, Lakasir flaw 9). When
+ * both give the same three ("G68" and "G68 Kaos"), the part is written once: "G68-0238", not "G68-G68-0238".
+ */
+export function skuPrefix(category: string, name: string): string {
+  const cat = alnum(category).slice(0, 3) || 'PRD';
+  const item = alnum(name).slice(0, 3) || 'X';
+  return cat === item ? cat : `${cat}-${item}`;
+}

@@ -198,3 +198,19 @@ describe('offline till shell (sw.js)', () => {
     expect(await sw.cached('/assets/app-1.css')).toBeTruthy()
   })
 })
+
+describe('opening the till asks for no second copy (g68g-02)', () => {
+  it('skips the refresh only for a /kasir navigation the worker handled', async () => {
+    const { servedByWorker } = await import('./offline-shell')
+    expect(servedByWorker('https://kasir.test/kasir', 12.5)).toBe(true)
+    expect(servedByWorker('https://kasir.test/kasir/', 3)).toBe(true)
+    expect(servedByWorker('https://kasir.test/kasir?menunggu=daftar', 3)).toBe(true)
+    // the worker did not handle the navigation (first visit, or it took over later)
+    expect(servedByWorker('https://kasir.test/kasir', 0)).toBe(false)
+    expect(servedByWorker('https://kasir.test/kasir', undefined)).toBe(false)
+    // the page navigated elsewhere and reached the till by an in-app link
+    expect(servedByWorker('https://kasir.test/', 4)).toBe(false)
+    expect(servedByWorker('https://kasir.test/kasir/riwayat', 4)).toBe(false)
+    expect(servedByWorker(undefined, 4)).toBe(false)
+  })
+})

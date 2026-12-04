@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { lockSkuNumbering } from './sku-lock';
+import { lockSkuNumbering, skuPrefix } from './sku-lock';
 import { and, count, eq, isNull } from 'drizzle-orm';
 import { fieldError } from '../common/validation';
 import type { Db } from '../db/db.module';
@@ -99,8 +99,6 @@ function isSkuConflict(e: unknown) {
   };
   return pg.code === '23505' && pg.constraint_name === 'products_tenant_sku_uq';
 }
-
-const alnum = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 type Template = {
   categoryId: string;
@@ -399,7 +397,7 @@ export class VariantsService {
     rows: ReturnType<typeof checkVariants>,
     attempt: number,
   ) {
-    const prefix = `${alnum(t.categoryName).slice(0, 3) || 'PRD'}-${alnum(t.name).slice(0, 3) || 'X'}`;
+    const prefix = skuPrefix(t.categoryName, t.name);
     await lockSkuNumbering(tx, tenantId);
     const [{ n }] = await tx
       .select({ n: count() })

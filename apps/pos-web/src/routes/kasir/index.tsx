@@ -23,7 +23,7 @@ import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
 import { markWarm, scopedStore, warmIsFresh } from '@/lib/scoped-store'
-import { refreshTillCopy } from '@/lib/offline-shell'
+import { refreshTillCopy, refreshTillCopyOnOpen } from '@/lib/offline-shell'
 import { canQueueSale, nextLocalNumber, ONLINE_NEEDS_SIGNAL, PIN_LATER_TEXT, queuedSale, saleOutbox } from './-sale-outbox'
 import { OtherDeviceBanner } from './-other-device-banner'
 import { QueuedSalesChip, SALE_OUTBOX_CHANGED, SaleOutboxPanel } from './-sale-outbox-panel'
@@ -57,7 +57,7 @@ import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf 
 import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
-import { addUnloaded, linesToKeep, mergeRestored, NO_UNLOADED, readCart, restoreCart, unloadedPart, unloadedText, writeCart, type UnloadedLines } from './-cart'
+import { addUnloaded, droppedCount, droppedNotice, linesToKeep, mergeRestored, NO_UNLOADED, readCart, restoreCart, unloadedPart, unloadedText, writeCart, type UnloadedLines } from './-cart'
 import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, overStock, overStockMessage, soldOutMessage, stockLabel, stockState } from './-stock'
 import {
   addEntry,
@@ -143,7 +143,7 @@ import { DiscountDialog, type DiscountTarget } from './-discount-dialog'
 import { VariantPicker } from './-variant-picker'
 import { VariantTile } from './-variant-tile'
 import { matchesWords, tilesOf, type Tile } from './-variant-tiles'
-import { ALL_CATEGORIES, DEVICE_CATALOG_NOTE, isBrowsingFirstPage, missingIds, NO_DEVICE_CATALOG, shownLabel, type TillCategory } from './-catalog'
+import { ALL_CATEGORIES, deviceCatalogNote, isBrowsingFirstPage, missingIds, searchFailureText, shownLabel, type TillCategory } from './-catalog'
 import { CatalogMore, offlineNow } from './-catalog-ui'
 import { useTillCatalog } from './-use-till-catalog'
 import { QuickProductDialog } from './-quick-product-dialog'
@@ -198,7 +198,7 @@ function CashierPage() {
   const { menunggu, pembantu } = Route.useSearch()
   const helper = useIsHelper()
   const owner = useIsOwner()
-  useEffect(refreshTillCopy, []) // off-till-08: keep this device's offline copy of the till current
+  useEffect(refreshTillCopyOnOpen, []) // off-till-08: keep this device's offline copy of the till current (once)
   // UMK-2124: a helper session gets the sales-only till, whatever the shift (pos-api refuses a sale without one).
   if (helper) return <HelperTill hasShift={shift !== null} products={products} productsTotal={productsTotal} taxBps={taxBps} methods={methods} qris={qris} />
   return (
@@ -447,8 +447,11 @@ function Register({
       .catch(() => ({ unloaded: missing }))
       .then(({ unloaded: waiting }) => {
         if (!live) return
-        if (waiting.length) setUnloaded((u) => addUnloaded(u, unloadedPart(raw, waiting)))
+        const waitingPart = unloadedPart(raw, waiting)
+        if (waiting.length) setUnloaded((u) => addUnloaded(u, waitingPart))
         const saved = restoreCart(raw, [...products, ...catalog.knownNow().values()])
+        const dropped = droppedCount(raw, saved.lines.length, waitingPart.lines.length)
+        if (dropped > 0) notifySuccess(droppedNotice(dropped))
         // A line tapped while the products were being resolved stays; the saved lines come back around it.
         if (saved.lines.length) setCart((c) => mergeRestored(saved.lines, c))
         if (saved.note) setNote((n) => n || saved.note)
@@ -901,7 +904,7 @@ function Register({
         )}
         {catalog.source === 'device' && (
           <Alert variant="warning" size="small" role="status">
-            {DEVICE_CATALOG_NOTE}
+            {deviceCatalogNote(!offlineNow())}
           </Alert>
         )}
         {catalog.loading && (
@@ -931,7 +934,7 @@ function Register({
         ) : catalog.failed ? (
           <Card>
             <div role="alert" className="space-y-3 p-4">
-              <ErrorText>{offlineNow() ? NO_DEVICE_CATALOG : 'Produk belum bisa dicari. Periksa koneksi lalu coba lagi.'}</ErrorText>
+              <ErrorText>{searchFailureText(catalog.failed)}</ErrorText>
               <Button width="auto" type="outline" onClick={catalog.retry}>
                 Coba lagi
               </Button>

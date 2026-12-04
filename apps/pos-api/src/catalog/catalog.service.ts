@@ -46,7 +46,7 @@ import {
   type ProductUnit,
 } from './pricing';
 import { loadPricing, type StoredPricing } from './pricing-store';
-import { lockSkuNumbering } from './sku-lock';
+import { lockSkuNumbering, skuPrefix } from './sku-lock';
 import type {
   ProductCreate,
   QuickProductCreate,
@@ -101,8 +101,6 @@ function rethrow(e: unknown): never {
 }
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
-
-const alnum = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
 const productColumns = {
   id: products.id,
@@ -900,7 +898,7 @@ export class CatalogService {
     name: string,
     bump: number,
   ) {
-    const prefix = `${alnum(category).slice(0, 3) || 'PRD'}-${alnum(name).slice(0, 3) || 'X'}`;
+    const prefix = skuPrefix(category, name);
     await lockSkuNumbering(tx, tenantId);
     const [{ n }] = await tx
       .select({ n: count() })

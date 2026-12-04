@@ -13,7 +13,7 @@ import {
   shownLabel,
   tillProductsPath,
 } from './-catalog'
-import { addUnloaded, linesToKeep, mergeRestored, NO_UNLOADED, unloadedPart, unloadedText } from './-cart'
+import { addUnloaded, droppedCount, droppedNotice, linesToKeep, mergeRestored, NO_UNLOADED, unloadedPart, unloadedText } from './-cart'
 
 const p = (id: string, extra: Partial<Product> = {}): Product => ({
   id,
@@ -168,5 +168,15 @@ describe('lines whose products could not be loaded (PR 255 review)', () => {
     // a reload that got no answer keeps every waiting line
     expect(unloadedPart(again, ['beras', 'teh'])).toEqual(again)
     expect(unloadedText(2)).toContain('2 barang')
+  })
+})
+
+describe('saved lines of products no longer sold (persona retest)', () => {
+  it('counts the valid saved lines that came back neither into the cart nor waiting', () => {
+    const saved = { lines: [{ productId: 'a', qty: 1 }, { productId: 'b', qty: 2 }, { productId: 'c', qty: 1 }, { productId: 'x', qty: 0 }], note: '' }
+    expect(droppedCount(saved, 1, 1)).toBe(1)
+    expect(droppedCount(saved, 3, 0)).toBe(0)
+    expect(droppedCount(null, 0, 0)).toBe(0)
+    expect(droppedNotice(1)).toBe('1 barang di keranjang tersimpan tidak dijual lagi dan dikeluarkan dari pesanan.')
   })
 })

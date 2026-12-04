@@ -33,7 +33,7 @@ import { pinDigits } from './-void-helpers'
 import { VariantPicker } from './-variant-picker'
 import { VariantTile } from './-variant-tile'
 import { tilesOf, type Tile } from './-variant-tiles'
-import { DEVICE_CATALOG_NOTE, NO_DEVICE_CATALOG, shownLabel } from './-catalog'
+import { deviceCatalogNote, searchFailureText, shownLabel } from './-catalog'
 import { CatalogMore, offlineNow } from './-catalog-ui'
 import { useTillCatalog } from './-use-till-catalog'
 
@@ -160,7 +160,7 @@ export function HelperTill({
         {soldOut && <ErrorText>{soldOut}</ErrorText>}
         {catalog.source === 'device' && (
           <Alert variant="warning" size="small" role="status">
-            {DEVICE_CATALOG_NOTE}
+            {deviceCatalogNote(!offlineNow())}
           </Alert>
         )}
         {catalog.loading && (
@@ -182,7 +182,7 @@ export function HelperTill({
         ) : catalog.failed ? (
           <Card>
             <div role="alert" className="space-y-3 p-4">
-              <ErrorText>{offlineNow() ? NO_DEVICE_CATALOG : 'Produk belum bisa dicari. Periksa koneksi lalu coba lagi.'}</ErrorText>
+              <ErrorText>{searchFailureText(catalog.failed)}</ErrorText>
               <Button width="auto" type="outline" onClick={catalog.retry}>
                 Coba lagi
               </Button>
