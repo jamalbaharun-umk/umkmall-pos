@@ -45,7 +45,35 @@ export const loadRun = createServerFn()
   .handler(({ data }) => load<Run>(`/production-runs/${enc(data)}`))
 
 /** The recipes the owner can produce from (every recipe; pos-api answers `canProduce` in the plan). */
-export const loadRecipeOptions = createServerFn().handler(async () => (await load<{ data: RecipeSummary[] }>('/recipes')).data)
+export type RecipeOption = { id: string; name: string; hint: string }
+const optionOf = (r: Pick<RecipeSummary, 'id' | 'product' | 'yieldQty' | 'yieldUnit'>): RecipeOption => ({
+  id: r.id,
+  name: r.product.name,
+  hint: `${r.yieldQty} ${r.yieldUnit} per batch`,
+})
+
+/**
+ * The recipe picker's first 20 (design 71 rule 6), plus the recipe the address names when it is not among them.
+ * `total` 0 means the store has no recipe yet.
+ */
+export const loadRecipeOptions = createServerFn()
+  .validator((wanted: string | undefined) => wanted)
+  .handler(async ({ data: wanted }) => {
+    const page = await load<{ data: RecipeSummary[]; storeTotal: number }>('/recipes?page=1&perPage=20')
+    const first = page.data.map(optionOf)
+    if (wanted && !first.some((r) => r.id === wanted)) {
+      const one = await load<RecipeSummary>(`/recipes/${enc(wanted)}`).catch(() => null)
+      if (one) first.unshift(optionOf(one))
+    }
+    return { first, total: page.storeTotal }
+  })
+
+/** The recipe picker's search: the first 20 recipes whose product name matches. */
+export const searchRecipeOptions = createServerFn()
+  .validator((q: string) => q)
+  .handler(async ({ data }) =>
+    (await load<{ data: RecipeSummary[] }>(`/recipes?page=1&perPage=20&q=${enc(data)}`)).data.map(optionOf),
+  )
 
 /** What `batches` batches of a recipe would take and what is on hand. A refusal (422 on `recipeId` or `batches`) is a Result. */
 export const loadPlan = createServerFn()
