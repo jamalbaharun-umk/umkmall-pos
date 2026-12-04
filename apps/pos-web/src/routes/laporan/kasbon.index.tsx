@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
+import { useLocalPager } from '@/components/list-pager'
 import { Card } from '@umkmall/ui/compositions'
 import {
   Badge,
@@ -106,7 +107,7 @@ function KasbonPage() {
             Hanya 5.000 pelanggan pertama yang ditampilkan; ringkasan di atas tetap mencakup semuanya.
           </p>
         )}
-        {rows.length === 0 ? <EmptyList filter={filter} customers={summary.customers} onShowAll={() => setFilter('all')} /> : <CustomerList rows={rows} />}
+        {rows.length === 0 ? <EmptyList filter={filter} customers={summary.customers} onShowAll={() => setFilter('all')} /> : <CustomerList key={filter} rows={rows} />}
       </Panel>
       <ExportDialog open={exportOpen} onOpenChange={setExportOpen} initial={filter} />
     </ReportLayout>
@@ -178,7 +179,9 @@ function StatusBadge({ r }: { r: KasbonCustomer }) {
 }
 
 /** A list of cards on a phone, a table from `md` (design: mobile list, desktop table). */
-function CustomerList({ rows }: { rows: KasbonCustomer[] }) {
+function CustomerList({ rows: all }: { rows: KasbonCustomer[] }) {
+  // 20 customers a page (design 71); the tiles, PDF and CSV count every customer.
+  const { shown: rows, pager } = useLocalPager(all, 'pelanggan')
   return (
     <>
       <ul className="divide-y divide-default-primary md:hidden">
@@ -237,6 +240,7 @@ function CustomerList({ rows }: { rows: KasbonCustomer[] }) {
           </TableBody>
         </Table>
       </div>
+      {pager}
     </>
   )
 }

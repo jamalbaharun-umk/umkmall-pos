@@ -1,5 +1,8 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useLocalPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { Card } from '@umkmall/ui/compositions'
 import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField, Select } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -15,7 +18,7 @@ import { downloadPdf } from './-pdf-download'
 import { rangeLabel } from './-pdf'
 import { KIND_BY_JENIS } from './-visuals'
 
-type Search = { from?: string; to?: string; cashier?: string; category?: string }
+type Search = { from?: string; to?: string; cashier?: string; category?: string } & PageSearch
 
 export const Route = createFileRoute('/laporan/$jenis')({
   validateSearch: (s): Search => ({
@@ -23,8 +26,11 @@ export const Route = createFileRoute('/laporan/$jenis')({
     ...(typeof s.to === 'string' ? { to: s.to } : {}),
     ...(typeof s.cashier === 'string' && s.cashier ? { cashier: s.cashier } : {}),
     ...(typeof s.category === 'string' && s.category ? { category: s.category } : {}),
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
   }),
-  loaderDeps: ({ search }) => search,
+  // The table's page is cut in the screen (design 71): a new page needs no new report.
+  loaderDeps: ({ search: { page: _p, perPage: _pp, ...filters } }) => filters,
   loader: async ({ params, deps }) => {
     if (!Object.hasOwn(REPORTS, params.jenis)) throw notFound()
     return offlineSafe(loadReport({ data: { kind: REPORTS[params.jenis].kind, ...deps } }))
@@ -312,7 +318,33 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
   // Design 58: "Laporan kasir" leads with each cashier's drawer difference; a tap shows only that cashier's shifts.
   const [cashier, setCashier] = useState<string | null>(null)
   const perCashier = def.kind === 'shifts' && def.columns.some((c) => c.key === 'cashier')
-  const rows = perCashier && cashier ? report.rows.filter((r) => cashierKey(r) === cashier) : report.rows
+  const found = perCashier && cashier ? report.rows.filter((r) => cashierKey(r) === cashier) : report.rows
+  const search = Route.useSearch()
+  const navigate = useNavigate({ from: '/laporan/$jenis' })
+  // 20 rows a page on screen (design 71); totals, charts, PDF and CSV come from every row.
+  const { shown, pager } = useLocalPager(found, 'baris', '', {
+    page: search.page,
+    perPage: search.perPage,
+    onPage: (n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }), resetScroll: false }),
+    onPerPage: (n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }), resetScroll: false }),
+  })
+  // Cetak (and the browser's own print) prints every row, not just the page on screen (PR 256 note).
+  const [printAll, setPrintAll] = useState(false)
+  useEffect(() => {
+    const before = () => flushSync(() => setPrintAll(true))
+    const after = () => setPrintAll(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
+  const rows = printAll ? found : shown
+  const pick = (key: string | null) => {
+    setCashier(key)
+    void navigate({ search: (s) => ({ ...s, page: undefined }), resetScroll: false })
+  }
   return (
     <Card id="laporan-cetak" variant="outlined" padding="medium">
       {/* Cetak prints only this card, not the app shell around it (Lakasir swapped body.innerHTML instead). */}
@@ -331,7 +363,7 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
         </Alert>
       )}
       {perCashier && report.rows.length > 0 && (
-        <CashierPanel rows={report.rows} picked={cashier} onPick={setCashier} truncated={!!report.truncated} />
+        <CashierPanel rows={report.rows} picked={cashier} onPick={pick} truncated={!!report.truncated} />
       )}
       {report.rows.length === 0 ? (
         <div className="py-10 text-center">
@@ -363,6 +395,12 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
           </TableBody>
         </Table>
         </div>
+        <div className="print:hidden">{pager}</div>
+        {found.length > shown.length && (
+          <p className="mt-2 text-sm text-default-secondary print:hidden">
+            Total dan grafik dihitung dari semua {report.rows.length.toLocaleString('id-ID')} baris.
+          </p>
+        )}
         </>
       )}
       {report.category && report.rowTotals ? (
