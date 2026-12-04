@@ -5,6 +5,8 @@ import type { Unsold } from '@/lib/unsold'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
 import { periodRange, type BuyerSourceReport, type SourcePeriod } from './-asal-pembeli'
 import { asPromoSearch, chosenWindow, futureStartError, type Promo, type PromoResult, type PromoSearch } from './-hasil-promosi'
+import { perPageFor } from '@/lib/paging.server'
+import type { CashierSummary } from './-reports'
 
 // Server functions for U5 reports. pos-api computes every number (integer rupiah); these only relay.
 
@@ -36,6 +38,12 @@ export type Report = {
   categories?: { id: string; name: string }[]
   category?: { id: string; name: string } | null
   rowTotals?: { qty: number; sales: number; cost: number; grossProfit: number }
+  /** One page (design 71): the rows of the whole table, its page, and figures pos-api took from every row. */
+  rowCount?: number
+  page?: number
+  perPage?: number
+  cashierNames?: string[]
+  cashierSummary?: CashierSummary[]
 }
 export type FieldErrors = Record<string, string>
 export type Failure = { ok: false; status: number; error: string; errors?: FieldErrors }
@@ -75,7 +83,9 @@ export const loadDashboard = createServerFn()
 
 /** A report for `from..to`; with neither date, today in the store's timezone. Bad dates go to pos-api, which names them. */
 export const loadReport = createServerFn()
-  .validator((d: { kind: Kind; from?: string; to?: string; cashier?: string; category?: string }) => d)
+  .validator(
+    (d: { kind: Kind; from?: string; to?: string; cashier?: string; category?: string; page?: number; perPage?: number; shiftCashier?: string }) => d,
+  )
   .handler(async ({ data }) => {
     let { from, to } = data
     if (from === undefined && to === undefined) {
@@ -86,6 +96,12 @@ export const loadReport = createServerFn()
     const query = new URLSearchParams({ from: from ?? '', to: to ?? '' })
     if (data.cashier && data.kind === 'sales') query.set('cashier', data.cashier)
     if (data.category && data.kind === 'products') query.set('category', data.category)
+    // Design 71 rule 5: the screen asks one page; Cetak asks without `page` for every row.
+    if (data.page) {
+      query.set('page', String(data.page))
+      query.set('perPage', String(perPageFor(data.perPage)))
+      if (data.shiftCashier && data.kind === 'shifts') query.set('shiftCashier', data.shiftCashier)
+    }
     return load<Report>(`/reports/${data.kind}?${query}`)
   })
 
@@ -145,6 +161,15 @@ export const loadWidget = createServerFn()
   .handler(({ data }) => load<WidgetJson>(data))
 
 /** UMK-1964 "Laporan kasbon": summary and the customers who still owe (needs reports.view). */
+/** One page of "Laporan kasbon" (design 71 rule 5): the summary over every customer, the rows of one page. */
+export const loadKasbonPage = createServerFn()
+  .validator((d: { filter: KasbonFilter; page?: number; perPage?: number }) => d)
+  .handler(({ data }) =>
+    load<KasbonReport & { rowCount: number; page: number; perPage: number }>(
+      `/reports/receivables?filter=${encodeURIComponent(data.filter)}&page=${data.page ?? 1}&perPage=${perPageFor(data.perPage)}`,
+    ),
+  )
+
 export const loadKasbon = createServerFn()
   .validator((f: KasbonFilter) => f)
   .handler(({ data }) => load<KasbonReport>(`/reports/receivables?filter=${encodeURIComponent(data)}`))

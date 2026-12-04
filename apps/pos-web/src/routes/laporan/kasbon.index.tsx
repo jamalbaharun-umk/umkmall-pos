@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { useLocalPager } from '@/components/list-pager'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { Card } from '@umkmall/ui/compositions'
 import {
   Badge,
@@ -25,7 +26,7 @@ import { rangeLabel } from './-pdf'
 import { useCan } from '@/components/shell'
 import { ScrollCue } from '@/components/scroll-cue'
 import { SCROLL_ROW } from '@/lib/scroll-row'
-import { loadKasbon, rupiah } from './-api'
+import { loadKasbonPage, rupiah } from './-api'
 import {
   customerLine,
   emptyState,
@@ -45,12 +46,12 @@ import { offlineSafe } from './-offline'
 // pos-api's, from the kasbon and the append-only payment book.
 
 export const Route = createFileRoute('/laporan/kasbon/')({
-  validateSearch: (s: Record<string, unknown>): { filter?: KasbonFilter } => {
+  validateSearch: (s: Record<string, unknown>): { filter?: KasbonFilter } & PageSearch => {
     const filter = parseFilter(s.filter)
-    return filter === 'all' ? {} : { filter }
+    return { ...(filter === 'all' ? {} : { filter }), page: pageOf(s.page), perPage: perPageOf(s.perPage) }
   },
-  loaderDeps: ({ search }) => ({ filter: search.filter ?? 'all' }),
-  loader: ({ deps }) => offlineSafe(loadKasbon({ data: deps.filter })),
+  loaderDeps: ({ search }) => ({ filter: search.filter ?? 'all', page: search.page, perPage: search.perPage }),
+  loader: ({ deps }) => offlineSafe(loadKasbonPage({ data: deps })),
   component: KasbonPage,
   pendingComponent: KasbonPending,
   errorComponent: ({ error }) => <ReportError error={error} />,
@@ -107,7 +108,16 @@ function KasbonPage() {
             Hanya 5.000 pelanggan pertama yang ditampilkan; ringkasan di atas tetap mencakup semuanya.
           </p>
         )}
-        {rows.length === 0 ? <EmptyList filter={filter} customers={summary.customers} onShowAll={() => setFilter('all')} /> : <CustomerList key={filter} rows={rows} />}
+        {result.data.rowCount === 0 ? <EmptyList filter={filter} customers={summary.customers} onShowAll={() => setFilter('all')} /> : <CustomerList rows={rows} />}
+        <ListPager
+          page={result.data.page}
+          perPage={result.data.perPage}
+          total={result.data.rowCount}
+          shown={rows.length}
+          noun="pelanggan"
+          onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+          onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
+        />
       </Panel>
       <ExportDialog open={exportOpen} onOpenChange={setExportOpen} initial={filter} />
     </ReportLayout>
@@ -179,9 +189,7 @@ function StatusBadge({ r }: { r: KasbonCustomer }) {
 }
 
 /** A list of cards on a phone, a table from `md` (design: mobile list, desktop table). */
-function CustomerList({ rows: all }: { rows: KasbonCustomer[] }) {
-  // 20 customers a page (design 71); the tiles, PDF and CSV count every customer.
-  const { shown: rows, pager } = useLocalPager(all, 'pelanggan')
+function CustomerList({ rows }: { rows: KasbonCustomer[] }) {
   return (
     <>
       <ul className="divide-y divide-default-primary md:hidden">
@@ -240,7 +248,6 @@ function CustomerList({ rows: all }: { rows: KasbonCustomer[] }) {
           </TableBody>
         </Table>
       </div>
-      {pager}
     </>
   )
 }
