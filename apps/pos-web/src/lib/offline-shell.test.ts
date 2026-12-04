@@ -47,9 +47,9 @@ function boot(network: { current: Net }) {
     return answer
   }
   const withMode = (r: Request) => new Proxy(r, { get: (t, k) => (k === 'mode' ? 'navigate' : Reflect.get(t, k, t)) })
-  const message = (data: string) => {
+  const message = (data: string, ports: { postMessage: (m: unknown) => void }[] = []) => {
     let done: Promise<unknown> = Promise.resolve()
-    handlers.message({ data, waitUntil: (p: Promise<unknown>) => (done = p) })
+    handlers.message({ data, ports, waitUntil: (p: Promise<unknown>) => (done = p) })
     return done
   }
   return { send, message, stores, cached: async (p: string) => (await open('pos-kasir-shell-v1')).match(p) }
@@ -132,6 +132,18 @@ describe('offline till shell (sw.js)', () => {
     }
     await sw.send('/kasir', { navigate: true })
     expect(await sw.cached('/kasir')).toBeUndefined()
+  })
+
+  it('a sign-in done by a server function (forget-till) deletes the copy and answers once it is gone', async () => {
+    network.current = async () => html('the owner till')
+    await sw.send('/kasir', { navigate: true })
+    expect(await sw.cached('/kasir')).toBeTruthy()
+    const answers: unknown[] = []
+    await sw.message('forget-till', [{ postMessage: (m) => answers.push(m) }])
+    expect(await sw.cached('/kasir')).toBeUndefined()
+    expect(answers).toEqual(['forgotten'])
+    network.current = offline
+    await expect(sw.send('/kasir', { navigate: true })).rejects.toThrow('Failed to fetch')
   })
 
   it('leaves server functions, other pages and other writes to the network', async () => {

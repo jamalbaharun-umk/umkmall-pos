@@ -3,6 +3,8 @@
 // shell) to the helper. Pure browser code: localStorage's `storage` event reaches the other tabs, BroadcastChannel
 // too where it exists; either one is enough.
 
+import { forgetTillCopy } from './offline-shell'
+
 export const SESSION_SIGNAL_KEY = 'pos.session.changed'
 const CHANNEL = 'pos-session'
 // This tab's own id: a BroadcastChannel message also reaches another channel object of the SAME tab (the root's
@@ -32,17 +34,18 @@ export function announceSessionChange(now = Date.now()): void {
 const TOAST_KEY = 'pos.toast.after-reload'
 
 /**
- * The acting tab: announce, then load the till afresh (no cached owner page or shell survives). `toast` is shown
+ * The acting tab: announce, then load the till afresh once the offline worker dropped its /kasir copy (no cached owner
+ * page or shell survives). `toast` is shown
  * once the new page has loaded (`takeToastAfterReload`), so the success message is not lost to the reload.
  */
 export function switchSessionAndReload(toast?: string, path = '/kasir'): void {
   announceSessionChange()
+  void forgetTillCopy().then(() => window.location.replace(path))
   try {
     if (toast) sessionStorage.setItem(TOAST_KEY, toast)
   } catch {
     // no storage: the reload goes on without the message
   }
-  window.location.replace(path)
 }
 
 /** The message a session swap left for this page load, read once. */

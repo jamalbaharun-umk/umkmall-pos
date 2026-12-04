@@ -43,3 +43,28 @@ export function refreshTillCopyOnOpen(): void {
   }
   refreshTillCopy()
 }
+
+/**
+ * Called after a sign-in or a session swap done by a server function (PIN, WhatsApp code, helper start and end): the
+ * worker deletes the previous person's /kasir copy. Resolves once it did, or after `waitMs` when no worker answers,
+ * so a sign-in never hangs on it.
+ */
+export function forgetTillCopy(waitMs = 1000): Promise<void> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return Promise.resolve()
+  const worker = navigator.serviceWorker.controller
+  if (!worker || typeof MessageChannel === 'undefined') return Promise.resolve()
+  return new Promise<void>((done) => {
+    const timer = setTimeout(done, waitMs)
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => {
+      clearTimeout(timer)
+      done()
+    }
+    try {
+      worker.postMessage('forget-till', [channel.port2])
+    } catch {
+      clearTimeout(timer)
+      done()
+    }
+  })
+}

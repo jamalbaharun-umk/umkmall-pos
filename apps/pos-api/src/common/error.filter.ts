@@ -37,7 +37,11 @@ function pgCode(err: unknown): string | undefined {
 export function toResponse(err: unknown): { status: number; body: Body } {
   if (err instanceof HttpException) {
     const status = err.getStatus();
-    if (status === 413) {
+    const coded =
+      typeof err.getResponse() === 'object' &&
+      (err.getResponse() as { code?: unknown }).code !== undefined;
+    // multer's image limit (no code of ours); a 413 a route throws with its own code keeps it.
+    if (status === 413 && !coded) {
       const message = 'Ukuran gambar maksimal 2 MB';
       return { status: 422, body: { message, errors: { file: message } } };
     }
@@ -79,6 +83,14 @@ export function toResponse(err: unknown): { status: number; body: Body } {
   const e = err as { type?: string; status?: number } | undefined;
   if (e?.type === 'entity.parse.failed')
     return { status: 400, body: { message: 'Format data tidak valid' } };
+  // Body-parser refusals before any route (security audit 2026-12-04): their own status, never a 500.
+  if (e?.type === 'entity.too.large')
+    return {
+      status: 413,
+      body: { message: 'Data yang dikirim terlalu besar' },
+    };
+  if (e?.type === 'encoding.unsupported' || e?.type === 'charset.unsupported')
+    return { status: 415, body: { message: 'Format data tidak didukung' } };
   switch (pgCode(err)) {
     case '23505':
       return { status: 409, body: { message: 'Data ini sudah ada' } };

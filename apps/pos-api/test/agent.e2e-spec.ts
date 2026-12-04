@@ -8,6 +8,10 @@ import { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import postgres from 'postgres';
 import request from 'supertest';
+import {
+  MCP_MAX_BATCH,
+  MCP_REQUESTS_PER_MINUTE,
+} from '../src/agent/agent.controller';
 import { withMargins } from '../src/agent/hpp';
 import { AGENT_TOOL_NAMES, redact, V3_SOLUTIONS } from '../src/agent/tools';
 import { InsightsService } from '../src/insights/insights.service';
@@ -2356,6 +2360,36 @@ describe('UMKMall agent: session and MCP tools', () => {
       } finally {
         process.env.NODE_ENV = was;
       }
+    });
+
+    it('counts each message of a JSON-RPC batch, and refuses a batch over MCP_MAX_BATCH', async () => {
+      const store = await createStore();
+      const auth = `Bearer ${await agentToken(store.userId)}`;
+      const batch = (n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          jsonrpc: '2.0',
+          id: i,
+          method: 'tools/list',
+        }));
+      const big = await http()
+        .post('/mcp')
+        .set('Authorization', auth)
+        .send(batch(MCP_MAX_BATCH + 1));
+      expect(big.status).toBe(413);
+      expect(big.body.code).toBe('batch_too_large');
+      const rounds = MCP_REQUESTS_PER_MINUTE / MCP_MAX_BATCH;
+      for (let i = 0; i < rounds; i += 1) {
+        const r = await http()
+          .post('/mcp')
+          .set('Authorization', auth)
+          .send(batch(MCP_MAX_BATCH));
+        expect(r.status).not.toBe(429);
+      }
+      const over = await http()
+        .post('/mcp')
+        .set('Authorization', auth)
+        .send(batch(1));
+      expect(over.status).toBe(429);
     });
 
     // Last in the file: it spends this address's agent-session budget.

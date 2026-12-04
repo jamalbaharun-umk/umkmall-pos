@@ -157,6 +157,21 @@ export const UMKMALL_ACCOUNT_MISSING = 'umkmall_account_missing';
 export const OTP_REQUESTS_PER_WINDOW = 10;
 export const OTP_VERIFIES_PER_WINDOW = 30;
 const OTP_WINDOW_SECONDS = 600;
+/**
+ * Per WhatsApp number, on top of the per-address limits (security audit 2026-12-04): many addresses (an IPv6 /48 has
+ * 65,536 /64s) cannot flood one number with codes or guess one number's code. Counted by a hash of the number, never
+ * the number itself.
+ */
+export const OTP_REQUESTS_PER_PHONE = 5;
+export const OTP_VERIFIES_PER_PHONE = 10;
+/** One key per number however it is written (+62 812…, 62812…, 0812…, 812…, spaces or dashes). */
+export const phoneKey = (phone: string): string => {
+  const digits = phone.replace(/\D/g, '');
+  const local = digits.startsWith('62')
+    ? digits.slice(2)
+    : digits.replace(/^0+/, '');
+  return createHash('sha256').update(`phone:${local}`).digest('hex');
+};
 const UNAVAILABLE =
   'Layanan login UMKMall sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi.';
 const TOO_MANY = 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.';
@@ -190,6 +205,16 @@ export class AuthController {
     OTP_VERIFIES_PER_WINDOW,
     OTP_WINDOW_SECONDS * 1000,
   );
+  private readonly phoneRequestLimit = new WindowLimiter(
+    OTP_REQUESTS_PER_PHONE,
+    OTP_WINDOW_SECONDS * 1000,
+    100_000,
+  );
+  private readonly phoneVerifyLimit = new WindowLimiter(
+    OTP_VERIFIES_PER_PHONE,
+    OTP_WINDOW_SECONDS * 1000,
+    100_000,
+  );
 
   constructor(
     @InjectDb() private readonly db: Db,
@@ -213,6 +238,7 @@ export class AuthController {
     const umkmall = this.nativeOrNotFound();
     const { phone, consent } = parse(OtpRequestBody, body);
     this.limit(this.otpRequestLimit, req, res);
+    this.limitStore(this.phoneRequestLimit, phoneKey(phone), res);
     await this.assertConsent(umkmall, phone, consent, res);
     const sent = await umkmall.call('POST', '/mobile/v1/auth/otp/request', {
       phone,
@@ -239,6 +265,7 @@ export class AuthController {
     const umkmall = this.nativeOrNotFound();
     const { phone, otp, consent } = parse(OtpVerifyBody, body);
     this.limit(this.otpVerifyLimit, req, res);
+    this.limitStore(this.phoneVerifyLimit, phoneKey(phone), res);
     const needed = await this.assertConsent(umkmall, phone, consent, res);
     const verified = await umkmall.call('POST', '/mobile/v1/auth/otp/verify', {
       phone,
@@ -332,6 +359,7 @@ export class AuthController {
     const { phone } = parse(StepUpRequestBody, body);
     this.limit(this.otpRequestLimit, req, res);
     this.limitStore(this.stepUpRequestLimit, s.tenantId, res);
+    this.limitStore(this.phoneRequestLimit, phoneKey(phone), res);
     const sent = await umkmall.call('POST', '/mobile/v1/auth/otp/request', {
       phone,
     });
@@ -360,6 +388,7 @@ export class AuthController {
     const { phone, otp } = parse(StepUpVerifyBody, body);
     this.limit(this.otpVerifyLimit, req, res);
     this.limitStore(this.stepUpVerifyLimit, s.tenantId, res);
+    this.limitStore(this.phoneVerifyLimit, phoneKey(phone), res);
     const verified = await umkmall.call('POST', '/mobile/v1/auth/otp/verify', {
       phone,
       otp,
@@ -461,7 +490,7 @@ export class AuthController {
     OTP_WINDOW_SECONDS * 1000,
   );
 
-  /** Per-store cap on top of the per-address one: a code is never sent to the owner's phone in a flood. */
+  /** A cap by store or by number on top of the per-address one: a code is never sent to one phone in a flood. */
   private limitStore(
     limiter: WindowLimiter,
     tenantId: string,

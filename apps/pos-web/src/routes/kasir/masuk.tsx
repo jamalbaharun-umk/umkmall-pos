@@ -8,6 +8,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { keepOtherDevice, otherDeviceNote } from './-other-device'
 import { loadPicker, myPermissions, pinSignIn } from '../staf/-api'
 import { clearOfflineCaches } from '@/lib/scoped-store'
+import { forgetTillCopy } from '@/lib/offline-shell'
 import { PAIR_MENU_LABEL } from '@/lib/pairing'
 import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
@@ -169,6 +170,7 @@ function PinPad({ staff, onBack }: { staff: { id: string; name: string }; onBack
     setBusy(false)
     setPin('')
     if (res.ok) {
+      await forgetTillCopy() // the offline /kasir copy of whoever used this device before
       rememberCashier(deviceStore(), staff.id)
       keepOtherDevice(tabStore(), res.otherDevice)
       notifySuccess(`Selamat bertugas, ${staff.name}.${otherDeviceNote(res.otherDevice)}`)

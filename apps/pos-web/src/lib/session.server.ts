@@ -123,6 +123,14 @@ export async function refreshOwner(): Promise<string | number> {
 
 /** Signs the owner out of the POS: ends the POS's own UMKMall session (best effort) and drops every session cookie. */
 export async function endOwnerSession(): Promise<void> {
+  // A cashier's session row ends at pos-api too, so a copy of the token stops working now (security audit 2026-12-04).
+  const token = getSessionToken()
+  if (token && sessionKind(token) === 'cashier')
+    await fetch(`${posApiUrl()}/auth/pin/sign-out`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null)
   const native = parseNativeSession(getCookie(NATIVE))
   if (native)
     await fetch(`${posApiUrl()}/auth/umkmall/sign-out`, {

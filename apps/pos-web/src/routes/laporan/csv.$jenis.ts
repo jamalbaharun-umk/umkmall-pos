@@ -32,6 +32,7 @@ export const Route = createFileRoute('/laporan/csv/$jenis')({
           headers: {
             'content-type': 'text/csv; charset=utf-8',
             'content-disposition': `attachment; filename="laporan-${params.jenis}.csv"`,
+            'cache-control': 'no-store',
           },
         })
       },

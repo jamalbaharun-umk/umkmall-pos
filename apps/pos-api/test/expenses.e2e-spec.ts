@@ -1925,7 +1925,7 @@ describe('expense log and profit and loss (UMK-1984)', () => {
         'Barang hilang dan rusak,0,0',
         'Pengeluaran,17100,1000',
         'Untung setelah biaya toko (tanpa pajak),-550,1000',
-        'Pajak (titipan, di luar hasil jualan),2225,500',
+        '"Pajak (titipan, di luar hasil jualan)",2225,500',
         'Pembulatan tunai (di luar hasil jualan),25,0',
         'Bayar pemasok (bukan pengeluaran),4000,0',
         'Pengeluaran: Listrik & air,12000,',

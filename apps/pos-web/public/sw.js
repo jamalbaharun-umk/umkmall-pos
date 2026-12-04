@@ -3,8 +3,10 @@
 // the hashed build assets it used. Nothing else is cached. Server functions and every non-GET request go to the
 // network untouched, so the sale queue sees a lost connection exactly as it does without this worker.
 //
-// Privacy: the copy belongs to whoever was signed in. Signing in or out (POST /masuk/*, POST /keluar) and a /kasir
-// load that no longer answers the till (signed out, session over) delete it, so the next person sees no stale till.
+// Privacy: the copy belongs to whoever was signed in. Signing in or out (POST /masuk/*, POST /keluar), a sign-in or
+// session swap done by a server function (the page posts 'forget-till': PIN, WhatsApp code, helper start and end) and
+// a /kasir load that no longer answers the till (signed out, session over) delete it, so the next person sees no
+// stale till.
 // The page carries no token: the session cookies are httpOnly and never in the HTML.
 
 const CACHE = 'pos-kasir-shell-v1'
@@ -108,7 +110,13 @@ async function asset(request) {
 
 // The page asks for a fresh copy each time the till opens online: a till reached by an in-app link never makes a
 // navigation request of its own.
+// 'forget-till' answers on the port it came with once the copy is gone, so the page navigates only after that.
 self.addEventListener('message', (event) => {
+  if (event.data === 'forget-till') {
+    const port = event.ports && event.ports[0]
+    event.waitUntil(forget().catch(() => {}).then(() => port && port.postMessage('forgotten')))
+    return
+  }
   if (event.data === 'refresh-till') event.waitUntil(till(new Request(new URL(SHELL, self.location.origin), { credentials: 'same-origin' })).catch(() => {}))
 })
 

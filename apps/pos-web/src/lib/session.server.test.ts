@@ -93,6 +93,14 @@ describe('owner session from a WhatsApp sign-in', () => {
     await endOwnerSession()
     expect(cookies.has('pos_umkmall')).toBe(false)
   })
+  it("a cashier's sign-out ends the cashier session at pos-api with its own token", async () => {
+    const cashierToken = `h.${Buffer.from(JSON.stringify({ kind: 'cashier' })).toString('base64url')}.s`
+    cookies.set('pos_session', cashierToken)
+    const calls = posApi(204, {})
+    await endOwnerSession()
+    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/pin/sign-out'])
+    expect(cookies.has('pos_session')).toBe(false)
+  })
 })
 
 describe('a cashier PIN sign-in on a browser the owner used (security audit 2026-12-04)', () => {

@@ -26,6 +26,9 @@ export const AUDIT_EVENTS = {
   purchase_return_undo: 'money',
   // UMK-2167 (design 60): a kasbon past the customer's credit limit, approved by the owner's PIN (or the solo owner).
   kasbon_limit_approval: 'money',
+  // Security audit 2026-12-04: a payment method renamed, its kind changed (only while no sale uses it) or removed.
+  payment_method_update: 'money',
+  payment_method_delete: 'money',
   // UMK-2132: a production run (ingredients out, the finished batch in at its real cost).
   production_run: 'money',
   shift_open: 'shift',

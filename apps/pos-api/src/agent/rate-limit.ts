@@ -12,15 +12,15 @@ export class WindowLimiter {
     private readonly maxKeys = 10_000,
   ) {}
 
-  /** Counts one hit; false when the key is over its limit in the current window. */
-  hit(key: string, now = Date.now()): boolean {
+  /** Counts `count` hits (one by default); false when the key is over its limit in the current window. */
+  hit(key: string, now = Date.now(), count = 1): boolean {
     const w = this.windows.get(key);
     if (!w || now - w.start >= this.windowMs) {
       if (!w && this.windows.size >= this.maxKeys) this.prune(now);
-      this.windows.set(key, { start: now, hits: 1 });
-      return true;
+      this.windows.set(key, { start: now, hits: count });
+      return count <= this.limit;
     }
-    w.hits += 1;
+    w.hits += count;
     return w.hits <= this.limit;
   }
 

@@ -1,5 +1,4 @@
 import {
-  ForbiddenException,
   Body,
   Controller,
   Delete,
@@ -20,7 +19,7 @@ import { Phone, validate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
 import { suppliers } from '../db/schema';
 import { parseId } from '../staff/http';
-import { hasPermission, RequirePermission } from '../staff/require-permission';
+import { RequirePermission } from '../staff/require-permission';
 import { type AuditActor, recordAgentAudit } from '../audit/record';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
@@ -158,12 +157,12 @@ export class SuppliersService {
 export class SuppliersController {
   constructor(private readonly suppliers: SuppliersService) {}
 
+  // Supplier phones and addresses are for purchasing only (security audit 2026-12-04): staff need purchasing.manage,
+  // and UMKMall's agent gets it only with the write consent (pos.write).
   @AgentRoute()
   @Get()
+  @RequirePermission('purchasing.manage')
   async list(@CurrentSession() s: PosSession, @Query() query: unknown) {
-    // Supplier phones and addresses: UMKMall's agent reads them only with the write consent (pos.write).
-    if (s.kind === 'agent' && !hasPermission(s, 'purchasing.manage'))
-      throw new ForbiddenException();
     const q = validate(ListQuery, query);
     if (q.page) return this.suppliers.page(s.tenantId, { ...q, page: q.page });
     return { data: await this.suppliers.list(s.tenantId) };
@@ -177,6 +176,7 @@ export class SuppliersController {
   }
 
   @Get(':id')
+  @RequirePermission('purchasing.manage')
   get(@CurrentSession() s: PosSession, @Param('id') id: string) {
     return this.suppliers.get(s.tenantId, parseId(id));
   }

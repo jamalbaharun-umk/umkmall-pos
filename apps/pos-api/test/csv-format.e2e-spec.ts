@@ -20,7 +20,7 @@ describe('CSV format (UMK-2182)', () => {
         ['plain, comma', 3],
       ],
     );
-    expect(out).toBe('﻿A;B\r\n"x;y";\'=1+1\r\nplain, comma;3\r\n');
+    expect(out).toBe('﻿A;B\r\n"x;y";\'=1+1\r\n"plain, comma";3\r\n');
   });
 
   it('a report download starts with the byte order mark and uses semicolons', async () => {

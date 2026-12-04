@@ -36,6 +36,9 @@ const ContextHeaders = z.object({
  * The MCP server for UMKMall's agent (UMK-1979): Streamable HTTP, stateless (one server per request), behind the
  * agent session of UMK-1978. Owner and cashier sessions are refused: their screens use the REST routes.
  */
+/** The most JSON-RPC messages one POST may carry. */
+export const MCP_MAX_BATCH = 20;
+
 @Controller('mcp')
 export class AgentController {
   private readonly limit = new WindowLimiter(MCP_REQUESTS_PER_MINUTE, 60_000);
@@ -54,7 +57,17 @@ export class AgentController {
     @Body() body: unknown,
   ): Promise<void> {
     if (s.kind !== 'agent') throw new ForbiddenException();
-    if (!this.limit.hit(s.tenantId))
+    // A JSON-RPC batch counts each of its messages (security audit 2026-12-04): one POST of 100 tool calls is 100.
+    const messages = Array.isArray(body) ? body.length : 1;
+    if (messages > MCP_MAX_BATCH)
+      throw new HttpException(
+        {
+          message: 'Terlalu banyak perintah dalam satu permintaan agent',
+          code: 'batch_too_large',
+        },
+        413,
+      );
+    if (!this.limit.hit(s.tenantId, Date.now(), Math.max(messages, 1)))
       throw new HttpException(
         { message: 'Terlalu banyak permintaan agent, coba lagi sebentar' },
         429,
