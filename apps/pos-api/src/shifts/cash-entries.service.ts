@@ -5,7 +5,7 @@ import { z } from 'zod';
 import {
   codedError,
   formatRupiah,
-  Rupiah,
+  DrawerRupiah,
   UuidField,
 } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
@@ -39,7 +39,7 @@ export const CashEntryInput = z
     direction: z.enum(CASH_DIRECTIONS, {
       errorMap: () => ({ message: 'Pilih kas masuk atau kas keluar' }),
     }),
-    amount: Rupiah.positive('Harus lebih dari 0'),
+    amount: DrawerRupiah.positive('Harus lebih dari 0'),
     reason: z.enum(MANUAL_CASH_REASON_CODES, {
       errorMap: () => ({ message: 'Pilih salah satu alasan' }),
     }),

@@ -1,11 +1,14 @@
 import { createFileRoute, notFound, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { Card } from '@umkmall/ui/compositions'
 import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField, Select } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, loadUnsold, rupiah, type FieldErrors, type Report } from './-api'
 import { UNSOLD_TITLE, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue, type Unsold } from '@/lib/unsold'
-import { cardLayout, cashDiff, cashierSummary, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type Column, type ReportDef } from './-reports'
+import { cardLayout, cashDiff, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type CashierSummary, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
 import { offlineSafe } from './-offline'
@@ -15,7 +18,7 @@ import { downloadPdf } from './-pdf-download'
 import { rangeLabel } from './-pdf'
 import { KIND_BY_JENIS } from './-visuals'
 
-type Search = { from?: string; to?: string; cashier?: string; category?: string }
+type Search = { from?: string; to?: string; cashier?: string; category?: string; shiftCashier?: string } & PageSearch
 
 export const Route = createFileRoute('/laporan/$jenis')({
   validateSearch: (s): Search => ({
@@ -23,11 +26,15 @@ export const Route = createFileRoute('/laporan/$jenis')({
     ...(typeof s.to === 'string' ? { to: s.to } : {}),
     ...(typeof s.cashier === 'string' && s.cashier ? { cashier: s.cashier } : {}),
     ...(typeof s.category === 'string' && s.category ? { category: s.category } : {}),
+    ...(typeof s.shiftCashier === 'string' && s.shiftCashier ? { shiftCashier: s.shiftCashier } : {}),
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
   }),
   loaderDeps: ({ search }) => search,
+  // Design 71 rule 5: pos-api answers one page of rows; totals and the cashier panel come from every row.
   loader: async ({ params, deps }) => {
     if (!Object.hasOwn(REPORTS, params.jenis)) throw notFound()
-    return offlineSafe(loadReport({ data: { kind: REPORTS[params.jenis].kind, ...deps } }))
+    return offlineSafe(loadReport({ data: { kind: REPORTS[params.jenis].kind, ...deps, page: deps.page ?? 1 } }))
   },
   component: ReportPage,
   pendingComponent: ReportPending,
@@ -60,7 +67,7 @@ function ReportPage() {
   const search = Route.useSearch()
   const jenis = Route.useParams().jenis
   const solo = useSolo()
-  const def = soloReport(REPORTS[jenis], solo, result.ok ? result.data.rows : [])
+  const def = soloReport(REPORTS[jenis], solo, result.ok ? (result.data.cashierNames ?? result.data.rows).map((n) => (typeof n === 'string' ? { cashier: n } : n)) : [])
   // A refused range keeps the form, with pos-api's message on the field it names.
   if (!result.ok && result.status !== 422) return <ReportError message={result.error} />
   return (
@@ -298,7 +305,7 @@ function RangeForm({
                 onSelect: () =>
                   void exportWith(() => downloadPdf({ jenis, query: { from, to, category }, label: rangeLabel(from, to) })),
               },
-              { id: 'cetak', label: 'Cetak', disabled: !!serverErrors, onSelect: () => window.print() },
+              { id: 'cetak', label: 'Cetak', disabled: !!serverErrors, onSelect: () => void window.dispatchEvent(new Event(PRINT_ALL)) },
             ]}
           />
           {custom && <Button htmlType="submit" type="primary" color="primary" width="auto">Tampilkan</Button>}
@@ -308,11 +315,54 @@ function RangeForm({
   )
 }
 
+/** Cetak asks the report card to fetch every row, print them and go back to the page on screen. */
+const PRINT_ALL = 'laporan:cetak-semua'
+
 function Printable({ def, report }: { def: ReportDef; report: Report }) {
   // Design 58: "Laporan kasir" leads with each cashier's drawer difference; a tap shows only that cashier's shifts.
-  const [cashier, setCashier] = useState<string | null>(null)
+  const search = Route.useSearch()
+  const navigate = useNavigate({ from: '/laporan/$jenis' })
+  const cashier = search.shiftCashier ?? null
   const perCashier = def.kind === 'shifts' && def.columns.some((c) => c.key === 'cashier')
-  const rows = perCashier && cashier ? report.rows.filter((r) => cashierKey(r) === cashier) : report.rows
+  const rowCount = report.rowCount ?? report.rows.length
+  const pager = (
+    <ListPager
+      page={report.page ?? 1}
+      perPage={report.perPage ?? rowCount}
+      total={rowCount}
+      shown={report.rows.length}
+      noun="baris"
+      onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }), resetScroll: false })}
+      onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }), resetScroll: false })}
+    />
+  )
+  // Cetak prints every row of the range (PR 256 note): it reads the whole report once, prints, and drops it.
+  const [printRows, setPrintRows] = useState<Report['rows'] | null>(null)
+  useEffect(() => {
+    const printAll = async () => {
+      const whole = await loadReport({
+        data: { kind: def.kind, from: report.from, to: report.to, cashier: search.cashier, category: search.category },
+      }).catch(() => null)
+      if (!whole?.ok) {
+        showError(whole ?? { status: 0 }, { action: 'menyiapkan cetakan', fallback: 'Laporan belum bisa dicetak.' })
+        return
+      }
+      const all = perCashier && cashier ? whole.data.rows.filter((r) => cashierKey(r) === cashier) : whole.data.rows
+      flushSync(() => setPrintRows(all))
+      window.print()
+    }
+    const listener = () => void printAll()
+    const after = () => setPrintRows(null)
+    window.addEventListener(PRINT_ALL, listener)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener(PRINT_ALL, listener)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [def.kind, report.from, report.to, search.cashier, search.category, perCashier, cashier])
+  const rows = printRows ?? report.rows
+  const pick = (key: string | null) =>
+    void navigate({ search: (s) => ({ ...s, shiftCashier: key ?? undefined, page: undefined }), resetScroll: false })
   return (
     <Card id="laporan-cetak" variant="outlined" padding="medium">
       {/* Cetak prints only this card, not the app shell around it (Lakasir swapped body.innerHTML instead). */}
@@ -330,10 +380,10 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
           Hanya 5.000 baris pertama yang ditampilkan; total di bawah tetap mencakup seluruh rentang. Unduh CSV atau persempit tanggal.
         </Alert>
       )}
-      {perCashier && report.rows.length > 0 && (
-        <CashierPanel rows={report.rows} picked={cashier} onPick={setCashier} truncated={!!report.truncated} />
+      {perCashier && (report.cashierSummary?.length ?? 0) > 0 && (
+        <CashierPanel people={report.cashierSummary ?? []} picked={cashier} onPick={pick} truncated={!!report.truncated} />
       )}
-      {report.rows.length === 0 ? (
+      {rowCount === 0 ? (
         <div className="py-10 text-center">
           <p className="font-medium text-default-primary [overflow-wrap:anywhere]">
             {report.category ? `Belum ada penjualan ${report.category.name} pada rentang ini` : 'Belum ada data pada rentang ini'}
@@ -363,6 +413,12 @@ function Printable({ def, report }: { def: ReportDef; report: Report }) {
           </TableBody>
         </Table>
         </div>
+        <div className="print:hidden">{pager}</div>
+        {rowCount > report.rows.length && (
+          <p className="mt-2 text-sm text-default-secondary print:hidden">
+            Total dan grafik dihitung dari semua {rowCount.toLocaleString('id-ID')} baris.
+          </p>
+        )}
         </>
       )}
       {report.category && report.rowTotals ? (
@@ -561,17 +617,16 @@ function DiffBadges({ short, over, uncounted = 0 }: { short: number; over: numbe
 
 /** Design 58 "Ringkasan per kasir": the range's shortage and surplus, then one line per cashier, largest shortage first. */
 function CashierPanel({
-  rows,
+  people,
   picked,
   onPick,
   truncated,
 }: {
-  rows: Report['rows']
+  people: CashierSummary[]
   picked: string | null
   onPick: (id: string | null) => void
   truncated: boolean
 }) {
-  const people = cashierSummary(rows)
   const short = people.reduce((n, p) => n + p.short, 0)
   const over = people.reduce((n, p) => n + p.over, 0)
   const uncounted = people.reduce((n, p) => n + p.shifts - p.counted, 0)

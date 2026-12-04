@@ -1980,6 +1980,9 @@ function PayDialog({
             onPointerDown={(e) => {
               pointerPick.current = e.pointerType === 'mouse'
             }}
+            // A press on the method already chosen changes nothing; the flag goes once the click is through, so a
+            // later arrow-key pick keeps its focus.
+            onPointerUp={() => setTimeout(() => (pointerPick.current = false), 0)}
           >
           <SegmentedControl
             aria-label="Metode pembayaran"

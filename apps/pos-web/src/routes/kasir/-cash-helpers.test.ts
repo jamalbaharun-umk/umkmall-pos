@@ -37,6 +37,13 @@ describe('cashFormErrors', () => {
       {},
     )
   })
+  it('refuses one entry above Rp100.000.000, the drawer cap, in or out', () => {
+    const inForm = { ...form, direction: 'in' as const, reason: 'tambah_modal' }
+    expect(cashFormErrors({ ...inForm, amount: 100_000_000 }, reasons, 0)).toEqual({})
+    expect(cashFormErrors({ ...inForm, amount: 100_000_001 }, reasons, 0).amount).toBe(
+      'Paling banyak Rp100.000.000 sekali catat. Periksa lagi angkanya.',
+    )
+  })
   it('needs an amount above 0 and a reason of this direction', () => {
     expect(cashFormErrors({ ...form, amount: 0 }, reasons, 100).amount).toBe('Harus lebih dari Rp0')
     expect(cashFormErrors({ ...form, reason: 'tambah_modal' }, reasons, 1_000_000).reason).toBe('Pilih salah satu alasan')

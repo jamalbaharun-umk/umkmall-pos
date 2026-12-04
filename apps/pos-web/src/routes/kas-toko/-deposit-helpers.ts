@@ -1,6 +1,7 @@
 // Pure helpers for the collector deposit screens (UMK-1924 U3, UMK-1963, design feature 21). pos-api decides every
 // refusal and every figure; these check obvious mistakes before sending and word the results.
 import { rupiah } from '../pengeluaran/-helpers'
+import { DRAWER_AMOUNT_TOO_BIG, MAX_DRAWER_CASH } from '../../lib/money-out'
 
 /** One row of GET /store-cash `collectors`: what a collector took outside a shift and still holds. */
 export type CollectorCash = {
@@ -46,6 +47,7 @@ export function depositErrors(f: DepositForm, collectors: CollectorCash[]): Part
   const who = collectors.find((c) => c.collectorId === f.collectorId)
   if (!who) errors.collectorId = 'Pilih siapa yang menyerahkan uang'
   if (!(f.amount > 0)) errors.amount = 'Harus lebih dari Rp0'
+  else if (f.amount > MAX_DRAWER_CASH) errors.amount = DRAWER_AMOUNT_TOO_BIG
   else if (who && f.amount > who.outstanding)
     errors.amount = `Jumlah melebihi uang yang belum disetor (${rupiah(who.outstanding)})`
   return errors

@@ -5,5 +5,8 @@
 export const BIG_AMOUNT = 10_000_000
 /** pos-api's cap on a shift's opening amount (`MAX_OPENING_CASH` in shifts.controller.ts). */
 export const MAX_OPENING_CASH = 100_000_000
+/** pos-api's cap on one drawer movement: cash in or out by hand, a deposit, a correction (`MAX_DRAWER_CASH`). */
+export const MAX_DRAWER_CASH = 100_000_000
+export const DRAWER_AMOUNT_TOO_BIG = 'Paling banyak Rp100.000.000 sekali catat. Periksa lagi angkanya.'
 
 export const needsExtraCheck = (amount: number) => amount > BIG_AMOUNT
