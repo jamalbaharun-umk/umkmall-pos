@@ -80,3 +80,12 @@ export function writeCart(cart: SavedCart) {
     // storage unavailable: the bill just is not kept across pages
   }
 }
+
+/**
+ * Plan 2026-12-04-001 D5: the saved lines come back after their products were resolved; a line the cashier tapped
+ * meanwhile stays (it wins over a saved line of the same product and unit), the saved ones come first.
+ */
+export function mergeRestored<L extends { product: { id: string }; unit: string | null }>(saved: L[], now: L[]): L[] {
+  const tapped = new Set(now.map(entryKey))
+  return [...saved.filter((l) => !tapped.has(entryKey(l))), ...now]
+}

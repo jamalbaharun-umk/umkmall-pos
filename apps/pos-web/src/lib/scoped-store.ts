@@ -16,8 +16,19 @@ export function scopedStore(store: Store | null, actorId: string): Store | null 
   }
 }
 
-/** Removes the kept customers, balances and warm-up times of every actor from this device (sign-out). */
+/** The IndexedDB database of the till's device catalog (plan 2026-12-04-001), one record per actor. */
+export const TILL_CATALOG_DB = 'pos-till-catalog'
+
+/**
+ * Removes the kept customers, balances and warm-up times of every actor from this device (sign-out), and the till's
+ * device catalog.
+ */
 export function clearOfflineCaches(storage: Storage | null = safeLocalStorage()) {
+  try {
+    if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase(TILL_CATALOG_DB)
+  } catch {
+    // blocked storage keeps nothing to clear
+  }
   if (!storage) return
   try {
     const doomed: string[] = []

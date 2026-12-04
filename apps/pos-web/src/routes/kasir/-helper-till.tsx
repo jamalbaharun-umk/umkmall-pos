@@ -1,10 +1,10 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { Alert, Badge, Button, Card, Dialog, Icon, SegmentedControl, Text, TextField } from '@umkmall/ui'
+import { Alert, Badge, Button, Card, Dialog, Icon, SegmentedControl, Spinner, Text, TextField } from '@umkmall/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { GuideButton } from '@/components/guide'
 import { Empty, ErrorText, rupiah } from '@/components/pos-page'
-import { useHelper } from '@/components/shell'
+import { useActorId, useHelper } from '@/components/shell'
 import { showError } from '@/lib/feedback'
 import { switchSessionAndReload } from '@/lib/session-signal'
 import { createSale, endHelper, quoteCart, type PaymentMethod, type Product } from './-api'
@@ -32,7 +32,10 @@ import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, stockState } from '
 import { pinDigits } from './-void-helpers'
 import { VariantPicker } from './-variant-picker'
 import { VariantTile } from './-variant-tile'
-import { matchesWords, tilesOf } from './-variant-tiles'
+import { tilesOf, type Tile } from './-variant-tiles'
+import { DEVICE_CATALOG_NOTE, NO_DEVICE_CATALOG, shownLabel } from './-catalog'
+import { CatalogMore, offlineNow } from './-catalog-ui'
+import { useTillCatalog } from './-use-till-catalog'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42): the till a helper sees while the owner's session is parked. Products,
 // cart and Bayar only: no menu, no discount, no manual price, no voucher, member or kasbon, no online payment, no
@@ -45,6 +48,7 @@ const NO_ANSWER = 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.'
 
 export function HelperTill({
   products,
+  productsTotal,
   taxBps,
   methods: allMethods,
   qris,
@@ -53,12 +57,16 @@ export function HelperTill({
   /** False when the owner's shift is closed: the helper cannot sell until the owner opens one. */
   hasShift: boolean
   products: Product[]
+  /** Plan 2026-12-04-001: how many products the store sells in all; a search asks pos-api for the rest. */
+  productsTotal: number
   taxBps: number
   methods: PaymentMethod[]
   qris: Qris
 }) {
   const helper = useHelper()
-  const [q, setQ] = useState('')
+  // The helper till has no category tabs; the search pages through pos-api like the cashier's (plan 2026-12-04-001).
+  const catalog = useTillCatalog({ first: products, firstTotal: productsTotal, categories: [], actorId: useActorId() })
+  const { q, setQ, shown } = catalog
   const [cart, setCart] = useState<Line[]>([])
   const [picking, setPicking] = useState<Product>()
   const [soldOut, setSoldOut] = useState<string>()
@@ -71,9 +79,14 @@ export function HelperTill({
   )
 
   // Every word must match (UMK-2165), and a product's sizes and colours share one tile with a picker (UMK-2163).
-  const shown = useMemo(() => products.filter((p) => matchesWords(p, q)), [q, products])
   const tiles = useMemo(() => tilesOf(shown), [shown])
   const [variantTile, setVariantTile] = useState<{ groupId: string; name: string }>()
+  const [variantRows, setVariantRows] = useState<Product[]>([])
+  const openVariantTile = (t: Extract<Tile, { kind: 'group' }>) => {
+    setVariantRows(t.variants)
+    setVariantTile({ groupId: t.groupId, name: t.name })
+    void catalog.variantRows(t.groupId, t.variants).then((rows) => setVariantRows(rows.length ? rows : t.variants))
+  }
 
   // pos-api prices the cart (unit and wholesale tier); a quote of an older cart is never used.
   const sig = cartSignature(cart)
@@ -145,6 +158,16 @@ export function HelperTill({
           </div>
         </div>
         {soldOut && <ErrorText>{soldOut}</ErrorText>}
+        {catalog.source === 'device' && (
+          <Alert variant="warning" size="small" role="status">
+            {DEVICE_CATALOG_NOTE}
+          </Alert>
+        )}
+        {catalog.loading && (
+          <div role="status" className="flex items-center gap-2 text-sm text-default-secondary">
+            <Spinner /> Mencari produk…
+          </div>
+        )}
         {!hasShift ? (
           <Card>
             <Empty
@@ -152,11 +175,20 @@ export function HelperTill({
               hint="Penjualan pembantu masuk ke sesi kasir pemilik. Kembali ke pemilik untuk membuka sesi kasir."
             />
           </Card>
-        ) : products.length === 0 ? (
+        ) : products.length === 0 && productsTotal === 0 && !q.trim() ? (
           <Card>
             <Empty title="Belum ada produk aktif" hint="Minta pemilik menambahkan produk di Katalog." />
           </Card>
-        ) : shown.length === 0 ? (
+        ) : catalog.failed ? (
+          <Card>
+            <div role="alert" className="space-y-3 p-4">
+              <ErrorText>{offlineNow() ? NO_DEVICE_CATALOG : 'Produk belum bisa dicari. Periksa koneksi lalu coba lagi.'}</ErrorText>
+              <Button width="auto" type="outline" onClick={catalog.retry}>
+                Coba lagi
+              </Button>
+            </div>
+          </Card>
+        ) : shown.length === 0 && catalog.loading ? null : shown.length === 0 ? (
           <Card>
             <Empty title="Produk tidak ditemukan" hint="Coba kata lain." />
           </Card>
@@ -169,7 +201,7 @@ export function HelperTill({
                     key={t.key}
                     tile={t}
                     count={t.variants.reduce((n, v) => n + baseQtyInCart(cart, v.id), 0)}
-                    onOpen={() => setVariantTile({ groupId: t.groupId, name: t.name })}
+                    onOpen={() => openVariantTile(t)}
                   />
                 )
               const p = t.product
@@ -201,6 +233,16 @@ export function HelperTill({
               )
             })}
           </ul>
+        )}
+        {hasShift && !catalog.failed && shown.length > 0 && (
+          <CatalogMore
+            label={shownLabel(shown.length, catalog.total)}
+            hasMore={catalog.hasMore}
+            loading={catalog.loadingMore}
+            onMore={() =>
+              void catalog.loadMore().catch((e: unknown) => showError(e, { action: 'memuat produk berikutnya', retry: () => void catalog.loadMore() }))
+            }
+          />
         )}
       </section>
 
@@ -295,7 +337,7 @@ export function HelperTill({
       <VariantPicker
         groupId={variantTile?.groupId}
         name={variantTile?.name ?? ''}
-        products={products}
+        products={variantRows}
         onClose={() => setVariantTile(undefined)}
         onPick={(product) => {
           setVariantTile(undefined)
