@@ -254,3 +254,23 @@ export const historyRange = (search: { from?: string; to?: string; q?: string },
   if (search.from || search.to || search.q) return { from: search.from, to: search.to, isDefault: false }
   return { from: storeDay(HISTORY_DEFAULT_DAYS - 1, now), to: storeDay(0, now), isDefault: true }
 }
+
+/**
+ * g68g-03: the parts of a total on one short line ("subtotal Rp5.000 − diskon Rp500 + pajak 11% Rp450"), for the
+ * total in the pay sheet's bottom block; undefined when the total is just the subtotal.
+ */
+export function totalBreakdown(
+  subtotal: number,
+  discount: number,
+  tax: number,
+  taxBps: number,
+  money: (n: number) => string,
+  compact = false,
+): string | undefined {
+  if (discount <= 0 && tax <= 0) return undefined
+  // `compact` fits one line beside the total on a 360 px phone: no "subtotal" word, no tax rate.
+  const parts = [compact ? money(subtotal) : `subtotal ${money(subtotal)}`]
+  if (discount > 0) parts.push(`− diskon ${money(discount)}`)
+  if (tax > 0) parts.push(compact ? `+ pajak ${money(tax)}` : `+ pajak ${taxBps / 100}% ${money(tax)}`)
+  return parts.join(' ')
+}
