@@ -11,6 +11,7 @@ import type { CashTotals } from './-shift-helpers'
 import type { QuickProductBody } from './-quick-product'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
 import { tillCodeOf } from './-refusal-code'
+import { IDS_PER_LOOKUP, tillProductsPath, type TillCategory } from './-catalog'
 import { asTillProduct } from './-stock'
 import { storeHeaderOf } from './-store-header-lines'
 import type { BuyerSource } from './-buyer-source'
@@ -62,6 +63,8 @@ export type Product = {
   variantGroupName?: string | null
   variantSize?: string | null
   variantColor?: string | null
+  /** The product's barcodes, so a scan finds it on the device without signal (plan 2026-12-04-001). */
+  barcodes?: string[]
 }
 export type SaleRow = {
   id: string
@@ -270,10 +273,11 @@ export const loadCashier = createServerFn().handler(async () => {
   const pinRequired = discountPinRequired !== false
   const noQris = { configured: false, version: '' }
   if (!shift)
-    return { shift: null, lastClosing: lastClosing ?? null, pinRequired, products: [], taxBps: 0, buyerSourceEnabled: false, methods: [] as PaymentMethod[], qris: noQris, chargeable: [] as string[], onlineUnavailable: false, banks: {} as Record<string, Bank[]> }
-  // shortcut: first 100 active products, searched in the browser; add server search when catalogs grow.
+    return { shift: null, lastClosing: lastClosing ?? null, pinRequired, products: [], productsTotal: 0, categories: [] as TillCategory[], taxBps: 0, buyerSourceEnabled: false, methods: [] as PaymentMethod[], qris: noQris, chargeable: [] as string[], onlineUnavailable: false, banks: {} as Record<string, Bank[]> }
+  // Plan 2026-12-04-001: the first page of what the till sells, with the categories that have something to sell. A
+  // search, a category or "Muat lagi" asks pos-api for the rest (`searchTillProducts`).
   const [page, settings, methods, profile, chargeable] = await Promise.all([
-    load<{ data: Product[] }>('/catalog/products?perPage=100&use=sale'),
+    load<{ data: Product[]; total: number; categories?: TillCategory[] }>(tillProductsPath({ facets: true })),
     load<{ taxBps: number; buyerSourceEnabled?: boolean }>('/sales/settings'),
     load<{ data: PaymentMethod[] }>('/payment-methods'),
     // UMK-1992: any session reads the profile; only the QRIS flag and a cache-busting stamp are used here.
@@ -286,7 +290,9 @@ export const loadCashier = createServerFn().handler(async () => {
     shift,
     lastClosing: null as LastClosing | null,
     pinRequired,
-    products: page.data.filter((p) => p.isActive).map(asTillProduct),
+    products: page.data.map(asTillProduct),
+    productsTotal: page.total,
+    categories: page.categories ?? [],
     taxBps: settings.taxBps,
     // V3-08: the pay screen asks "Pembeli tahu dari" only while the store turned it on.
     buyerSourceEnabled: settings.buyerSourceEnabled === true,
@@ -297,6 +303,37 @@ export const loadCashier = createServerFn().handler(async () => {
     banks: chargeable.banks,
   }
 })
+
+export type TillPage = { data: Product[]; total: number }
+
+/** Plan 2026-12-04-001 D3: one page of what the till sells matching a search and a category (pos-api searches). */
+export const searchTillProducts = createServerFn()
+  .validator((d: { q: string; categoryId: string; page: number }) => d)
+  .handler(async ({ data }): Promise<TillPage> => {
+    const page = Number.isInteger(data.page) && data.page > 0 ? Math.min(data.page, 1000) : 1
+    const r = await load<TillPage>(tillProductsPath({ q: String(data.q ?? ''), categoryId: String(data.categoryId ?? ''), page }))
+    return { data: r.data.map(asTillProduct), total: r.total }
+  })
+
+/** D5: the till's products with these ids (a saved cart or a reopened hold past the first page). */
+export const loadTillProductsByIds = createServerFn()
+  .validator((ids: string[]) => (Array.isArray(ids) ? ids.filter((x) => typeof x === 'string' && UUID.test(x)).slice(0, IDS_PER_LOOKUP) : []))
+  .handler(async ({ data }): Promise<Product[]> => {
+    if (data.length === 0) return []
+    const r = await load<TillPage>(tillProductsPath({ ids: data }))
+    return r.data.map(asTillProduct)
+  })
+
+/** D6: the sellable rows of one variant group, wherever they sit in the list. */
+export const loadVariantRows = createServerFn()
+  .validator((groupId: string) => (typeof groupId === 'string' && UUID.test(groupId) ? groupId : ''))
+  .handler(async ({ data }): Promise<Product[]> => {
+    if (!data) return []
+    const r = await load<TillPage>(tillProductsPath({ variantGroupId: data }))
+    return r.data.map(asTillProduct)
+  })
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 async function chargeableMethods(): Promise<OnlineMethodsResult> {
   const res = await api('/online-payments/methods').catch(() => null)

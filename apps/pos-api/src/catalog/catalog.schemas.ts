@@ -186,6 +186,25 @@ export const ProductQuery = z.object({
   cost: z.enum(['missing']).optional(),
   // V3-13: "Siap tampil", chosen for the Etalase and eligible.
   storefront: z.enum(['ready']).optional(),
+  // The till (plan 2026-12-04-001): `active` lists only products on sale (or only those switched off); `ids` resolves
+  // a saved cart or a reopened hold whose products are past the first page; `variantGroupId` is one variant tile's
+  // rows; `facets=categories` answers the categories that have a matching product, with counts, for the till's tabs.
+  active: z.enum(['true', 'false']).optional(),
+  ids: z
+    .string()
+    .trim()
+    .transform((v) => [
+      ...new Set(
+        v
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean),
+      ),
+    ])
+    .pipe(z.array(Uuid).min(1).max(100))
+    .optional(),
+  variantGroupId: Uuid.optional(),
+  facets: z.enum(['categories']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   perPage: z.coerce.number().int().min(1).max(100).default(20),
 });

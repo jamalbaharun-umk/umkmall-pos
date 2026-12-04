@@ -236,7 +236,6 @@ export class CatalogService {
 
   async listProducts(tenantId: string, q: ProductQuery) {
     const filters = [this.live(tenantId)];
-    if (q.categoryId) filters.push(eq(products.categoryId, q.categoryId));
     if (q.sku) filters.push(eq(products.sku, q.sku));
     if (q.type) filters.push(eq(products.type, q.type));
     // UMK-2125: the till lists what can be sold (never an ingredient); the stock pickers list the stocked types.
@@ -245,6 +244,10 @@ export class CatalogService {
       filters.push(inArray(products.type, [...STOCKED_TYPES]));
     if (q.use === 'purchase')
       filters.push(inArray(products.type, [...STOCKED_TYPES, 'non_stock']));
+    if (q.active) filters.push(eq(products.isActive, q.active === 'true'));
+    if (q.ids) filters.push(inArray(products.id, q.ids));
+    if (q.variantGroupId)
+      filters.push(eq(products.variantGroupId, q.variantGroupId));
     if (q.barcode)
       filters.push(
         sql`exists (select 1 from ${productBarcodes} b where b.product_id = ${products.id} and b.code = ${q.barcode})`,
@@ -260,6 +263,9 @@ export class CatalogService {
         ),
       );
     }
+    // The till's category tabs follow the search, never the category itself (every tab stays reachable).
+    const facetWhere = and(...filters);
+    if (q.categoryId) filters.push(eq(products.categoryId, q.categoryId));
     // Counts for the "Menipis (n)" / "Habis (n)" filters follow the search and category, not the stock filter.
     const countsWhere = and(...filters);
     if (q.stock) filters.push(this.stockStateIs(tenantId, q.stock));
@@ -293,6 +299,20 @@ export class CatalogService {
         .from(products)
         .where(countsWhere),
     ]);
+    const facets =
+      q.facets === 'categories'
+        ? await this.db
+            .select({
+              id: categories.id,
+              name: categories.name,
+              count: sql<number>`count(*)::int`,
+            })
+            .from(products)
+            .innerJoin(categories, eq(categories.id, products.categoryId))
+            .where(facetWhere)
+            .groupBy(categories.id, categories.name)
+            .orderBy(asc(categories.name), asc(categories.id))
+        : undefined;
     const [codes, pricing, onHand, makeable, produced] = await Promise.all([
       this.barcodesOf(rows.map((r) => r.id)),
       loadPricing(
@@ -335,6 +355,7 @@ export class CatalogService {
       },
       // UMK-2130: "Modal belum diisi (n)", following the search and category like the stock counts.
       costMissingCount: stockCounts.costMissing,
+      ...(facets ? { categories: facets } : {}),
     };
   }
 

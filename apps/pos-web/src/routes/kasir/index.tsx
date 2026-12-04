@@ -35,7 +35,6 @@ import {
   loadMemberCredit,
   loadOfflineSnapshot,
   pickMembers,
-  findProductByBarcode,
   holdCart,
   takeHold,
   loadCashier,
@@ -57,7 +56,7 @@ import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf 
 import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
-import { readCart, restoreCart, writeCart } from './-cart'
+import { mergeRestored, readCart, restoreCart, writeCart } from './-cart'
 import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, overStock, overStockMessage, soldOutMessage, stockLabel, stockState } from './-stock'
 import {
   addEntry,
@@ -143,6 +142,9 @@ import { DiscountDialog, type DiscountTarget } from './-discount-dialog'
 import { VariantPicker } from './-variant-picker'
 import { VariantTile } from './-variant-tile'
 import { matchesWords, tilesOf, type Tile } from './-variant-tiles'
+import { ALL_CATEGORIES, DEVICE_CATALOG_NOTE, isBrowsingFirstPage, missingIds, NO_DEVICE_CATALOG, shownLabel, type TillCategory } from './-catalog'
+import { CatalogMore, offlineNow } from './-catalog-ui'
+import { useTillCatalog } from './-use-till-catalog'
 import { QuickProductDialog } from './-quick-product-dialog'
 import {
   breakdown,
@@ -191,17 +193,17 @@ export const Route = createFileRoute('/kasir/')({
 })
 
 function CashierPage() {
-  const { shift, lastClosing, pinRequired, products, taxBps, buyerSourceEnabled, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
+  const { shift, lastClosing, pinRequired, products, productsTotal, categories, taxBps, buyerSourceEnabled, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
   const { menunggu, pembantu } = Route.useSearch()
   const helper = useIsHelper()
   const owner = useIsOwner()
   useEffect(refreshTillCopy, []) // off-till-08: keep this device's offline copy of the till current
   // UMK-2124: a helper session gets the sales-only till, whatever the shift (pos-api refuses a sale without one).
-  if (helper) return <HelperTill hasShift={shift !== null} products={products} taxBps={taxBps} methods={methods} qris={qris} />
+  if (helper) return <HelperTill hasShift={shift !== null} products={products} productsTotal={productsTotal} taxBps={taxBps} methods={methods} qris={qris} />
   return (
     <>
       {shift ? (
-        <Register products={products} taxBps={taxBps} buyerSourceEnabled={buyerSourceEnabled} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} />
+        <Register products={products} productsTotal={productsTotal} categories={categories} taxBps={taxBps} buyerSourceEnabled={buyerSourceEnabled} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} />
       ) : (
         <OpenShift last={lastClosing} />
       )}
@@ -307,12 +309,13 @@ function OpenShift({ last }: { last: LastClosing | null }) {
 }
 
 type CartLine = CartEntry<Product>
-const ALL = 'semua'
 
 type Qris = { configured: boolean; version: string }
 
 function Register({
   products,
+  productsTotal,
+  categories: firstCategories,
   taxBps,
   buyerSourceEnabled,
   methods,
@@ -324,7 +327,10 @@ function Register({
   shift,
   open: openWaiting,
 }: {
+  /** Plan 2026-12-04-001: the first page of what the till sells, how many there are in all, and the categories. */
   products: Product[]
+  productsTotal: number
+  categories: TillCategory[]
   taxBps: number
   methods: PaymentMethod[]
   qris: Qris
@@ -347,8 +353,8 @@ function Register({
   const solo = useSolo()
   const owner = useIsOwner()
   const cashier = useIsCashier()
-  const [q, setQ] = useState('')
-  const [category, setCategory] = useState(ALL)
+  const catalog = useTillCatalog({ first: products, firstTotal: productsTotal, categories: firstCategories, actorId: useActorId() })
+  const { q, setQ, category, setCategory, shown } = catalog
   const [cart, setCart] = useState<CartLine[]>([])
   const [picking, setPicking] = useState<Product>()
   const [note, setNote] = useState('')
@@ -427,12 +433,26 @@ function Register({
   // The open bill is kept per tab while the cashier visits other pages; restored once on mount (after hydration).
   const [restored, setRestored] = useState(false)
   useEffect(() => {
-    const saved = restoreCart(readCart(), products)
-    if (saved.lines.length) setCart(saved.lines)
-    if (saved.note) setNote(saved.note)
-    setDiscounts(saved.discounts)
-    setBuyerSource(saved.buyerSource)
-    setRestored(true)
+    let live = true
+    const raw = readCart()
+    // Plan 2026-12-04-001 D5: a line whose product is past the first page is resolved before the cart comes back.
+    const lines = (raw as { lines?: unknown } | null)?.lines
+    void catalog
+      .resolve(missingIds(lines, catalog.knownNow()))
+      .catch(() => [])
+      .then(() => {
+        if (!live) return
+        const saved = restoreCart(raw, [...products, ...catalog.knownNow().values()])
+        // A line tapped while the products were being resolved stays; the saved lines come back around it.
+        if (saved.lines.length) setCart((c) => mergeRestored(saved.lines, c))
+        if (saved.note) setNote((n) => n || saved.note)
+        setDiscounts((d) => ({ ...saved.discounts, ...d }))
+        setBuyerSource((b) => b ?? saved.buyerSource)
+        setRestored(true)
+      })
+    return () => {
+      live = false
+    }
   }, [])
   // A removed line takes its discount with it (not before the restore: the first render's empty cart would drop them).
   const keys = cart.map(entryKey)
@@ -511,7 +531,9 @@ function Register({
       return false
     }
     const taken = res.data
-    const back = restoreCart(taken.cart, products)
+    // D5: a held product past the first page is asked of pos-api (or the device) first.
+    const known = await catalog.resolve(missingIds(taken.cart.lines, catalog.knownNow())).catch(() => [] as Product[])
+    const back = restoreCart(taken.cart, [...products, ...catalog.knownNow().values(), ...known])
     setCart(back.lines)
     setNote(back.note)
     setDiscounts(back.discounts)
@@ -556,24 +578,17 @@ function Register({
   }
   const checks = useResumeChecks(toCheck(pend.state), onResume)
 
-  const categories = useMemo(
-    () =>
-      [...new Map(products.map((p) => [p.category.id, p.category.name])).entries()].sort((a, b) =>
-        a[1].localeCompare(b[1]),
-      ),
-    [products],
-  )
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase()
-    return products.filter(
-      (p) =>
-        (category === ALL || p.category.id === category) &&
-        (!s || matchesWords(p, s)),
-    )
-  }, [q, category, products])
+  const categories = catalog.categories
   // UMK-2163: a product's sizes and colours share one tile; tapping it opens the picker.
   const tiles = useMemo(() => tilesOf(shown), [shown])
   const [variantTile, setVariantTile] = useState<{ groupId: string; name: string }>()
+  // D6: the open tile's rows, wherever they sit in the list (the tile's own rows until pos-api answers).
+  const [variantRows, setVariantRows] = useState<Product[]>([])
+  const openVariantTile = (t: Extract<Tile, { kind: 'group' }>) => {
+    setVariantRows(t.variants)
+    setVariantTile({ groupId: t.groupId, name: t.name })
+    void catalog.variantRows(t.groupId, t.variants).then((rows) => setVariantRows(rows.length ? rows : t.variants))
+  }
 
   // UMK-1985: pos-api prices the cart (unit price, wholesale tier). The quote follows the cart after a short pause;
   // until it answers, lines show the unit's list price. A quote of an older cart is never used.
@@ -714,7 +729,7 @@ function Register({
   cartNow.current = cart
   /** A code from the camera, the sheet's typed field or the search field: add the product it belongs to. */
   const scanCode = async (code: string): Promise<ScanResult> => {
-    const product = await findProductByBarcode({ data: code })
+    const product = await catalog.scan(code)
     if (!product) return unknownResult(code)
     if (stockState(product.stock, product.lowStockThreshold) === 'out') return soldOutResult(product.name, product.deductsIngredients, product.madeInProduction)
     // A scan adds the base unit; the unit picker is not stacked on the camera sheet.
@@ -744,7 +759,8 @@ function Register({
   // A keyboard scanner types the code into the search field and presses Enter. L2-02: the field is emptied at once,
   // before the lookup, so a second code scanned right after lands in an empty field instead of being wiped.
   const searchEnter = () => {
-    if (!looksLikeTypedBarcode(q, shown.length)) return
+    // D7: pos-api's search also matches part of a barcode, so only a name or SKU match keeps the typed text a search.
+    if (!looksLikeTypedBarcode(q, shown.filter((p) => matchesWords(p, q)).length)) return
     const code = q.trim()
     setQ('')
     void keyboardScan(code)
@@ -826,10 +842,10 @@ function Register({
           <ScrollCue>
             <Tabs value={category} onValueChange={setCategory} size="xsmall">
               <TabsList label="Kategori" className={SCROLL_TABS}>
-                <TabsTrigger value={ALL}>Semua</TabsTrigger>
-                {categories.map(([id, name]) => (
-                  <TabsTrigger key={id} value={id}>
-                    {name}
+                <TabsTrigger value={ALL_CATEGORIES}>Semua</TabsTrigger>
+                {categories.map((c) => (
+                  <TabsTrigger key={c.id} value={c.id}>
+                    {c.name}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -852,7 +868,17 @@ function Register({
             </Button>
           </ActionRow>
         )}
-        {products.length === 0 ? (
+        {catalog.source === 'device' && (
+          <Alert variant="warning" size="small" role="status">
+            {DEVICE_CATALOG_NOTE}
+          </Alert>
+        )}
+        {catalog.loading && (
+          <div role="status" className="flex items-center gap-2 text-sm text-default-secondary">
+            <Spinner /> Mencari produk…
+          </div>
+        )}
+        {products.length === 0 && productsTotal === 0 && isBrowsingFirstPage(q, category) ? (
           <Card>
             <Empty
               title="Belum ada produk aktif"
@@ -871,7 +897,16 @@ function Register({
               }
             />
           </Card>
-        ) : shown.length === 0 ? (
+        ) : catalog.failed ? (
+          <Card>
+            <div role="alert" className="space-y-3 p-4">
+              <ErrorText>{offlineNow() ? NO_DEVICE_CATALOG : 'Produk belum bisa dicari. Periksa koneksi lalu coba lagi.'}</ErrorText>
+              <Button width="auto" type="outline" onClick={catalog.retry}>
+                Coba lagi
+              </Button>
+            </div>
+          </Card>
+        ) : shown.length === 0 && catalog.loading ? null : shown.length === 0 ? (
           <Card>
             <Empty
               title="Produk tidak ditemukan"
@@ -899,7 +934,7 @@ function Register({
             data-guide="kasir-products"
           >
             {tiles.map((t) => {
-              if (t.kind === 'group') return <VariantTile key={t.key} tile={t} count={t.variants.reduce((n, v) => n + qtyOf(v.id), 0)} onOpen={() => setVariantTile({ groupId: t.groupId, name: t.name })} />
+              if (t.kind === 'group') return <VariantTile key={t.key} tile={t} count={t.variants.reduce((n, v) => n + qtyOf(v.id), 0)} onOpen={() => openVariantTile(t)} />
               const p = t.product
               const state = stockState(p.stock, p.lowStockThreshold)
               const label = stockLabel(p)
@@ -940,6 +975,14 @@ function Register({
               )
             })}
           </ul>
+          <CatalogMore
+            label={shownLabel(shown.length, catalog.total)}
+            hasMore={catalog.hasMore}
+            loading={catalog.loadingMore}
+            onMore={() =>
+              void catalog.loadMore().catch((e: unknown) => showError(e, { action: 'memuat produk berikutnya', retry: () => void catalog.loadMore() }))
+            }
+          />
           </>
         )}
       </section>
@@ -1230,7 +1273,7 @@ function Register({
       <VariantPicker
         groupId={variantTile?.groupId}
         name={variantTile?.name ?? ''}
-        products={products}
+        products={variantRows}
         onClose={() => setVariantTile(undefined)}
         onPick={(product) => {
           setVariantTile(undefined)
@@ -1269,6 +1312,7 @@ function Register({
           setQuickBarcode(undefined)
         }}
         onCreated={(product) => {
+          catalog.remember([product])
           setQuickOpen(false)
           setQuickBarcode(undefined)
           setQ('')
