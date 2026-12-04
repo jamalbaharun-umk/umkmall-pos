@@ -19,7 +19,7 @@ import { SALE_STATE_TONE, saleState, saleStateLabel } from '@/lib/sale-status'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadHistory } from './-api'
 import { hasRounding } from './-money'
-import { storeDay } from './-helpers'
+import { HISTORY_DEFAULT_DAYS, historyRange, storeDay } from './-helpers'
 import { SalesHistorySummary } from '../ringkasan/-panels'
 import { useIsOwner, useSolo } from '@/components/shell'
 import { showCashier } from '@/lib/solo'
@@ -44,16 +44,19 @@ export const Route = createFileRoute('/kasir/riwayat/')({
     q: typeof s.q === 'string' && s.q.trim() ? s.q.trim().slice(0, 60) : undefined,
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) =>
-    loadHistory({
+  loader: ({ deps }) => {
+    // No date chosen: the last 30 store days (historyRange), so the summary never adds up every receipt.
+    const range = historyRange(deps)
+    return loadHistory({
       data: {
         page: deps.page ?? 1,
         perPage: deps.perPage,
-        from: deps.from && startOf(deps.from),
-        to: deps.to && endOf(deps.to),
+        from: range.from && startOf(range.from),
+        to: range.to && endOf(range.to),
         q: deps.q,
       },
-    }),
+    })
+  },
   component: HistoryPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -63,8 +66,9 @@ function HistoryPage() {
   const { data, total, summary, page, perPage } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/kasir/riwayat/' })
-  const [from, setFrom] = useState(search.from ?? '')
-  const [to, setTo] = useState(search.to ?? '')
+  const range = historyRange(search)
+  const [from, setFrom] = useState(range.from ?? '')
+  const [to, setTo] = useState(range.to ?? '')
   const [rangeError, setRangeError] = useState<string>()
   const [q, setQ] = useState(search.q ?? '')
   // a2-12: one tap for the two days a cashier looks back at most.
@@ -76,10 +80,22 @@ function HistoryPage() {
     setRangeError(undefined)
     void navigate({ search: (x) => ({ ...x, page: undefined, from: day, to: day }) })
   }
+  const lastDays = () => {
+    const d = historyRange({})
+    setFrom(d.from ?? '')
+    setTo(d.to ?? '')
+    setQ('')
+    setRangeError(undefined)
+    void navigate({ search: (x) => ({ perPage: x.perPage }) })
+  }
   const showCost = data.some((s) => s.costTotal !== undefined)
   const withCashier = showCashier(useSolo(), data.map((s) => s.cashier))
   const filtered = !!(search.from || search.to || search.q)
-  const period = filtered ? 'periode ini' : 'semua waktu'
+  const period = range.isDefault
+    ? `${HISTORY_DEFAULT_DAYS} hari terakhir`
+    : search.from || search.to
+      ? 'periode ini'
+      : 'semua waktu'
 
   return (
     <Page
@@ -122,6 +138,9 @@ function HistoryPage() {
             />
           </div>
           <div className="flex w-full flex-wrap gap-2" role="group" aria-label="Tanggal cepat">
+            <Chip className="min-h-11" state={range.isDefault ? 'active' : 'default'} onClick={lastDays}>
+              {HISTORY_DEFAULT_DAYS} hari terakhir
+            </Chip>
             <Chip className="min-h-11" state={search.from === today && search.to === today ? 'active' : 'default'} onClick={() => pickDay(today)}>
               Hari ini
             </Chip>
@@ -161,12 +180,7 @@ function HistoryPage() {
               width="auto"
               size="small"
               type="text"
-              onClick={() => {
-                setFrom('')
-                setTo('')
-                setQ('')
-                void navigate({ search: (x) => ({ perPage: x.perPage }) })
-              }}
+              onClick={lastDays}
             >
               Atur ulang
             </Button>
@@ -174,8 +188,20 @@ function HistoryPage() {
         </form>
         {total === 0 ? (
           <Empty
-            title={filtered ? (search.q ? 'Tidak ada penjualan yang cocok' : 'Tidak ada penjualan di periode ini') : 'Belum ada penjualan'}
-            hint={filtered ? (search.q ? 'Periksa nomor struk atau nama pelanggan, atau atur ulang.' : 'Ubah tanggal filter.') : 'Penjualan yang selesai di kasir akan muncul di sini.'}
+            title={
+              filtered
+                ? search.q
+                  ? 'Tidak ada penjualan yang cocok'
+                  : 'Tidak ada penjualan di periode ini'
+                : `Belum ada penjualan dalam ${HISTORY_DEFAULT_DAYS} hari terakhir`
+            }
+            hint={
+              filtered
+                ? search.q
+                  ? 'Periksa nomor struk atau nama pelanggan, atau atur ulang.'
+                  : 'Ubah tanggal filter.'
+                : 'Penjualan lama tetap tersimpan. Pilih tanggal awal untuk melihatnya.'
+            }
           />
         ) : (
           <>

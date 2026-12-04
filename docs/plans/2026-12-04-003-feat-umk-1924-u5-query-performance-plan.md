@@ -19,6 +19,10 @@ pos-api at a realistic volume, fix what is slow, and leave a load test anyone ca
   indexes stay (some queries filter by them without the tenant).
 - **D5 Rewrites that keep every answer:** the kasbon report's receipt number is a lateral primary-key lookup; the kasbon
   list joins sales and members on the composite keys; the product list's chip counts read the batches once per product.
+- **D7 Sales history default range** (coordinator ruling 2026-12-04, follow-up PR): with no date and no search,
+  Riwayat penjualan shows the last 30 store days, with a "30 hari terakhir" chip active and both dates filled in, so its
+  summary never adds up every receipt. A search with no date still looks through all time (an old receipt number must
+  be found). "Atur ulang" returns to the 30 days. The daily summary table was dropped: measured, it would save ~70 ms.
 - **D6 Not changed here:** paging and list screens (thread "Add paging to every table and list"); a default date range
   for the sales history; a daily summary table for reports. Listed in `perf/README.md`.
 
@@ -31,6 +35,10 @@ pos-api at a realistic volume, fix what is slow, and leave a load test anyone ca
 - [cmd] `npm run lint && npm run typecheck && npm test && npm run build`.
 - [manual] `perf/run.mjs` before and after on the seeded database; table in `perf/README.md`. The unsold card and report
   no longer time out; no route got slower beyond run-to-run noise.
+
+- [test] pos-web `historyRange` (`-helpers.test.ts`): 30 store days in Asia/Jakarta, a chosen date wins, a search alone
+  is all time.
+- [qa] Riwayat penjualan at 375 and 1280 px: chip active, dates filled, "Hari ini" then "Atur ulang" returns to 30 days.
 
 ## Files
 

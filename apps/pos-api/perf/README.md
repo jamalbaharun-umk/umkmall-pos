@@ -85,7 +85,7 @@ which is by design (receipt numbers without gaps); one till rings a sale in 15 t
 ## Left as it is (worth a decision later)
 
 - `GET /sales` without a date sums every receipt of the store for the summary (65 ms at 150 000 sales). The history
-  could default to a date range; that is a screen decision.
+  screen now asks the last 30 store days unless a date or a search is given (`historyRange` in pos-web).
 - The sales report still reads every line of the range (57 000 lines a month here): 180 ms alone, more under load. A
   daily summary table would make it constant, at the cost of a second source of truth.
 - Production Postgres on SSD usually runs with `random_page_cost = 1.1`; with it the planner picks the index plans above

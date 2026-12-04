@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addEntry,
   storeDay,
+  historyRange,
   baseEquivalent,
   baseQtyInCart,
   canProceedToPayment,
@@ -234,5 +235,20 @@ describe('storeDay (a2-12)', () => {
     const now = Date.parse('2026-11-30T18:30:00Z') // 01:30 on 1 Dec in Jakarta
     expect(storeDay(0, now)).toBe('2026-12-01')
     expect(storeDay(1, now)).toBe('2026-11-30')
+  })
+})
+
+describe('historyRange', () => {
+  const now = Date.parse('2026-12-04T10:00:00Z') // 17:00 WIB
+  it('shows the last 30 store days when nothing is chosen', () => {
+    expect(historyRange({}, now)).toEqual({ from: '2026-11-05', to: '2026-12-04', isDefault: true })
+  })
+  it('counts days in the store timezone', () => {
+    // 2026-12-04 18:30 UTC is already 5 December in Jakarta.
+    expect(historyRange({}, Date.parse('2026-12-04T18:30:00Z'))).toEqual({ from: '2026-11-06', to: '2026-12-05', isDefault: true })
+  })
+  it('keeps a chosen date, and searches all time when only a search is given', () => {
+    expect(historyRange({ from: '2026-01-01' }, now)).toEqual({ from: '2026-01-01', to: undefined, isDefault: false })
+    expect(historyRange({ q: '#12' }, now)).toEqual({ from: undefined, to: undefined, isDefault: false })
   })
 })
