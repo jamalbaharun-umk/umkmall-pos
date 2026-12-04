@@ -15,7 +15,7 @@ import {
   Text,
   TextField,
 } from '@umkmall/ui'
-import { useState, type FormEvent, useRef } from 'react'
+import { useMemo, useState, type FormEvent, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import {
   act,
@@ -36,6 +36,8 @@ import { blankLine, countedLines, fillLines, lineOf, skippedCount, systemText, t
 import { type OpnameLine as Line, validateOpname } from '../pembelian/-validate'
 import { ActionRow } from '@/components/action-row'
 import { ProductPicker } from '@/components/product-picker'
+import { SearchPicker } from '@/components/search-picker'
+import { searchCategories } from '../catalog/-api'
 
 // Lakasir's create stock opname plus its items (product, counted qty, reason) on one screen.
 export const Route = createFileRoute('/stok-opname/baru')({
@@ -46,9 +48,12 @@ export const Route = createFileRoute('/stok-opname/baru')({
 })
 
 const ALL = 'all'
+const ALL_COUNTED = [{ id: ALL, name: 'Semua produk berstok' }]
+const asCountChoice = (c: { id: string; name: string }) => ({ id: c.id, name: `Kategori ${c.name}` })
 
 function NewOpnamePage() {
   const { products, productTotal, categories } = Route.useLoaderData()
+  const countCategories = useMemo(() => categories.map(asCountChoice), [categories])
   const navigate = useNavigate()
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<Line[]>([blankLine()])
@@ -206,11 +211,14 @@ function NewOpnamePage() {
               Isi daftar sekaligus
             </Text>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-              <Select
+              <SearchPicker
                 label="Produk yang dihitung"
-                options={[{ value: ALL, label: 'Semua produk berstok' }, ...categories.map((c) => ({ value: c.id, label: `Kategori ${c.name}` }))]}
+                noun="kategori"
+                initial={countCategories}
+                lead={ALL_COUNTED}
+                search={async (q) => (await searchCategories({ data: q })).map(asCountChoice)}
                 value={fillFrom}
-                onValueChange={setFillFrom}
+                onPick={(c) => setFillFrom(c.id)}
               />
               <Button width="auto" type="outline" className="min-h-11" isLoading={filling} onClick={fill}>
                 Isi daftar

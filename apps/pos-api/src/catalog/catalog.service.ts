@@ -152,6 +152,16 @@ export class CatalogService {
       .orderBy(asc(categories.name));
   }
 
+  /** One category's name, for a picker that names its value before any search (design 71). */
+  async getCategory(tenantId: string, id: string) {
+    const [row] = await this.db
+      .select({ id: categories.id, name: categories.name })
+      .from(categories)
+      .where(and(this.liveCategory(tenantId), eq(categories.id, id)));
+    if (!row) throw new NotFoundException();
+    return row;
+  }
+
   /** One page by name (design 71); `q` matches the name. */
   async pageCategories(tenantId: string, q: ListQuery & { page: number }) {
     const where = and(

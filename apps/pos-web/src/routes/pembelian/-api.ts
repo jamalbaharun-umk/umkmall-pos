@@ -171,8 +171,9 @@ export const findCountProduct = createServerFn()
     return null
   })
 
+/** The count form's category choice starts with the first 20 by name (design 71 rule 6); the rest are searched. */
 export const loadCountCategories = createServerFn().handler(
-  async () => (await load<{ data: { id: string; name: string }[] }>('/catalog/categories')).data,
+  async () => (await load<{ data: { id: string; name: string }[] }>('/catalog/categories?page=1&perPage=20')).data,
 )
 
 export const loadSuppliers = createServerFn().handler(async () => (await load<{ data: Supplier[] }>('/suppliers')).data)

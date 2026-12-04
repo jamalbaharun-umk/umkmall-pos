@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { NoAccess, Page, PageError, PageLoading } from '@/components/page'
 import { useCan } from '@/components/shell'
-import { getProduct, listCategories } from '../../-api'
+import { getProduct, loadCategoryChoices } from '../../-api'
 import { ProductForm } from '../-form'
 
 export const Route = createFileRoute('/catalog/products/$id/ubah')({
   loader: async ({ params }) => {
-    const [categories, product] = await Promise.all([listCategories(), getProduct({ data: params.id })])
+    const [categories, product] = await Promise.all([loadCategoryChoices({ data: undefined }), getProduct({ data: params.id })])
     return { categories, product }
   },
   pendingComponent: PageLoading,

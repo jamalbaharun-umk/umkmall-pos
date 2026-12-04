@@ -187,6 +187,12 @@ describe('list paging (design 71)', () => {
     ).toEqual([made[2]]);
     expect(ids(await get(c, '/catalog/categories').expect(200))).toEqual(made);
     await get(c, '/catalog/categories?page=1&perPage=101').expect(422);
+    // One category by id names a picker's value; another store gets 404.
+    expect(
+      (await get(c, `/catalog/categories/${made[1]}`).expect(200)).body,
+    ).toEqual({ id: made[1], name: 'Makanan' });
+    await get(b, `/catalog/categories/${made[1]}`).expect(404);
+    await get(c, '/catalog/categories/bukan-id').expect(404);
     expect(
       (await get(b, '/catalog/categories?page=1&q=minum').expect(200)).body
         .total,
