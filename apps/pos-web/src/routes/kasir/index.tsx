@@ -57,7 +57,7 @@ import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf 
 import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
-import { mergeRestored, readCart, restoreCart, writeCart } from './-cart'
+import { addUnloaded, linesToKeep, mergeRestored, NO_UNLOADED, readCart, restoreCart, unloadedPart, unloadedText, writeCart, type UnloadedLines } from './-cart'
 import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, overStock, overStockMessage, soldOutMessage, stockLabel, stockState } from './-stock'
 import {
   addEntry,
@@ -433,16 +433,21 @@ function Register({
   const [buyerSource, setBuyerSource] = useState<BuyerSource | null>(null)
   // The open bill is kept per tab while the cashier visits other pages; restored once on mount (after hydration).
   const [restored, setRestored] = useState(false)
+  // PR 255 review: lines whose products could not be loaded (server error or no answer) are kept, never dropped.
+  const [unloaded, setUnloaded] = useState<UnloadedLines>(NO_UNLOADED)
+  const [reloading, setReloading] = useState(false)
   useEffect(() => {
     let live = true
     const raw = readCart()
     // Plan 2026-12-04-001 D5: a line whose product is past the first page is resolved before the cart comes back.
     const lines = (raw as { lines?: unknown } | null)?.lines
+    const missing = missingIds(lines, catalog.knownNow())
     void catalog
-      .resolve(missingIds(lines, catalog.knownNow()))
-      .catch(() => [])
-      .then(() => {
+      .resolve(missing)
+      .catch(() => ({ unloaded: missing }))
+      .then(({ unloaded: waiting }) => {
         if (!live) return
+        if (waiting.length) setUnloaded((u) => addUnloaded(u, unloadedPart(raw, waiting)))
         const saved = restoreCart(raw, [...products, ...catalog.knownNow().values()])
         // A line tapped while the products were being resolved stays; the saved lines come back around it.
         if (saved.lines.length) setCart((c) => mergeRestored(saved.lines, c))
@@ -465,8 +470,28 @@ function Register({
   // Kind and value only: a PIN approval never leaves this screen's memory.
   const savedDiscounts = Object.fromEntries(Object.entries(discounts).map(([k, d]) => [k, { kind: d.kind, value: d.value }]))
   useEffect(() => {
-    if (restored) writeCart({ lines: savedLines(cart), note, discounts: savedDiscounts, buyerSource })
-  }, [restored, cart, note, JSON.stringify(savedDiscounts), buyerSource])
+    if (restored)
+      writeCart({
+        lines: linesToKeep(savedLines(cart), unloaded),
+        note,
+        discounts: { ...unloaded.discounts, ...savedDiscounts },
+        buyerSource,
+      })
+  }, [restored, cart, note, JSON.stringify(savedDiscounts), buyerSource, unloaded])
+  /** "Muat ulang": the waiting lines are asked again; loaded ones join the cart, the rest keep waiting. */
+  const reloadUnloaded = async () => {
+    const waiting = unloaded
+    setReloading(true)
+    const ids = [...new Set(waiting.lines.map((l) => l.productId))]
+    const r = await catalog.resolve(ids).catch(() => ({ unloaded: ids }))
+    setReloading(false)
+    const back = restoreCart({ lines: waiting.lines, note: '', discounts: waiting.discounts }, [...products, ...catalog.knownNow().values()])
+    if (back.lines.length) setCart((c) => mergeRestored(back.lines, c))
+    setDiscounts((d) => ({ ...back.discounts, ...d }))
+    setUnloaded(unloadedPart(waiting, r.unloaded))
+    if (r.unloaded.length) showError({ status: 0 }, { action: 'memuat barang keranjang', retry: () => void reloadUnloaded() })
+    else notifySuccess(back.lines.length ? `${back.lines.length} barang masuk lagi ke keranjang` : 'Barang yang tersisa sudah tidak dijual')
+  }
   // The cashier changed the order (not the first render, nor the restore after a reload): the reducer decides whether
   // that is another sale. The Idempotency-Key is never made or kept here.
   const orderSig = JSON.stringify([savedLines(cart), note, member?.id ?? null, voucher?.code ?? null, discounts])
@@ -494,6 +519,7 @@ function Register({
   }, [restored, pend.state.completed?.seq])
   const clearOrder = () => {
     setCart([])
+    setUnloaded(NO_UNLOADED)
     setNote('')
     setMember(null)
     setVoucher(null)
@@ -504,9 +530,10 @@ function Register({
   const holdTap = useRef<{ sig: string; key: string } | null>(null)
   const holdThisCart = async () => {
     const body = {
-      lines: savedLines(cart),
+      // Lines still waiting to load go with the hold, so putting the cart aside never loses them.
+      lines: linesToKeep(savedLines(cart), unloaded),
       note,
-      discounts: savedDiscounts,
+      discounts: { ...unloaded.discounts, ...savedDiscounts },
       memberId: member?.id ?? null,
       voucherCode: voucher?.code ?? null,
       buyerSource,
@@ -533,8 +560,11 @@ function Register({
     }
     const taken = res.data
     // D5: a held product past the first page is asked of pos-api (or the device) first.
-    const known = await catalog.resolve(missingIds(taken.cart.lines, catalog.knownNow())).catch(() => [] as Product[])
-    const back = restoreCart(taken.cart, [...products, ...catalog.knownNow().values(), ...known])
+    const missing = missingIds(taken.cart.lines, catalog.knownNow())
+    const known = await catalog.resolve(missing).catch(() => ({ products: [] as Product[], unloaded: missing }))
+    const back = restoreCart(taken.cart, [...products, ...catalog.knownNow().values(), ...known.products])
+    // A held line whose product could not be loaded waits with the cart instead of being lost with the taken hold.
+    setUnloaded((u) => addUnloaded(u, unloadedPart(taken.cart, known.unloaded)))
     setCart(back.lines)
     setNote(back.note)
     setDiscounts(back.discounts)
@@ -1027,11 +1057,21 @@ function Register({
             {NOT_STORED_TEXT}
           </Alert>
         )}
+        {unloaded.lines.length > 0 && (
+          <Alert variant="warning" size="small" role="status">
+            <div className="space-y-2">
+              <p>{unloadedText(unloaded.lines.length)}</p>
+              <Button width="auto" type="outline" size="small" className="min-h-11" isLoading={reloading} onClick={() => void reloadUnloaded()}>
+                Muat ulang
+              </Button>
+            </div>
+          </Alert>
+        )}
         <div className="flex items-center justify-between">
           <Text as="h2" variant="h6" weight="bold">
             Pesanan
           </Text>
-          {(cart.length > 0 || note) && (
+          {(cart.length > 0 || note || unloaded.lines.length > 0) && (
             <Button
               width="auto"
               type="text"

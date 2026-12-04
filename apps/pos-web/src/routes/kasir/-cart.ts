@@ -1,6 +1,6 @@
 // The open bill survives leaving /kasir (Lakasir keeps cart_items; Moka and Pawoon keep the open bill). v1 keeps it
 // per browser tab in sessionStorage: only product ids, units, quantities and the note, re-read against today's products.
-import { entryKey, findUnit, type SavedLine, type UnitProduct } from './-helpers'
+import { entryKey, findUnit, lineKey, type SavedLine, type UnitProduct } from './-helpers'
 import type { LineDiscount } from './-discount'
 import { BUYER_SOURCES, type BuyerSource } from './-buyer-source'
 
@@ -89,3 +89,44 @@ export function mergeRestored<L extends { product: { id: string }; unit: string 
   const tapped = new Set(now.map(entryKey))
   return [...saved.filter((l) => !tapped.has(entryKey(l))), ...now]
 }
+
+/**
+ * Lines of a saved cart or a hold whose products could not be loaded (pos-api gave an error or no answer, and the
+ * device has no copy), with their discounts. They are kept, never dropped, until a reload loads them or the cashier
+ * clears the order (PR 255 review).
+ */
+export type UnloadedLines = { lines: SavedLine[]; discounts: Record<string, SavedDiscount> }
+export const NO_UNLOADED: UnloadedLines = { lines: [], discounts: {} }
+
+/** The saved lines (and their discounts) that name one of `ids`; bad lines are left out as `restoreCart` does. */
+export function unloadedPart(saved: unknown, ids: readonly string[]): UnloadedLines {
+  const s = saved as Partial<SavedCart> | null
+  const wanted = new Set(ids)
+  const lines = (Array.isArray(s?.lines) ? s.lines : []).filter(
+    (l): l is SavedLine =>
+      !!l && wanted.has(l.productId) && Number.isInteger(l.qty) && l.qty >= 1 && l.qty <= 100_000,
+  )
+  const kept = s?.discounts && typeof s.discounts === 'object' ? (s.discounts as Record<string, unknown>) : {}
+  const discounts: Record<string, SavedDiscount> = {}
+  for (const l of lines) {
+    const k = lineKey(l.productId, typeof l.unit === 'string' ? l.unit : null)
+    if (isSavedDiscount(kept[k])) discounts[k] = { kind: kept[k].kind, value: kept[k].value }
+  }
+  return { lines, discounts }
+}
+
+/** Adds lines that are still waiting to load; one already waiting (same product and unit) keeps its first copy. */
+export function addUnloaded(a: UnloadedLines, b: UnloadedLines): UnloadedLines {
+  const key = (l: SavedLine) => lineKey(l.productId, typeof l.unit === 'string' ? l.unit : null)
+  const seen = new Set(a.lines.map(key))
+  return { lines: [...a.lines, ...b.lines.filter((l) => !seen.has(key(l)))], discounts: { ...b.discounts, ...a.discounts } }
+}
+
+/** The lines to keep in the tab's storage: the cart's own, then the ones still waiting to load. */
+export function linesToKeep(cartLines: SavedLine[], unloaded: UnloadedLines): SavedLine[] {
+  return [...cartLines, ...unloaded.lines]
+}
+
+/** Said over the cart while lines wait to load. */
+export const unloadedText = (n: number) =>
+  `${n} barang di keranjang belum termuat karena server belum menjawab. Barang itu belum masuk pesanan dan tetap disimpan.`
