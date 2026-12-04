@@ -1586,6 +1586,8 @@ function PayDialog({
   const errorRef = useRef<HTMLDivElement>(null)
   const amountBox = useRef<HTMLDivElement>(null)
   const manyMethods = methods.length > 4
+  const pointerPick = useRef(false)
+  const typeAmount = () => setTimeout(() => amountBox.current?.querySelector('input')?.focus(), 0)
   const pickMethod = (v: string) => {
     // g68d-04: cash handed over is not a down payment (nor the other way round): moving between Kasbon and
     // another method empties the amount.
@@ -1593,7 +1595,18 @@ function PayDialog({
     setMethodId(v)
     setBankCode(heldBank(pend.state, v))
     setError(undefined)
+    // g68f-03: a method picked by mouse hands the keyboard back to the amount, so typed digits and Enter pay. Arrow
+    // keys inside the method row keep their focus there.
+    if (pointerPick.current) {
+      pointerPick.current = false
+      typeAmount()
+    }
   }
+  // g68f-03: with a mouse and keyboard (or a scanner) the sheet opens on the amount, whatever the dialog focused first.
+  // A touch screen keeps its on-screen keypad and gets no system keyboard pushed up.
+  useEffect(() => {
+    if (window.matchMedia?.('(pointer: fine)').matches) typeAmount()
+  }, [])
   useEffect(() => {
     if (error && !amountError) errorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [error, amountError])
@@ -1922,6 +1935,12 @@ function PayDialog({
             </Alert>
           )}
           {isCredit && <KasbonSummary due={due} downPayment={paidText.trim() ? paid : 0} credit={credit} />}
+          <div
+            className="contents"
+            onPointerDown={(e) => {
+              pointerPick.current = e.pointerType === 'mouse'
+            }}
+          >
           <SegmentedControl
             aria-label="Metode pembayaran"
             // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
@@ -1931,6 +1950,7 @@ function PayDialog({
             value={methodId}
             onChange={pickMethod}
           />
+          </div>
           {/* g68f-01: on a phone, more than four methods wrap to a second row that the bottom block would cover; one
               dropdown row instead. */}
           {manyMethods && (
@@ -2195,7 +2215,7 @@ function PayDialog({
                 value={buyerSource}
                 onChange={setBuyerSource}
                 disabled={busy}
-                onChosen={() => amountBox.current?.querySelector('input')?.focus()}
+                onChosen={typeAmount}
               />
             )}
             {step !== 'confirm' && step !== 'online' && (
