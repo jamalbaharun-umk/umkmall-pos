@@ -241,3 +241,16 @@ export const canProceedToPayment = (s: { cartSize: number; overCount: number; qu
 /** a2-12: the store day (WIB) of `now` moved back `back` days, as YYYY-MM-DD ("Hari ini", "Kemarin"). */
 export const storeDay = (back = 0, now = Date.now()) =>
   new Date(now - back * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+
+/** How many store days the sales history shows when no date is chosen (today and the 29 before it). */
+export const HISTORY_DEFAULT_DAYS = 30
+
+/**
+ * The sales history's date range. A chosen date wins; with no date and no search, the last HISTORY_DEFAULT_DAYS store
+ * days, so the summary never adds up every receipt the store ever had (perf/README.md). A search with no date looks
+ * through all time: an old receipt number must still be found.
+ */
+export const historyRange = (search: { from?: string; to?: string; q?: string }, now = Date.now()) => {
+  if (search.from || search.to || search.q) return { from: search.from, to: search.to, isDefault: false }
+  return { from: storeDay(HISTORY_DEFAULT_DAYS - 1, now), to: storeDay(0, now), isDefault: true }
+}
