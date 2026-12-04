@@ -52,7 +52,7 @@ import { MoneyPreview, MoneyShortcuts } from '@/components/money-shortcuts'
 import { MAX_OPENING_CASH, needsExtraCheck } from '@/lib/money-out'
 import { MemberRow, VoucherRow, type AppliedVoucher } from './-u7'
 import { DebtNotice, KasbonSummary, LimitScreen, type CreditState } from './-kasbon-panel'
-import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentProblem, dueDaysError, dueText, newKasbon } from './-kasbon'
+import { DOWN_PAYMENT_TEXT, downPaymentForMax, downPaymentText, downPaymentProblem, dueDaysError, dueText, newKasbon } from './-kasbon'
 import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf } from './-credit-cache'
 import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
@@ -1634,7 +1634,7 @@ function PayDialog({
       if (!member) return setError('Pilih pelanggan untuk kasbon.')
       if (!paidText.trim()) amount = 0 // no down payment
       const problem = downPaymentProblem(due, amount)
-      if (problem) return setError(DOWN_PAYMENT_TEXT[problem])
+      if (problem) return setError(downPaymentText(problem, due, rupiah))
       if (dueDaysText !== null && dueDaysError(dueDaysText)) return setError(dueDaysError(dueDaysText))
       // co-02: a balance from this device's memory: the limit is checked here, with the kasbon already queued. A
       // sale the owner approves later is queued without a PIN and asked for it when it is sent.
@@ -1875,6 +1875,9 @@ function PayDialog({
             options={methods.map((m) => ({ value: m.id, label: m.name }))}
             value={methodId}
             onChange={(v) => {
+              // g68d-04: cash handed over is not a down payment (nor the other way round): moving between Kasbon and
+              // another method empties the amount.
+              if ((methods.find((m) => m.id === v)?.kind === 'credit') !== isCredit) setPaidText('')
               setMethodId(v)
               setBankCode(heldBank(pend.state, v))
               setError(undefined)
@@ -1911,19 +1914,6 @@ function PayDialog({
             <div className={`contents ${plainTotal ? '[@media(max-height:899px)]:hidden' : ''}`}>
             <Row label={`Pajak ${taxBps / 100}%`} value={<span className="text-default-brand">{rupiah(tax)}</span>} />
             </div>
-            <div className="flex justify-between border-t border-default-primary pt-2 font-bold [@media(max-height:719px)_and_(max-width:767px)]:pt-1">
-              <dt>Total</dt>
-              <dd className="text-default-brand">{rupiah(due)}</dd>
-            </div>
-            {rounding > 0 && (
-              <>
-                <Row label="Pembulatan" value={<span className="text-default-brand">{rupiah(rounding)}</span>} />
-                <div className="flex justify-between font-bold">
-                  <dt>Harus dibayar</dt>
-                  <dd className="text-default-brand">{rupiah(payable)}</dd>
-                </div>
-              </>
-            )}
           </dl>
           {method?.kind === 'debit' && (
             <div className="space-y-2 text-center" aria-label="Bayar dengan EDC">
@@ -2023,111 +2013,8 @@ function PayDialog({
           )}
           {/* g68-01: above the amount and keypad, so the sticky Tutup/Bayar footer never covers it. */}
           {buyerSourceEnabled && <BuyerSourceRow value={buyerSource} onChange={setBuyerSource} disabled={busy} />}
-          {step !== 'confirm' && step !== 'online' && (
-            <>
-              <div
-                className={
-                  buyerSourceEnabled && !isCredit
-                    ? '[@media(max-height:719px)_and_(max-width:767px)]:[&_label]:sr-only'
-                    : undefined
-                }
-              >
-              <TextField
-                label={isCredit ? 'Bayar di muka (boleh kosong)' : 'Uang diterima'}
-                prefix="Rp"
-                inputMode="text"
-                value={paidText}
-                onChange={(e) => setPaidText(formatMoneyInput(e.target.value, paidText))}
-                placeholder="0"
-                autoFocus={!isCredit}
-                error={amountError}
-              />
-              </div>
-              {isCredit && <MoneyPreview value={paidText} />}
-              {isCredit && (
-                <DueDays
-                  days={dueDays}
-                  text={dueDaysText}
-                  onText={setDueDaysText}
-                  disabled={busy}
-                />
-              )}
-              {!isCredit && (
-              // g68c-01: "Terbaca" and "Kembalian" share one line that is always there, so the first key pressed never
-              // moves the keypad under the cashier's finger.
-              <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                <span role="status" className="font-semibold text-default-primary">
-                  {readPaid ? `Terbaca: ${rupiah(readPaid)}` : ''}
-                </span>
-                <span className="ml-auto">
-                <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'} </span>
-                <span
-                  className={`font-bold ${change !== null && change < 0 ? 'text-default-error' : 'text-default-success'}`}
-                >
-                  {isCredit
-                    ? rupiah(Math.max(due - (Number.isNaN(paid) ? 0 : paid), 0))
-                    : change === null
-                      ? 'Belum diisi'
-                      : change < 0
-                        ? `Kurang ${rupiah(-change)}`
-                        : rupiah(change)}
-                </span>
-                </span>
-              </p>
-              )}
-              {/* L2-04: one row that slides sideways (no wrapping into a second row), each chip on one line and 44px
-                  tall ("Uang pas" first). A kasbon has none (design 60): a down payment is typed, never "the whole bill". */}
-              {!isCredit && (
-              <div
-                className="grid grid-cols-3 gap-2 pb-1 sm:-mx-1 sm:flex sm:snap-x sm:overflow-x-auto sm:px-1 sm:[scrollbar-width:none]"
-                role="group"
-                aria-label="Nominal cepat"
-              >
-                <Button
-                  width="auto"
-                  className="min-h-11 min-w-0 shrink-0 snap-start whitespace-nowrap max-sm:w-full max-sm:px-1!"
-                  type={paid === payable ? 'primary' : 'outline'}
-                  color={paid === payable ? 'primary' : 'light'}
-                  disabled={busy}
-                  onClick={() => setPaidText(String(payable))}
-                >
-                  Uang pas
-                </Button>
-                {quickAmounts(payable)
-                  .filter((n) => n !== payable)
-                  .map((n, i) => (
-                    <Button
-                      width="auto"
-                      // R9-a1-02: a phone fits "Uang pas" and two amounts; a third chip was cut off at the edge.
-                      className={`min-h-11 min-w-0 shrink-0 snap-start whitespace-nowrap max-sm:w-full max-sm:px-1! ${i >= 2 ? 'max-sm:hidden' : ''}`}
-                      key={n}
-                      type={paid === n ? 'primary' : 'outline'}
-                      color={paid === n ? 'primary' : 'light'}
-                      disabled={busy}
-                      onClick={() => setPaidText(String(n))}
-                    >
-                      {rupiah(n)}
-                    </Button>
-                  ))}
-              </div>
-              )}
-              <div className="grid grid-cols-4 gap-2 pb-16 sm:pb-2 [@media(max-height:899px)_and_(max-width:767px)]:gap-1" aria-label="Papan angka">
-                {NUMPAD.map((k) => (
-                  <Button
-                    width="auto"
-                    key={k}
-                    type="ghost"
-                    color="light"
-                    disabled={busy}
-                    className="[@media(max-height:899px)_and_(max-width:767px)]:h-10! [@media(max-height:899px)_and_(max-width:767px)]:min-h-0!"
-                    aria-label={k === 'hapus' ? 'Hapus angka' : undefined}
-                    onClick={() => setPaidText((t) => numpadEdit(t, k))}
-                  >
-                    {k === 'hapus' ? '⌫' : k}
-                  </Button>
-                ))}
-              </div>
-            </>
+          {isCredit && step !== 'confirm' && step !== 'online' && (
+            <DueDays days={dueDays} text={dueDaysText} onText={setDueDaysText} disabled={busy} />
           )}
           {!pend.durable && (
             <Alert variant="warning" size="small" role="alert">
@@ -2181,9 +2068,6 @@ function PayDialog({
               )}
             </Alert>
           )}
-          <div ref={errorRef} className="scroll-mb-24">
-            <ErrorText tone={error === ONLINE_NEEDS_SIGNAL ? 'warning' : 'danger'}>{amountError ? undefined : error}</ErrorText>
-          </div>
           {error === ONLINE_NEEDS_SIGNAL && methods.some((m) => m.kind === 'cash') && (
             <Button
               type="outline"
@@ -2217,22 +2101,134 @@ function PayDialog({
               dua kali.
             </p>
           )}
-          {/* Bayar always stays on screen (R7-a1-01): the row sticks to the bottom of the sheet and the keypad scrolls
-              above it. On a short phone (below 720 px high) the keypad keys are shorter so the stuck row hides little. */}
-          <ActionRow className="-mx-4 w-auto! bg-default-primary px-4! pt-2 pb-1 sm:-mx-6 sm:px-6! sticky bottom-0 z-10">
-            <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
-              Tutup
-            </Button>
-            {unsent && !busy ? (
-              <Button width="auto" size="large" onClick={() => keepWithoutSignal()}>
-                Simpan tanpa sinyal
-              </Button>
-            ) : (
-              <Button width="auto" htmlType="submit" size="large" isLoading={busy} disabled={requestOut(pend.state)}>
-                {isCredit ? 'Simpan kasbon' : confirmButtonLabel(method?.kind, method?.gatewayMethod, !!paidText.trim())}
-              </Button>
+          {/* g68d-01/08: the amount, the keypad, the error and Tutup/Bayar are one block stuck to the bottom of the sheet
+              (R7-a1-01 kept Bayar on screen; now the keys stay with it). Whatever the method, tax or Asal pembeli puts
+              above it scrolls behind, so no key row ever sits under the footer or below the fold. */}
+          <div className="sticky bottom-0 z-10 -mx-4 space-y-2 bg-default-primary px-4 pt-2 pb-1 border-t border-default-primary sm:-mx-6 sm:px-6">
+            {/* The amount to pay rides with the keypad, so it is on screen whatever scrolls behind (g68d-08). */}
+            <dl className="space-y-1 text-sm">
+              <div className="flex justify-between font-bold">
+                <dt>Total</dt>
+                <dd className="text-default-brand">{rupiah(due)}</dd>
+              </div>
+              {rounding > 0 && (
+                <>
+                  <Row label="Pembulatan" value={<span className="text-default-brand">{rupiah(rounding)}</span>} />
+                  <div className="flex justify-between font-bold">
+                    <dt>Harus dibayar</dt>
+                    <dd className="text-default-brand">{rupiah(payable)}</dd>
+                  </div>
+                </>
+              )}
+            </dl>
+            {step !== 'confirm' && step !== 'online' && (
+              <>
+                <TextField
+                  label={isCredit ? 'Bayar di muka (boleh kosong)' : 'Uang diterima'}
+                  prefix="Rp"
+                  inputMode="text"
+                  value={paidText}
+                  onChange={(e) => setPaidText(formatMoneyInput(e.target.value, paidText))}
+                  placeholder="0"
+                  autoFocus={!isCredit}
+                  error={amountError}
+                />
+                {isCredit && <MoneyPreview value={paidText} />}
+                {!isCredit && (
+                // g68c-01: "Terbaca" and "Kembalian" share one line that is always there, so the first key pressed never
+                // moves the keypad under the cashier's finger.
+                <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                  <span role="status" className="font-semibold text-default-primary">
+                    {readPaid ? `Terbaca: ${rupiah(readPaid)}` : ''}
+                  </span>
+                  <span className="ml-auto">
+                  <span className="text-default-secondary">{isCredit ? 'Sisa kasbon' : 'Kembalian'} </span>
+                  <span
+                    className={`font-bold ${change !== null && change < 0 ? 'text-default-error' : 'text-default-success'}`}
+                  >
+                    {isCredit
+                      ? rupiah(Math.max(due - (Number.isNaN(paid) ? 0 : paid), 0))
+                      : change === null
+                        ? 'Belum diisi'
+                        : change < 0
+                          ? `Kurang ${rupiah(-change)}`
+                          : rupiah(change)}
+                  </span>
+                  </span>
+                </p>
+                )}
+                {/* L2-04: one row that slides sideways (no wrapping into a second row), each chip on one line and 44px
+                    tall ("Uang pas" first). A kasbon has none (design 60): a down payment is typed, never "the whole bill". */}
+                {!isCredit && (
+                <div
+                  className="grid grid-cols-3 gap-2 pb-1 sm:-mx-1 sm:flex sm:snap-x sm:overflow-x-auto sm:px-1 sm:[scrollbar-width:none]"
+                  role="group"
+                  aria-label="Nominal cepat"
+                >
+                  <Button
+                    width="auto"
+                    className="min-h-11 min-w-0 shrink-0 snap-start whitespace-nowrap max-sm:w-full max-sm:px-1!"
+                    type={paid === payable ? 'primary' : 'outline'}
+                    color={paid === payable ? 'primary' : 'light'}
+                    disabled={busy}
+                    onClick={() => setPaidText(String(payable))}
+                  >
+                    Uang pas
+                  </Button>
+                  {quickAmounts(payable)
+                    .filter((n) => n !== payable)
+                    .map((n, i) => (
+                      <Button
+                        width="auto"
+                        // R9-a1-02: a phone fits "Uang pas" and two amounts; a third chip was cut off at the edge.
+                        className={`min-h-11 min-w-0 shrink-0 snap-start whitespace-nowrap max-sm:w-full max-sm:px-1! ${i >= 2 ? 'max-sm:hidden' : ''}`}
+                        key={n}
+                        type={paid === n ? 'primary' : 'outline'}
+                        color={paid === n ? 'primary' : 'light'}
+                        disabled={busy}
+                        onClick={() => setPaidText(String(n))}
+                      >
+                        {rupiah(n)}
+                      </Button>
+                    ))}
+                </div>
+                )}
+                <div className="grid grid-cols-4 gap-2" aria-label="Papan angka">
+                  {NUMPAD.map((k) => (
+                    <Button
+                      width="auto"
+                      key={k}
+                      type="ghost"
+                      color="light"
+                      disabled={busy}
+                      className="h-11! min-h-11!"
+                      aria-label={k === 'hapus' ? 'Hapus angka' : undefined}
+                      onClick={() => setPaidText((t) => numpadEdit(t, k))}
+                    >
+                      {k === 'hapus' ? '⌫' : k}
+                    </Button>
+                  ))}
+                </div>
+              </>
             )}
-          </ActionRow>
+            <div ref={errorRef}>
+              <ErrorText tone={error === ONLINE_NEEDS_SIGNAL ? 'warning' : 'danger'}>{amountError ? undefined : error}</ErrorText>
+            </div>
+            <ActionRow className="pt-1">
+              <Button width="auto" size="large" type="outline" color="light" disabled={busy} onClick={onClose}>
+                Tutup
+              </Button>
+              {unsent && !busy ? (
+                <Button width="auto" size="large" onClick={() => keepWithoutSignal()}>
+                  Simpan tanpa sinyal
+                </Button>
+              ) : (
+                <Button width="auto" htmlType="submit" size="large" isLoading={busy} disabled={requestOut(pend.state)}>
+                  {isCredit ? 'Simpan kasbon' : confirmButtonLabel(method?.kind, method?.gatewayMethod, !!paidText.trim())}
+                </Button>
+              )}
+            </ActionRow>
+          </div>
         </div>
         <ul className="hidden min-w-0 space-y-3 md:block" aria-label="Item pesanan">
           {cart.map((l, i) => (

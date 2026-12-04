@@ -31,13 +31,14 @@ import {
   type PromoSearch,
 } from './-hasil-promosi'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
+import { offlineSafe } from './-offline'
 
 // V3-09 (design 69) "Hasil promosi": a promotion's figures against as many days before it, all four on one scrolling
 // page, and the vouchers used meanwhile. Figures from pos-api (goal_outcome's and voucher_report's); the PDF too.
 export const Route = createFileRoute('/laporan/hasil-promosi')({
   validateSearch: (s: Record<string, unknown>): PromoSearch => asPromoSearch(s),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadPromoResults({ data: deps }),
+  loader: ({ deps }) => offlineSafe(loadPromoResults({ data: deps })),
   component: PromoResultsPage,
   pendingComponent: ReportPending,
   errorComponent: ({ error }) => <ReportError error={error} />,
