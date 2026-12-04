@@ -125,6 +125,36 @@ describe('recipes R1 (UMK-2125)', () => {
     return res.body.id as string;
   }
 
+  it('pages the list by product name with the whole store in top and storeTotal (design 71)', async () => {
+    const c = await createStore();
+    for (let i = 0; i < 3; i++) await simpleRecipe(c);
+    const list = (query: string, store = c) =>
+      http().get(`/recipes${query}`).set('Authorization', store.auth);
+    const first = await list('?page=1&perPage=2').expect(200);
+    expect(first.body).toMatchObject({
+      total: 3,
+      page: 1,
+      perPage: 2,
+      storeTotal: 3,
+    });
+    expect(first.body.data).toHaveLength(2);
+    expect(first.body.top).toHaveLength(3);
+    expect(
+      (await list('?page=2&perPage=2').expect(200)).body.data,
+    ).toHaveLength(1);
+    expect((await list('?page=1&q=olahan').expect(200)).body.total).toBe(3);
+    expect((await list('?page=1&q=tidakada').expect(200)).body.total).toBe(0);
+    // Without page the answer stays the whole list (the production plan's picker reads it).
+    expect((await list('').expect(200)).body.data).toHaveLength(3);
+    await list('?page=1&perPage=101').expect(422);
+    // Another store sees none of these recipes.
+    const other = await createStore();
+    expect((await list('?page=1', other).expect(200)).body).toMatchObject({
+      total: 0,
+      storeTotal: 0,
+    });
+  });
+
   it('costs a recipe with a sub-recipe, waste and packaging from manual costs, rounded up once', async () => {
     const singkong = await ingredient(a, 'Singkong');
     const minyak = await ingredient(a, 'Minyak goreng', 'ML');

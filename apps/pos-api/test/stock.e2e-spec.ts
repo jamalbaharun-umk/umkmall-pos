@@ -253,11 +253,28 @@ describe('stock (U3)', () => {
       .get(`/stock/products/${id}/movements`)
       .set('Authorization', a.auth)
       .expect(200);
-    const moves = res.body as { delta: number; reason: string }[];
-    expect(moves.map((m) => [m.reason, m.delta])).toEqual([
+    const moves = res.body as {
+      data: { delta: number; reason: string }[];
+      total: number;
+    };
+    expect(moves.data.map((m) => [m.reason, m.delta])).toEqual([
       ['sale', -2],
       ['purchase', 5],
     ]);
+    expect(moves.total).toBe(2);
+    // Design 71: one page at a time, newest first, with the total.
+    const second = await http()
+      .get(`/stock/products/${id}/movements?page=2&perPage=1`)
+      .set('Authorization', a.auth)
+      .expect(200);
+    expect(second.body).toMatchObject({ total: 2, page: 2, perPage: 1 });
+    expect(
+      (second.body as { data: { reason: string }[] }).data.map((m) => m.reason),
+    ).toEqual(['purchase']);
+    await http()
+      .get(`/stock/products/${id}/movements?perPage=101`)
+      .set('Authorization', a.auth)
+      .expect(422);
     await http()
       .get(`/stock/products/${id}/movements`)
       .set('Authorization', b.auth)

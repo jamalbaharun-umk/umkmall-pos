@@ -22,17 +22,20 @@ import { useCan } from '@/components/shell'
 import { isCollectorOnly } from '../kasir/-home'
 import { loadHeldByMe, loadReceivables } from '../pelanggan/-api'
 import { CollectorHome } from './-collector'
-import { Empty, formatDay, formatMomentDay, ListFooter, LoadError, Page, Pending, rupiah } from '../pelanggan/-ui'
+import { Empty, formatDay, formatMomentDay, LoadError, Page, Pending, rupiah } from '../pelanggan/-ui'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 
 type Status = 'open' | 'settled' | undefined
 
 // Lakasir ReceivableResource list: member, sale, total, rest, due date, last payment, status.
 export const Route = createFileRoute('/piutang/')({
-  validateSearch: (s: Record<string, unknown>): { status?: 'open' | 'settled'; q?: string; page?: number } => ({
+  validateSearch: (s: Record<string, unknown>): { status?: 'open' | 'settled'; q?: string } & PageSearch => ({
     status: s.status === 'open' || s.status === 'settled' ? s.status : undefined,
     // The router JSON-parses search values, so ?q=12 arrives as a number.
     q: s.q == null || s.q === '' ? undefined : String(s.q),
-    page: Number(s.page) >= 1 ? Math.floor(Number(s.page)) : undefined,
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => ({ list: await loadReceivables({ data: deps }), held: await loadHeldByMe() }),
@@ -242,13 +245,14 @@ function ReceivablesPage() {
           </>
         )}
         {list.total > 0 && (
-          <ListFooter
+          <ListPager
             page={list.page}
             perPage={list.perPage}
             total={list.total}
             shown={rows.length}
             noun="kasbon"
             onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+            onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
           />
         )}
       </Card>

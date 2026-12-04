@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   Chip,
-  Pagination,
   Table,
   TableBody,
   TableCell,
@@ -24,10 +23,11 @@ import { storeDay } from './-helpers'
 import { SalesHistorySummary } from '../ringkasan/-panels'
 import { useIsOwner, useSolo } from '@/components/shell'
 import { showCashier } from '@/lib/solo'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 
-const PER_PAGE = 20
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-type Search = { page?: number; from?: string; to?: string; q?: string }
+type Search = PageSearch & { from?: string; to?: string; q?: string }
 
 // shortcut: store days are WIB (+07:00) until stores keep a timezone setting (U5 reports adds one).
 const startOf = (day: string) => `${day}T00:00:00+07:00`
@@ -37,7 +37,8 @@ const endOf = (day: string) => new Date(new Date(startOf(day)).getTime() + 86_40
 // Lakasir's Selling Histories: overview cards, then the table (code, cashier, date, totals, cost) with a date filter.
 export const Route = createFileRoute('/kasir/riwayat/')({
   validateSearch: (s: Record<string, unknown>): Search => ({
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
     from: typeof s.from === 'string' && DAY.test(s.from) ? s.from : undefined,
     to: typeof s.to === 'string' && DAY.test(s.to) ? s.to : undefined,
     q: typeof s.q === 'string' && s.q.trim() ? s.q.trim().slice(0, 60) : undefined,
@@ -47,6 +48,7 @@ export const Route = createFileRoute('/kasir/riwayat/')({
     loadHistory({
       data: {
         page: deps.page ?? 1,
+        perPage: deps.perPage,
         from: deps.from && startOf(deps.from),
         to: deps.to && endOf(deps.to),
         q: deps.q,
@@ -58,7 +60,7 @@ export const Route = createFileRoute('/kasir/riwayat/')({
 })
 
 function HistoryPage() {
-  const { data, total, summary } = Route.useLoaderData()
+  const { data, total, summary, page, perPage } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/kasir/riwayat/' })
   const [from, setFrom] = useState(search.from ?? '')
@@ -104,7 +106,7 @@ function HistoryPage() {
             if (from && to && to < from) return setRangeError('Harus sama atau setelah tanggal awal')
             setRangeError(undefined)
             void navigate({
-              search: { from: from || undefined, to: to || undefined, q: q.trim() || undefined },
+              search: (x) => ({ ...x, page: undefined, from: from || undefined, to: to || undefined, q: q.trim() || undefined }),
             })
           }}
         >
@@ -163,14 +165,14 @@ function HistoryPage() {
                 setFrom('')
                 setTo('')
                 setQ('')
-                void navigate({ search: {} })
+                void navigate({ search: (x) => ({ perPage: x.perPage }) })
               }}
             >
               Atur ulang
             </Button>
           )}
         </form>
-        {data.length === 0 ? (
+        {total === 0 ? (
           <Empty
             title={filtered ? (search.q ? 'Tidak ada penjualan yang cocok' : 'Tidak ada penjualan di periode ini') : 'Belum ada penjualan'}
             hint={filtered ? (search.q ? 'Periksa nomor struk atau nama pelanggan, atau atur ulang.' : 'Ubah tanggal filter.') : 'Penjualan yang selesai di kasir akan muncul di sini.'}
@@ -249,16 +251,14 @@ function HistoryPage() {
               </TableBody>
             </Table>
             </WideTable>
-            <Pagination
-              className="p-4"
-              page={search.page ?? 1}
-              pageCount={Math.max(1, Math.ceil(total / PER_PAGE))}
-              onPageChange={(page) =>
-                void navigate({
-                  search: (s) => ({ ...s, page: page > 1 ? page : undefined }),
-                })
-              }
-              summary={`Menampilkan ${data.length} dari ${total} penjualan`}
+            <ListPager
+              page={page}
+              perPage={perPage}
+              total={total}
+              shown={data.length}
+              noun="penjualan"
+              onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+              onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
             />
           </>
         )}

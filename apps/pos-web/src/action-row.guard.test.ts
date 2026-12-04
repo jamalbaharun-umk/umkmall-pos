@@ -66,7 +66,10 @@ describe('button groups', () => {
 
   it('every pair of action buttons in pos-web goes through ActionRow', () => {
     const offenders: string[] = []
-    for (const f of files(SRC)) {
+    // The list footer's Sebelumnya / Berikutnya (design 71) move between pages around "3 dari 7": navigation, like the
+    // pager's arrows, not an action pair, so they stay side by side on a phone.
+    const pager = join(SRC, 'components', 'list-pager.tsx')
+    for (const f of files(SRC).filter((f) => f !== pager)) {
       for (const line of findAdHocGroups(readFileSync(f, 'utf8'))) offenders.push(`${f.slice(SRC.length + 1)}:${line}`)
     }
     expect(offenders, 'wrap these button groups in <ActionRow> (components/action-row.tsx)').toEqual([])

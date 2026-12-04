@@ -237,6 +237,8 @@ describe('list and charts', () => {
   it('builds the list query and checks the range', () => {
     expect(listQuery({})).toBe('page=1&perPage=20')
     expect(listQuery({ page: 2, from: '2026-11-01' })).toBe('page=2&perPage=20&from=2026-11-01')
+    expect(listQuery({ page: 2 }, 10)).toBe('page=2&perPage=10')
+    expect(parseListSearch({ perPage: '50' })).toEqual({ perPage: 50 })
     expect(rangeError('2026-11-10', '2026-11-01')).toBe('Harus sama atau setelah tanggal awal')
     expect(rangeError('2026-11-01', '2026-11-01')).toBeUndefined()
     expect(rangeError('', '2026-11-01')).toBeUndefined()

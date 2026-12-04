@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { loadMembers, type Member } from './-api'
 import { LoadError, Pending, ResourcePage } from './-ui'
 import { rupiah } from '@/components/pos-page'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { MembersSummary } from '../ringkasan/-panels'
 
 /** "Jatuh tempo bawaan": the days a new kasbon of this customer is due in (14 unless the owner picks another). */
@@ -15,10 +16,11 @@ const PRICE_LEVELS = [
 
 // Lakasir MemberResource: name, code, phone, address (email and identity fields dropped: minimised PII).
 export const Route = createFileRoute('/pelanggan/')({
-  validateSearch: (s: Record<string, unknown>): { q?: string; page?: number } => ({
+  validateSearch: (s: Record<string, unknown>): { q?: string } & PageSearch => ({
     // The router JSON-parses search values, so ?q=0812… arrives as a number.
     q: s.q == null || s.q === '' ? undefined : String(s.q),
-    page: Number(s.page) >= 1 ? Math.floor(Number(s.page)) : undefined,
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
   }),
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => loadMembers({ data: deps }),
@@ -36,7 +38,7 @@ function MembersPage() {
   useEffect(() => {
     const typed = query.trim()
     if (typed === String(q ?? '')) return
-    const t = setTimeout(() => void navigate({ search: { q: typed || undefined, page: undefined }, replace: true }), 350)
+    const t = setTimeout(() => void navigate({ search: (s) => ({ ...s, q: typed || undefined, page: undefined }), replace: true }), 350)
     return () => clearTimeout(t)
   }, [query, q, navigate])
   return (
@@ -52,6 +54,7 @@ function MembersPage() {
         perPage: list.perPage,
         total: list.total,
         onPage: (n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) }),
+        onPerPage: (n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) }),
       }}
       emptyHint={
         q ? 'Tidak ada pelanggan yang cocok.' : 'Tambahkan pelanggan untuk mencatat kasbon dan riwayat belanja.'
@@ -60,7 +63,7 @@ function MembersPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            void navigate({ search: { q: query.trim() || undefined, page: undefined } })
+            void navigate({ search: (s) => ({ ...s, q: query.trim() || undefined, page: undefined }) })
           }}
         >
           <TextField

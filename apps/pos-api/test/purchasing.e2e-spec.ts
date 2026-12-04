@@ -449,6 +449,58 @@ describe('stock in (U6)', () => {
         .expect(422);
     });
 
+    it('pages the list on the server and filters by payment and status (design 71)', async () => {
+      const c = await createStore();
+      const p = await product(c);
+      const ids: string[] = [];
+      for (let i = 0; i < 3; i++)
+        ids.push(
+          (await order(c, [{ productId: p, qty: 1, unitCost: 1000 }])).id,
+        );
+      await http()
+        .post(`/purchasing/orders/${ids[0]}/approve`)
+        .set('Authorization', c.auth)
+        .expect(200);
+      const list = (query: string) =>
+        http()
+          .get(`/purchasing/orders${query}`)
+          .set('Authorization', c.auth)
+          .expect(200);
+      const first = await list('?perPage=2');
+      expect(first.body).toMatchObject({ total: 3, page: 1, perPage: 2 });
+      expect(rows(first).map((r) => r.id)).toEqual([ids[2], ids[1]]);
+      const second = await list('?perPage=2&page=2');
+      expect(rows(second).map((r) => r.id)).toEqual([ids[0]]);
+      const unpaid = await list('?pay=belum_bayar');
+      expect(unpaid.body.total).toBe(1);
+      expect(rows(unpaid).map((r) => r.id)).toEqual([ids[0]]);
+      expect((await list('?pay=lunas')).body.total).toBe(0);
+      expect((await list('?status=draft')).body.total).toBe(2);
+      const today = new Date().toLocaleDateString('sv-SE', {
+        timeZone: 'Asia/Jakarta',
+      });
+      expect((await list(`?from=${today}&to=${today}`)).body.total).toBe(3);
+      expect((await list('?from=2000-01-01&to=2000-01-02')).body.total).toBe(0);
+      for (const bad of [
+        '?perPage=101',
+        '?pay=x',
+        '?status=x',
+        '?from=2026-12-02&to=2026-12-01',
+      ])
+        await http()
+          .get(`/purchasing/orders${bad}`)
+          .set('Authorization', c.auth)
+          .expect(422);
+      // Another store's purchases are never counted.
+      const otherStore = await http()
+        .get('/purchasing/orders?status=draft')
+        .set('Authorization', b.auth)
+        .expect(200);
+      expect(rows(otherStore).map((r) => r.id)).not.toEqual(
+        expect.arrayContaining(ids.slice(1)),
+      );
+    });
+
     it("gives store B 404 on every route of store A's order", async () => {
       const o = await order(a, [
         { productId: await product(a), qty: 1, unitCost: 1 },
