@@ -7,7 +7,8 @@ import { Empty, NoAccess, Page, PageError, PageLoading, Panel, RequiredLabel, ru
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { formatMoneyInput, moneyTextError, readMoney } from '@/lib/money-input'
-import { createVariantGroup, listCategories } from '../../-api'
+import { createVariantGroup, loadCategoryChoices, searchCategories, type CategoryChoices } from '../../-api'
+import { SearchPicker } from '@/components/search-picker'
 import {
   clearDraft,
   combos,
@@ -33,7 +34,7 @@ export const Route = createFileRoute('/catalog/products/varian/')({
     categoryId: typeof s.categoryId === 'string' ? s.categoryId : undefined,
     price: typeof s.price === 'string' ? s.price.slice(0, 24) : undefined,
   }),
-  loader: () => listCategories(),
+  loader: () => loadCategoryChoices({ data: undefined }),
   pendingComponent: PageLoading,
   errorComponent: PageError,
   component: VariantWizard,
@@ -62,7 +63,7 @@ function VariantWizard() {
         <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       </Page>
     )
-  if (categories.length === 0)
+  if (categories.total === 0)
     return (
       <Page title="Produk varian" crumbs={crumbs}>
         <Panel>
@@ -98,7 +99,7 @@ function OptionsStep({
 }: {
   draft: Draft
   setDraft: (d: Draft) => void
-  categories: { id: string; name: string }[]
+  categories: CategoryChoices
 }) {
   const [errors, setErrors] = useState<OptionErrors>({})
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v })
@@ -118,14 +119,13 @@ function OptionsStep({
           onChange={(e) => set('name', e.target.value)}
           error={errors.name}
         />
-        <Select
+        <SearchPicker
           label={<RequiredLabel>Kategori</RequiredLabel>}
-          options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          noun="kategori"
+          initial={categories.first}
+          search={(q) => searchCategories({ data: q })}
           value={draft.categoryId}
-          onValueChange={(v) => set('categoryId', v)}
-          showSearch
-          searchPlaceholder="Cari kategori"
-          emptyMessage="Kategori tidak ditemukan"
+          onPick={(c) => set('categoryId', c.id)}
           error={errors.categoryId}
         />
         <div className="flex flex-col gap-1">

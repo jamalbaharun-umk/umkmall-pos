@@ -111,9 +111,32 @@ async function write(path: string, method: string, body?: unknown): Promise<Resu
   return { id: json?.id, warnings: Array.isArray(json?.warnings) ? json.warnings : undefined }
 }
 
-export const listCategories = createServerFn({ method: 'GET' }).handler(async () =>
-  (await read<{ data: Category[] }>('/catalog/categories')).data,
-)
+/** What a category picker starts with (design 71 rule 6): the first 20 by name, how many there are, "Umum" if it
+ * exists (the product form's default), and the category the screen already names. */
+export type CategoryChoices = { first: Category[]; total: number; umum: Category | null; selected: Category | null }
+
+export const loadCategoryChoices = createServerFn({ method: 'GET' })
+  .validator((d: { selected?: string } | undefined) => d ?? {})
+  .handler(async ({ data }): Promise<CategoryChoices> => {
+    const [page, umum, selected] = await Promise.all([
+      read<{ data: Category[]; total: number }>('/catalog/categories?page=1&perPage=20'),
+      read<{ data: Category[] }>('/catalog/categories?page=1&perPage=20&q=Umum'),
+      data.selected ? read<Category>(`/catalog/categories/${encodeURIComponent(data.selected)}`).catch(() => null) : null,
+    ])
+    return {
+      first: page.data,
+      total: page.total,
+      umum: umum.data.find((c) => c.name.toLowerCase() === 'umum') ?? null,
+      selected,
+    }
+  })
+
+/** A category picker's search: the first 20 names that match. */
+export const searchCategories = createServerFn({ method: 'GET' })
+  .validator((q: string) => q)
+  .handler(async ({ data }) =>
+    (await read<{ data: Category[] }>(`/catalog/categories?page=1&perPage=20&q=${encodeURIComponent(data)}`)).data,
+  )
 
 /** One page of the Kategori screen (design 71); `q` matches the name on the server. */
 export const loadCategoryPage = createServerFn({ method: 'GET' })

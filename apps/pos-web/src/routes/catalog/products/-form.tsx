@@ -2,7 +2,7 @@ import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, Switch, TextField, Upload, toast } from '@umkmall/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { useRef, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { Panel, RequiredLabel } from '@/components/page'
@@ -18,11 +18,13 @@ import {
   recordOpeningStock,
   saveProduct,
   uploadImage,
-  type Category,
+  type CategoryChoices,
+  searchCategories,
   type Product,
   type ProductInput,
   type ProductType,
 } from '../-api'
+import { SearchPicker } from '@/components/search-picker'
 import {
   MAX_TIERS,
   MAX_UNITS,
@@ -83,7 +85,10 @@ const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice'
  * Lakasir's product form: images, name, barcodes (repeater), SKU (blank = generated), category, stock (create only),
  * unit, initial and selling price, type. Create saves first, then records opening stock and uploads the images.
  */
-export function ProductForm({ categories, product }: { categories: Category[]; product?: Product }) {
+export function ProductForm({ categories, product }: { categories: CategoryChoices; product?: Product }) {
+  // Design 71 rule 6: the first 20 categories, searched on the server; "Umum" is the default, made on save when missing.
+  const autoCategory = useMemo(() => (categories.umum ? [] : [{ id: '', name: `${DEFAULT_CATEGORY} (dibuat otomatis)` }]), [categories.umum])
+  const knownCategory = useMemo(() => (product ? [product.category] : categories.umum ? [categories.umum] : []), [product, categories.umum])
   const navigate = useNavigate()
   const router = useRouter()
   const confirm = useConfirm()
@@ -93,7 +98,7 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
   const blank = {
     name: '',
     sku: '',
-    categoryId: categories.find((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())?.id ?? '',
+    categoryId: categories.umum?.id ?? '',
     unit: 'PCS',
     costPrice: '',
     sellingPrice: '',
@@ -424,19 +429,15 @@ export function ProductForm({ categories, product }: { categories: Category[]; p
           />
           {!product && <span className="text-xs text-default-secondary">Kosongkan agar dibuat otomatis.</span>}
         </div>
-        <Select
+        <SearchPicker
           label="Kategori"
-          options={[
-            ...(categories.some((c) => c.name.toLowerCase() === DEFAULT_CATEGORY.toLowerCase())
-              ? []
-              : [{ value: '', label: `${DEFAULT_CATEGORY} (dibuat otomatis)` }]),
-            ...categories.map((c) => ({ value: c.id, label: c.name })),
-          ]}
+          noun="kategori"
+          initial={categories.first}
+          lead={autoCategory}
+          known={knownCategory}
+          search={(q) => searchCategories({ data: q })}
           value={form.categoryId}
-          onValueChange={(v) => set('categoryId', v)}
-          showSearch
-          searchPlaceholder="Cari kategori"
-          emptyMessage="Kategori tidak ditemukan"
+          onPick={(c) => set('categoryId', c.id)}
           error={errors.categoryId}
         />
         <Link to="/catalog/categories" className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-semibold text-default-brand hover:underline">

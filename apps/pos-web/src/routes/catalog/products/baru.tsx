@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { NoAccess, Page, PageError, PageLoading } from '@/components/page'
 import { useCan } from '@/components/shell'
-import { listCategories } from '../-api'
+import { loadCategoryChoices } from '../-api'
 import { ProductForm } from './-form'
 
 export const Route = createFileRoute('/catalog/products/baru')({
-  loader: () => listCategories(),
+  loader: () => loadCategoryChoices({ data: undefined }),
   pendingComponent: PageLoading,
   errorComponent: PageError,
   component: CreateProduct,

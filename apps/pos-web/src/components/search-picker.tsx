@@ -11,8 +11,10 @@ const NONE: never[] = []
  */
 export function SearchPicker<T extends Item>({
   label,
+  ariaLabel,
   value,
   initial,
+  lead = NONE,
   known = NONE,
   search,
   noun,
@@ -20,8 +22,12 @@ export function SearchPicker<T extends Item>({
   placeholder,
   onPick,
 }: {
-  label: ComponentProps<typeof Select>['label']
+  label?: ComponentProps<typeof Select>['label']
+  /** For a picker without a visible label, such as a filter. */
+  ariaLabel?: string
   value: string
+  /** Fixed choices above the rows ("Semua kategori"), always offered and never searched. */
+  lead?: T[]
   initial: T[]
   known?: T[]
   search: (q: string) => Promise<T[]>
@@ -32,7 +38,7 @@ export function SearchPicker<T extends Item>({
   onPick: (item: T) => void
 }) {
   const [results, setResults] = useState<T[]>(initial)
-  const [seen, setSeen] = useState<ReadonlyMap<string, T>>(() => new Map([...known, ...initial].map((i) => [i.id, i])))
+  const [seen, setSeen] = useState<ReadonlyMap<string, T>>(() => new Map([...lead, ...known, ...initial].map((i) => [i.id, i])))
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -72,14 +78,18 @@ export function SearchPicker<T extends Item>({
   }
 
   const options = useMemo(() => {
-    const list = results.map((i) => ({ value: i.id, label: i.name, hint: i.hint }))
+    const list = [...lead, ...results.filter((i) => !lead.some((l) => l.id === i.id))].map((i) => ({
+      value: i.id,
+      label: i.name,
+      hint: i.hint,
+    }))
     const picked = seen.get(value)
-    return picked && !results.some((i) => i.id === value) ? [{ value: picked.id, label: picked.name, hint: picked.hint }, ...list] : list
-  }, [results, seen, value])
+    return picked && !list.some((o) => o.value === value) ? [{ value: picked.id, label: picked.name, hint: picked.hint }, ...list] : list
+  }, [results, seen, value, lead])
 
   return (
     <Select
-      label={label}
+      {...(ariaLabel ? { 'aria-label': ariaLabel } : { label: label ?? '' })}
       size="small"
       showSearch
       placeholder={placeholder ?? `Pilih ${noun}`}
@@ -89,7 +99,7 @@ export function SearchPicker<T extends Item>({
       loadingMessage={`Mencari ${noun}…`}
       error={error}
       options={options}
-      value={value || undefined}
+      value={value || (lead.some((l) => l.id === value) ? value : undefined)}
       onSearch={onSearch}
       onValueChange={(v) => {
         const item = seen.get(v)

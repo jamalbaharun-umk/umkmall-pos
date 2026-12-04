@@ -53,6 +53,11 @@ export class CategoriesController {
     return { data: await this.catalog.listCategories(s.tenantId) };
   }
 
+  @Get(':id')
+  get(@CurrentSession() s: PosSession, @Param('id') id: string) {
+    return this.catalog.getCategory(s.tenantId, idOf(id));
+  }
+
   @AgentRoute()
   @Post()
   @RequirePermission('catalog.manage')

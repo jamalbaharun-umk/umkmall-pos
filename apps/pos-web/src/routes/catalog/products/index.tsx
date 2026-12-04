@@ -26,13 +26,18 @@ import { ScrollCue } from '@/components/scroll-cue'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, rupiah } from '@/components/page'
 import { ListPager } from '@/components/list-pager'
-import { deleteProduct, listCategories, listProducts, PAGE_SIZES, type ProductSearch } from '../-api'
+import { deleteProduct, listProducts, loadCategoryChoices, PAGE_SIZES, searchCategories, type ProductSearch } from '../-api'
+import { SearchPicker } from '@/components/search-picker'
+
 import { TYPE_LABEL } from './-form'
 import { profitText } from './-helpers'
 import { filterLabel, stockState } from '../../kasir/-stock'
 import { ProductsSummary } from '../../ringkasan/-panels'
 import { NOT_LIVE_TEXT, READY, storefrontLabel } from './-storefront'
 import { StorefrontSelect } from './-storefront-select'
+
+/** The filter's first choice; the empty id means no category filter. */
+const ALL_CATEGORIES = [{ id: '', name: 'Semua kategori' }]
 
 export const Route = createFileRoute('/catalog/products/')({
   validateSearch: (s: Record<string, unknown>): ProductSearch => ({
@@ -48,7 +53,10 @@ export const Route = createFileRoute('/catalog/products/')({
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
-    const [page, categories] = await Promise.all([listProducts({ data: deps }), listCategories()])
+    const [page, categories] = await Promise.all([
+      listProducts({ data: deps }),
+      loadCategoryChoices({ data: { selected: deps.categoryId } }),
+    ])
     return { page, categories }
   },
   pendingComponent: PageLoading,
@@ -160,14 +168,15 @@ function ProductsPage() {
               />
             </div>
             <div className="@3xl:w-56 @3xl:shrink-0">
-              <Select
-                aria-label="Filter kategori"
-                size="small"
-                options={[{ value: '', label: 'Semua kategori' }, ...categories.map((c) => ({ value: c.id, label: c.name }))]}
+              <SearchPicker
+                ariaLabel="Filter kategori"
+                noun="kategori"
+                initial={categories.first}
+                lead={ALL_CATEGORIES}
+                known={categories.selected ? [categories.selected] : undefined}
+                search={(q) => searchCategories({ data: q })}
                 value={search.categoryId ?? ''}
-                onValueChange={(v) =>
-                  void navigate({ search: (s) => ({ ...s, categoryId: v || undefined, page: undefined }) })
-                }
+                onPick={(c) => void navigate({ search: (s) => ({ ...s, categoryId: c.id || undefined, page: undefined }) })}
               />
             </div>
           </div>
@@ -261,8 +270,8 @@ function ProductsPage() {
               title="Belum ada produk"
               action={
                 <Button asChild type="primary" color="primary" size="small" width="auto">
-                  <Link to={categories.length ? '/catalog/products/baru' : '/catalog/categories'}>
-                    {categories.length ? 'Tambah produk' : 'Buat kategori dulu'}
+                  <Link to={categories.total ? '/catalog/products/baru' : '/catalog/categories'}>
+                    {categories.total ? 'Tambah produk' : 'Buat kategori dulu'}
                   </Link>
                 </Button>
               }
