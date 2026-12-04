@@ -22,6 +22,7 @@ import { required } from '@/lib/validate'
 import { deleteCategory, listCategories, saveCategory, type Category } from './-api'
 import { ActionRow } from '@/components/action-row'
 import { CategoriesSummary } from '../ringkasan/-panels'
+import { useLocalPager } from '@/components/list-pager'
 
 export const Route = createFileRoute('/catalog/categories')({
   loader: () => listCategories(),
@@ -38,7 +39,8 @@ function CategoriesPage() {
   const canEdit = useCan('catalog.manage')
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
-  const shown = categories.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const found = categories.filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const { shown, pager } = useLocalPager(found, 'kategori', q.trim())
 
   const remove = (c: Category) =>
     confirm.ask(`Hapus kategori ${c.name}?`, async () => {
@@ -74,7 +76,7 @@ function CategoriesPage() {
             />
           </div>
         </div>
-        {shown.length === 0 ? (
+        {found.length === 0 ? (
           q ? (
             <Empty title="Kategori tidak ditemukan">Coba kata kunci lain.</Empty>
           ) : (
@@ -120,11 +122,7 @@ function CategoriesPage() {
             </TableBody>
           </Table>
         )}
-        {categories.length > 0 && (
-          <p className="border-t border-border-light p-4 text-sm text-default-secondary">
-            Menampilkan {shown.length} dari {categories.length} kategori
-          </p>
-        )}
+        {pager}
       </Panel>
       <CategoryDialog
         key={editing === null ? 'closed' : editing === 'new' ? 'new' : editing.id}

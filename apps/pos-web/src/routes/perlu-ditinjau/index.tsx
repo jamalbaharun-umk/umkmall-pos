@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Alert, Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
-import { ListFooter } from '../pelanggan/-ui'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { loadReview } from './-api'
 import {
   FILTERS,
@@ -22,12 +23,13 @@ import {
 // another amount) and the refunds a gateway refused. Read only: payment-api refunds unmatched money by itself; a
 // refused refund is retried or marked "dikembalikan manual" on its sale's page. The owner only (`payments.manage`).
 export const Route = createFileRoute('/perlu-ditinjau/')({
-  validateSearch: (s: Record<string, unknown>): { filter?: ReviewFilter; page?: number } => ({
+  validateSearch: (s: Record<string, unknown>): { filter?: ReviewFilter } & PageSearch => ({
     filter: s.filter === undefined ? undefined : filterOf(s.filter),
-    page: Number(s.page) > 1 ? Math.floor(Number(s.page)) : undefined,
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadReview({ data: { needsReview: needsReviewOf(deps.filter ?? 'tinjau'), page: deps.page ?? 1 } }),
+  loader: ({ deps }) => loadReview({ data: { needsReview: needsReviewOf(deps.filter ?? 'tinjau'), page: deps.page ?? 1, perPage: deps.perPage } }),
   component: ReviewPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -188,13 +190,14 @@ function ReviewPage() {
           </>
         )}
         {total > 0 && (
-          <ListFooter
+          <ListPager
             page={page}
             perPage={perPage}
             total={total}
             shown={items.length}
             noun="pembayaran"
             onPage={(n) => void navigate({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+            onPerPage={(n) => void navigate({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
           />
         )}
       </Card>

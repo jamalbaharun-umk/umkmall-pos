@@ -11,8 +11,10 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, isNull, or } from 'drizzle-orm';
+import { containing, ListQuery, type Paged } from '../common/paging';
 import { z } from 'zod';
 import { Phone, validate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
@@ -46,6 +48,14 @@ const columns = {
   createdAt: suppliers.createdAt,
 };
 
+type Row = {
+  id: string;
+  name: string;
+  phone: string | null;
+  address: string | null;
+  createdAt: Date;
+};
+
 const live = (tenantId: string, id?: string) =>
   and(
     eq(suppliers.tenantId, tenantId),
@@ -63,6 +73,34 @@ export class SuppliersService {
       .from(suppliers)
       .where(live(tenantId))
       .orderBy(asc(suppliers.name));
+  }
+
+  /** One page by name (design 71); `q` matches the name or the phone. */
+  async page(
+    tenantId: string,
+    q: ListQuery & { page: number },
+  ): Promise<Paged<Row>> {
+    const where = and(
+      live(tenantId),
+      q.q
+        ? or(
+            ilike(suppliers.name, containing(q.q)),
+            ilike(suppliers.phone, containing(q.q)),
+          )
+        : undefined,
+    );
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(suppliers)
+      .where(where);
+    const data = await this.db
+      .select(columns)
+      .from(suppliers)
+      .where(where)
+      .orderBy(asc(suppliers.name), asc(suppliers.id))
+      .limit(q.perPage)
+      .offset((q.page - 1) * q.perPage);
+    return { data, total, page: q.page, perPage: q.perPage };
   }
 
   async get(tenantId: string, id: string) {
@@ -122,10 +160,12 @@ export class SuppliersController {
 
   @AgentRoute()
   @Get()
-  async list(@CurrentSession() s: PosSession) {
+  async list(@CurrentSession() s: PosSession, @Query() query: unknown) {
     // Supplier phones and addresses: UMKMall's agent reads them only with the write consent (pos.write).
     if (s.kind === 'agent' && !hasPermission(s, 'purchasing.manage'))
       throw new ForbiddenException();
+    const q = validate(ListQuery, query);
+    if (q.page) return this.suppliers.page(s.tenantId, { ...q, page: q.page });
     return { data: await this.suppliers.list(s.tenantId) };
   }
 

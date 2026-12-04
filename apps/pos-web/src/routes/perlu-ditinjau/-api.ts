@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
+import { perPageFor } from '@/lib/paging.server'
 import { NO_PERMISSION } from '@/components/page'
 import { parseReview, type Review } from './-review'
 
@@ -7,9 +8,9 @@ import { parseReview, type Review } from './-review'
 // takes the store from the session and asks payment-api; nothing here names a store.
 
 export const loadReview = createServerFn()
-  .validator((d: { needsReview?: boolean; page: number }) => d)
+  .validator((d: { needsReview?: boolean; page: number; perPage?: number }) => d)
   .handler(async ({ data }): Promise<Review> => {
-    const q = new URLSearchParams({ page: String(data.page), perPage: '20' })
+    const q = new URLSearchParams({ page: String(data.page), perPage: String(perPageFor(data.perPage)) })
     if (data.needsReview !== undefined) q.set('needsReview', String(data.needsReview))
     const res = await api(`/payment-review?${q.toString()}`)
     if (res.status === 403) throw new Error(`${NO_PERMISSION}: hanya pemilik toko yang bisa melihat daftar ini.`)

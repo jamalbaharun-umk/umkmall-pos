@@ -1,5 +1,6 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { perPageFor } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import { queryOf, type LogPage, type LogSearch } from './-log-helpers'
 
@@ -18,7 +19,8 @@ const FAILURE: Record<number, string> = {
 export const loadLog = createServerFn()
   .validator((d: { search: LogSearch; page: number }) => d)
   .handler(async ({ data }): Promise<LogResult> => {
-    const res = await api(`/audit-log?${queryOf(data.search, data.page)}`).catch((e: unknown) => {
+    const perPage = perPageFor(data.search.perPage)
+    const res = await api(`/audit-log?${queryOf(data.search, data.page, perPage)}`).catch((e: unknown) => {
       if (isRedirect(e)) throw e // session ended: go to sign-in
       return null
     })
@@ -27,7 +29,7 @@ export const loadLog = createServerFn()
     const body = (await res.json().catch(() => null)) as LogPage | null
     if (!body || !Array.isArray(body.data) || typeof body.total !== 'number')
       return { ok: false, status: 502, error: 'Log tidak bisa dibaca. Coba lagi sebentar lagi.' }
-    return { ok: true, page: body }
+    return { ok: true, page: { ...body, page: data.page, perPage } }
   })
 
 /** The names for the "Staf" filter; an empty list when they cannot be read (the filter then offers the owner only). */

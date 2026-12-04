@@ -191,9 +191,9 @@ describe('void a full sale (UMK-1962)', () => {
         `/stock/products/${s.productId}/movements`,
       ).expect(200);
       expect(
-        (moves.body as { delta: number; reason: string }[]).filter(
-          (m) => m.reason !== 'opening',
-        ),
+        (
+          moves.body as { data: { delta: number; reason: string }[] }
+        ).data.filter((m) => m.reason !== 'opening'),
       ).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ delta: -3, reason: 'sale' }),

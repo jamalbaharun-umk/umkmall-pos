@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { loadRolesPage } from '../-api'
+import { useLocalPager } from '@/components/list-pager'
 
 export const Route = createFileRoute('/staf/peran/')({
   loader: () => loadRolesPage(),
@@ -16,7 +17,8 @@ function RolesPage() {
   const { roles, permissions } = Route.useLoaderData()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
-  const shown = roles.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const found = roles.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const { shown, pager } = useLocalPager(found, 'peran', q.trim())
 
   return (
     <Page
@@ -46,7 +48,7 @@ function RolesPage() {
             />
           </div>
         </div>
-        {shown.length === 0 ? (
+        {found.length === 0 ? (
           <Empty title={q ? 'Peran tidak ditemukan' : 'Belum ada peran'}>
             {q ? 'Coba kata kunci lain.' : 'Buat peran lalu pilih izinnya.'}
           </Empty>
@@ -86,11 +88,7 @@ function RolesPage() {
             </TableBody>
           </Table>
         )}
-        {roles.length > 0 && (
-          <p className="border-t border-border-light p-4 text-sm text-default-secondary">
-            Menampilkan {shown.length} dari {roles.length} peran
-          </p>
-        )}
+        {pager}
       </Panel>
     </Page>
   )

@@ -8,6 +8,8 @@ import { useConfirm } from '@/components/confirm'
 import { useCan } from '@/components/shell'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime, rupiah } from '@/components/page'
 import { deleteProduct, getProductDetail } from '../../-api'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, PER_PAGE, slicePage, type PageSearch } from '@/lib/paging'
 import { TYPE_LABEL } from '../-form'
 import { profitText } from '../-helpers'
 import { EXPIRY_SOON_DAYS, expiryText, formatDay } from '@/lib/expiry'
@@ -17,7 +19,9 @@ import type { Product } from '../../-api'
 import { WriteOffDialog } from './-write-off-dialog'
 
 export const Route = createFileRoute('/catalog/products/$id/')({
-  loader: ({ params }) => getProductDetail({ data: params.id }),
+  validateSearch: (s: Record<string, unknown>): PageSearch => ({ page: pageOf(s.page), perPage: perPageOf(s.perPage) }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ params, deps }) => getProductDetail({ data: { id: params.id, ...deps } }),
   pendingComponent: PageLoading,
   errorComponent: PageError,
   component: ViewProduct,
@@ -29,6 +33,11 @@ const SOURCE: Record<string, string> = { opening: 'Stok awal', purchase: 'Pembel
 function ViewProduct() {
   const { product, stock, movements, recipeId } = Route.useLoaderData()
   const navigate = useNavigate()
+  const go = useNavigate({ from: '/catalog/products/$id/' })
+  // Batches with stock left are few and come whole: paged here.
+  const [batchPage, setBatchPage] = useState(1)
+  const [batchPerPage, setBatchPerPage] = useState(PER_PAGE)
+  const batches = slicePage(stock.batches, batchPage, batchPerPage)
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
   const [writingOff, setWritingOff] = useState(false)
@@ -162,7 +171,7 @@ function ViewProduct() {
         </TabsList>
         <TabsContent value="riwayat">
           <Panel className="mt-4">
-            {movements.length === 0 ? (
+            {movements.total === 0 ? (
               <Empty title="Belum ada perubahan stok">Stok berubah lewat stok awal, pembelian, penjualan, hitung stok atau Kurangi stok.</Empty>
             ) : (
               <Table density="comfortable" className="whitespace-nowrap">
@@ -174,7 +183,7 @@ function ViewProduct() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {movements.map((m) => (
+                  {movements.data.map((m) => (
                     <TableRow key={m.id}>
                       <TableCell>{dateTime(m.createdAt)}</TableCell>
                       <TableCell>
@@ -189,6 +198,15 @@ function ViewProduct() {
                 </TableBody>
               </Table>
             )}
+            <ListPager
+              page={movements.page}
+              perPage={movements.perPage}
+              total={movements.total}
+              shown={movements.data.length}
+              noun="perubahan stok"
+              onPage={(n) => void go({ search: (x) => ({ ...x, page: n > 1 ? n : undefined }), resetScroll: false })}
+              onPerPage={(n) => void go({ search: (x) => ({ ...x, perPage: n, page: undefined }), resetScroll: false })}
+            />
           </Panel>
         </TabsContent>
         <TabsContent value="batch">
@@ -207,7 +225,7 @@ function ViewProduct() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {stock.batches.map((b) => (
+                  {batches.map((b) => (
                     <TableRow key={b.id}>
                       <TableCell>{dateTime(b.receivedAt)}</TableCell>
                       <TableCell>{SOURCE[b.source] ?? b.source}</TableCell>
@@ -234,6 +252,18 @@ function ViewProduct() {
                 </TableBody>
               </Table>
             )}
+            <ListPager
+              page={batchPage}
+              perPage={batchPerPage}
+              total={stock.batches.length}
+              shown={batches.length}
+              noun="batch"
+              onPage={setBatchPage}
+              onPerPage={(n) => {
+                setBatchPerPage(n)
+                setBatchPage(1)
+              }}
+            />
           </Panel>
         </TabsContent>
       </Tabs>

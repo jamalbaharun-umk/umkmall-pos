@@ -1,13 +1,21 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Badge, BarChart, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { Empty, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadRecipes } from './-api'
 import { FLAG_TEXT, flagsOf, type RecipeSummary } from './-recipe'
 
 // UMK-2125, design 43: every recipe with its cost per portion, and the way to a new one.
 export const Route = createFileRoute('/resep/')({
-  loader: () => loadRecipes(),
+  validateSearch: (s: Record<string, unknown>): PageSearch & { q?: string } => ({
+    q: s.q == null || s.q === '' ? undefined : String(s.q).slice(0, 60),
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadRecipes({ data: deps }),
   component: RecipesPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -30,11 +38,20 @@ function Flags({ r }: { r: RecipeSummary }) {
 }
 
 function RecipesPage() {
-  const recipes = Route.useLoaderData()
+  const list = Route.useLoaderData()
+  const search = Route.useSearch()
   const navigate = useNavigate()
-  const [q, setQ] = useState('')
-  const s = q.trim().toLowerCase()
-  const shown = s ? recipes.filter((r) => r.product.name.toLowerCase().includes(s)) : recipes
+  const go = useNavigate({ from: '/resep/' })
+  const [q, setQ] = useState(search.q ?? '')
+  // pos-api searches after a short pause; a new search starts at page 1.
+  useEffect(() => {
+    const typed = q.trim()
+    if (typed === (search.q ?? '')) return
+    const t = setTimeout(() => void go({ search: (x) => ({ ...x, q: typed || undefined, page: undefined }), replace: true }), 350)
+    return () => clearTimeout(t)
+  }, [q, search.q, go])
+  const shown = list.data
+  const any = list.storeTotal > 0
   const open = (id: string) => navigate({ to: '/resep/$id', params: { id } })
   const newButton = (
     <Button width="auto" asChild>
@@ -42,11 +59,11 @@ function RecipesPage() {
     </Button>
   )
   // Compared on one scale: the cost per portion against the "HPP lengkap" (labour included), costliest first.
-  const top = [...recipes].sort((a, b) => b.fullCostPerPortion - a.fullCostPerPortion).slice(0, 8)
+  const top = list.top
 
   return (
     <Page crumbs={[{ label: 'Resep', to: '/resep' }, { label: 'Daftar' }]} title="Resep" actions={newButton}>
-      {recipes.length > 0 && (
+      {any && (
         <BarChart
           boxed
           title="Biaya per porsi"
@@ -61,18 +78,18 @@ function RecipesPage() {
         />
       )}
       <Card variant="outlined" padding="none">
-        {recipes.length > 0 && (
+        {any && (
           <div className="flex justify-end p-4">
             <div className="w-full sm:w-72">
               <TextField aria-label="Cari resep" type="search" size="small" placeholder="Cari nama produk…" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           </div>
         )}
-        {shown.length === 0 ? (
+        {list.total === 0 ? (
           <Empty
-            title={recipes.length === 0 ? 'Belum ada resep' : 'Resep tidak ditemukan'}
-            hint={recipes.length === 0 ? 'Buat resep untuk tahu biaya satu porsi dari harga bahan terakhir.' : 'Coba kata lain.'}
-            action={recipes.length === 0 ? newButton : undefined}
+            title={!any ? 'Belum ada resep' : `Tidak ada resep bernama "${search.q ?? ''}"`}
+            hint={!any ? 'Buat resep untuk tahu biaya satu porsi dari harga bahan terakhir.' : 'Cek ejaan atau coba kata lain.'}
+            action={!any ? newButton : undefined}
           />
         ) : (
           <>
@@ -126,6 +143,15 @@ function RecipesPage() {
             </ul>
           </>
         )}
+        <ListPager
+          page={list.page}
+          perPage={list.perPage}
+          total={list.total}
+          shown={shown.length}
+          noun="resep"
+          onPage={(n) => void go({ search: (x) => ({ ...x, page: n > 1 ? n : undefined }) })}
+          onPerPage={(n) => void go({ search: (x) => ({ ...x, perPage: n, page: undefined }) })}
+        />
       </Card>
     </Page>
   )

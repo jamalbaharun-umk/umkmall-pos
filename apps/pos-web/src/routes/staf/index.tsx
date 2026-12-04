@@ -8,6 +8,7 @@ import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, Page, PageError, PageLoading, Panel, dateTime } from '@/components/page'
 import { deleteStaff, loadStaffPage } from './-api'
 import { StaffSummary } from '../ringkasan/-panels'
+import { useLocalPager } from '@/components/list-pager'
 
 export const Route = createFileRoute('/staf/')({
   // F9-01: `baru` names the staff member just added, for the "pair a phone next" note.
@@ -27,7 +28,8 @@ function StaffPage() {
   const navigate = useNavigate()
   const confirm = useConfirm()
   const [q, setQ] = useState('')
-  const shown = staff.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const found = staff.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const { shown, pager } = useLocalPager(found, 'staf', q.trim())
 
   const remove = (id: string, name: string) =>
     confirm.ask(
@@ -82,7 +84,7 @@ function StaffPage() {
             />
           </div>
         </div>
-        {shown.length === 0 ? (
+        {found.length === 0 ? (
           q ? (
             <Empty title="Staf tidak ditemukan">Coba kata kunci lain.</Empty>
           ) : (
@@ -171,6 +173,7 @@ function StaffPage() {
           </WideTable>
           </>
         )}
+        {pager}
       </Panel>
       {confirm.dialog}
     </Page>

@@ -1,5 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import type { PageSearch } from '@/lib/paging'
+import { pageParams } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import { refusalOf } from '@/lib/refusal'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
@@ -181,15 +183,17 @@ async function recipeIdOf(productId: string): Promise<string | null> {
   }
 }
 
+export type MovementPage = { data: Movement[]; total: number; page: number; perPage: number }
+
 export const getProductDetail = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator((d: { id: string } & PageSearch) => d)
   .handler(async ({ data }) => {
-    const id = encodeURIComponent(data)
+    const id = encodeURIComponent(data.id)
     const [product, stock, movements, recipeId] = await Promise.all([
       read<Product>(`/catalog/products/${id}`),
       read<ProductStock>(`/stock/products/${id}`),
-      read<Movement[]>(`/stock/products/${id}/movements`),
-      recipeIdOf(data),
+      read<MovementPage>(`/stock/products/${id}/movements?${pageParams(data.page, data.perPage)}`),
+      recipeIdOf(data.id),
     ])
     return { product, stock, movements, recipeId }
   })

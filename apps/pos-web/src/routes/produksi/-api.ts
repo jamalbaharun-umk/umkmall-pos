@@ -1,5 +1,6 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { perPageFor } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import type { RecipeSummary } from '../resep/-recipe'
 import { listQuery, runRefusal, type ListSearch, type Plan, type Run, type RunPage, type RunPayload, type RunRefusal } from './-run'
@@ -34,7 +35,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
 
 export const loadRuns = createServerFn()
   .validator((d: ListSearch) => d)
-  .handler(({ data }) => load<RunPage>(`/production-runs?${listQuery(data)}`))
+  .handler(async ({ data }) => {
+    const perPage = perPageFor(data.perPage)
+    return { ...(await load<RunPage>(`/production-runs?${listQuery(data, perPage)}`)), page: data.page ?? 1, perPage }
+  })
 
 export const loadRun = createServerFn()
   .validator((id: string) => id)

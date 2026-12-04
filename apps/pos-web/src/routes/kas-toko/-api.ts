@@ -1,5 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
+import type { PageSearch } from '@/lib/paging'
+import { pageParams } from '@/lib/paging.server'
 import type { CollectorCash } from './-deposit-helpers'
 import type { CorrectionMark, CorrectionMode } from '../kasir/-cash-correction'
 
@@ -33,9 +35,9 @@ export type StoreCashPage = {
 }
 
 export const loadStoreCash = createServerFn()
-  .validator((page: number) => page)
+  .validator((d: PageSearch) => d)
   .handler(async ({ data }) => {
-    const res = await api(`/store-cash?page=${data}&perPage=20`)
+    const res = await api(`/store-cash?${pageParams(data.page, data.perPage)}`)
     if (!res.ok)
       throw new Error(res.status === 403 ? 'Anda tidak punya izin melihat kas toko.' : 'Gagal memuat kas toko.')
     return (await res.json()) as StoreCashPage

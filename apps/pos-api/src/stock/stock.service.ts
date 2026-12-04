@@ -4,7 +4,17 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  sql,
+} from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import { storeToday } from '../common/store-day';
 import { codedError, fieldError } from '../common/validation';
@@ -575,9 +585,17 @@ export class StockService {
     return { productId, tracked: true, onHand, batches };
   }
 
-  /** `GET /stock/products/:id/movements`: the product's latest stock changes (Lakasir's stock history tab). */
-  async movements(tenantId: string, productId: string) {
+  /** `GET /stock/products/:id/movements`: one page of the product's stock changes, newest first (stock history tab). */
+  async movements(tenantId: string, productId: string, page = 1, perPage = 20) {
     await this.product(this.db, tenantId, productId, false);
+    const scope = and(
+      eq(stockMovements.tenantId, tenantId),
+      eq(stockMovements.productId, productId),
+    );
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(stockMovements)
+      .where(scope);
     const rows = await this.db
       .select({
         id: stockMovements.id,
@@ -597,15 +615,11 @@ export class StockService {
           eq(stockWriteOffs.id, stockMovements.refId),
         ),
       )
-      .where(
-        and(
-          eq(stockMovements.tenantId, tenantId),
-          eq(stockMovements.productId, productId),
-        ),
-      )
+      .where(scope)
       .orderBy(desc(stockMovements.createdAt), desc(stockMovements.id))
-      .limit(50);
-    return rows.map(({ writeOffReason, writeOffNote, ...m }) => ({
+      .limit(perPage)
+      .offset((page - 1) * perPage);
+    const data = rows.map(({ writeOffReason, writeOffNote, ...m }) => ({
       ...m,
       detail: writeOffReason
         ? [WRITE_OFF_REASON_LABELS[writeOffReason], writeOffNote]
@@ -613,6 +627,7 @@ export class StockService {
             .join(': ')
         : null,
     }));
+    return { data, total, page, perPage };
   }
 
   /**

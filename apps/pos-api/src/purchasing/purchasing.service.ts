@@ -4,10 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { storeToday } from '../common/store-day';
-import { fieldError, LocalDate } from '../common/validation';
+import { storeDayOf, storeToday } from '../common/store-day';
+import { fieldError, LocalDate, Paging } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
 import {
   productUnits,
@@ -212,6 +212,21 @@ async function startTracking(tx: Tx, tenantId: string, ids: string[]) {
     );
 }
 
+/** `GET /purchasing/orders` (design 71): one page, filtered on the server. */
+export const PurchaseListQuery = z
+  .object({
+    ...Paging,
+    pay: z.enum(['belum_bayar', 'sebagian', 'lunas', 'terlambat']).optional(),
+    status: z.enum(['draft', 'approved', 'cancelled']).optional(),
+    from: LocalDate.optional(),
+    to: LocalDate.optional(),
+  })
+  .refine((q) => !q.from || !q.to || q.to >= q.from, {
+    message: 'Harus sama atau setelah tanggal awal',
+    path: ['to'],
+  });
+export type PurchaseListQuery = z.infer<typeof PurchaseListQuery>;
+
 @Injectable()
 export class PurchasingService {
   constructor(
@@ -221,7 +236,40 @@ export class PurchasingService {
   ) {}
 
   /** The latest 200 purchases, each with its debt figures and payment status (UMK-1970). */
-  async list(tenantId: string) {
+  /**
+   * One page of the purchase list (design 71), newest first, filtered on the server: payment status (`pay`, the same
+   * rule as `debtOf`: late = approved, something owed, past its due date), document status and the store days the
+   * purchase was written (`from`/`to`, inclusive).
+   */
+  async list(tenantId: string, q: PurchaseListQuery) {
+    const today = storeToday(tenantId);
+    const owed = sql`(${purchaseOrders.total} - ${returnedSql} - ${paidSql})`;
+    const approved = eq(purchaseOrders.status, 'approved');
+    const pay = {
+      lunas: and(approved, sql`${owed} <= 0`),
+      sebagian: and(approved, sql`${owed} > 0`, sql`${paidSql} > 0`),
+      belum_bayar: and(approved, sql`${owed} > 0`, sql`${paidSql} = 0`),
+      terlambat: and(
+        approved,
+        sql`${owed} > 0`,
+        sql`${purchaseOrders.dueDate} < ${today}`,
+      ),
+    } as const;
+    const where = and(
+      eq(purchaseOrders.tenantId, tenantId),
+      q.pay ? pay[q.pay] : undefined,
+      q.status ? eq(purchaseOrders.status, q.status) : undefined,
+      q.from
+        ? sql`${storeDayOf(tenantId, purchaseOrders.createdAt)} >= ${q.from}::date`
+        : undefined,
+      q.to
+        ? sql`${storeDayOf(tenantId, purchaseOrders.createdAt)} <= ${q.to}::date`
+        : undefined,
+    );
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(purchaseOrders)
+      .where(where);
     const rows = await this.db
       .select({
         id: purchaseOrders.id,
@@ -241,18 +289,20 @@ export class PurchasingService {
       })
       .from(purchaseOrders)
       .innerJoin(suppliers, eq(suppliers.id, purchaseOrders.supplierId))
-      .where(eq(purchaseOrders.tenantId, tenantId))
-      .orderBy(desc(purchaseOrders.createdAt))
-      .limit(200);
-    return rows.map(({ paid, returned, refunded, dueInDays, ...r }) => ({
+      .where(where)
+      .orderBy(desc(purchaseOrders.createdAt), desc(purchaseOrders.id))
+      .limit(q.perPage)
+      .offset((q.page - 1) * q.perPage);
+    const data = rows.map(({ paid, returned, refunded, dueInDays, ...r }) => ({
       ...r,
       code: purchaseNumber(r.number),
       ...debtFromRow({ ...r, paid, returned, refunded, dueInDays }),
     }));
+    return { data, total, page: q.page, perPage: q.perPage };
   }
 
   /**
-   * The store's debt to its suppliers over EVERY approved purchase (not only the listed 200): what is owed, the part
+   * The store's debt to its suppliers over EVERY approved purchase (not only the listed page): what is owed, the part
    * past its due date, and the part due within 7 days counting today (today up to today + 6). Store calendar days.
    */
   async summary(tenantId: string) {

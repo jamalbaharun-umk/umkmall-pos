@@ -13,6 +13,7 @@ import {
 } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
+import { useLocalPager } from '@/components/list-pager'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { useSolo } from '@/components/shell'
@@ -39,6 +40,8 @@ export const Route = createFileRoute('/staf/perangkat')({
 
 function DevicesPage() {
   const { devices, sessions, thisDeviceId } = Route.useLoaderData()
+  const devicePage = useLocalPager(devices, 'perangkat')
+  const sessionPage = useLocalPager(sessions, 'sesi')
   const router = useRouter()
   const confirm = useConfirm()
   const [name, setName] = useState('')
@@ -160,7 +163,7 @@ function DevicesPage() {
         ) : (
           <>
           <CardList label="Perangkat kasir">
-            {devices.map((d) => (
+            {devicePage.shown.map((d) => (
               <MobileCard
                 key={d.id}
                 title={d.id === thisDeviceId ? `${d.name} (perangkat ini)` : d.name}
@@ -193,7 +196,7 @@ function DevicesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {devices.map((d) => (
+              {devicePage.shown.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell className="font-medium">
                     {d.name}
@@ -225,6 +228,7 @@ function DevicesPage() {
             </TableBody>
           </Table>
           </WideTable>
+          {devicePage.pager}
           </>
         )}
       </Panel>
@@ -236,7 +240,7 @@ function DevicesPage() {
         ) : (
           <>
           <CardList label="Kasir yang sedang masuk">
-            {sessions.map((s) => (
+            {sessionPage.shown.map((s) => (
               <MobileCard
                 key={s.id}
                 title={s.staff.name}
@@ -267,7 +271,7 @@ function DevicesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sessions.map((s) => (
+              {sessionPage.shown.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.staff.name}</TableCell>
                   <TableCell>{s.device.name}</TableCell>
@@ -291,6 +295,7 @@ function DevicesPage() {
             </TableBody>
           </Table>
           </WideTable>
+          {sessionPage.pager}
           </>
         )}
       </Panel>

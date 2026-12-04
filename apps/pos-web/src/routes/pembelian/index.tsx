@@ -13,18 +13,32 @@ import {
   TableRow,
   TextField,
 } from '@umkmall/ui'
-import { useState } from 'react'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
-import { type DebtSummary, loadOrders, type OrderSummary } from './-api'
+import { type DebtSummary, loadOrders, type OrderSearch, type OrderSummary } from './-api'
+import { ListPager } from '@/components/list-pager'
+import { pageOf, perPageOf } from '@/lib/paging'
 import { QueuedPurchases } from './-outbox-panel'
-import { dueText, matchesPayFilter, noMatchText, orderCode, PAY_FILTERS, type PayFilter, shortDay, statusBadge } from './-debt'
-import { inDays, STATUS_OPTIONS } from './-ui'
+import { asPayFilter, dueText, noMatchText, orderCode, PAY_FILTERS, type PayFilter, shortDay, statusBadge } from './-debt'
+import { STATUS_OPTIONS } from './-ui'
 
 // Lakasir's Purchasings list plus the debt to suppliers (UMK-1970, design feature 29): payment status and due date per
 // purchase, the payment filters, and the debt summary. pos-api computes every figure.
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+const STATUSES = ['draft', 'approved', 'cancelled'] as const
+
+// Filters and page live in the address and are applied by pos-api (design 71).
 export const Route = createFileRoute('/pembelian/')({
-  loader: () => loadOrders(),
+  validateSearch: (s: Record<string, unknown>): OrderSearch => ({
+    pay: asPayFilter(s.pay) === 'semua' ? undefined : asPayFilter(s.pay),
+    status: STATUSES.find((x) => x === s.status),
+    from: typeof s.from === 'string' && DAY.test(s.from) ? s.from : undefined,
+    to: typeof s.to === 'string' && DAY.test(s.to) ? s.to : undefined,
+    page: pageOf(s.page),
+    perPage: perPageOf(s.perPage),
+  }),
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => loadOrders({ data: deps }),
   component: OrdersPage,
   pendingComponent: Pending,
   errorComponent: LoadError,
@@ -70,23 +84,24 @@ function SummaryCards({ summary, onLate }: { summary: DebtSummary; onLate: () =>
 
 function OrdersPage() {
   const canManage = useCan('purchasing.manage')
-  const { orders, summary } = Route.useLoaderData()
+  const { orders, summary, total, page, perPage } = Route.useLoaderData()
+  const search = Route.useSearch()
   const navigate = useNavigate()
-  const [pay, setPay] = useState<PayFilter>('semua')
-  const [status, setStatus] = useState(ALL)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  // shortcut: filtered in the browser over the latest 200 orders pos-api returns; the summary covers every order.
-  const shown = orders.filter(
-    (o) => matchesPayFilter(o, pay) && (status === ALL || o.status === status) && inDays(o.createdAt, from, to),
-  )
+  const go = useNavigate({ from: '/pembelian/' })
+  const pay: PayFilter = search.pay ?? 'semua'
+  const status = search.status ?? ALL
+  const from = search.from ?? ''
+  const to = search.to ?? ''
+  // A filter change starts again at page 1 and keeps the page size.
+  const filter = (next: Partial<OrderSearch>) => void go({ search: (s) => ({ ...s, ...next, page: undefined }) })
+  const setPay = (v: PayFilter) => filter({ pay: v === 'semua' ? undefined : v })
+  const setStatus = (v: string) => filter({ status: STATUSES.find((x) => x === v) })
+  const setFrom = (v: string) => filter({ from: v || undefined })
+  const setTo = (v: string) => filter({ to: v || undefined })
+  const filtered = !!(search.pay || search.status || search.from || search.to)
+  const shown = orders
   const open = (id: string) => void navigate({ to: '/pembelian/$id', params: { id } })
-  const reset = () => {
-    setPay('semua')
-    setStatus(ALL)
-    setFrom('')
-    setTo('')
-  }
+  const reset = () => void go({ search: (s) => ({ perPage: s.perPage }) })
   const money = (n: number | null | undefined) => (n === undefined || n === null ? 'Belum' : rupiah(n))
 
   return (
@@ -102,7 +117,7 @@ function OrdersPage() {
       }
     >
       <QueuedPurchases />
-      {summary && orders.length > 0 && <SummaryCards summary={summary} onLate={() => setPay('terlambat')} />}
+      {summary && (total > 0 || filtered) && <SummaryCards summary={summary} onLate={() => setPay('terlambat')} />}
       <Card variant="outlined" padding="none">
         <div className="flex flex-col gap-3 p-4">
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Status bayar">
@@ -137,7 +152,7 @@ function OrdersPage() {
             </div>
           </div>
         </div>
-        {orders.length === 0 ? (
+        {total === 0 && !filtered ? (
           <Empty
             title="Belum ada pembelian"
             hint="Catat pembelian pertama dari pemasok. Stok bertambah saat pembelian disetujui."
@@ -149,7 +164,7 @@ function OrdersPage() {
               )
             }
           />
-        ) : shown.length === 0 ? (
+        ) : total === 0 ? (
           <Empty
             title={noMatchText(pay)}
             hint="Ubah filter untuk melihat pembelian lain."
@@ -232,6 +247,15 @@ function OrdersPage() {
             </div>
           </>
         )}
+        <ListPager
+          page={page}
+          perPage={perPage}
+          total={total}
+          shown={orders.length}
+          noun="pembelian"
+          onPage={(n) => void go({ search: (s) => ({ ...s, page: n > 1 ? n : undefined }) })}
+          onPerPage={(n) => void go({ search: (s) => ({ ...s, perPage: n, page: undefined }) })}
+        />
       </Card>
     </Page>
   )

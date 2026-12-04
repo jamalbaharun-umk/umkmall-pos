@@ -10,8 +10,10 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, ilike, isNull, or, sql } from 'drizzle-orm';
+import { containing, ListQuery } from '../common/paging';
 import { z } from 'zod';
 import {
   fieldError,
@@ -209,6 +211,31 @@ export class VouchersService {
       .orderBy(desc(vouchers.createdAt));
   }
 
+  /** One page, newest first (design 71); `q` matches the name or the code. */
+  async page(tenantId: string, q: ListQuery & { page: number }) {
+    const where = and(
+      live(tenantId),
+      q.q
+        ? or(
+            ilike(vouchers.name, containing(q.q)),
+            ilike(vouchers.code, containing(q.q)),
+          )
+        : undefined,
+    );
+    const [{ total }] = await this.db
+      .select({ total: count() })
+      .from(vouchers)
+      .where(where);
+    const data = await this.db
+      .select(columns)
+      .from(vouchers)
+      .where(where)
+      .orderBy(desc(vouchers.createdAt), desc(vouchers.id))
+      .limit(q.perPage)
+      .offset((q.page - 1) * q.perPage);
+    return { data, total, page: q.page, perPage: q.perPage };
+  }
+
   async get(tenantId: string, id: string) {
     const [row] = await this.db
       .select(columns)
@@ -306,7 +333,9 @@ export class VouchersController {
 
   @Get()
   @RequirePermission('vouchers.manage')
-  async list(@CurrentSession() s: PosSession) {
+  async list(@CurrentSession() s: PosSession, @Query() query: unknown) {
+    const q = validate(ListQuery, query);
+    if (q.page) return this.vouchers.page(s.tenantId, { ...q, page: q.page });
     return { data: await this.vouchers.list(s.tenantId) };
   }
 

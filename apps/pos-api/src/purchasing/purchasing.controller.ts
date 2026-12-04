@@ -9,6 +9,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { validate } from '../common/validation';
@@ -29,6 +30,7 @@ import {
 import {
   OrderCreate,
   OrderUpdate,
+  PurchaseListQuery,
   PurchasingService,
   ReceivedCreate,
 } from './purchasing.service';
@@ -67,10 +69,13 @@ export class PurchasingController {
 
   /** The list, plus the store's debt to its suppliers (`summary`, for cost viewers only). */
   @Get()
-  async list(@CurrentSession() s: PosSession) {
-    const rows = await this.orders.list(s.tenantId);
-    if (!seesCost(s)) return { data: rows.map(withoutMoney) };
-    return { data: rows, summary: await this.orders.summary(s.tenantId) };
+  async list(@CurrentSession() s: PosSession, @Query() query: unknown) {
+    const page = await this.orders.list(
+      s.tenantId,
+      validate(PurchaseListQuery, query),
+    );
+    if (!seesCost(s)) return { ...page, data: page.data.map(withoutMoney) };
+    return { ...page, summary: await this.orders.summary(s.tenantId) };
   }
 
   @Post()
