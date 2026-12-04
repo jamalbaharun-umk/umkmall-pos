@@ -1,7 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import type { PageSearch } from '@/lib/paging'
-import { pageParams } from '@/lib/paging.server'
+import { pageParams, perPageFor } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
 import { refusalOf } from '@/lib/refusal'
 import { barcodePath, exactMatch } from '@/lib/barcode-scan'
@@ -143,7 +143,8 @@ export type ProductSearch = {
 }
 
 export const PER_PAGE = 25
-export const PAGE_SIZES = [25, 50, 100] as const
+/** Design 71 (V3g-03): a phone starts at 10 rows, a wider screen at 25. */
+export const PAGE_SIZES = [10, 25, 50, 100] as const
 
 /** A product page; each row carries its on-hand (Lakasir's "stocks" column), the page the Menipis/Habis counts. */
 export const listProducts = createServerFn({ method: 'GET' })
@@ -157,7 +158,7 @@ export const listProducts = createServerFn({ method: 'GET' })
     if (data.storefront) qs.set('storefront', data.storefront)
     if (data.sort) qs.set('sort', data.sort)
     qs.set('page', String(data.page ?? 1))
-    qs.set('perPage', String(data.perPage ?? PER_PAGE))
+    qs.set('perPage', String(perPageFor(data.perPage, PAGE_SIZES, PER_PAGE)))
     return read<ProductPage>(`/catalog/products?${qs}`)
   })
 

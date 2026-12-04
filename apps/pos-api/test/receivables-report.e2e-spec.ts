@@ -158,6 +158,16 @@ describe('kasbon report (UMK-1964)', () => {
       collectorHeld: 0,
     });
     expect(all.truncated).toBe(false);
+    // Design 71 rule 5: one page of customers, the summary still over all of them.
+    const paged = (
+      await get(
+        s.auth,
+        '/reports/receivables?filter=all&page=2&perPage=2',
+      ).expect(200)
+    ).body as { rows: Customer[]; rowCount: number; summary: unknown };
+    expect(paged.rowCount).toBe(3);
+    expect(paged.rows).toEqual(all.rows.slice(2));
+    expect(paged.summary).toEqual(all.summary);
     expect(all.rows).toEqual([
       {
         memberId: rina,
