@@ -41,3 +41,8 @@ owner's screen. Money code: reviewed with extra care.
 
 Migration 0006 only adds a nullable column, so a rolling deploy works; while old instances still run they deliver
 without claiming, as before, so the protection holds once every instance is on the new version.
+
+## Follow-up (PR 274 review)
+
+- [test] A delivery that outlived its lease keeps the sub-account it made (stored where none is stored yet, claim or not) but leaves `draft_undelivered` and the claim to the new holder (`mine` on the final clear). Proven revert-red.
+- Remaining gap, accepted: if the database write fails right after Xendit's `createAccount` succeeded, the sub-account id is lost and the next delivery creates another. Xendit's create takes no idempotency key, so only a lookup by our reference at Xendit could close it; the orphan is visible in Xendit's dashboard for manual clean-up.
