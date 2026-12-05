@@ -28,6 +28,9 @@ export function KasbonSummary({ due, downPayment, credit }: { due: number; downP
             rupiah(credit.credit.owed + kasbon)
           ) : credit.state === 'loading' ? (
             <Spinner label="Memuat utang pelanggan" />
+          ) : credit.state === 'idle' ? (
+            // g68L-01: no customer yet is not a load failure.
+            <span className="text-default-secondary">Pilih pelanggan dulu</span>
           ) : (
             'Belum bisa dimuat'
           )}
