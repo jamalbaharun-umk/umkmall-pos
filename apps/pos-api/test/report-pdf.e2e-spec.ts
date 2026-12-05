@@ -367,7 +367,15 @@ describe('report PDFs and visuals', () => {
         ],
         [
           '/reports/pdf/products?' + range(),
-          ['Laporan produk', 'Es Teh', 'Rp44.300', 'Penjualan per produk'],
+          // V3j-02: the same breakdown as the screen and the CSV.
+          [
+            'Laporan produk',
+            'Es Teh',
+            'Rp44.300',
+            'Penjualan per produk',
+            'Total penjualan',
+            'Diskon pesanan',
+          ],
         ],
         [
           '/reports/pdf/shifts?' + range(),

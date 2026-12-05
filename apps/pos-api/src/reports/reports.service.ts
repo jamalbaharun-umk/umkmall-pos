@@ -142,22 +142,27 @@ export class ReportsService {
     end: SQL,
     actorId?: string,
   ) {
+    // V3j-01: a void counts against the cashier of the sale it reverses (on the void's day), never whoever pressed
+    // it, so one cashier's figures net their own receipts and nobody else's.
     const by = actorId ? sql`and actor_id = ${actorId}` : sql``;
-    const sums = (table: SQL, at: SQL, only: SQL = sql``) => sql`
+    const byVoidedSale = actorId
+      ? sql`and sale_id in (select id from pos.sales where tenant_id = ${tenantId} and actor_id = ${actorId})`
+      : sql``;
+    const sums = (table: SQL, at: SQL, only: SQL = sql``, who: SQL = by) => sql`
       (select count(*) as n, coalesce(sum(subtotal), 0) as gross_sales,
               coalesce(sum(discount), 0) as discount,
               coalesce(sum(voucher_discount), 0) as voucher, coalesce(sum(tax), 0) as tax,
               coalesce(sum(total), 0) as revenue, coalesce(sum(cost_total), 0) as cost,
               coalesce(sum(rounding), 0) as rounding
          from ${table}
-        where tenant_id = ${tenantId} and ${at} >= ${start} and ${at} < ${end} ${only} ${by})`;
+        where tenant_id = ${tenantId} and ${at} >= ${start} and ${at} < ${end} ${only} ${who})`;
     const [r] = await this.rows(sql`
       select s.n - v.n as sales_count, s.gross_sales - v.gross_sales as gross_sales,
              s.discount - v.discount as discount, s.voucher - v.voucher as voucher,
              s.tax - v.tax as tax, s.revenue - v.revenue as revenue, s.cost - v.cost as cost,
              s.rounding - v.rounding as rounding, v.n as void_count
         from ${sums(sql`pos.sales`, sql`paid_at`, FINAL)} s,
-             ${sums(sql`pos.sale_voids`, sql`created_at`)} v`);
+             ${sums(sql`pos.sale_voids`, sql`created_at`, sql``, byVoidedSale)} v`);
     return { ...metrics(r), voidCount: n(r.void_count) };
   }
 
@@ -172,7 +177,10 @@ export class ReportsService {
     actorId?: string,
   ) {
     const bySale = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
-    const byVoid = actorId ? sql`and v.actor_id = ${actorId}` : sql``;
+    // V3j-01: by the voided sale's cashier, as `salesMetrics`.
+    const byVoid = actorId
+      ? sql`and exists (select 1 from pos.sales vs where vs.tenant_id = v.tenant_id and vs.id = v.sale_id and vs.actor_id = ${actorId})`
+      : sql``;
     const [r] = await this.rows(sql`
       select (select coalesce(sum(s.total), 0) from pos.sales s
                where s.tenant_id = ${tenantId} and s.paid_at >= ${start} and s.paid_at < ${end}
@@ -199,7 +207,8 @@ export class ReportsService {
     actorId?: string,
   ) {
     const byPayment = actorId ? sql`and p.actor_id = ${actorId}` : sql``;
-    const byVoid = actorId ? sql`and v.actor_id = ${actorId}` : sql``;
+    // V3j-01: an instalment a void gives back comes off whoever took it, the same person it was counted for.
+    const byVoid = byPayment;
     const [r] = await this.rows(sql`
       select (select coalesce(sum(p.amount), 0) from pos.receivable_payments p
                where p.tenant_id = ${tenantId} and p.idempotency_key is not null
@@ -337,11 +346,11 @@ export class ReportsService {
   /**
    * The lines behind `salesMetrics`: every line of a sale paid in the range, plus, for every void done
    * in the range, the voided sale's lines again with negative quantity, amount and cost, dated at the void
-   * and attributed to whoever started it.
+   * and attributed to the voided sale's cashier (V3j-01): a cashier's figures net their own receipts.
    */
   lineRows(tenantId: string, start: SQL, end: SQL, actorId?: string) {
     const bySale = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
-    const byVoid = actorId ? sql`and v.actor_id = ${actorId}` : sql``;
+    const byVoid = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
     return sql`(
       select 'sale' as kind, s.paid_at as at, s.number, s.actor_kind, s.actor_id,
              l.id as line_id, l.product_id, l.name, l.qty, l.unit, l.base_qty, l.unit_price, l.line_total, l.discount, l.cost_total
@@ -350,7 +359,7 @@ export class ReportsService {
        where s.tenant_id = ${tenantId} and s.paid_at >= ${start} and s.paid_at < ${end}
          and s.status in (${FINAL_LIST}) ${bySale}
       union all
-      select 'void', v.created_at, s.number, v.actor_kind, v.actor_id,
+      select 'void', v.created_at, s.number, s.actor_kind, s.actor_id,
              l.id, l.product_id, l.name, -l.qty, l.unit, -l.base_qty, l.unit_price, -l.line_total, -l.discount, -l.cost_total
         from pos.sale_voids v
         join pos.sales s on s.tenant_id = v.tenant_id and s.id = v.sale_id
@@ -359,7 +368,7 @@ export class ReportsService {
   }
 
   /**
-   * `cashierId` narrows every figure and row to what one person rang up (and the voids they started), by the same
+   * `cashierId` narrows every figure and row to what one person rang up (and the voids of those sales), by the same
    * rules as the whole store, so the filtered totals are computed, never cut from the full ones. `cashiers` always
    * lists everyone with a row in the unfiltered range, for the picker.
    */
