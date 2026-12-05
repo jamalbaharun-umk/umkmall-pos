@@ -41,6 +41,7 @@ export function SearchPicker<T extends Item>({
   const [seen, setSeen] = useState<ReadonlyMap<string, T>>(() => new Map([...lead, ...known, ...initial].map((i) => [i.id, i])))
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [query, setQuery] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const order = useRef(latestOnly())
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -53,6 +54,7 @@ export function SearchPicker<T extends Item>({
   function onSearch(q: string) {
     clearTimeout(timer.current)
     const n = order.current.next()
+    setQuery(q.trim())
     if (!q.trim()) {
       setResults(initial)
       setLoading(false)
@@ -77,15 +79,10 @@ export function SearchPicker<T extends Item>({
     }, PICKER_DEBOUNCE_MS)
   }
 
-  const options = useMemo(() => {
-    const list = [...lead, ...results.filter((i) => !lead.some((l) => l.id === i.id))].map((i) => ({
-      value: i.id,
-      label: i.name,
-      hint: i.hint,
-    }))
-    const picked = seen.get(value)
-    return picked && !list.some((o) => o.value === value) ? [{ value: picked.id, label: picked.name, hint: picked.hint }, ...list] : list
-  }, [results, seen, value, lead])
+  const options = useMemo(
+    () => pickerOptions({ lead, results, picked: seen.get(value), query }),
+    [results, seen, value, lead, query],
+  )
 
   return (
     <Select
@@ -107,4 +104,17 @@ export function SearchPicker<T extends Item>({
       }}
     />
   )
+}
+
+/**
+ * The rows the list shows. Before anything is typed: the fixed choices, the value already chosen and the first rows.
+ * While a search is typed, a fixed choice or the chosen value is shown only when its name holds the search, so a
+ * search that found nothing (or failed offline) shows its message instead of looking like a match (g67j-01).
+ */
+export function pickerOptions<T extends Item>({ lead, results, picked, query }: { lead: readonly T[]; results: readonly T[]; picked?: T; query: string }) {
+  const q = query.trim().toLowerCase()
+  const fits = (i: T) => !q || i.name.toLowerCase().includes(q)
+  const rows = [...lead.filter(fits), ...results.filter((i) => !lead.some((l) => l.id === i.id))]
+  if (picked && fits(picked) && !rows.some((i) => i.id === picked.id)) rows.unshift(picked)
+  return rows.map((i) => ({ value: i.id, label: i.name, hint: i.hint }))
 }

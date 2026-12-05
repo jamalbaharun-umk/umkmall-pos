@@ -15,6 +15,7 @@ import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { useLocalPager } from '@/components/list-pager'
 import { NoAccess, Page, Panel, rupiah } from '@/components/page'
 import { requireSession } from '@/lib/session-gate'
 import { useCan } from '@/components/shell'
@@ -156,11 +157,13 @@ function ImportProducts() {
 }
 
 function PreviewTable({ preview }: { preview: ImportPreview }) {
+  // Up to 500 rows from the file: paged in the screen (design 71), a new file starts at page 1.
+  const { shown, pager } = useLocalPager(preview.rows, 'baris', String(preview.rows.length) + (preview.rows[0]?.name ?? ''))
   return (
     <>
       {/* R7: on a phone the rows are cards (the table scrolled sideways and was cut at 360 px). */}
       <CardList label="Pratinjau impor">
-        {preview.rows.map((r) => (
+        {shown.map((r) => (
           <MobileCard
             key={r.row}
             title={r.name ? rowName(r) : 'Tanpa nama'}
@@ -198,7 +201,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {preview.rows.map((r) => (
+        {shown.map((r) => (
           <TableRow key={r.row}>
             <TableCell className="text-right tabular-nums">{r.row}</TableCell>
             <TableCell>{r.name ? rowName(r) : 'Tanpa nama'}</TableCell>
@@ -222,6 +225,7 @@ function PreviewTable({ preview }: { preview: ImportPreview }) {
       </TableBody>
     </Table>
       </WideTable>
+      {pager}
     </>
   )
 }

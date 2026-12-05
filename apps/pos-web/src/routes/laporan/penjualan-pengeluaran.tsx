@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@umkmall/ui/primitives'
 import { ActionRow } from '@/components/action-row'
+import { useLocalPager } from '@/components/list-pager'
 import { Empty, Panel } from '@/components/page'
 import { ReportVisual } from '@/components/report-visual'
 import { EVEN_ROW } from '@/lib/scroll-row'
@@ -190,6 +191,8 @@ function Summary({ r, metric }: { r: TrendReport; metric: Metric }) {
 
 /** The table twin of the chart: the same figures, one row per bucket. */
 function Detail({ r }: { r: TrendReport }) {
+  // Up to a year of days: paged in the screen (design 71); the Total row is from every bucket.
+  const { shown, pager } = useLocalPager(r.buckets, TABLE_HEADINGS[r.scale].toLowerCase(), `${r.scale}:${r.buckets[0]?.key ?? ''}`)
   return (
     <Panel>
       <h2 className="border-b border-default-primary p-4 font-semibold text-default-primary">Rincian per {TABLE_HEADINGS[r.scale].toLowerCase()}</h2>
@@ -202,7 +205,7 @@ function Detail({ r }: { r: TrendReport }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {r.buckets.map((b) => (
+          {shown.map((b) => (
             <TableRow key={b.key}>
               <TableCell className="whitespace-nowrap">{b.label}</TableCell>
               <TableCell className="text-right tabular-nums">{money(b.sales)}</TableCell>
@@ -216,6 +219,7 @@ function Detail({ r }: { r: TrendReport }) {
           </TableRow>
         </TableBody>
       </Table>
+      {pager}
     </Panel>
   )
 }

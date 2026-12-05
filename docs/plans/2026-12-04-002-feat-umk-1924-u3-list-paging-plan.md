@@ -50,4 +50,5 @@ are paged by pos-api; short lists the server answers whole are paged in the scre
   "Total dan grafik dihitung dari semua N baris".
 - Pickers: search plus the first 20.
 - Categories by the server if a store's list ever grows past a few hundred.
-- A guard test that every `<TableBody` file uses `ListPager` or is on the not-paged list.
+- Done: guard `apps/pos-web/src/list-paging.guard.test.ts` fails a `<TableBody` file without `ListPager` that is not
+  on its not-paged list. The import preview (up to 500 rows) and the sales-and-expenses detail table page in the screen.
