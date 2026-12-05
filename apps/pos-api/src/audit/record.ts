@@ -1,3 +1,4 @@
+import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { auditLog } from '../db/schema';
 import type { PosSession } from '../tenancy/session';
@@ -48,4 +49,28 @@ export async function recordAgentAudit(
   input: AuditInput = {},
 ): Promise<void> {
   if (actor?.kind === 'agent') await recordAudit(tx, actor, event, input);
+}
+
+/**
+ * Whether UMKMall's agent made this product (its `agent_product_create` row). The one read of the log outside the
+ * audit routes, kept here so src/audit stays the only code that touches the table: an agent writes a recipe only for
+ * a product it made (security audit 2026-12-04).
+ */
+export async function agentMadeProduct(
+  tx: Pick<Db, 'select'>,
+  tenantId: string,
+  productId: string,
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.tenantId, tenantId),
+        eq(auditLog.event, 'agent_product_create'),
+        eq(auditLog.targetId, productId),
+      ),
+    )
+    .limit(1);
+  return !!row;
 }

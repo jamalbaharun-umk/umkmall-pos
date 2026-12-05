@@ -5,7 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { type AuditActor, recordAgentAudit } from '../audit/record';
+import {
+  agentMadeProduct,
+  type AuditActor,
+  recordAgentAudit,
+} from '../audit/record';
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { codedError, fieldError } from '../common/validation';
@@ -731,6 +735,17 @@ export class RecipesService {
           ),
         );
       if (!product) throw fieldError('productId', 'Produk tidak ditemukan');
+      // The agent never changes an existing product (owner ruling 24 Nov 2026): it writes a recipe only for a product
+      // an agent session made (create_recipe's new-product flow); for any other product the tool answers a draft.
+      if (actor?.kind === 'agent') {
+        const made = await agentMadeProduct(tx, tenantId, input.productId);
+        if (!made)
+          throw fieldError(
+            'productId',
+            'Agent hanya membuat resep untuk produk baru. Resep produk yang sudah ada dimasukkan pemilik di POS.',
+            403,
+          );
+      }
       const [taken] = await tx
         .select({ id: recipes.id })
         .from(recipes)

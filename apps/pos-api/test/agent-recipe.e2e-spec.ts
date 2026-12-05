@@ -660,4 +660,32 @@ describe('agent recipes (UMK-2127)', () => {
       .set('Authorization', a.auth)
       .expect(422);
   });
+
+  it('refuses an agent session that calls POST /recipes directly for an existing product (security audit 2026-12-04)', async () => {
+    const cabai = await ingredient(a, 'Cabai rawit', 30);
+    const owned = await product(a, 'Sambal pemilik');
+    await allowAgent(a.userId);
+    const session = await http()
+      .post('/auth/dev/agent-session')
+      .send({ userId: a.userId, scopes: ['pos.read', 'pos.write'] })
+      .expect(200);
+    const agentAuth = `Bearer ${session.body.sessionToken}`;
+    const body = {
+      productId: owned,
+      yieldQty: 1,
+      lines: [{ ingredientId: cabai, quantity: 10 }],
+    };
+    const refused = await http()
+      .post('/recipes')
+      .set('Authorization', agentAuth)
+      .send(body)
+      .expect(403);
+    expect(refused.body.errors.productId).toMatch(/produk baru/);
+    // Nothing was written: the owner can still enter the recipe.
+    await http()
+      .post('/recipes')
+      .set('Authorization', a.auth)
+      .send(body)
+      .expect(201);
+  });
 });

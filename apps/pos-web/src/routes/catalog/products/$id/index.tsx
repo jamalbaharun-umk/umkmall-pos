@@ -38,6 +38,7 @@ function ViewProduct() {
   const [batchPage, setBatchPage] = useState(1)
   const [batchPerPage, setBatchPerPage] = useState(PER_PAGE)
   const batches = slicePage(stock.batches, batchPage, batchPerPage)
+  const showCost = stock.batches.some((b) => b.unitCost !== undefined)
   const confirm = useConfirm()
   const canEdit = useCan('catalog.manage')
   const [writingOff, setWritingOff] = useState(false)
@@ -220,7 +221,7 @@ function ViewProduct() {
                     <TableHead>Diterima</TableHead>
                     <TableHead>Asal</TableHead>
                     <TableHead className="text-right">Sisa / awal</TableHead>
-                    <TableHead className="text-right">Modal per item</TableHead>
+                    {showCost && <TableHead className="text-right">Modal per item</TableHead>}
                     <TableHead>Kedaluwarsa</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -232,7 +233,9 @@ function ViewProduct() {
                       <TableCell className="text-right tabular-nums">
                         {b.qtyRemaining} / {b.qtyInitial}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{rupiah(b.unitCost)}</TableCell>
+                      {showCost && (
+                        <TableCell className="text-right tabular-nums">{rupiah(b.unitCost ?? 0)}</TableCell>
+                      )}
                       <TableCell>
                         {b.expiresAt === null ? (
                           <span className="text-default-secondary">Tidak dicatat</span>
