@@ -40,3 +40,10 @@ follow in their own PR.
 
 Payment-api (concurrent onboarding submit, sync throttle), owner token revocation, void PIN lock escalation, idempotency
 keys bound to the actor, report statement timeouts: listed in the audit report as open items.
+
+## Addendum: closed-shift Koreksi escalation (owner ruling 2026-12-05)
+
+The owner asked for best practice on closed-shift cash corrections: escalate by amount with a separate approver.
+
+- [test] A Koreksi whose difference is above Rp100.000 is approved only by the owner (`OWNER_APPROVAL_REQUIRED`, 422 on `approverId`), refused before any PIN is counted; exactly Rp100.000 is still approved by another admin (`test/cash-corrections.e2e-spec.ts`).
+- [test] pos-web offers only the owner as approver above the threshold (`needsOwnerApprover`, `-cash-correction.test.ts`).

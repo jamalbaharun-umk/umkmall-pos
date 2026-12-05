@@ -139,6 +139,11 @@ export function needsOwnerPin(t: Pick<CorrectionTarget, 'direction' | 'amount'>,
 /** Every Koreksi of a closed shift is approved by a second person's PIN (the owner may approve their own). */
 export const needsApprover = (mode: CorrectionMode) => mode === 'correct'
 
+/** Whether only the owner may approve a Koreksi: a difference above Rp100.000 (owner ruling 2026-12-05). */
+export function needsOwnerApprover(t: Pick<CorrectionTarget, 'direction' | 'amount'>, mode: CorrectionMode, corrected: number) {
+  return mode === 'correct' && Math.abs(difference(t, mode, corrected)) > OWNER_PIN_ABOVE
+}
+
 /** The line under the amount field: what the correction does, in the cashier's words; undefined until it reads. */
 export function differenceText(t: CorrectionTarget, corrected: number): string | undefined {
   if (corrected === t.amount) return undefined
