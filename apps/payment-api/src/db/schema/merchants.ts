@@ -56,6 +56,11 @@ export const merchantAccounts = payment
       // took it (created the sub-account, or took the corrected draft of an existing one). While it is set
       // the gateway's status is about an OLDER draft and is never applied.
       draftUndelivered: boolean('draft_undelivered').notNull().default(false),
+      // One caller at a time delivers a submit to the gateway (security audit 2026-12-04): set when a delivery is
+      // claimed, cleared with the marker or when the call fails. A claim older than DELIVERY_LEASE_MS is free again.
+      deliveryClaimedAt: timestamp('delivery_claimed_at', {
+        withTimezone: true,
+      }),
       // The methods the owner switched on. A charge needs status `active` and the method in this list.
       enabledMethods: text('enabled_methods')
         .array()

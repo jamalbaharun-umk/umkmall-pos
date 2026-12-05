@@ -137,7 +137,6 @@ export class CashCorrectionsService {
     }));
   }
 
-  /** The entry, what can be done with it now, and its correction if it has one. */
   private async ownerId(tenantId: string): Promise<string> {
     const [t] = await this.db
       .select({ userId: tenants.userId })
@@ -153,6 +152,7 @@ export class CashCorrectionsService {
     return all.filter((a) => !isSelfApproval(s, a.id));
   }
 
+  /** The entry, what can be done with it now, and its correction if it has one. */
   async read(s: PosSession, type: CashCorrectionTarget, id: string) {
     const t = await this.target(this.db, s, type, id);
     return this.view(s.tenantId, t);

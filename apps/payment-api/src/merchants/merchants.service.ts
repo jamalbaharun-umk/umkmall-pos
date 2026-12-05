@@ -6,7 +6,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { PaymentAdapter } from '../adapters/adapter';
 import { AdapterRegistry } from '../adapters/adapters.module';
 import type {
@@ -44,6 +44,9 @@ const SYSTEM_ACTOR = 'system';
 const ASK_AGAIN = Symbol('ask again');
 const SETTLE_ATTEMPTS = 3;
 const REASON_MAX = 500;
+/** How long a claimed delivery is held: two gateway calls at the longest timeout (60 s), with room. */
+export const DELIVERY_LEASE_MS = 5 * 60_000;
+const DELIVERY_BUSY = Symbol('delivery busy');
 const DRAFT_FIELDS = [
   'businessType',
   'businessName',
@@ -69,6 +72,14 @@ const gatewayDown = () =>
     code: 'gateway_unavailable',
   });
 
+export const isSafeLink = (url: string): boolean => {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+};
 const profileOf = (row: MerchantRow): MerchantProfile | null =>
   row.businessType && row.businessName && row.email && row.phone
     ? {
@@ -197,7 +208,9 @@ export class MerchantsService {
       return { row: moved, send: true };
     });
     if (!send) return this.view(adapter, row);
-    await this.gateway(() => this.deliver(adapter, row));
+    const delivered = await this.gateway(() => this.deliver(adapter, row));
+    // Another request is delivering this submit: answer the stored account, it settles that one.
+    if (delivered === DELIVERY_BUSY) return this.view(adapter, row);
     // The gateway's own word closes the submit (Xendit's test mode verifies at once).
     const settled = await this.settle(row.id, 'sync').catch(() => undefined);
     return this.view(adapter, settled ?? row);
@@ -225,6 +238,9 @@ export class MerchantsService {
         providerAccountId: row.providerAccountId,
       }),
     );
+    // Only a plain https address reaches the owner's screen (security audit 2026-12-04): never a javascript: or
+    // data: URL, nor one with credentials in it, whatever the gateway answered.
+    if (!isSafeLink(link.url)) throw gatewayDown();
     return { url: link.url, expiresAt: link.expiresAt ?? null };
   }
 
@@ -373,8 +389,12 @@ export class MerchantsService {
       tenantId: row.tenantId,
       providerAccountId: row.providerAccountId,
     };
-    if (row.draftUndelivered)
-      ref.providerAccountId = await this.deliver(adapter, row);
+    if (row.draftUndelivered) {
+      const delivered = await this.deliver(adapter, row);
+      // Another caller is delivering: nothing to apply until it has (the marker would discard the answer anyway).
+      if (delivered === DELIVERY_BUSY) return row;
+      ref.providerAccountId = delivered;
+    }
     const answer = await adapter.getAccountStatus(ref);
     const observedAt = answer.updatedAt ?? null;
     const now = this.clock.now();
@@ -544,35 +564,79 @@ export class MerchantsService {
    * gateway's account reference. Throws when the gateway gave no clear answer; the marker then stays and
    * the next submit, sync or reconciliation delivers again (both calls are safe to repeat).
    */
+  /**
+   * Delivers the submitted draft, once per submit: the caller first claims it (`delivery_claimed_at`), so concurrent
+   * submits or a submit racing the reconciliation never create two sub-accounts (Xendit's create has no idempotency
+   * key; security audit 2026-12-04). Answers DELIVERY_BUSY when another caller holds the claim.
+   */
   private async deliver(
     adapter: OnboardingAdapter,
     row: MerchantRow,
-  ): Promise<string | null> {
+  ): Promise<string | null | typeof DELIVERY_BUSY> {
     const profile = profileOf(row);
     if (!profile) return row.providerAccountId;
+    const claimedAt = this.clock.now();
+    const sameSubmit = and(
+      eq(merchantAccounts.id, row.id),
+      eq(merchantAccounts.draftUndelivered, true),
+      row.submittedAt
+        ? eq(merchantAccounts.submittedAt, row.submittedAt)
+        : isNull(merchantAccounts.submittedAt),
+    );
+    const [claimed] = await this.db
+      .update(merchantAccounts)
+      .set({ deliveryClaimedAt: claimedAt })
+      .where(
+        and(
+          sameSubmit,
+          or(
+            isNull(merchantAccounts.deliveryClaimedAt),
+            lt(
+              merchantAccounts.deliveryClaimedAt,
+              new Date(claimedAt.getTime() - DELIVERY_LEASE_MS),
+            ),
+          ),
+        ),
+      )
+      .returning({ providerAccountId: merchantAccounts.providerAccountId });
+    if (!claimed) return DELIVERY_BUSY;
+    // The claim's own read: an earlier holder may have stored the sub-account before its marker was cleared.
+    row = { ...row, providerAccountId: claimed.providerAccountId };
     const ref = {
       id: row.id,
       tenantId: row.tenantId,
       providerAccountId: row.providerAccountId,
     };
     let providerAccountId = row.providerAccountId;
-    if (providerAccountId) await adapter.updateAccount(ref, profile);
-    else
-      providerAccountId = (await adapter.createAccount(ref, profile))
-        .providerAccountId;
+    const mine = eq(merchantAccounts.deliveryClaimedAt, claimedAt);
+    try {
+      if (providerAccountId) await adapter.updateAccount(ref, profile);
+      else {
+        providerAccountId = (await adapter.createAccount(ref, profile))
+          .providerAccountId;
+        // Kept at once: a failure after this point never makes a second sub-account on the retry.
+        await this.db
+          .update(merchantAccounts)
+          .set({ providerAccountId })
+          .where(and(eq(merchantAccounts.id, row.id), mine));
+      }
+    } catch (err) {
+      await this.db
+        .update(merchantAccounts)
+        .set({ deliveryClaimedAt: null })
+        .where(and(eq(merchantAccounts.id, row.id), mine))
+        .catch(() => undefined);
+      throw err;
+    }
     // Only the submit that was delivered is cleared: a newer one (after another fix) keeps its marker.
     await this.db
       .update(merchantAccounts)
-      .set({ providerAccountId, draftUndelivered: false })
-      .where(
-        and(
-          eq(merchantAccounts.id, row.id),
-          eq(merchantAccounts.draftUndelivered, true),
-          row.submittedAt
-            ? eq(merchantAccounts.submittedAt, row.submittedAt)
-            : isNull(merchantAccounts.submittedAt),
-        ),
-      );
+      .set({
+        providerAccountId,
+        draftUndelivered: false,
+        deliveryClaimedAt: null,
+      })
+      .where(sameSubmit);
     return providerAccountId;
   }
 
