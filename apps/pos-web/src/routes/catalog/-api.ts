@@ -131,6 +131,11 @@ export const loadCategoryChoices = createServerFn({ method: 'GET' })
     }
   })
 
+/** One category's name by id (a picker's value restored from a saved draft); null when it is gone. */
+export const loadCategory = createServerFn({ method: 'GET' })
+  .validator((id: string) => id)
+  .handler(({ data }) => read<Category>(`/catalog/categories/${encodeURIComponent(data)}`).catch(() => null))
+
 /** A category picker's search: the first 20 names that match. */
 export const searchCategories = createServerFn({ method: 'GET' })
   .validator((q: string) => q)

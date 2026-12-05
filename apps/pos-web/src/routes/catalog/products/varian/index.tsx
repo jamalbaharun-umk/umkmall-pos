@@ -1,13 +1,13 @@
 import { Button, Dialog, Select, TextField } from '@umkmall/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Empty, NoAccess, Page, PageError, PageLoading, Panel, RequiredLabel, rupiah } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { formatMoneyInput, moneyTextError, readMoney } from '@/lib/money-input'
-import { createVariantGroup, loadCategoryChoices, searchCategories, type CategoryChoices } from '../../-api'
+import { createVariantGroup, loadCategory, loadCategoryChoices, searchCategories, type Category, type CategoryChoices } from '../../-api'
 import { SearchPicker } from '@/components/search-picker'
 import {
   clearDraft,
@@ -34,7 +34,9 @@ export const Route = createFileRoute('/catalog/products/varian/')({
     categoryId: typeof s.categoryId === 'string' ? s.categoryId : undefined,
     price: typeof s.price === 'string' ? s.price.slice(0, 24) : undefined,
   }),
-  loader: () => loadCategoryChoices({ data: undefined }),
+  loaderDeps: ({ search }) => ({ categoryId: search.categoryId }),
+  // The category the address names is named even when it is not among the first 20 (design 71 rule 6).
+  loader: ({ deps }) => loadCategoryChoices({ data: { selected: deps.categoryId } }),
   pendingComponent: PageLoading,
   errorComponent: PageError,
   component: VariantWizard,
@@ -103,6 +105,22 @@ function OptionsStep({
 }) {
   const [errors, setErrors] = useState<OptionErrors>({})
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v })
+  // A draft kept on this device can hold a category outside the first 20: name it by id.
+  const [restored, setRestored] = useState<Category | null>(null)
+  const id = draft.categoryId
+  const listed = !id || categories.selected?.id === id || categories.first.some((c) => c.id === id) || restored?.id === id
+  useEffect(() => {
+    if (listed) return
+    let live = true
+    void loadCategory({ data: id }).then((c) => live && setRestored(c))
+    return () => {
+      live = false
+    }
+  }, [id, listed])
+  const known = useMemo(
+    () => [categories.selected, restored].filter((c): c is Category => !!c),
+    [categories.selected, restored],
+  )
   const next = () => {
     const e = optionErrors(draft)
     setErrors(e)
@@ -123,6 +141,7 @@ function OptionsStep({
           label={<RequiredLabel>Kategori</RequiredLabel>}
           noun="kategori"
           initial={categories.first}
+          known={known}
           search={(q) => searchCategories({ data: q })}
           value={draft.categoryId}
           onPick={(c) => set('categoryId', c.id)}
