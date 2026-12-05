@@ -74,9 +74,12 @@ function OnlinePaymentsPage() {
     return (
       <Page title="Pembayaran Online" crumbs={CRUMBS}>
         <Panel>
-          <Empty title="Hanya pemilik">
-            Halaman ini memuat data usaha dan pencairan, jadi hanya pemilik toko yang bisa membukanya.
-          </Empty>
+          {/* `data-forbidden`: no screen guide over the refusal (g67L-04). */}
+          <div data-forbidden="">
+            <Empty title="Hanya pemilik">
+              Halaman ini memuat data usaha dan pencairan, jadi hanya pemilik toko yang bisa membukanya.
+            </Empty>
+          </div>
         </Panel>
       </Page>
     )

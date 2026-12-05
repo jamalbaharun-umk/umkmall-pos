@@ -139,7 +139,10 @@ function AgentScreen() {
       <Page title="Asisten UMKMall" crumbs={crumbs}>
         <Panel>
           {status.status === 403 ? (
-            <Empty title="Hanya pemilik toko yang bisa mengatur asisten" />
+            // g67L-04: `data-forbidden` keeps the screen's guide from opening over the refusal.
+            <div data-forbidden="">
+              <Empty title="Hanya pemilik toko yang bisa mengatur asisten" />
+            </div>
           ) : (
             <Empty
               title="Status asisten belum bisa dimuat"
