@@ -352,6 +352,34 @@ describe('reports and dashboard (U5)', () => {
     await check(`/reports/purchasing?${range}`);
   });
 
+  it('pages the product report in a stable order when products tie on sales and name', async () => {
+    const store = await createStore();
+    // Twelve products alike, so an order left to the planner is unlikely to be the order of their ids by chance.
+    const ids: string[] = [];
+    for (let i = 0; i < 12; i++)
+      ids.push(await product(store, 'Teh', 5000, 3000));
+    await openShift(store);
+    await sell(store, {
+      lines: ids.map((productId) => ({ productId, qty: 1 })),
+      paid: 60_000,
+    });
+    const range = `from=${today()}&to=${today()}`;
+    const pages: string[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const rows = (
+        await get(
+          store,
+          `/reports/products?${range}&page=${page}&perPage=5`,
+        ).expect(200)
+      ).body.rows as { productId: string }[];
+      pages.push(...rows.map((r) => r.productId));
+    }
+    expect(pages).toEqual([...ids].sort());
+    const whole = (await get(store, `/reports/products?${range}`).expect(200))
+      .body.rows as { productId: string }[];
+    expect(whole.map((r) => r.productId)).toEqual(pages);
+  });
+
   it('slice check: after a 3 × Rp5.000 sale with cost Rp3.000, revenue Rp15.000 and profit Rp6.000', async () => {
     const store = await createStore();
     const teh = await product(store, 'Es Teh', 5000, 3000);
