@@ -18,8 +18,8 @@ import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import { devices, pinAttempts, staff, staffSessions } from '../db/schema';
-import { Public } from '../tenancy/decorators';
-import { signSession } from '../tenancy/session';
+import { CurrentSession, Public } from '../tenancy/decorators';
+import { type PosSession, signSession } from '../tenancy/session';
 import { parseBody } from './http';
 import { verifyPin } from './secrets';
 import { StaffAccess } from './staff-access';
@@ -78,6 +78,26 @@ export class PinAuthController {
         ),
       )
       .orderBy(asc(staff.name));
+  }
+
+  /**
+   * A cashier's "Keluar" ends the cashier session row now (security audit 2026-12-04): a copy of the token stops
+   * working at once instead of living out its 12 hours. Any other session answers 204 with nothing to end.
+   */
+  @Post('pin/sign-out')
+  @HttpCode(204)
+  async signOut(@CurrentSession() s: PosSession): Promise<void> {
+    if (s.kind !== 'cashier' || !s.cashierSessionId) return;
+    await this.db
+      .update(staffSessions)
+      .set({ revokedAt: sql`now()` })
+      .where(
+        and(
+          eq(staffSessions.tenantId, s.tenantId),
+          eq(staffSessions.id, s.cashierSessionId),
+          isNull(staffSessions.revokedAt),
+        ),
+      );
   }
 
   @Public()

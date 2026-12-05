@@ -8,7 +8,11 @@ import {
 import { AddressInfo } from 'node:net';
 import postgres from 'postgres';
 import request from 'supertest';
-import { OTP_REQUESTS_PER_WINDOW } from '../src/auth/auth.controller';
+import {
+  OTP_REQUESTS_PER_PHONE,
+  OTP_REQUESTS_PER_WINDOW,
+  OTP_VERIFIES_PER_PHONE,
+} from '../src/auth/auth.controller';
 import { hashSecret } from '../src/staff/secrets';
 import { createApp } from './support/fixtures';
 import { ADMIN_DATABASE_URL } from './support/env';
@@ -59,6 +63,8 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
   let umkmall: Server;
   const admin = postgres(ADMIN_DATABASE_URL, { max: 1 });
 
+  let phoneSeq = 0;
+  let PHONE = '081234567890';
   beforeAll(async () => {
     umkmall = createServer((req, res: ServerResponse) => {
       void readBody(req).then((body) => {
@@ -85,6 +91,8 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
   });
 
   beforeEach(() => {
+    // A new number per test: the per-number limit (security audit 2026-12-04) counts across the shared app.
+    PHONE = `0812${String(++phoneSeq).padStart(8, '0')}`;
     fake.calls = [];
     fake.routes = {
       'POST /mobile/v1/auth/consent/status': noConsentNeeded,
@@ -163,7 +171,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
           privacy: PRIVACY,
         });
       const res = await post('/auth/otp/request', {
-        phone: '081234567890',
+        phone: PHONE,
       }).expect(409);
       expect(res.body).toMatchObject({
         code: 'consent_required',
@@ -172,7 +180,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       expect(paths()).toEqual(['POST /mobile/v1/auth/consent/status']);
       // with the owner's consent, the code goes out
       await post('/auth/otp/request', {
-        phone: '081234567890',
+        phone: PHONE,
         consent: {
           tosVersionId: 'tos-3',
           privacyVersionId: 'priv-2',
@@ -186,7 +194,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       const res = await post('/auth/otp/request', { phone: 'abc' }).expect(422);
       expect(res.body.errors.phone).toBe('Format nomor WhatsApp tidak valid');
       await post('/auth/otp/request', {
-        phone: '081234567890',
+        phone: PHONE,
         tenantId: 'x',
       }).expect(422);
       expect(fake.calls).toEqual([]);
@@ -202,7 +210,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
         },
       });
       const res = await post('/auth/otp/request', {
-        phone: '081234567890',
+        phone: PHONE,
       }).expect(429);
       expect(res.headers['retry-after']).toBe('120');
       expect(res.body).toMatchObject({
@@ -217,12 +225,12 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
         body: { success: false },
       });
       const res = await post('/auth/otp/request', {
-        phone: '081234567890',
+        phone: PHONE,
       }).expect(503);
       expect(res.body.code).toBe('umkmall_unavailable');
       fake.routes['POST /mobile/v1/auth/otp/request'] = () =>
         ok({ data: { nope: 1 } });
-      await post('/auth/otp/request', { phone: '081234567890' }).expect(503);
+      await post('/auth/otp/request', { phone: PHONE }).expect(503);
     });
   });
 
@@ -231,7 +239,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       const sub = await umkmallUser();
       fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(sub);
       const first = await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '123456',
       }).expect(200);
       expect(first.body).toMatchObject({
@@ -257,7 +265,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       expect(me.body.actor).toMatchObject({ id: sub, kind: 'owner' });
 
       const again = await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '123456',
       }).expect(200);
       expect(again.body.tenant.id).toBe(first.body.tenant.id);
@@ -288,14 +296,14 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
 
       // without it: refused before the code is spent
       await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '123456',
       }).expect(409);
       expect(paths()).not.toContain('POST /mobile/v1/auth/otp/verify');
 
       fake.calls = [];
       await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '123456',
         consent,
       }).expect(200);
@@ -326,7 +334,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       });
       fake.routes['DELETE /mobile/v1/auth/session'] = () => ok({});
       const res = await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '123456',
         consent: { tosVersionId: 'tos-2' },
       }).expect(409);
@@ -343,7 +351,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       );
       fake.routes['DELETE /mobile/v1/auth/session'] = () => ok({});
       const res = await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '123456',
       }).expect(409);
       expect(res.body).toMatchObject({
@@ -369,14 +377,14 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
         },
       });
       const res = await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '000000',
       }).expect(422);
       expect(res.body.errors).toEqual({
         otp: 'Kode OTP salah. Silakan periksa kembali.',
       });
       await post('/auth/otp/verify', {
-        phone: '081234567890',
+        phone: PHONE,
         otp: '12ab',
       }).expect(422);
     });
@@ -388,7 +396,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       try {
         await request(down.getHttpServer())
           .post('/auth/otp/verify')
-          .send({ phone: '081234567890', otp: '123456' })
+          .send({ phone: PHONE, otp: '123456' })
           .expect(503);
       } finally {
         process.env.UMKMALL_API_URL = saved;
@@ -475,7 +483,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
     fake.routes['POST /mobile/v1/auth/refresh'] = signedIn(sub);
     const http = () => request(app.getHttpServer());
     const signIn = async () =>
-      `Bearer ${(await post('/auth/otp/verify', { phone: '081234567890', otp: '123456' }).expect(200)).body.sessionToken as string}`;
+      `Bearer ${(await post('/auth/otp/verify', { phone: PHONE, otp: '123456' }).expect(200)).body.sessionToken as string}`;
     const refresh = async () =>
       `Bearer ${(await post('/auth/umkmall/refresh', { sid: 'sid-1', refreshToken: REFRESH }).expect(200)).body.sessionToken as string}`;
     const first = await signIn();
@@ -517,14 +525,14 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
     const sub = await umkmallUser();
     fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(sub);
     const lower = await post('/auth/otp/verify', {
-      phone: '081234567890',
+      phone: PHONE,
       otp: '123456',
     }).expect(200);
     fake.routes['POST /mobile/v1/auth/otp/verify'] = signedIn(
       sub.toUpperCase(),
     );
     const upper = await post('/auth/otp/verify', {
-      phone: '081234567890',
+      phone: PHONE,
       otp: '123456',
     }).expect(200);
     expect(upper.body.tenant.id).toBe(lower.body.tenant.id);
@@ -538,7 +546,7 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
     );
     fake.routes['DELETE /mobile/v1/auth/session'] = () => ok({});
     await post('/auth/otp/verify', {
-      phone: '081234567890',
+      phone: PHONE,
       otp: '123456',
     }).expect(503);
     expect(fake.calls.find((x) => x.method === 'DELETE')?.bearer).toBe(
@@ -579,14 +587,58 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
   it('limits code requests per network address before UMKMall', async () => {
     const fresh = await createApp(); // its own limiter
     try {
+      let n = 0;
       const ask = () =>
         request(fresh.getHttpServer())
           .post('/auth/otp/request')
-          .send({ phone: '081234567890' });
+          .send({ phone: `0813${String(++n).padStart(8, '0')}` });
       for (let i = 0; i < OTP_REQUESTS_PER_WINDOW; i++) await ask().expect(200);
       fake.calls = [];
       const res = await ask().expect(429);
       expect(res.body.code).toBe('too_many_attempts');
+      expect(fake.calls).toEqual([]);
+    } finally {
+      await fresh.close();
+    }
+  });
+  it('limits code requests and code tries per number, however it is written', async () => {
+    const fresh = await createApp(); // its own limiters
+    try {
+      const written = [
+        '0814 1111 2222',
+        '+62 814-1111-2222',
+        '6281411112222',
+        '81411112222',
+        '081411112222',
+      ];
+      expect(OTP_REQUESTS_PER_PHONE).toBe(written.length);
+      for (const phone of written)
+        await request(fresh.getHttpServer())
+          .post('/auth/otp/request')
+          .send({ phone })
+          .expect(200);
+      fake.calls = [];
+      const res = await request(fresh.getHttpServer())
+        .post('/auth/otp/request')
+        .send({ phone: '0814-1111-2222' })
+        .expect(429);
+      expect(res.body.code).toBe('too_many_attempts');
+      expect(fake.calls).toEqual([]);
+      // Another number is not affected.
+      await request(fresh.getHttpServer())
+        .post('/auth/otp/request')
+        .send({ phone: '081499998888' })
+        .expect(200);
+
+      for (let i = 0; i < OTP_VERIFIES_PER_PHONE; i++)
+        await request(fresh.getHttpServer())
+          .post('/auth/otp/verify')
+          .send({ phone: '081477776666', otp: '000000' });
+      fake.calls = [];
+      await request(fresh.getHttpServer())
+        .post('/auth/otp/verify')
+        .send({ phone: '6281477776666', otp: '000000' })
+        .expect(429);
       expect(fake.calls).toEqual([]);
     } finally {
       await fresh.close();

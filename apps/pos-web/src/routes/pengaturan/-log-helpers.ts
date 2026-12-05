@@ -98,6 +98,8 @@ const ACTIONS: Record<string, string> = {
   device_revoke: 'Cabut perangkat',
   session_revoke: 'Akhiri sesi staf',
   production_run: 'Produksi dicatat',
+  payment_method_update: 'Ubah metode pembayaran',
+  payment_method_delete: 'Hapus metode pembayaran',
   kasbon_limit_approval: 'Kasbon melewati batas disetujui',
   agent_access_off: 'Matikan Membaca asisten',
   agent_access_on: 'Nyalakan Membaca asisten',

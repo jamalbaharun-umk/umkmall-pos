@@ -19,4 +19,12 @@ describe('WindowLimiter', () => {
       (l as unknown as { windows: Map<string, unknown> }).windows.size,
     ).toBeLessThanOrEqual(3);
   });
+
+  it('counts several hits at once (a JSON-RPC batch)', () => {
+    const l = new WindowLimiter(5, 1000);
+    expect(l.hit('a', 0, 3)).toBe(true);
+    expect(l.hit('a', 1, 2)).toBe(true);
+    expect(l.hit('a', 2)).toBe(false);
+    expect(l.hit('b', 0, 6)).toBe(false);
+  });
 });

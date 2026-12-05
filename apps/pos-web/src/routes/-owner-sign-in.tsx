@@ -2,6 +2,7 @@ import { Alert, Button, CheckBox, Dialog, Icon, OtpInput, TextField } from '@umk
 import { Card } from '@umkmall/ui/compositions'
 import { useEffect, useState, type FormEvent } from 'react'
 import { showError } from '@/lib/feedback'
+import { forgetTillCopy } from '@/lib/offline-shell'
 import { WHATSAPP_NOT_SET_UP, WHATSAPP_NOT_SET_UP_TEXT, failureText } from '@/lib/sign-in'
 import { requestOtp, verifyOtp, type Consent, type ConsentAsk, type OtpFailure } from './-otp-api'
 import { ActionRow } from '@/components/action-row'
@@ -63,7 +64,10 @@ export function OwnerSignIn({ failed, devSignIn }: { failed?: number; devSignIn:
     setFieldError(undefined)
     try {
       const r = await verifyOtp({ data: { phone, otp: code, ...(consent && { consent }) } })
-      if (r.ok) return window.location.assign(r.landing) // a full load, so the shell reads the new session
+      if (r.ok) {
+        await forgetTillCopy() // the offline /kasir copy of whoever used this browser before
+        return window.location.assign(r.landing) // a full load, so the shell reads the new session
+      }
       setOtp('')
       handle(r, 'otp', 'masuk', () => void verify(code))
     } catch (error) {

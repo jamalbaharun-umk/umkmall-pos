@@ -10,6 +10,7 @@ import {
   difference,
   differenceText,
   needsApprover,
+  needsOwnerApprover,
   needsOwnerPin,
   rowAction,
   targetOfRow,
@@ -110,6 +111,10 @@ describe('the owner PIN threshold', () => {
     expect(needsOwnerPin(out(150_000), 'correct', 40_000)).toBe(false) // a Koreksi has an approver instead
     expect(needsApprover('correct')).toBe(true)
     expect(needsApprover('cancel')).toBe(false)
+    // A Koreksi's difference above Rp100.000 is the owner's to approve; exactly Rp100.000 is not.
+    expect(needsOwnerApprover(out(150_000), 'correct', 40_000)).toBe(true)
+    expect(needsOwnerApprover(out(150_000), 'correct', 50_000)).toBe(false)
+    expect(needsOwnerApprover(out(150_000), 'cancel', 0)).toBe(false)
     expect(difference(out(50_000), 'correct', 30_000)).toBe(20_000)
     expect(difference({ direction: 'in', amount: 50_000 }, 'correct', 30_000)).toBe(-20_000)
   })

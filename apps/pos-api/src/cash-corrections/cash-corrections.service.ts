@@ -51,7 +51,8 @@ const reasonFields = {
   }),
   note: z.string().trim().max(200).optional(),
   // Batalkan: the owner's PIN, needed only above CASH_CORRECTION_PIN_ABOVE.
-  // Koreksi of a closed shift: the PIN of `approverId`, a second person (owner ruling 2026-11-26).
+  // Koreksi of a closed shift: the PIN of `approverId`, a second person (owner ruling 2026-11-26); above
+  // CASH_CORRECTION_PIN_ABOVE that person is the owner (owner ruling 2026-12-05).
   pin: VoidPin.optional(),
   approverId: UuidField.optional(),
 };
@@ -110,14 +111,14 @@ type Target = {
  * `pos.cash_corrections` row plus one reversing ledger line (kind `cash_correction`), in one transaction with the
  * audit row. An entry of a still OPEN shift is cancelled in that shift (`cancel`, refused with 409 `SHIFT_CLOSED` once
  * it has closed); an entry of a CLOSED shift is corrected to the right amount through the store cash (`correct`), so
- * the closed shift keeps the figures it closed with. A Batalkan of more than Rp100.000 needs the owner's PIN (`verifyOwner`:
+ * the closed shift keeps the figures it closed with. A Batalkan or a Koreksi of more than Rp100.000 needs the owner's PIN (`verifyOwner`, or the owner as Koreksi's approver:
  * the owner may type their own). This file is the only writer of `pos.cash_corrections` and of the ledger kind
  * `cash_correction` (guard in src/guards.spec.ts).
  *
  * Lock order (the one a deposit and a manual entry use): the collector's staff row, the shift, then the store cash.
  * Refusals carry a `code`: `SHIFT_CLOSED`, `SHIFT_OPEN`, `ALREADY_CORRECTED`, `SAME_AS_ORIGINAL`, `OWNER_PIN_REQUIRED`,
  * `DRAWER_INSUFFICIENT`, `STORE_CASH_INSUFFICIENT`, `DEPOSIT_EXCEEDS_OUTSTANDING`, `IDEMPOTENCY_KEY_REUSED`,
- * `AGENT_FORBIDDEN`; a wrong PIN is VoidPins' own 422/429.
+ * `AGENT_FORBIDDEN`, `OWNER_APPROVAL_REQUIRED`; a wrong PIN is VoidPins' own 422/429.
  */
 @Injectable()
 export class CashCorrectionsService {
@@ -137,6 +138,14 @@ export class CashCorrectionsService {
   }
 
   /** The entry, what can be done with it now, and its correction if it has one. */
+  private async ownerId(tenantId: string): Promise<string> {
+    const [t] = await this.db
+      .select({ userId: tenants.userId })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId));
+    return t.userId;
+  }
+
   /** The approver picker of Koreksi: who holds sales.void with a PIN, never the asking person (the owner sees themself). */
   async approvers(s: PosSession) {
     assertPersonAtTill(s.kind);
@@ -227,6 +236,17 @@ export class CashCorrectionsService {
           'approverId',
           'Koreksi ini harus disetujui admin lain atau pemilik',
         );
+      // Above the threshold only the owner approves (owner ruling 2026-12-05: escalate by amount, as a cancel does).
+      // Refused before the PIN is counted, so an admin's PIN is never spent on a request that cannot pass.
+      if (
+        Math.abs(plan.adjustment) > CASH_CORRECTION_PIN_ABOVE &&
+        input.approverId !== (await this.ownerId(s.tenantId))
+      )
+        throw codedError(
+          'OWNER_APPROVAL_REQUIRED',
+          'approverId',
+          `Koreksi di atas ${formatRupiah(CASH_CORRECTION_PIN_ABOVE)} perlu disetujui pemilik dengan PIN-nya`,
+        );
       approvedBy = (
         await this.pins.verify(s.tenantId, input.approverId, input.pin)
       ).id;
@@ -237,14 +257,10 @@ export class CashCorrectionsService {
           'pin',
           `Di atas ${formatRupiah(CASH_CORRECTION_PIN_ABOVE)} perlu PIN pemilik`,
         );
-      const [t] = await this.db
-        .select({ userId: tenants.userId })
-        .from(tenants)
-        .where(eq(tenants.id, s.tenantId));
       approvedBy = (
         await this.pins.verifyOwner(
           s.tenantId,
-          t.userId,
+          await this.ownerId(s.tenantId),
           input.pin,
           s.kind === 'owner' ? 'owner' : 'till',
         )

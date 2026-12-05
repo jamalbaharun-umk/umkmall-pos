@@ -15,7 +15,13 @@ import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { fieldError, validate } from '../common/validation';
 import { type Db, InjectDb } from '../db/db.module';
-import { paymentMethods } from '../db/schema';
+import { type AuditActor, recordAudit } from '../audit/record';
+import {
+  paymentMethods,
+  receivablePayments,
+  sales,
+  saleVoidReturns,
+} from '../db/schema';
 import { PaymentSync } from '../payments-client/payment-sync.service';
 import { ONLINE_METHODS } from '../payments-client/payments.client';
 import { isUniqueViolation, parseId } from '../staff/http';
@@ -163,32 +169,84 @@ export class PaymentMethodsService {
       throw fieldError('_', 'Metode Tunai tidak dapat diubah atau dihapus');
   }
 
-  async update(tenantId: string, id: string, input: Partial<Fields>) {
+  /** A sale, a kasbon instalment or a void's money back already names this method. */
+  private async inUse(tx: Db, tenantId: string, id: string): Promise<boolean> {
+    const [row] = await tx.execute<{ used: boolean }>(sql`select (
+      exists (select 1 from ${sales} where ${sales.tenantId} = ${tenantId} and ${sales.paymentMethodId} = ${id})
+      or exists (select 1 from ${receivablePayments} where ${receivablePayments.tenantId} = ${tenantId} and ${receivablePayments.paymentMethodId} = ${id})
+      or exists (select 1 from ${saleVoidReturns} where ${saleVoidReturns.tenantId} = ${tenantId} and ${saleVoidReturns.paymentMethodId} = ${id})
+    ) as used`);
+    return row?.used === true;
+  }
+
+  async update(
+    tenantId: string,
+    id: string,
+    input: Partial<Fields>,
+    actor: AuditActor,
+  ) {
     this.assertOnlineAllowed(input.kind);
     await this.assertEditable(tenantId, id);
     if (input.name?.toLowerCase() === 'tunai')
       throw fieldError('name', 'Nama metode pembayaran sudah dipakai', 409);
-    return this.write(async () => {
-      const [row] = await this.db
-        .update(paymentMethods)
-        .set({
-          name: input.name,
-          ...(input.kind ? flags(input.kind, input.gatewayMethod) : {}),
-        })
-        .where(live(tenantId, id))
-        .returning(columns);
-      if (!row) throw new NotFoundException();
-      return row;
-    });
+    return this.write(() =>
+      this.db.transaction(async (tx) => {
+        const [before] = await tx
+          .select(columns)
+          .from(paymentMethods)
+          .where(live(tenantId, id))
+          .for('update');
+        if (!before) throw new NotFoundException();
+        const kindChanges =
+          input.kind !== undefined &&
+          (input.kind !== before.kind ||
+            (input.kind === 'online' &&
+              input.gatewayMethod !== before.gatewayMethod));
+        // Shift cash, void returns and reports read a sale's kind from its method: a used method keeps its kind
+        // (security audit 2026-12-04), or past sales would change drawer and money figures after the fact.
+        if (kindChanges && (await this.inUse(tx, tenantId, id)))
+          throw fieldError(
+            'kind',
+            'Jenis metode ini tidak bisa diubah karena sudah dipakai transaksi. Buat metode baru untuk jenis lain.',
+            409,
+          );
+        const [row] = await tx
+          .update(paymentMethods)
+          .set({
+            name: input.name,
+            ...(input.kind ? flags(input.kind, input.gatewayMethod) : {}),
+          })
+          .where(live(tenantId, id))
+          .returning(columns);
+        if (!row) throw new NotFoundException();
+        await recordAudit(tx, actor, 'payment_method_update', {
+          target: { type: 'payment_method', id: row.id, label: row.name },
+          details: {
+            ...(input.name !== undefined &&
+              input.name !== before.name && { renamed: true }),
+            ...(kindChanges && { kindFrom: before.kind, kindTo: row.kind }),
+          },
+        });
+        return row;
+      }),
+    );
   }
 
   // Soft delete: past sales and payments keep pointing at it.
-  async remove(tenantId: string, id: string) {
+  async remove(tenantId: string, id: string, actor: AuditActor) {
     await this.assertEditable(tenantId, id);
-    await this.db
-      .update(paymentMethods)
-      .set({ deletedAt: new Date() })
-      .where(live(tenantId, id));
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(paymentMethods)
+        .set({ deletedAt: new Date() })
+        .where(live(tenantId, id))
+        .returning(columns);
+      if (row)
+        await recordAudit(tx, actor, 'payment_method_delete', {
+          target: { type: 'payment_method', id: row.id, label: row.name },
+          details: { kind: row.kind },
+        });
+    });
   }
 }
 
@@ -225,6 +283,7 @@ export class PaymentMethodsController {
       s.tenantId,
       parseId(id),
       validate(PatchInput, body),
+      s,
     );
   }
 
@@ -232,7 +291,7 @@ export class PaymentMethodsController {
   @RequirePermission('catalog.manage')
   @HttpCode(204)
   async remove(@CurrentSession() s: PosSession, @Param('id') id: string) {
-    await this.methods.remove(s.tenantId, parseId(id));
+    await this.methods.remove(s.tenantId, parseId(id), s);
   }
 }
 

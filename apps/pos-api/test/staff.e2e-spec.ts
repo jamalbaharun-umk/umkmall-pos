@@ -614,6 +614,30 @@ describe('staff, roles, devices and PIN sign-in (U4)', () => {
         .expect(200);
     });
 
+    it("a cashier's sign-out ends that session at once and leaves the others (security audit 2026-12-04)", async () => {
+      const a = await createStore();
+      const cashier = await createCashier(app, a);
+      const second = await cashier.signIn().expect(200);
+      await http()
+        .post('/auth/pin/sign-out')
+        .set('Authorization', cashier.auth)
+        .expect(204);
+      await http()
+        .get('/tenant/me')
+        .set('Authorization', cashier.auth)
+        .expect(401);
+      await http()
+        .get('/tenant/me')
+        .set('Authorization', `Bearer ${second.body.sessionToken}`)
+        .expect(200);
+      // The owner's session has no cashier row to end: nothing changes.
+      await http()
+        .post('/auth/pin/sign-out')
+        .set('Authorization', a.auth)
+        .expect(204);
+      await http().get('/tenant/me').set('Authorization', a.auth).expect(200);
+    });
+
     it('ends the session when the cashier is deactivated', async () => {
       const a = await createStore();
       const cashier = await createCashier(app, a);

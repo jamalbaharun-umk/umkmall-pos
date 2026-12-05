@@ -236,6 +236,10 @@ describe('permission and tenancy sweep of the 30 Nov routes', () => {
       ['post', '/agent/access/enable', {}],
       ['post', '/auth/owner/step-up/request', { phone: '081234567890' }],
       ['get', '/audit-log?days=1'],
+      // Supplier phones and addresses are for purchasing (security audit 2026-12-04).
+      ['get', '/suppliers'],
+      ['get', '/suppliers?page=1'],
+      ['get', `/suppliers/${a.supplierId}`],
     ];
     for (const [method, url, body] of forbidden) {
       const res = await call(k, method, url, body);

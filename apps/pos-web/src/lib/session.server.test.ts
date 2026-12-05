@@ -93,6 +93,45 @@ describe('owner session from a WhatsApp sign-in', () => {
     await endOwnerSession()
     expect(cookies.has('pos_umkmall')).toBe(false)
   })
+  it("a cashier's sign-out ends the cashier session at pos-api with its own token", async () => {
+    const cashierToken = `h.${Buffer.from(JSON.stringify({ kind: 'cashier' })).toString('base64url')}.s`
+    cookies.set('pos_session', cashierToken)
+    const calls = posApi(204, {})
+    await endOwnerSession()
+    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/pin/sign-out'])
+    expect(cookies.has('pos_session')).toBe(false)
+  })
+})
+
+describe('a cashier PIN sign-in on a browser the owner used (security audit 2026-12-04)', () => {
+  beforeEach(() => {
+    cookies.clear()
+    set.length = 0
+  })
+
+  it("ends the owner's native session and drops it with the last /tenant/me before storing the cashier token", async () => {
+    for (const [k, v] of [['pos_session', ownerToken], ['pos_umkmall', NATIVE], ['pos_me', '{}'], ['pos_device', 'd']]) cookies.set(k, v)
+    const calls = posApi(204, {})
+    await storeTillSession('cashier-token', 43200)
+    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/umkmall/sign-out'])
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ sid: 'sid-1', refreshToken: 'r1' })
+    expect(cookies.get('pos_session')).toBe('cashier-token')
+    expect(cookies.has('pos_umkmall')).toBe(false)
+    expect(cookies.has('pos_me')).toBe(false)
+    expect(cookies.get('pos_device')).toBe('d')
+  })
+
+  it('still drops the native cookie when pos-api cannot be reached, and calls nothing without one', async () => {
+    cookies.set('pos_umkmall', NATIVE)
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
+    await storeTillSession('cashier-token', 43200)
+    expect(cookies.has('pos_umkmall')).toBe(false)
+    const calls = posApi(204, {})
+    await storeTillSession('cashier-token', 43200)
+    expect(calls).toHaveLength(0)
+  })
 })
 
 describe('a cashier PIN sign-in on a browser the owner used (security audit 2026-12-04)', () => {

@@ -17,6 +17,7 @@ import {
   describeCorrectionError,
   differenceText,
   needsApprover,
+  needsOwnerApprover,
   needsOwnerPin,
   OWNER_PIN_ABOVE,
   SHIFT_CLOSED,
@@ -59,6 +60,13 @@ export function CashCorrectionDialog({
   const read = readMoney(amountText)
   const corrected = mode === 'correct' && read.ok ? read.value : 0
   const pinNeeded = needsOwnerPin(target, mode, corrected)
+  // Above Rp100.000 of difference only the owner approves a Koreksi; the admins drop out of the picker.
+  const ownerOnly = needsOwnerApprover(target, mode, corrected)
+  const shown = ownerOnly ? list.filter((a) => a.kind === 'owner') : list
+  const anyShown = shown.some((a) => a.hasPin)
+  useEffect(() => {
+    if (ownerOnly && approverId && !list.some((a) => a.id === approverId && a.kind === 'owner')) setApproverId('')
+  }, [ownerOnly, approverId, list])
   const effect = mode === 'correct' && amountText.trim() && read.ok ? differenceText(target, corrected) : undefined
   const sign = target.direction === 'in' ? '+' : '−'
 
@@ -186,12 +194,18 @@ export function CashCorrectionDialog({
           <>
             <ApproverStatus approvers={approvers} anyApprover={anyApprover} reload={reload} />
             <p className="text-sm text-default-secondary">
-              Koreksi sesi kasir yang sudah tutup disetujui admin lain atau pemilik dengan PIN-nya sendiri. Pemilik boleh
-              menyetujui koreksinya sendiri.
+              {ownerOnly
+                ? `Selisih di atas ${rupiah(OWNER_PIN_ABOVE)} disetujui pemilik dengan PIN-nya. Pemilik boleh menyetujui koreksinya sendiri.`
+                : 'Koreksi sesi kasir yang sudah tutup disetujui admin lain atau pemilik dengan PIN-nya sendiri. Pemilik boleh menyetujui koreksinya sendiri.'}
             </p>
+            {ownerOnly && approvers.state === 'ready' && anyApprover && !anyShown && (
+              <Alert variant="warning" size="small" role="alert">
+                Pemilik belum punya PIN. Minta pemilik membuat PIN di Pengaturan, Keamanan.
+              </Alert>
+            )}
             <ApproverPinFields
               approvers={approvers}
-              list={list}
+              list={shown}
               approverId={approverId}
               pin={pin}
               errors={errors}
@@ -227,7 +241,7 @@ export function CashCorrectionDialog({
           <Button htmlType="button" type="outline" color="light" width="auto" disabled={busy} onClick={onClose}>
             Batal
           </Button>
-          <Button htmlType="submit" width="auto" isLoading={busy} disabled={busy || (approval && (approvers.state !== 'ready' || !anyApprover))}>
+          <Button htmlType="submit" width="auto" isLoading={busy} disabled={busy || (approval && (approvers.state !== 'ready' || !anyShown))}>
             {mode === 'cancel' ? 'Batalkan entri' : 'Simpan koreksi'}
           </Button>
         </ActionRow>

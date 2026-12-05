@@ -30,6 +30,7 @@ export const Route = createFileRoute('/laporan/csv/kasbon')({
           headers: {
             'content-type': 'text/csv; charset=utf-8',
             'content-disposition': 'attachment; filename="laporan-kasbon.csv"',
+            'cache-control': 'no-store',
           },
         })
       },

@@ -396,6 +396,63 @@ describe('cancelling and correcting a wrong drawer entry or deposit (UMK-2173)',
     );
   });
 
+  it('a Koreksi above Rp100.000 is approved by the owner only; an admin PIN is refused before it is counted', async () => {
+    const s = await createStore();
+    const k = await createCashier(app, s, ['sales.create']);
+    const boss = await createCashier(app, s, ['sales.create', 'sales.void']);
+    await http()
+      .put('/void-pin')
+      .set('Authorization', boss.auth)
+      .send({ pin: '246810' })
+      .expect(200);
+    await open(k.auth, 500_000);
+    const big = await entry(k.auth, 'out', 150_000);
+    const edge = await entry(k.auth, 'out', 120_000);
+    await close(k.auth, 230_000);
+    await seedStoreCash(s, 1);
+    const at = (id: string, body: object) =>
+      post(k.auth, `/shifts/cash-entries/${id}/correct`, body, randomUUID());
+
+    // Rp150.000 corrected to Rp40.000 is a Rp110.000 difference: another admin's right PIN is not enough.
+    const refused = await at(big.id, {
+      amount: 40_000,
+      reasonCode: 'typo',
+      approverId: boss.staffId,
+      pin: '246810',
+    }).expect(422);
+    expect(refused.body.code).toBe('OWNER_APPROVAL_REQUIRED');
+    expect(refused.body.errors.approverId).toBeDefined();
+    // Refused before the PIN check: five wrong tries would lock the admin, and none of these count.
+    for (let i = 0; i < 6; i++)
+      await at(big.id, {
+        amount: 40_000,
+        reasonCode: 'typo',
+        approverId: boss.staffId,
+        pin: '000000',
+      })
+        .expect(422)
+        .expect((r) => expect(r.body.code).toBe('OWNER_APPROVAL_REQUIRED'));
+    expect(await corrections(s.tenantId)).toEqual([]);
+
+    // Exactly Rp100.000 of difference: the admin still approves (and was not locked above).
+    const ok = await at(edge.id, {
+      amount: 20_000,
+      reasonCode: 'typo',
+      approverId: boss.staffId,
+      pin: '246810',
+    }).expect(201);
+    expect(ok.body.correction.approvedBy).toBe(boss.staffId);
+
+    // The owner's PIN approves the large one.
+    const byOwner = await at(big.id, {
+      amount: 40_000,
+      reasonCode: 'typo',
+      approverId: s.userId,
+      pin: OWNER_PIN,
+    }).expect(201);
+    expect(byOwner.body.correction.approvedBy).toBe(s.userId);
+  });
+
   it('another store gets 404 for read, cancel and correct; a cashier only reaches entries of their own shifts', async () => {
     const a = await createStore();
     const b = await createStore();
