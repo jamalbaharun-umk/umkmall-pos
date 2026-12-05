@@ -307,6 +307,32 @@ describe('merchant onboarding', () => {
       }
     });
 
+    it('a delivery that lost its claim keeps the sub-account it made but leaves the marker to the new holder', async () => {
+      const s = newStore();
+      await s.put(FAKE, DRAFT).expect(200);
+      const adapter = app.get(AdapterRegistry).onboarding('fake')!;
+      const real = adapter.createAccount.bind(adapter);
+      const takenOver = new Date('2030-01-01T00:00:00Z');
+      const spy = jest
+        .spyOn(adapter, 'createAccount')
+        .mockImplementation(async (ref, profile) => {
+          // The call outlives its lease and another caller claims the submit meanwhile.
+          await sql`update payment.merchant_accounts set delivery_claimed_at = ${takenOver} where tenant_id = ${s.tenantId}`;
+          return real(ref, profile);
+        });
+      try {
+        await s.post(`${FAKE}/submit`, SUBMIT).expect(200);
+        const r = await row(s);
+        expect(r.provider_account_id).toMatch(/^FAKE-ACCT-/);
+        expect(r.draft_undelivered).toBe(true);
+        const [{ claimed }] = await sql<{ claimed: Date | null }[]>`
+          select delivery_claimed_at as claimed from payment.merchant_accounts where tenant_id = ${s.tenantId}`;
+        expect(claimed?.toISOString()).toBe(takenOver.toISOString());
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
     it('a failed delivery frees its claim, so the repeat delivers', async () => {
       const s = newStore();
       await s.put(FAKE, DRAFT).expect(200);

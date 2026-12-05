@@ -559,15 +559,13 @@ export class MerchantsService {
   }
 
   /**
-   * Hands the submitted draft to the gateway and clears `draft_undelivered`: a new sub-account when the
-   * gateway has none for this account, the corrected draft of the existing one otherwise. Answers the
-   * gateway's account reference. Throws when the gateway gave no clear answer; the marker then stays and
-   * the next submit, sync or reconciliation delivers again (both calls are safe to repeat).
-   */
-  /**
-   * Delivers the submitted draft, once per submit: the caller first claims it (`delivery_claimed_at`), so concurrent
-   * submits or a submit racing the reconciliation never create two sub-accounts (Xendit's create has no idempotency
-   * key; security audit 2026-12-04). Answers DELIVERY_BUSY when another caller holds the claim.
+   * Hands the submitted draft to the gateway, once per submit, and clears `draft_undelivered`: a new sub-account when
+   * the gateway has none for this account, the corrected draft of the existing one otherwise. Answers the gateway's
+   * account reference. The caller first claims the submit (`delivery_claimed_at`, a lease of DELIVERY_LEASE_MS), so
+   * concurrent submits or a submit racing the reconciliation never create two sub-accounts (Xendit's create has no
+   * idempotency key; security audit 2026-12-04); DELIVERY_BUSY when another caller holds the claim. Throws when the
+   * gateway gave no clear answer; the claim is freed, the marker stays, and the next submit, sync or reconciliation
+   * delivers again.
    */
   private async deliver(
     adapter: OnboardingAdapter,
@@ -614,11 +612,17 @@ export class MerchantsService {
       else {
         providerAccountId = (await adapter.createAccount(ref, profile))
           .providerAccountId;
-        // Kept at once: a failure after this point never makes a second sub-account on the retry.
+        // Kept at once, claim or not: the sub-account exists at the gateway, so a failure or a lost lease after this
+        // point never makes a second one on the retry.
         await this.db
           .update(merchantAccounts)
           .set({ providerAccountId })
-          .where(and(eq(merchantAccounts.id, row.id), mine));
+          .where(
+            and(
+              eq(merchantAccounts.id, row.id),
+              isNull(merchantAccounts.providerAccountId),
+            ),
+          );
       }
     } catch (err) {
       await this.db
@@ -628,15 +632,12 @@ export class MerchantsService {
         .catch(() => undefined);
       throw err;
     }
-    // Only the submit that was delivered is cleared: a newer one (after another fix) keeps its marker.
+    // Only the submit that was delivered is cleared (a newer one, after another fix, keeps its marker), and only while
+    // this call still holds the claim: after a lost lease the new holder delivers and clears.
     await this.db
       .update(merchantAccounts)
-      .set({
-        providerAccountId,
-        draftUndelivered: false,
-        deliveryClaimedAt: null,
-      })
-      .where(sameSubmit);
+      .set({ draftUndelivered: false, deliveryClaimedAt: null })
+      .where(and(sameSubmit, mine));
     return providerAccountId;
   }
 
