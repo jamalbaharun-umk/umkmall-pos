@@ -393,14 +393,17 @@ export class CatalogService {
    */
   private async stockCounts(tenantId: string, where: SQL | undefined) {
     const stocked = inArray(products.type, [...STOCKED_TYPES]);
+    // g67L-02: "Menipis" and "Habis" count what is on sale, like the products summary ("Perlu perhatian", "Status
+    // stok"), so a hidden product at 0 never makes the tab and the summary disagree.
+    const onSale = sql`${stocked} and ${products.isActive}`;
     const [row] = await this.db.execute<{
       low: number;
       out: number;
       expiring: number;
       costMissing: number;
     }>(sql`
-      select count(*) filter (where ${stocked} and b.on_hand > 0 and b.on_hand <= ${products.lowStockThreshold})::int as low,
-             count(*) filter (where ${stocked} and b.on_hand = 0)::int as out,
+      select count(*) filter (where ${onSale} and b.on_hand > 0 and b.on_hand <= ${products.lowStockThreshold})::int as low,
+             count(*) filter (where ${onSale} and b.on_hand = 0)::int as out,
              count(*) filter (where ${stocked} and b.expiring)::int as expiring,
              count(*) filter (where ${products.costPrice} = 0 and ${products.type} <> 'ingredient')::int as "costMissing"
         from ${products}
@@ -448,9 +451,10 @@ export class CatalogService {
       return sql`(${stocked} and exists (select 1 from ${stockBatches} b where b.product_id = ${products.id}
         and b.tenant_id = ${tenantId} and b.qty_remaining > 0 and b.expires_at is not null
         and b.expires_at <= ${storeToday(tenantId)}::date + ${EXPIRING_DAYS}::int))`;
+    // Only what is on sale, like the counts (g67L-02).
     return state === 'out'
-      ? sql`(${stocked} and ${onHand} = 0)`
-      : sql`(${stocked} and ${onHand} > 0 and ${onHand} <= ${products.lowStockThreshold})`;
+      ? sql`(${stocked} and ${products.isActive} and ${onHand} = 0)`
+      : sql`(${stocked} and ${products.isActive} and ${onHand} > 0 and ${onHand} <= ${products.lowStockThreshold})`;
   }
 
   async getProduct(tenantId: string, id: string) {
