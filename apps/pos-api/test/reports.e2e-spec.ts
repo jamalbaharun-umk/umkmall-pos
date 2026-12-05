@@ -700,6 +700,38 @@ describe('reports and dashboard (U5)', () => {
     expect(lines).toContain('Uang masuk dari jualan,,,,,,,5000,,,');
   });
 
+  it('UMKMall agent sales under the owner id are their own picker entry (V3L-01)', async () => {
+    const store = await createStore();
+    const teh = await product(store, 'Es Teh', 5000, 3000);
+    await openShift(store);
+    await sell(store, { lines: [{ productId: teh, qty: 2 }], paid: 10_000 });
+    const byAgent = await sell(store, {
+      lines: [{ productId: teh, qty: 1 }],
+      paid: 5000,
+    });
+    // An agent sale goes into the owner's shift under the owner's actor id, only its kind differs.
+    await admin`update pos.sales set actor_kind = 'agent' where id = ${byAgent.id}`;
+    const q = `from=${today()}&to=${today()}`;
+    const all = (await get(store, `/reports/sales?${q}`).expect(200)).body as {
+      totals: Record<string, number>;
+      cashiers: { id: string; name: string }[];
+    };
+    expect(all.totals.revenue).toBe(15_000);
+    expect(all.cashiers).toEqual([
+      { id: `agent:${store.userId}`, name: 'Agent UMKMall' },
+      { id: store.userId, name: 'Pemilik' },
+    ]);
+    const pick = async (id: string) =>
+      (await get(store, `/reports/sales?${q}&cashier=${id}`).expect(200))
+        .body as { totals: Record<string, number>; rows: unknown[] };
+    const owner = await pick(store.userId);
+    expect(owner.totals).toMatchObject({ revenue: 10_000, salesCount: 1 });
+    const agent = await pick(`agent:${store.userId}`);
+    expect(agent.totals).toMatchObject({ revenue: 5000, salesCount: 1 });
+    expect(agent.rows).toHaveLength(1);
+    await get(store, `/reports/sales?${q}&cashier=agent:bukan`).expect(422);
+  });
+
   it('sales report can be narrowed to one cashier, totals included', async () => {
     const store = await createStore();
     const teh = await product(store, 'Es Teh', 5000, 3000);

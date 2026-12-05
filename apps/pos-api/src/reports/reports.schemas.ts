@@ -50,12 +50,27 @@ export const DateRange = z
   );
 
 /** Sales report only: one person's sales. Empty or missing means everyone. */
+/**
+ * Sales report: one cashier. V3L-01: an agent sale is rung up under the owner's actor id (`actor_kind = 'agent'`),
+ * so the picker names a person by their id and UMKMall's agent by `agent:<id>`; each keeps only its own lines.
+ */
 export const CashierQuery = z.object({
   cashier: z.preprocess(
     (v) => (v === undefined || asText(v) === '' ? undefined : asText(v)),
-    z.string().uuid('Kasir tidak dikenal').optional(),
+    z
+      .string()
+      .regex(
+        /^(agent:)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+        'Kasir tidak dikenal',
+      )
+      .transform((v): ReportCashier => {
+        const agent = v.toLowerCase().startsWith('agent:');
+        return { id: (agent ? v.slice(6) : v).toLowerCase(), agent };
+      })
+      .optional(),
   ),
 });
+export type ReportCashier = { id: string; agent: boolean };
 
 /** Product report and "Tidak laku": one category. Empty or missing means every product. */
 export const CategoryQuery = z.object({

@@ -15,6 +15,7 @@ import {
   TIMEZONE_UNKNOWN,
   type DateRange,
   type Period,
+  type ReportCashier,
 } from './reports.schemas';
 import {
   cashierSummary,
@@ -40,6 +41,23 @@ const TRUNC: Record<Period, string> = {
 type Row = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0);
 /** Who rang it up: the owner, or the cashier's name (Lakasir's cashier report shows the seller of each sale). */
+/**
+ * V3L-01: the rows of one picker entry. `alias` is the table holding `actor_id` and `actor_kind` (a sale, or a
+ * kasbon instalment); an agent entry keeps only the agent's rows, a person entry everything else under that id.
+ */
+const ofCashier = (c: ReportCashier | undefined, alias?: string) => {
+  if (!c) return sql``;
+  const col = (name: string) => sql.raw(alias ? `${alias}.${name}` : name);
+  return c.agent
+    ? sql`and ${col('actor_id')} = ${c.id} and ${col('actor_kind')} = 'agent'`
+    : sql`and ${col('actor_id')} = ${c.id} and ${col('actor_kind')} <> 'agent'`;
+};
+/** The picker value of a row's person: `agent:<id>` for UMKMall's agent, the actor id for everyone else. */
+const cashierKey = (r: Row) =>
+  r.actor_kind === 'agent'
+    ? `agent:${r.actor_id as string}`
+    : (r.actor_id as string);
+
 const cashierName = (r: Row) =>
   r.actor_kind === 'owner'
     ? 'Pemilik'
@@ -140,13 +158,13 @@ export class ReportsService {
     tenantId: string,
     start: SQL,
     end: SQL,
-    actorId?: string,
+    cashier?: ReportCashier,
   ) {
     // V3j-01: a void counts against the cashier of the sale it reverses (on the void's day), never whoever pressed
     // it, so one cashier's figures net their own receipts and nobody else's.
-    const by = actorId ? sql`and actor_id = ${actorId}` : sql``;
-    const byVoidedSale = actorId
-      ? sql`and sale_id in (select id from pos.sales where tenant_id = ${tenantId} and actor_id = ${actorId})`
+    const by = ofCashier(cashier);
+    const byVoidedSale = cashier
+      ? sql`and sale_id in (select id from pos.sales where tenant_id = ${tenantId} ${ofCashier(cashier)})`
       : sql``;
     const sums = (table: SQL, at: SQL, only: SQL = sql``, who: SQL = by) => sql`
       (select count(*) as n, coalesce(sum(subtotal), 0) as gross_sales,
@@ -174,12 +192,12 @@ export class ReportsService {
     tenantId: string,
     start: SQL,
     end: SQL,
-    actorId?: string,
+    cashier?: ReportCashier,
   ) {
-    const bySale = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
+    const bySale = ofCashier(cashier, 's');
     // V3j-01: by the voided sale's cashier, as `salesMetrics`.
-    const byVoid = actorId
-      ? sql`and exists (select 1 from pos.sales vs where vs.tenant_id = v.tenant_id and vs.id = v.sale_id and vs.actor_id = ${actorId})`
+    const byVoid = cashier
+      ? sql`and exists (select 1 from pos.sales vs where vs.tenant_id = v.tenant_id and vs.id = v.sale_id ${ofCashier(cashier, 'vs')})`
       : sql``;
     const [r] = await this.rows(sql`
       select (select coalesce(sum(s.total), 0) from pos.sales s
@@ -204,9 +222,9 @@ export class ReportsService {
     tenantId: string,
     start: SQL,
     end: SQL,
-    actorId?: string,
+    cashier?: ReportCashier,
   ) {
-    const byPayment = actorId ? sql`and p.actor_id = ${actorId}` : sql``;
+    const byPayment = ofCashier(cashier, 'p');
     // V3j-01: an instalment a void gives back comes off whoever took it, the same person it was counted for.
     const byVoid = byPayment;
     const [r] = await this.rows(sql`
@@ -348,9 +366,9 @@ export class ReportsService {
    * in the range, the voided sale's lines again with negative quantity, amount and cost, dated at the void
    * and attributed to the voided sale's cashier (V3j-01): a cashier's figures net their own receipts.
    */
-  lineRows(tenantId: string, start: SQL, end: SQL, actorId?: string) {
-    const bySale = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
-    const byVoid = actorId ? sql`and s.actor_id = ${actorId}` : sql``;
+  lineRows(tenantId: string, start: SQL, end: SQL, cashier?: ReportCashier) {
+    const bySale = ofCashier(cashier, 's');
+    const byVoid = bySale;
     return sql`(
       select 'sale' as kind, s.paid_at as at, s.number, s.actor_kind, s.actor_id,
              l.id as line_id, l.product_id, l.name, l.qty, l.unit, l.base_qty, l.unit_price, l.line_total, l.discount, l.cost_total
@@ -375,12 +393,12 @@ export class ReportsService {
   async sales(
     tenantId: string,
     range: DateRange,
-    cashierId?: string,
+    cashier?: ReportCashier,
     page?: PageArgs,
   ) {
     const tz = await this.timezone(tenantId);
     const { start, end } = this.bounds(range, tz);
-    const lineRows = this.lineRows(tenantId, start, end, cashierId);
+    const lineRows = this.lineRows(tenantId, start, end, cashier);
     const from = sql`${lineRows} x
           join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
           left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id`;
@@ -394,9 +412,9 @@ export class ReportsService {
           from ${from}
          ${order}
          ${win ? sql`limit ${win.limit} offset ${win.offset}` : sql`limit ${ROW_CAP + 1}`}`),
-      this.salesMetrics(tenantId, start, end, cashierId),
-      this.creditRevenue(tenantId, start, end, cashierId),
-      this.receivablePaid(tenantId, start, end, cashierId),
+      this.salesMetrics(tenantId, start, end, cashier),
+      this.creditRevenue(tenantId, start, end, cashier),
+      this.receivablePaid(tenantId, start, end, cashier),
       // One pass over every line of the range, per person: the picker, the quantity total and, for a page, the
       // row count and the cashier names. The cashier filter keeps exactly the lines of that actor id (`lineRows`).
       this.rows(sql`
@@ -407,7 +425,12 @@ export class ReportsService {
           left join pos.staff st on st.tenant_id = ${tenantId} and st.id = x.actor_id
          group by x.actor_id, x.actor_kind, st.name`),
     ]);
-    const mine = people.filter((r) => !cashierId || r.actor_id === cashierId);
+    const mine = people.filter(
+      (r) =>
+        !cashier ||
+        (r.actor_id === cashier.id &&
+          (r.actor_kind === 'agent') === cashier.agent),
+    );
     const whole = page ? mine.reduce((a, r) => a + n(r.n), 0) : lines.length;
     const paged = page && {
       ...pageFields(page, Math.min(whole, ROW_CAP)),
@@ -427,9 +450,15 @@ export class ReportsService {
       ...range,
       timezone: tz,
       truncated: whole > ROW_CAP,
-      cashiers: people
-        .map((r) => ({ id: r.actor_id as string, name: cashierName(r) }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'id')),
+      // V3L-01: one entry per picker value (an actor id can sell as a person and through UMKMall's agent).
+      cashiers: [
+        ...new Map(
+          people.map((r) => [
+            cashierKey(r),
+            { id: cashierKey(r), name: cashierName(r) },
+          ]),
+        ).values(),
+      ].sort((a, b) => a.name.localeCompare(b.name, 'id')),
       rows: lines.slice(0, ROW_CAP).map((r) => ({
         number: n(r.number),
         // `void`: the reversal of a voided receipt, at the time of the void, with negative figures.
