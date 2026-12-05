@@ -8,7 +8,7 @@ database `payment`. Only other services call it ([pos-api](../pos-api/README.md)
 - Every route except `/health` and gateway webhooks needs the header `X-Payment-Service-Key`; the store comes from
   `X-Tenant-Id`.
 - Cash, card terminal and static QRIS are recorded without any outside call.
-- Real gateway adapters are not included; they wait for a legal review. Only adapters may talk to a gateway.
+- One real gateway: [Xendit](#xendit). Live money waits for a legal review. Only adapters may talk to a gateway.
 
 ## Run
 
@@ -28,6 +28,14 @@ NODE_ENV=development PAYMENT_ADAPTERS=fake DATABASE_URL=postgres://payment_app:<
 ```
 
 Port 3001 by default. Optional payment-flow settings are listed in [`.env.example`](../../.env.example).
+
+## Xendit
+
+Dynamic QRIS (`xendit_qris`, Payments API v3) and store onboarding (xenPlatform). It is on only when `XENDIT_SECRET_KEY`
+and `XENDIT_WEBHOOK_TOKEN` are set, and the key's mode (`xnd_development_…` or `xnd_production_…`) must match
+`PAYMENT_GATEWAY_MODE` (`sandbox` or `live`), else the service refuses to start. No virtual account: Xendit cannot refund
+one through its API. Tested against a stand-in of Xendit's API, not yet against Xendit itself. Details in the
+[Xendit plan](../../docs/plans/2026-12-03-006-feat-umk-1991-xendit-gateway-plan.md).
 
 ## Fake gateway
 
