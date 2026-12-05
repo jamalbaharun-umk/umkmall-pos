@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const statuses: number[] = []
 vi.mock('@tanstack/react-start/server', () => ({ setResponseStatus: (s: number) => statuses.push(s) }))
 vi.mock('./session.server', () => ({
-  getSessionToken: () => 'h.eyJraW5kIjoib3duZXIifQ.s',
-  clearSessionToken: () => {},
+  getSessionToken: () => token,
+  clearSessionToken: () => {
+    cleared++
+  },
   posApiUrl: () => 'http://pos-api.test',
   refreshOwner: async (...args: unknown[]) => {
     refreshArgs.push(args)
@@ -13,6 +15,8 @@ vi.mock('./session.server', () => ({
   },
 }))
 let refresh: string | number = 503
+let token = 'h.eyJraW5kIjoib3duZXIifQ.s'
+let cleared = 0
 const refreshArgs: unknown[][] = []
 
 const { api, API_DOWN, API_TIMEOUT_MS, UMKMALL_DOWN, timeoutMs } = await import('./api.server')
@@ -115,5 +119,24 @@ describe('timeoutMs (UMK-2053)', () => {
   it('POS_API_TIMEOUT_MS wins; junk values are ignored', () => {
     expect(timeoutMs({ POS_API_TIMEOUT_MS: '40', PAYMENT_API_TIMEOUT_MS: '8000' })).toBe(40)
     expect(timeoutMs({ POS_API_TIMEOUT_MS: 'x', PAYMENT_API_TIMEOUT_MS: '-1' })).toBe(API_TIMEOUT_MS)
+  })
+})
+
+describe('which 401 refreshes (security audit 2026-12-04)', () => {
+  it('signs out a cookie that is no owner token instead of refreshing it into the owner', async () => {
+    const owner = token
+    try {
+      for (const bad of ['edited', 'h.eyJraW5kIjoiYWdlbnQifQ.s', 'h.eyJraW5kIjoiaGVscGVyIn0.s']) {
+        token = bad
+        refreshArgs.length = 0
+        cleared = 0
+        vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }))
+        await expect(api('/tenant/me')).rejects.toBeDefined()
+        expect(refreshArgs).toHaveLength(0)
+        expect(cleared).toBe(1)
+      }
+    } finally {
+      token = owner
+    }
   })
 })

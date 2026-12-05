@@ -286,7 +286,12 @@ export class StockService {
       const [p] = await tx
         .select({ name: products.name })
         .from(products)
-        .where(eq(products.id, input.productId));
+        .where(
+          and(
+            eq(products.tenantId, input.tenantId),
+            eq(products.id, input.productId),
+          ),
+        );
       throw new UnprocessableEntityException({
         message: `Stok ${p?.name ?? 'produk'} tidak cukup (sisa ${available})`,
         productId: input.productId,

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { DB, type Db } from '../src/db/db.module';
 import { StockService } from '../src/stock/stock.service';
 import { createApp, createStore } from './support/fixtures';
+import { createCashier } from './support/staff';
 
 type Store = Awaited<ReturnType<typeof createStore>>;
 
@@ -304,5 +305,28 @@ describe('stock (U3)', () => {
     expect(
       (other.body as { data: Row[] }).data.some((p) => p.id === withStock),
     ).toBe(false);
+  });
+
+  it('hides batch unit cost from staff who may not see costs (security audit 2026-12-04)', async () => {
+    const id = await product(a, { name: 'Kopi Bubuk' });
+    await receive(a, id, 10, 3170);
+    const kasir = await createCashier(app, a, [
+      'sales.create',
+      'members.add',
+      'receivables.manage',
+    ]);
+    const hidden = await http()
+      .get(`/stock/products/${id}`)
+      .set('Authorization', kasir.auth)
+      .expect(200);
+    expect(hidden.body.onHand).toBe(10);
+    expect(hidden.body.batches).toHaveLength(1);
+    expect(hidden.body.batches[0]).not.toHaveProperty('unitCost');
+    const buyer = await createCashier(app, a, ['purchasing.manage']);
+    const shown = await http()
+      .get(`/stock/products/${id}`)
+      .set('Authorization', buyer.auth)
+      .expect(200);
+    expect(shown.body.batches[0].unitCost).toBe(3170);
   });
 });

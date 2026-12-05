@@ -497,8 +497,8 @@ export class ReportsService {
                               coalesce(sum(sales), 0) as sum_sales, coalesce(sum(cost), 0) as sum_cost from g)
             select t.*, r.* from t
               left join lateral (
-                select g.* from g order by g.sales desc, g.name limit ${win.limit} offset ${win.offset}) r on true`)
-        : this.rows(sql`${grouped} order by sales desc, p.name`),
+                select g.* from g order by g.sales desc, g.name, g.id limit ${win.limit} offset ${win.offset}) r on true`)
+        : this.rows(sql`${grouped} order by sales desc, p.name, p.id`),
       this.salesMetrics(tenantId, start, end),
       this.categories(tenantId),
     ]);

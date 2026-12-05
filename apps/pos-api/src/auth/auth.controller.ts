@@ -411,7 +411,10 @@ export class AuthController {
     if (refreshed.status !== 200) throw this.unavailable();
     const answer = NativeSignedIn.safeParse(refreshed.body);
     if (!answer.success) throw this.unavailable();
-    const { user, refreshToken: rotated } = answer.data.data;
+    const { user, refreshToken: rotated, session } = answer.data.data;
+    // The parked check above and the token's nsh name the caller's sid: the session UMKMall refreshed must be that
+    // same one, so a refresh token sent with another sid never wakes a parked session (security audit 2026-12-04).
+    if (session.id !== sid) throw new UnauthorizedException();
     const tenantId = await this.tenantOfUmkmallUser(user.id);
     return {
       ...(await this.issue({

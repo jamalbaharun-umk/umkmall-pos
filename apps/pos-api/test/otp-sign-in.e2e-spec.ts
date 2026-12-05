@@ -434,6 +434,17 @@ describe('owner sign-in by WhatsApp OTP through UMKMall native auth (UMK-2065)',
       expect(res.body.umkmall).toEqual({ sid: 'sid-1' });
     });
 
+    it('answers 401 when UMKMall refreshed another native session than the sid sent (security audit 2026-12-04)', async () => {
+      const sub = await umkmallUser();
+      fake.routes['POST /mobile/v1/auth/refresh'] = signedIn(sub, {
+        session: { id: 'sid-parked' },
+      });
+      await post('/auth/umkmall/refresh', {
+        sid: 'sid-1',
+        refreshToken: REFRESH,
+      }).expect(401);
+    });
+
     it('answers 401 for a session UMKMall ended and 503 when it fails', async () => {
       fake.routes['POST /mobile/v1/auth/refresh'] = () => ({
         status: 401,

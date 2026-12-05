@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { getCookie, setCookie } from '@tanstack/react-start/server'
 import { api } from '@/lib/api.server'
 import { refusalOf } from '@/lib/refusal'
-import { posApiUrl, setSessionToken } from '@/lib/session.server'
+import { posApiUrl, storeTillSession } from '@/lib/session.server'
 
 // Server functions for the U4 screens. pos-api validates every body (zod, 422); these only relay.
 
@@ -143,7 +143,7 @@ export const pinSignIn = createServerFn({ method: 'POST' })
         expiresIn: number
         otherDevice?: { name?: unknown } | null
       }
-      setSessionToken(sessionToken, expiresIn)
+      await storeTillSession(sessionToken, expiresIn)
       return { ok: true, otherDevice: typeof otherDevice?.name === 'string' ? otherDevice.name : null }
     }
     if (res.status === 429) {

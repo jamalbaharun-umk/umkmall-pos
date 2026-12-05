@@ -13,6 +13,7 @@ import { LocalDate, Paging, validate } from '../common/validation';
 import { WRITE_OFF_REASONS } from '../db/schema';
 import { IdempotencyKey } from '../sales/sales.schemas';
 import { parseId } from '../staff/http';
+import { seesProductCost } from '../staff/cost-visibility';
 import { RequirePermission } from '../staff/require-permission';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
@@ -72,8 +73,18 @@ export class StockController {
 
   @AgentRoute()
   @Get('products/:id')
-  get(@CurrentSession() s: PosSession, @Param('id') id: string) {
-    return this.stock.productStock(s.tenantId, parseId(id));
+  async get(@CurrentSession() s: PosSession, @Param('id') id: string) {
+    const stock = await this.stock.productStock(s.tenantId, parseId(id));
+    if (seesProductCost(s)) return stock;
+    // A batch's unit cost is the product's cost: hidden like the catalog's costPrice.
+    return {
+      ...stock,
+      batches: stock.batches.map((b) => {
+        const batch: Partial<typeof b> = { ...b };
+        delete batch.unitCost;
+        return batch;
+      }),
+    };
   }
 
   @Post('products/:id/write-offs')

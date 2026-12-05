@@ -66,7 +66,8 @@ export type Batch = {
   id: string
   qtyInitial: number
   qtyRemaining: number
-  unitCost: number
+  /** Absent for an actor who may not see costs (pos-api hides it like the catalog's costPrice). */
+  unitCost?: number
   source: string
   receivedAt: string
   /** F6-03: the store calendar day the batch expires, and the days left (negative = past); null without a date. */
@@ -130,6 +131,11 @@ export const loadCategoryChoices = createServerFn({ method: 'GET' })
       selected,
     }
   })
+
+/** One category's name by id (a picker's value restored from a saved draft); null when it is gone. */
+export const loadCategory = createServerFn({ method: 'GET' })
+  .validator((id: string) => id)
+  .handler(({ data }) => read<Category>(`/catalog/categories/${encodeURIComponent(data)}`).catch(() => null))
 
 /** A category picker's search: the first 20 names that match. */
 export const searchCategories = createServerFn({ method: 'GET' })
