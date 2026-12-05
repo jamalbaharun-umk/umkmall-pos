@@ -87,6 +87,9 @@ export function SearchPicker<T extends Item>({
   )
 
   return (
+    // g67L-01: on a phone the list may not grow past the field (it starts at the field's left, so the library's
+    // 100vw cap still ran past the right edge); a long message or name wraps instead.
+    <div className="max-sm:[&_.w-max]:max-w-full">
     <Select
       {...(ariaLabel ? { 'aria-label': ariaLabel } : { label: label ?? '' })}
       size="small"
@@ -105,6 +108,7 @@ export function SearchPicker<T extends Item>({
         if (item) onPick(item)
       }}
     />
+    </div>
   )
 }
 

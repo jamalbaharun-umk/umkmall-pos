@@ -496,6 +496,8 @@ describe('catalog (U2)', () => {
       await stockOf(edge, 10);
       const out = await mk('Habis'); // no batches
       await mk('Jasa', { type: 'service' });
+      // g67L-02: a hidden product at 0 is in no stock tab, like the summary that counts what is on sale.
+      await mk('Disembunyikan', { isActive: false });
       const get = (auth: string, query: object) =>
         http().get('/catalog/products').query(query).set('Authorization', auth);
       const lowRes = await get(store.auth, { stock: 'low' }).expect(200);
@@ -504,8 +506,16 @@ describe('catalog (U2)', () => {
       const outRes = await get(store.auth, { stock: 'out' }).expect(200);
       expect(ids(outRes.body)).toEqual([out]);
       const all = await get(store.auth, {}).expect(200);
-      expect(all.body.total).toBe(5);
+      expect(all.body.total).toBe(6);
       expect(all.body.stockCounts).toEqual({ low: 2, out: 1, expiring: 0 });
+      const summary = await http()
+        .get('/summaries/products')
+        .set('Authorization', store.auth)
+        .expect(200);
+      expect(summary.body.stock.out).toBe(all.body.stockCounts.out);
+      expect(summary.body.attention).toBe(
+        all.body.stockCounts.low + all.body.stockCounts.out,
+      );
       // The counts ignore the stock filter itself.
       expect(lowRes.body.stockCounts).toEqual({ low: 2, out: 1, expiring: 0 });
       await get(store.auth, { stock: 'nope' }).expect(422);

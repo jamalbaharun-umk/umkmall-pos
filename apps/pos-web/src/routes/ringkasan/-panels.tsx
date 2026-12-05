@@ -239,9 +239,9 @@ export function ProductsSummary() {
       {(d) => (
         <>
           <Tiles>
-            {/* g67k-02: counts active products and ingredients that keep stock, so it can be lower than the list's
+            {/* g67k-02, g67L-03: counts active products and ingredients that keep stock, in the list's words ("Tanpa stok", "Nonaktif"), so it can be lower than the list's
                 count, which also holds services and hidden products. The label says so. */}
-            <StatTile label="Produk berstok aktif" value={d.total.toLocaleString('id-ID')} hint="Tanpa jasa dan produk nonaktif" />
+            <StatTile label="Produk berstok aktif" value={d.total.toLocaleString('id-ID')} hint="Produk tanpa stok dan nonaktif tidak dihitung" />
             <StatTile
               label="Perlu perhatian"
               value={d.attention.toLocaleString('id-ID')}
