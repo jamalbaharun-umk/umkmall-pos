@@ -709,6 +709,56 @@ describe('reports and dashboard (U5)', () => {
     ).expect(200);
     expect(csv.text).toContain('Uang masuk dari jualan,,,,,,,5000,,,');
     await get(store, `/reports/sales?${q}&cashier=bukan-uuid`).expect(422);
+
+    // V3j-01: the owner voids the cashier's sale. The reversal counts against the sale's cashier, never the owner.
+    const PIN = '482913';
+    await http()
+      .put('/void-pin')
+      .set('Authorization', store.freshAuth)
+      .send({ pin: PIN })
+      .expect(200);
+    const theirs = (
+      await http()
+        .post('/sales')
+        .set('Authorization', cashier.auth)
+        .set('Idempotency-Key', randomUUID())
+        .send({ lines: [{ productId: teh, qty: 1 }], paid: 5000 })
+        .expect(201)
+    ).body as { id: string };
+    await http()
+      .post(`/sales/${theirs.id}/void`)
+      .set('Authorization', store.auth)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        reasonCode: 'customer_cancelled',
+        approverId: store.userId,
+        pin: PIN,
+      })
+      .expect(201);
+    const cashierAfter = (
+      await get(store, `/reports/sales?${q}&cashier=${cashier.staffId}`).expect(
+        200,
+      )
+    ).body as {
+      totals: Record<string, number>;
+      rows: { kind: string }[];
+    };
+    expect(cashierAfter.totals).toMatchObject({
+      revenue: 5000,
+      salesCount: 1,
+      voidCount: 1,
+    });
+    expect(cashierAfter.rows.filter((r) => r.kind === 'void')).toHaveLength(1);
+    const owner = (
+      await get(store, `/reports/sales?${q}&cashier=${store.userId}`).expect(
+        200,
+      )
+    ).body as {
+      totals: Record<string, number>;
+      rows: { kind: string }[];
+    };
+    expect(owner.totals).toMatchObject({ revenue: 10_000, voidCount: 0 });
+    expect(owner.rows.filter((r) => r.kind === 'void')).toHaveLength(0);
   });
 
   it('purchasing report lists approved purchases only', async () => {

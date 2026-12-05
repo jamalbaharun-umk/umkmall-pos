@@ -38,6 +38,18 @@ const salesTotals: TotalDef[] = [
   { key: 'rounding', label: 'Pembulatan', as: 'rp' },
 ];
 
+/**
+ * V3j-02: the product report's rows are net of line discounts, so its totals read as the screen and the CSV do:
+ * "Total penjualan" is the sum of the rows and "Diskon pesanan" the discount without the line discounts.
+ */
+const productTotals: TotalDef[] = salesTotals.map((t) =>
+  t.key === 'grossSales'
+    ? { key: 'netSales', label: 'Total penjualan', as: 'rp' }
+    : t.key === 'discount'
+      ? { key: 'orderDiscount', label: 'Diskon pesanan', as: 'rp' }
+      : t,
+);
+
 export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
   sales: {
     title: 'Laporan penjualan',
@@ -79,7 +91,7 @@ export const REPORT_DEFS: Record<ReportKind, ReportDef> = {
         weight: 1.7,
       },
     ],
-    totals: salesTotals,
+    totals: productTotals,
   },
   shifts: {
     title: 'Laporan kasir',
