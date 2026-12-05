@@ -42,8 +42,9 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 | Egg price went up. Which menu suffers? | The dashboard shows which recipe cost rose, the new margin and a suggested price |
 | Can I trust my staff's receipts? | Own PIN per person; cancelling needs an admin PIN and a reason |
 
-> **Project status:** in active development, not yet deployed to production. Online payments run against Xendit's test mode
-> (dynamic QRIS) or a built-in practice gateway, so no real money moves through them.
+> **Project status:** in active development, not yet deployed to production. Online payments have a Xendit adapter
+> (dynamic QRIS) that has not yet been run against Xendit itself, and a built-in practice gateway. No real money moves
+> through them.
 
 ## 💪 Why shops can rely on it
 
@@ -56,7 +57,7 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 | **Kind to older owners** | Indonesian plain words, **20rb** and **1,5jt** typing with **Terbaca** under the field, guides per screen, **Teks besar** |
 | **Phone first, desktop ready** | Wide lists become cards on a phone; reports show charts and export CSV and PDF |
 | **Staff without sharing the owner login** | Own PIN, roles, paired devices, a selling-only helper till, an activity log |
-| **Private by design** | One store per UMKMall account, row-level security, offline copies kept per person and cleared at sign-out, test payment methods hidden in production |
+| **Private by design** | One store per UMKMall account, row-level security, offline copies kept per person and cleared at sign-out or when someone else signs in, large cash corrections approved by the owner only, security headers and limits on code and PIN tries, test payment methods hidden in production |
 | **Part of UMKMall** | The same figures feed UMKMall's tools through the POS MCP server, with preview-first writes and an off switch |
 
 ## 🧩 A tool of the UMKMall ecosystem
@@ -234,6 +235,7 @@ built.
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | Cashier screen on desktop and phone | Sell a plate of rice in a few taps | ✅ POS tool `record_sale`: "record two iced teas, cash" |
+| **The till finds every product**: search, category tabs, **Muat lagi**, barcode | A grocery with thousands of items finds the oldest one as fast as the newest, and still can without signal (up to 5,000 products kept on the phone) | ✅ POS tool `search_products` |
 | **Bayar uang pas** and quick-cash chips | A 3-item cash sale with the exact money is 5 taps | ✅ `record_sale` pays the server's amount due |
 | Keyboard barcode scanner with no field focused | A USB scanner works the moment the till opens; a code scanned twice in 1.5 s counts once | 💡 Not an agent tool |
 | **Harga grosir** customer | A building contractor or reseller pays the lowest wholesale price at any quantity; a dus keeps its fixed price | ✅ `record_sale` with the customer prices the same way |
@@ -253,9 +255,9 @@ built.
 | Received purchase without signal | Goods arrive while the network is down: **Simpan, barang masuk** keeps the purchase on the device and sends it later | 💡 Not an agent tool |
 | One clear note when saving needs signal | New products, draft purchases and stock counts are not queued; the screen says so once and reloads by itself when the signal returns | 💡 Not an agent tool |
 | Offline customer list, **Halaman ini butuh sinyal** | The till says its customer list comes from the phone; screens that need a connection say so and what to do | 💡 Not an agent tool |
-| **Riwayat** search by receipt number or customer, **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
+| **Riwayat** opens on the **30 hari terakhir**; search by receipt number or customer looks through all time; **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
-| Online payments: dynamic QRIS through Xendit *(test mode)*, new QR, switch to cash, refund; VA and payment link on the practice gateway only | A QR that confirms itself | 💡 Live money after legal approval |
+| Online payments: dynamic QRIS through Xendit *(adapter built, not yet run against Xendit)*, new QR, switch to cash, refund; VA and payment link on the practice gateway only | A QR that confirms itself | 💡 Live money after legal approval |
 | **Pembeli tahu dari** at the pay screen (optional, off by default) | Budi taps "Instagram" or "WhatsApp" and skips it when in a hurry | 💡 Show which channel brings buyers; the agent does not set it |
 | **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
 
@@ -265,7 +267,7 @@ built.
 |---|---|---|
 | Cashier sessions, drawer in and out, **Kas laci** | Know where tonight's money went | ✅ POS tools `open_shift` (only when asked), `ledger_entries` |
 | Money fields read **20rb** and **1,5jt** | Type the amount the way you say it; **Terbaca: Rp20.000** shows under the field | 💡 The same reader in UMKMall's forms |
-| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open session the owner's PIN is needed above Rp100.000; a closed session's correction always needs a second person's PIN | The agent cannot correct cash, by design |
+| **Batalkan entri** and **Koreksi entri** for a wrong cash entry | A Rp500.000 typed as Rp5.000.000 is fixed by a reversing line, never erased. In an open session the owner's PIN is needed above Rp100.000; a closed session's correction needs a second person's PIN, and above Rp100.000 only the owner's | The agent cannot correct cash, by design |
 | **Tutup hari** | One screen: count the drawer, take your share, leave the float | 💡 A daily summary in UMKMall |
 | Reason for a drawer difference at close, last close shown when opening | A Rp20.000 shortfall is written down as "kembalian salah", not argued about tomorrow | 💡 Show differences in UMKMall's daily summary |
 | **Kas toko** and collector deposits | Cash collected on the road is tracked until handed in | ✅ Money movements in `ledger_entries` |
@@ -322,11 +324,20 @@ built.
 ### Safety and every screen
 
 - Per-store data isolation, PIN lockout, no double sale on retry, append-only money records.
+- Every list and report is split into pages ("Menampilkan 1 sampai 25 dari 150 produk"), so a big store stays quick on a
+  small phone. Report totals still count every row, and **Cetak** prints the whole report.
+- Supplier, recipe and category pickers search as you type.
+- One typing slip cannot wreck the drawer: a drawer amount above Rp100.000.000 is refused.
+- A payment method that already has transactions keeps its kind, so past cash figures cannot be rewritten; changing or
+  deleting a method is written to **Log aktivitas**.
+- A cashier's **Keluar** ends the cashier session at once, and a cashier PIN sign-in ends the owner's session on that phone.
 - Store erasure when the UMKMall account is erased.
 - Desktop and phone layouts; every action ends in a success message or a clear error dialog.
 
 <p><img src="docs/screenshots/clean/14-kartu-produk-hp.png" alt="Products as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-piutang-hp.png" alt="Kasbon as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-pelanggan-hp.png" alt="Customers as phone cards" width="24%" /></p>
 <img src="docs/screenshots/clean/14-kartu-riwayat-shift-desktop.png" alt="Cashier history as a desktop table" width="80%" />
+
+<img src="docs/screenshots/v4/daftar-produk-halaman.png" alt="Product list footer: 25 per page of 150 products" width="80%" />
 
 ## 🚀 Installation
 
@@ -639,7 +650,8 @@ active staff member, everyone opens by hand.
 
 > First customer: two iced teas and a plate of fried rice, Rp28.000. A few taps, **Uang pas**, done.
 
-1. Find products by name or SKU (**Cari nama atau SKU…**) or by category tab.
+1. Find products by name or SKU (**Cari nama atau SKU…**), by category tab, or by scanning. The till shows 100 at a
+   time; **Muat lagi** brings the next ones.
 2. Press **+** to add an item. Change the quantity in the order list, or remove it with the bin button.
 3. Optional: **Pilih pelanggan**, **Tambah catatan**, **Diskon** and **Pakai voucher**.
 4. Press **Lanjut ke pembayaran** and choose the method.
@@ -663,12 +675,14 @@ On a desktop the order and payment sit beside the product grid:
 
 <img src="docs/screenshots/54-pembayaran-desktop.png" alt="Desktop payment" width="66%" />
 
+<p><img src="docs/screenshots/v4/kasir-muat-lagi.png" alt="Till showing 100 of 138 products with Muat lagi" width="64%" /> <img src="docs/screenshots/v4/kasir-muat-lagi-hp.png" alt="Muat lagi on a phone" width="28%" /></p>
+
 ### 13. Dynamic QRIS and virtual account
 
 > Two office workers want coffee and chicken noodles and have no cash. The phone shows a QR for exactly Rp60.000 and tells Budi when the money is in, with no screenshot to squint at.
 
-Available once [online payments](#23-turn-on-online-payments) are active. **Today this works only with the local test
-gateway; no real money can be taken.**
+Available once [online payments](#23-turn-on-online-payments) are active. **Today no real money can be taken:** the
+screens below use the local practice gateway. The Xendit adapter offers dynamic QRIS only (no virtual account).
 
 1. Add the items, press **Lanjut ke pembayaran**, choose the online method and press **Tampilkan kode QR**
    (a virtual account shows a number instead).
@@ -697,7 +711,8 @@ of the cashier screen.
 
 > Wrong item typed? It happens. The receipt is cancelled openly, with a reason and an admin's PIN, instead of quietly disappearing.
 
-1. Open **Riwayat penjualan**, filter by date, and open a sale.
+1. Open **Riwayat penjualan**. It shows the last 30 days; pick **Hari ini**, **Kemarin** or your own dates (or search a
+   receipt number or customer across all time), then open a sale.
 2. Press **Cetak struk** to reprint it.
 3. To cancel a cash, debit, QRIS Toko or kasbon sale, press **Batalkan transaksi**. Choose a reason (**Alasan**), the
    approving admin (**Admin yang menyetujui**) and let that admin type their **PIN admin**. A void is always for the
@@ -705,6 +720,8 @@ of the cashier screen.
    drawer, so open the cashier first.
 4. A paid online sale is **refunded** instead (**Refund struk**), in full and once. The money returns when the gateway
    confirms; if it fails, the owner can retry or mark it **Dikembalikan manual** after returning the money by hand.
+
+<img src="docs/screenshots/v4/riwayat-30-hari.png" alt="Sales history on the last 30 days" width="80%" />
 
 <p><img src="docs/screenshots/17-hp-detail-penjualan.png" alt="Sale detail" width="28%" /> <img src="docs/screenshots/18-hp-batalkan.png" alt="Void with admin PIN" width="28%" /></p>
 
@@ -808,7 +825,9 @@ instalments never need an open session.
 
 > When the shop is ready for QR codes that confirm themselves, Bu Ani switches it on. Her ID card and bank account go to the payment gateway, never into the POS.
 
-Owner only. **Currently available with the local test gateway only.**
+Owner only. **Not live yet.** The steps below use the local practice gateway. With Xendit configured (server keys, see
+[payment-api](apps/payment-api/README.md#xendit)), Xendit emails the owner an invitation to finish verification instead of
+step 3's button.
 
 1. Open **Pembayaran Online**.
 2. Fill the business type and name, responsible email and phone, accept the terms, and press **Ajukan** (or **Simpan
@@ -932,10 +951,12 @@ Shortcuts for the days when one person does everything.
 - In **Kas laci**, **Kas toko** or a session's detail, a wrong entry of an open session gets **Batalkan entri**: a reversing
   line in the same session. An entry of a closed session gets **Koreksi entri**: the difference goes through store cash
   today and the closed session keeps its totals. Both need a reason. **Batalkan entri** needs the owner's PIN above
-  Rp100.000. **Koreksi entri** always needs a second person to approve with their own PIN: another admin or the owner,
-  never the person asking. The owner may approve their own correction.
+  Rp100.000. **Koreksi entri** needs an approver's PIN: another admin or the owner. When the difference is above
+  Rp100.000 only the owner approves. The owner may approve their own correction.
 
 <p><img src="docs/screenshots/clean/05-pelanggan-batas-utang-desktop.png" alt="Customer form with Batas utang Rp200.000" width="64%" /> <img src="docs/screenshots/clean/05-kasbon-batas-utang-pin-pemilik-hp.png" alt="Kasbon past the limit asks for the owner PIN" width="28%" /></p>
+<img src="docs/screenshots/v4/koreksi-pemilik.png" alt="Koreksi entri above Rp100.000 is approved by the owner" width="80%" />
+
 <p><img src="docs/screenshots/clean/07-kas-laci-batalkan-desktop.png" alt="Batalkan entri on Kas laci" width="64%" /> <img src="docs/screenshots/clean/07-kas-laci-batalkan-hp.png" alt="Batalkan entri dialog on a phone" width="28%" /></p>
 
 ### 32. Buying per dus, paid at once
@@ -1109,6 +1130,14 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 
 ## 📝 Release notes
 
+**5 December 2026: big stores and tighter security**
+
+- The till searches the whole catalog and loads it 100 products at a time; the offline copy covers up to 5,000.
+- Every list and report pages; pickers search as you type.
+- **Riwayat penjualan** opens on the last 30 days. Older sales are still there: set a start date or search.
+- Security hardening: above Rp100.000 a closed session's correction is approved by the owner only, a used payment method
+  keeps its kind, sign-in codes are limited per WhatsApp number, and CSV cells containing commas are now quoted.
+
 **1 December 2026: CSV files**
 
 - Report CSV files now use a semicolon between cells and start with a UTF-8 byte order mark, so Excel set to
@@ -1126,7 +1155,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 |---|---|
 | 🏷 [**Tipku** ingredient price details](#-planned-ingredient-prices-from-tipku) | Hear about price changes and their effect on HPP and margin |
 | 🤖 UMKMall's agent connected to the POS, plus a UMKMall menu link | Ask the assistant to do the typing; open the POS from UMKMall |
-| 💳 Real QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
+| 💳 Live QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🛒 UMKMall **Etalase**: show the products you marked | Buyers see them online; the feed is not built yet |
 | 🖨 Thermal printer receipts | Print straight from the counter |
 | 👤 Invite an admin with their own UMKMall account | Share the work safely |
