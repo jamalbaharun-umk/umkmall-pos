@@ -43,6 +43,13 @@
       "when": 1796292556881,
       "tag": "0005_drop_merchant_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796438969346,
+      "tag": "0006_merchant_delivery_claim",
+      "breakpoints": true
     }
   ]
 }

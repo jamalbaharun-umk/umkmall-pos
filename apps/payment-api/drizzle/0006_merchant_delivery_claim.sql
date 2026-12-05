@@ -1,0 +1,1 @@
+ALTER TABLE "payment"."merchant_accounts" ADD COLUMN "delivery_claimed_at" timestamp with time zone;

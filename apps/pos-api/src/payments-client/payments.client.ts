@@ -217,6 +217,19 @@ const isPayment = (v: unknown): v is Payment => {
  *
  * Off when PAYMENT_API_URL is unset (`enabled` false): callers skip payment-api and behave as before UMK-1991.
  */
+/** An `https:` address without credentials, at most 2000 characters; anything else is null. */
+export const safeLinkOf = (v: string): string | null => {
+  if (v.length > 2000 || /\s/.test(v)) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' && !u.username && !u.password
+      ? u.href
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 @Injectable()
 export class PaymentsClient {
   private readonly logger = new Logger(PaymentsClient.name);
@@ -552,9 +565,10 @@ export class PaymentsClient {
       `/merchant-accounts/${encodeURIComponent(provider)}/verification-link`,
       'POST /merchant-accounts/:provider/verification-link',
     )) as { url?: unknown; expiresAt?: unknown } | null;
-    if (!body || typeof body.url !== 'string')
-      throw new PaymentApiError('unavailable', null, 'bad_answer');
-    return { url: body.url, expiresAt: text(body.expiresAt) };
+    // Only a plain https address goes on to the owner's screen (security audit 2026-12-04).
+    const url = typeof body?.url === 'string' ? safeLinkOf(body.url) : null;
+    if (!url) throw new PaymentApiError('unavailable', null, 'bad_answer');
+    return { url, expiresAt: text(body?.expiresAt) };
   }
 
   async syncMerchant(

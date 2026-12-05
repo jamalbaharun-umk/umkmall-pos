@@ -275,6 +275,48 @@ describe('merchant onboarding', () => {
       expect(await moves(s)).toEqual(['submitted/submit']);
     });
 
+    it('concurrent submits deliver the draft once: one createAccount, one sub-account (security audit 2026-12-04)', async () => {
+      const s = newStore();
+      await s.put(FAKE, DRAFT).expect(200);
+      const adapter = app.get(AdapterRegistry).onboarding('fake')!;
+      const real = adapter.createAccount.bind(adapter);
+      let calls = 0;
+      const spy = jest
+        .spyOn(adapter, 'createAccount')
+        .mockImplementation(async (ref, profile) => {
+          calls += 1;
+          await new Promise((r) => setTimeout(r, 150)); // the gateway is slow: every submit overlaps
+          return real(ref, profile);
+        });
+      try {
+        const answers = await Promise.all(
+          Array.from({ length: 6 }, () => s.post(`${FAKE}/submit`, SUBMIT)),
+        );
+        expect(answers.map((r) => r.status)).toEqual(Array(6).fill(200));
+        expect(calls).toBe(1);
+        expect(await row(s)).toMatchObject({
+          status: 'submitted',
+          draft_undelivered: false,
+        });
+        expect((await row(s)).provider_account_id).toMatch(/^FAKE-ACCT-/);
+        const [{ claimed }] = await sql<{ claimed: Date | null }[]>`
+          select delivery_claimed_at as claimed from payment.merchant_accounts where tenant_id = ${s.tenantId}`;
+        expect(claimed).toBeNull();
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it('a failed delivery frees its claim, so the repeat delivers', async () => {
+      const s = newStore();
+      await s.put(FAKE, DRAFT).expect(200);
+      await s.post(`${GW}/accounts/outage`, { down: true }).expect(200);
+      await s.post(`${FAKE}/submit`, SUBMIT).expect(503);
+      const [{ claimed }] = await sql<{ claimed: Date | null }[]>`
+        select delivery_claimed_at as claimed from payment.merchant_accounts where tenant_id = ${s.tenantId}`;
+      expect(claimed).toBeNull();
+    });
+
     it('the gateway down at submit answers 503, the account stays submitted, and the repeat creates the sub-account', async () => {
       const s = newStore();
       await s.put(FAKE, DRAFT).expect(200);
