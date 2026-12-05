@@ -64,7 +64,9 @@ export function SearchPicker<T extends Item>({
     setLoading(true)
     timer.current = setTimeout(async () => {
       try {
-        const rows = await search(q.trim().slice(0, 60))
+        // A failed server call can answer anything ({} on a 500): only a list of rows is stored, else "Gagal memuat" (g67k-01).
+        const rows = searchRows<T>(await search(q.trim().slice(0, 60)))
+        if (!rows) throw new Error('bad search answer')
         if (!order.current.isLatest(n)) return
         setResults(rows)
         setSeen((s) => new Map([...s, ...rows.map((i) => [i.id, i] as const)]))
@@ -117,4 +119,11 @@ export function pickerOptions<T extends Item>({ lead, results, picked, query }: 
   const rows = [...lead.filter(fits), ...results.filter((i) => !lead.some((l) => l.id === i.id))]
   if (picked && fits(picked) && !rows.some((i) => i.id === picked.id)) rows.unshift(picked)
   return rows.map((i) => ({ value: i.id, label: i.name, hint: i.hint }))
+}
+
+/** The rows of a search answer, or undefined when it is not a list of `{ id, name }` rows. */
+export function searchRows<T extends Item>(answer: unknown): T[] | undefined {
+  if (!Array.isArray(answer)) return undefined
+  const ok = answer.every((i) => i && typeof i === 'object' && typeof (i as Item).id === 'string' && typeof (i as Item).name === 'string')
+  return ok ? (answer as T[]) : undefined
 }
