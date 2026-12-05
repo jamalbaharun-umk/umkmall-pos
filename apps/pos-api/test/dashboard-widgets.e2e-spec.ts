@@ -507,6 +507,13 @@ describe('dashboard widgets (UMK-1972)', () => {
       await s.product('Beras 5 kg', 70_000, 60_000, 50); // plenty
       await s.product('Jasa potong', 5000, 0, 0, { type: 'service' }); // never tracked
       await s.product('Baru', 1000, 500, 0); // tracked, never stocked: the products list calls it out too
+      // g68M2-01: a hidden product at 0 is not on sale, so the card leaves it out like the products page.
+      const hidden = await s.product('Disembunyikan', 1000, 500, 0);
+      await http()
+        .patch(`/catalog/products/${hidden}`)
+        .set('Authorization', s.auth)
+        .send({ isActive: false })
+        .expect(200);
       const gone = await s.product('Dihapus', 1000, 500, 0);
       await http()
         .delete(`/catalog/products/${gone}`)
