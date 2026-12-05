@@ -87,9 +87,9 @@ export function SearchPicker<T extends Item>({
   )
 
   return (
-    // g67L-01: on a phone the list may not grow past the field (it starts at the field's left, so the library's
-    // 100vw cap still ran past the right edge); a long message or name wraps instead.
-    <div className="max-sm:[&_.w-max]:max-w-full">
+    // g67L-01, g67M2-01: the list never grows past the field at any width (it starts at the field's left, so the
+    // library's 100vw cap still ran past the right edge); a long message or name wraps instead.
+    <div className="[&_.w-max]:max-w-full [&_.w-max_p]:whitespace-normal [&_.w-max_p]:break-words">
     <Select
       {...(ariaLabel ? { 'aria-label': ariaLabel } : { label: label ?? '' })}
       size="small"

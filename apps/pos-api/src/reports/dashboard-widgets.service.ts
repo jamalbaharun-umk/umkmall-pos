@@ -289,7 +289,7 @@ export class DashboardWidgetsService {
 
   /**
    * Stock-tracked products that are out (0) or low (at or under their own threshold), emptiest first, at most
-   * `limit`; `out` and `low` count all of them. The same rule as the products list's stock filter. `fullLevel` is
+   * `limit`; `out` and `low` count all of them. The same rule as the products list's stock filter: active products only. `fullLevel` is
    * what the bar is measured against: the last quantity received, at least the threshold and the on-hand.
    */
   async lowStock(tenantId: string, limit: number) {
@@ -302,6 +302,7 @@ export class DashboardWidgetsService {
         from pos.products p
         left join pos.stock_batches b on b.tenant_id = p.tenant_id and b.product_id = p.id
        where p.tenant_id = ${tenantId} and p.type in ('product', 'ingredient') and p.deleted_at is null
+         and p.is_active -- g68M2-01: what is on sale, like the products page's Menipis and Habis tabs
        group by p.id
       having coalesce(sum(b.qty_remaining), 0) <= p.low_stock_threshold
        order by on_hand, p.name, p.id`);
