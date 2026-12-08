@@ -53,6 +53,25 @@ describe('business health words (design 72)', () => {
     expect(metricText(m('recording_days', 'healthy', 8300), h, 6).value).toBe(
       '83% hari buka ada jualan',
     );
+    // V3-72b-01: a store under 3 months still shows its share, with no clash against the line under it.
+    const young = {
+      ...h,
+      recording: { days: 13, openDays: 41, windowDays: 90 },
+    };
+    expect(
+      metricText(m('recording_days', 'not_enough_data', 3171), young, 6),
+    ).toEqual({
+      value: '32% hari buka ada jualan',
+      detail:
+        '13 dari 41 hari buka dalam 90 hari terakhir. Terus catat semua jualan supaya angkanya bisa dipercaya.',
+    });
+    const none = { ...h, recording: { days: 0, openDays: 0, windowDays: 90 } };
+    expect(
+      metricText(m('recording_days', 'not_enough_data', null), none, 6),
+    ).toEqual({
+      value: 'Belum ada hari buka',
+      detail: 'Belum ada hari buka dalam 90 hari terakhir.',
+    });
     expect(metricText(m('bad_kasbon', 'not_applicable', null), h, 6)).toEqual({
       value: 'Tidak dipakai',
       detail:

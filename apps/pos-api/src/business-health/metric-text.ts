@@ -123,10 +123,13 @@ export function metricText(
     case 'recording_days':
       return {
         value:
-          m.valueBps == null
+          m.valueBps == null || h.recording.openDays === 0
             ? 'Belum ada hari buka'
             : `${pct(m.valueBps)} hari buka ada jualan`,
-        detail: `${h.recording.days} dari ${h.recording.openDays} hari buka dalam ${h.recording.windowDays} hari terakhir. Terus catat semua jualan supaya angkanya bisa dipercaya.`,
+        detail:
+          h.recording.openDays === 0
+            ? `Belum ada hari buka dalam ${h.recording.windowDays} hari terakhir.`
+            : `${h.recording.days} dari ${h.recording.openDays} hari buka dalam ${h.recording.windowDays} hari terakhir. Terus catat semua jualan supaya angkanya bisa dipercaya.`,
       };
     case 'record_completeness':
       return {
