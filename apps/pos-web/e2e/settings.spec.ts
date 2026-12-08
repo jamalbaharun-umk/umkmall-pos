@@ -25,8 +25,10 @@ test('tax: a 10% default tax is added after the discount at the till', async ({ 
   await page.goto('/pengaturan')
   await page.getByRole('tab', { name: 'Pajak dan umum' }).click()
   const panel = page.getByRole('tabpanel', { name: 'Pajak dan umum' })
-  await panel.getByRole('textbox', { name: 'Pajak bawaan' }).fill('10')
-  await panel.getByRole('button', { name: 'Simpan', exact: true }).click()
+  // The tab also holds the closed-days card with its own Simpan: use the tax form's.
+  const taxForm = panel.locator('form').filter({ has: page.getByRole('textbox', { name: 'Pajak bawaan' }) })
+  await taxForm.getByRole('textbox', { name: 'Pajak bawaan' }).fill('10')
+  await taxForm.getByRole('button', { name: 'Simpan', exact: true }).click()
   await expect.poll(async () => (await store.api('GET', '/sales/settings')).taxBps).toBe(1000)
 
   await store.product({ name: 'Kopi Susu', sellingPrice: 10000 })
