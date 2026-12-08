@@ -15,13 +15,16 @@ import { ReportsModule } from '../reports/reports.controller';
 import { RequirePermission } from '../staff/require-permission';
 import { AgentRoute, CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
-import { BusinessHealthService } from './business-health.service';
+import {
+  BusinessHealthService,
+  type HealthPeriod,
+} from './business-health.service';
 
 export const HealthQuery = z.object({
   months: z
-    .enum(['6', '12'])
+    .enum(['6', '12', 'all'])
     .default('12')
-    .transform((m) => Number(m) as 6 | 12),
+    .transform((m): HealthPeriod => (m === 'all' ? 'all' : m === '6' ? 6 : 12)),
 });
 
 export const ClosedDaysInput = z.object({

@@ -38,6 +38,20 @@ export function addDays(day: string, days: number): string {
   const t = Date.parse(`${day}T00:00:00Z`) + days * 86_400_000;
   return new Date(t).toISOString().slice(0, 10);
 }
+export type HealthPeriod = 6 | 12 | 'all';
+/** Months the statuses read, whatever period is shown (the margin is compared with this average). */
+export const STATUS_MONTHS = 12;
+/** "Sejak mulai pakai" shows at most this many complete months. */
+export const MAX_MONTHS = 36;
+/** Stock with no sale for this many days, shown as money held in stock. */
+export const AGING_DAYS = [30, 60, 90, OLD_STOCK_DAYS] as const;
+
+/** Complete months from the month of `from` to the month of `to` (same month = 0). */
+export function monthsBetween(from: string, to: string): number {
+  const y = Number(to.slice(0, 4)) - Number(from.slice(0, 4));
+  return y * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
+}
+
 /** First day of the month `months` away from the month of `day`. */
 export function monthStart(day: string, months = 0): string {
   const y = Number(day.slice(0, 4));
@@ -180,9 +194,14 @@ export class BusinessHealthService {
     return (r?.first as string | null) ?? null;
   }
 
-  /** Stock at batch cost, and the part of it in products with no net sale for `OLD_STOCK_DAYS` store days. */
-  private async stock(tenantId: string, tz: string, today: string) {
-    const from = addDays(today, -(OLD_STOCK_DAYS - 1));
+  /** Stock at batch cost, and the part of it in products with no net sale for `days` store days. */
+  private async stock(
+    tenantId: string,
+    tz: string,
+    today: string,
+    days = OLD_STOCK_DAYS,
+  ) {
+    const from = addDays(today, -(days - 1));
     const { start, end } = this.reports.bounds({ from, to: today }, tz);
     const [r] = await this.rows(sql`
       with v as (
@@ -363,7 +382,7 @@ export class BusinessHealthService {
    * The whole report. `months` complete months before the current one, plus the current month so far (partial).
    * Statuses use complete months only.
    */
-  async report(tenantId: string, months: 6 | 12) {
+  async report(tenantId: string, period: HealthPeriod) {
     const [tz, today] = await Promise.all([
       this.reports.timezone(tenantId),
       this.expenses.today(tenantId),
@@ -372,20 +391,28 @@ export class BusinessHealthService {
       this.firstSaleDay(tenantId, tz),
       this.closedWeekdays(tenantId),
     ]);
+    // "Sejak mulai pakai": every complete month since the first sale, at most MAX_MONTHS.
+    const months =
+      period === 'all'
+        ? firstDay
+          ? Math.min(MAX_MONTHS, monthsBetween(firstDay, today))
+          : 0
+        : period;
+    // Statuses always read the last STATUS_MONTHS complete months, whatever period the screen shows.
+    const span = Math.max(months, STATUS_MONTHS);
     const windowFrom = monthStart(today, -months);
-    const monthList = Array.from({ length: months + 1 }, (_, i) => {
-      const from = monthStart(today, i - months);
-      const partial = i === months;
-      const to = partial
-        ? today
-        : addDays(monthStart(today, i - months + 1), -1);
+    const spanFrom = monthStart(today, -span);
+    const monthList = Array.from({ length: span + 1 }, (_, i) => {
+      const from = monthStart(today, i - span);
+      const partial = i === span;
+      const to = partial ? today : addDays(monthStart(today, i - span + 1), -1);
       return { month: from.slice(0, 7), from, to, partial };
     });
     const recentFrom = addDays(today, -(RECENT_DAYS - 1));
     const [
       figures,
       recording,
-      stock,
+      aging,
       kasbon,
       pay,
       quality,
@@ -395,8 +422,8 @@ export class BusinessHealthService {
       recentSales,
     ] = await Promise.all([
       Promise.all(monthList.map((m) => this.month(tenantId, tz, m.from, m.to))),
-      this.recordingDays(tenantId, tz, windowFrom, today, closed),
-      this.stock(tenantId, tz, today),
+      this.recordingDays(tenantId, tz, spanFrom, today, closed),
+      Promise.all(AGING_DAYS.map((d) => this.stock(tenantId, tz, today, d))),
       this.kasbon(tenantId, tz),
       this.daysToPay(tenantId, tz, windowFrom, today),
       this.dataQuality(tenantId, tz, recentFrom, today),
@@ -405,6 +432,7 @@ export class BusinessHealthService {
       this.lossProducts(tenantId, tz, windowFrom, today),
       this.reports.salesTotals(tenantId, tz, { from: recentFrom, to: today }),
     ]);
+    const stock = aging[aging.length - 1];
     const rows: MonthFigures[] = monthList.map((m, i) => {
       // A month before the store's first sale counts no calendar days (it is not a day the store skipped).
       const calFrom = firstDay && firstDay > m.from ? firstDay : m.from;
@@ -422,8 +450,11 @@ export class BusinessHealthService {
 
     const historyDays = firstDay ? daysBetween(firstDay, today) + 1 : 0;
     const enoughHistory = historyDays >= MIN_HISTORY_DAYS;
-    // Complete months the store traded in, newest last.
-    const traded = rows.filter((r) => !r.partial && r.calendarDays > 0);
+    // Complete months the store traded in, within the status window, newest last.
+    const traded = rows
+      .slice(-(STATUS_MONTHS + 1))
+      .filter((r) => !r.partial && r.calendarDays > 0);
+    const shown = rows.slice(-(months + 1));
     const sum = (rs: MonthFigures[], k: 'revenue' | 'grossProfit') =>
       rs.reduce((a, r) => a + r[k], 0);
 
@@ -527,6 +558,7 @@ export class BusinessHealthService {
       from: windowFrom,
       to: today,
       months,
+      period,
       overall,
       overallLabel: STATUS_LABELS[overall],
       history: {
@@ -540,7 +572,28 @@ export class BusinessHealthService {
           firstDay <= monthStart(today, -6).slice(0, 8) + today.slice(8),
       },
       metrics,
-      monthly: rows,
+      monthly: shown,
+      totals: {
+        revenue: shown.reduce((a, r) => a + r.revenue, 0),
+        grossProfit: shown.reduce((a, r) => a + r.grossProfit, 0),
+        netProfit: shown.reduce((a, r) => a + r.netProfit, 0),
+        marginBps: ratioBps(
+          shown.reduce((a, r) => a + r.grossProfit, 0),
+          shown.reduce((a, r) => a + r.revenue, 0),
+        ),
+      },
+      // What the statuses read, so a screen can say it in words.
+      basis: {
+        statusMonths: STATUS_MONTHS,
+        lastThree: lastThree.map((r) => ({
+          month: r.month,
+          netProfit: r.netProfit,
+        })),
+        recentRevenue:
+          lastThree.length === 3 ? sum(lastThree, 'revenue') : null,
+        previousRevenue:
+          prevThree.length === 3 ? sum(prevThree, 'revenue') : null,
+      },
       margin: {
         recentBps: recentMargin,
         averageBps: averageMargin,
@@ -552,6 +605,11 @@ export class BusinessHealthService {
         oldValue: stock.oldValue,
         oldProducts: stock.oldProducts,
         oldDays: OLD_STOCK_DAYS,
+        aging: AGING_DAYS.map((days, i) => ({
+          days,
+          value: aging[i].oldValue,
+          products: aging[i].oldProducts,
+        })),
         // Days the stock lasts at the cost of goods sold of the last RECENT_DAYS (ending stock ÷ daily COGS).
         daysOfStock:
           cogsPerDay > 0 ? Math.round(stock.value / cogsPerDay) : null,
@@ -579,17 +637,16 @@ export class BusinessHealthService {
     };
   }
 
-  /** The dashboard card: the statuses and the few figures it shows, without the monthly rows. */
+  /** The dashboard card: the same figures as the page, so it says the same sentences, without the monthly rows. */
   async summary(tenantId: string) {
-    const r = await this.report(tenantId, 12);
+    const r = await this.report(tenantId, 6);
     return {
-      definitionsVersion: r.definitionsVersion,
-      overall: r.overall,
-      overallLabel: r.overallLabel,
-      history: r.history,
-      metrics: r.metrics,
-      kasbon: { bad: r.kasbon.bad, badCount: r.kasbon.badCount },
-      stock: { oldValue: r.stock.oldValue },
+      ...r,
+      monthly: undefined,
+      margin: {
+        recentBps: r.margin.recentBps,
+        averageBps: r.margin.averageBps,
+      },
     };
   }
 }

@@ -618,11 +618,12 @@ export class ReportsService {
    */
   async unsold(
     tenantId: string,
-    opts: { limit?: number; categoryId?: string } = {},
+    opts: { limit?: number; categoryId?: string; days?: number } = {},
   ) {
+    const days = opts.days ?? UNSOLD_DAYS;
     const tz = await this.timezone(tenantId);
     const today = storeToday(tenantId);
-    const start = sql`((${today} - ${UNSOLD_DAYS - 1}::int)::timestamp at time zone ${tz})`;
+    const start = sql`((${today} - ${days - 1}::int)::timestamp at time zone ${tz})`;
     const end = sql`((${today} + 1)::timestamp at time zone ${tz})`;
     const byCategory = opts.categoryId
       ? sql`and p.category_id = ${opts.categoryId}`
@@ -658,7 +659,7 @@ export class ReportsService {
         having sum(b.qty_remaining) > 0) x`);
     const cut = opts.limit ? rows.slice(0, opts.limit) : rows.slice(0, ROW_CAP);
     return {
-      days: UNSOLD_DAYS,
+      days,
       timezone: tz,
       total: rows.length,
       stocked: n(stocked?.n),

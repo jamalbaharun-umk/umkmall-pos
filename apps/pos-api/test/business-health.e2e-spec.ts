@@ -27,6 +27,12 @@ type Metric = {
 };
 type Health = {
   months: number;
+  totals: { revenue: number };
+  basis: {
+    lastThree: unknown[];
+    recentRevenue: number | null;
+    previousRevenue: number | null;
+  };
   monthly: Month[];
   metrics: Metric[];
   overall: string;
@@ -35,7 +41,7 @@ type Health = {
   history: Record<string, unknown>;
   position: { stock: number };
   kasbon: Record<string, unknown> & { buckets: Record<string, number> };
-  stock: Record<string, unknown>;
+  stock: Record<string, unknown> & { aging: unknown[] };
   recording: { closedWeekdays: number[] };
 };
 
@@ -244,6 +250,35 @@ describe('business health report', () => {
     expect(card.overall).toBe('fix');
     expect(card.metrics).toEqual(body.metrics);
     expect(card.monthly).toBeUndefined();
+
+    // The statuses do not move with the period shown; "Sejak mulai pakai" shows every month since the first sale.
+    const six = await report(s, '?months=6');
+    const all = await report(s, '?months=all');
+    expect(six.metrics).toEqual(body.metrics);
+    expect(all.metrics).toEqual(body.metrics);
+    expect(six.monthly).toHaveLength(7);
+    expect(all.months).toBe(7);
+    expect(all.monthly).toHaveLength(8);
+    expect(all.totals.revenue).toBe(7 * 5000 + 3 * 400 * 500);
+    expect(six.basis.lastThree).toHaveLength(3);
+    expect(six.basis.recentRevenue).toBe(six.basis.previousRevenue);
+    // Money held in stock with no sale for 30, 60, 90 and 180 days: Gula sold this month, the ten Beras never.
+    expect(body.stock.aging).toEqual([
+      { days: 30, value: 1200000, products: 10 },
+      { days: 60, value: 1200000, products: 10 },
+      { days: 90, value: 1200000, products: 10 },
+      { days: 180, value: 1200000, products: 10 },
+    ]);
+    // The links from the card: kasbon filtered to macet, products unsold for 180 days.
+    const bad = (
+      await get(s.auth, '/reports/receivables?filter=bad').expect(200)
+    ).body as { rows: { overdueDays: number }[] };
+    expect(bad.rows.map((r) => r.overdueDays)).toEqual([100]);
+    const unsold = (await get(s.auth, '/reports/unsold?days=180').expect(200))
+      .body as { days: number; rows: unknown[] };
+    expect(unsold.days).toBe(180);
+    expect(unsold.rows).toHaveLength(10);
+    await get(s.auth, '/reports/unsold?days=45').expect(422);
   });
 
   it('a small store is at most "Perlu perhatian" on kasbon and stock; no kasbon is "Tidak dipakai"', async () => {

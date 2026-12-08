@@ -4,6 +4,7 @@ import { codedError } from '../common/validation';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import { FINAL_SALE_STATUSES } from '../db/schema';
+import { BAD_KASBON_DAYS } from '../business-health/standard';
 import type { ReceivableFilter } from './reports.schemas';
 import { ReportsService, ROW_CAP } from './reports.service';
 import { pageFields, pageWindow, type PageArgs } from './report-page';
@@ -172,9 +173,11 @@ export class ReceivablesReportService {
     const having =
       filter === 'due'
         ? sql`having max(o.overdue_days) is not null`
-        : filter === 'not_due'
-          ? sql`having max(o.overdue_days) is null`
-          : sql``;
+        : filter === 'bad'
+          ? sql`having max(o.overdue_days) > ${BAD_KASBON_DAYS}`
+          : filter === 'not_due'
+            ? sql`having max(o.overdue_days) is null`
+            : sql``;
     const order = sql`order by max(o.overdue_days) desc nulls last, min(o.due_date) nulls last, sum(o.rest) desc,
                   o.member_name, o.member_id`;
     const customers = sql`
@@ -286,9 +289,11 @@ export class ReceivablesReportService {
     const where =
       filter === 'due'
         ? sql`where o.overdue_days is not null`
-        : filter === 'not_due'
-          ? sql`where o.overdue_days is null`
-          : sql``;
+        : filter === 'bad'
+          ? sql`where o.overdue_days > ${BAD_KASBON_DAYS}`
+          : filter === 'not_due'
+            ? sql`where o.overdue_days is null`
+            : sql``;
     const rows = await this.rows(sql`
       select o.member_name, o.total, o.paid, o.rest, o.due_date, o.overdue_days
         from ${this.open(tenantId, tz, memberId)} o
