@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."report_settings" ADD COLUMN "closed_weekdays" integer[] DEFAULT '{}'::integer[] NOT NULL;

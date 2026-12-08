@@ -562,6 +562,17 @@ describe('UMKMall agent: session and MCP tools', () => {
       expect(
         (await call(client, 'store_summary', { period: 'week' })).data,
       ).toEqual(dash.body);
+      // Kesehatan usaha: the same answer as the screen's route, seven measures with their status.
+      const health = await http()
+        .get('/reports/business-health')
+        .query({ months: '6' })
+        .set('Authorization', store.auth)
+        .expect(200);
+      const viaAgent = (await call(client, 'business_health', { months: '6' }))
+        .data as { metrics: unknown[]; monthly: unknown[] };
+      expect(viaAgent).toEqual(health.body);
+      expect(viaAgent.metrics).toHaveLength(7);
+      expect(viaAgent.monthly).toHaveLength(7);
       const cats = await call(client, 'list_categories');
       expect((cats.data as { data: unknown[] }).data).toHaveLength(1);
       const ctx = await call(client, 'business_context');

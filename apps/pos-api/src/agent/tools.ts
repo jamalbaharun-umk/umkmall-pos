@@ -196,6 +196,8 @@ export const AGENT_TOOL_NAMES = [
   'promo_candidates',
   'create_voucher',
   'voucher_report',
+  // Kesehatan usaha (plan 2026-12-08-001)
+  'business_health',
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 
@@ -272,6 +274,7 @@ export const V3_SERVES: Record<AgentToolName, V3Solution[]> = {
   ],
   create_voucher: ['target-bisnis', 'konten-feed-9-kotak', 'caption-writer'],
   voucher_report: ['rapor-goal', 'target-bisnis'],
+  business_health: ['rapor-goal', 'catatan-keuangan', 'target-bisnis'],
 };
 
 /** The recipe a `create_recipe` call carries: the recipe route's own checks, minus the product it is for. */
@@ -2045,6 +2048,20 @@ export function buildAgentServer(
       ),
     },
     async (a) => answer(await get('/insights/vouchers', a as Query)),
+  );
+
+  tool(
+    'business_health',
+    {
+      description:
+        'Business health ("Kesehatan usaha"): monthly sales and profit, margin, slow and old stock, kasbon by days past due (OJK kolektibilitas buckets), open days with a sale, share of sales with a cost price, and a store-cash, stock, kasbon and supplier-debt position. Each of 7 measures has a status (healthy, attention, fix, not_enough_data, not_applicable) against a written standard; the worst decides the whole. A status is for the owner, never a credit score. No customer names. months: 6 or 12 complete months plus the current one.',
+      inputSchema: { months: z.enum(['6', '12']).optional() },
+      registry: reads(
+        'Rapor goal and Catatan Keuangan: how healthy the business is, what to fix first',
+        '/kesehatan-usaha',
+      ),
+    },
+    async (a) => answer(await get('/reports/business-health', a as Query)),
   );
 
   return server;

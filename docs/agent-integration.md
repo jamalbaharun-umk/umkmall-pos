@@ -408,6 +408,14 @@ startDate, expired, kuotaLeft, deleted, uses, discountGiven, revenue, averageOrd
 `unknowns`. Completed sales only, by paid date; revenue is without tax. A deleted voucher shows only when it was used
 in the window.
 
+### `business_health`
+In: `months?` (`6` | `12`, default 12). Out: `GET /reports/business-health`: `overall` and seven `metrics` (key, label,
+status `healthy` | `attention` | `fix` | `not_enough_data` | `not_applicable`, `basis` official or POS rule,
+`valueBps`), `monthly` rows (revenue without tax, cost, gross and net profit, open days with a sale), `stock`,
+`kasbon` (remaining, OJK kolektibilitas buckets, average days to pay; no names), `recording`, `dataQuality` and
+`position`. The thresholds and their sources are in `src/business-health/standard.ts`. A status is for the owner and
+is never a credit score (POJK 29/2024). For Rapor goal and Catatan Keuangan.
+
 ## 6. Not yet
 
 Online payment methods through the agent; supplier payments and expenses "outside the drawer"; stock count drafts
