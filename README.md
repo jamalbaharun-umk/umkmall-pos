@@ -315,7 +315,7 @@ built.
 | **Laporan penjualan** per cashier (**Semua kasir** chips) | See what the evening cashier sold | ✅ POS tool `sales_report` |
 | **Omzet per asal pembeli** | See whether WhatsApp or TikTok actually sells | 💡 Feed UMKMall's marketing advice |
 | **Hasil promosi**: before and during a voucher | "Did the year-end promo pay for its discount?" shown as sales up or down and discount given | ✅ POS tools `goal_outcome`, `voucher_report` |
-| **Kesehatan usaha**: seven health measures with written limits, a dashboard card, CSV | "Is my shop healthy?" in everyday words: Sehat, Perlu perhatian or Perlu diperbaiki for late kasbon (bank's 90-day rule), old stock, profit after shop costs, profit per Rp100, sales trend, recording days and cost prices, plus monthly charts, profit per product, stock and kasbon. Weekly closed days are set by the owner. Never a credit score | ✅ POS tool `business_health` |
+| **Kesehatan usaha**: seven health measures with written limits, a dashboard card, CSV and a PDF for the bank | "Is my shop healthy?" in everyday words: Sehat, Perlu perhatian or Perlu diperbaiki for late kasbon (bank's 90-day rule), old stock, profit after shop costs, profit per Rp100, sales trend, recording days and cost prices, plus monthly charts, profit per product, stock and kasbon. The owner downloads **Rapor usaha**, a PDF/A report in SAK EMKM order with the figures attached as JSON and CSV, to take to a bank or cooperative. Never a credit score | ✅ POS tools `business_health` and `business_health_pdf` (the file goes to the owner, never to a lender by itself) |
 | **Laporan produk** by category, **Tidak laku 30 hari** | Find the cooking oil that has sat for a month and the money stuck in it | ✅ POS tool `promo_candidates` leaves out empty stock and losses |
 | **Tampilkan di Etalase** per product or in bulk | Choose what buyers may see online; cost and stock are never shown | 💡 The Etalase itself and its feed are not built yet |
 | Business alerts, promo candidates and profile for the assistant | The assistant can say "three things need attention today" | ✅ POS tools `business_alerts`, `promo_candidates`, `business_context` |
@@ -791,6 +791,27 @@ The last customer leaves. Now the question every owner asks: *where did the mone
 
 <img src="docs/screenshots/49-untung-rugi.png" alt="Profit and loss" width="48%" /> <img src="docs/screenshots/46-riwayat-penjualan.png" alt="Sales history" width="48%" />
 
+### 20a. Kesehatan usaha and the Rapor usaha for the bank
+
+> Bu Ani wants a KUR loan. The Dasbor card says **Perlu perhatian**: one kasbon is more than 90 days late. She
+> collects it, then opens **Kesehatan usaha** and downloads **Rapor usaha** for the bank.
+
+- **Dasbor card:** the store's overall health and the one measure that needs work first, in one sentence.
+- **Laporan, Kesehatan usaha:** seven measures, each with its status, its figure and its written limit (the bank's
+  90-day rule for kasbon, the POS's own rules for the rest), over the last 6 or 12 whole months or **Sejak mulai
+  pakai**. Below them: monthly charts, profit per product, stock, kasbon, a position from the POS records (never
+  called a balance sheet) and how complete the records are. Statuses always read the last 12 whole months.
+- **Unduh CSV** (owner and admin): the same figures and the same words as the screen.
+- **Unduh PDF untuk bank** (owner only): a PDF/A-3b report in Indonesian with English, laid out in SAK EMKM order,
+  with `rapor-usaha.json` and `laba-rugi.csv` attached so a lender's system can read the figures without retyping,
+  and a document number. When the server has a seal key (`POS_PDF_SEAL_P12`), the file is sealed: a change after it
+  was made breaks the seal. It is marked "Tidak diaudit" on every page and is never a credit score.
+- **Hari tutup mingguan** (Pengaturan, owner only): a shop closed every Sunday is not counted as a day with no sales.
+- **With UMKMall:** the assistant reads the same report through `business_health` ("what should I fix first?") and,
+  when the owner asks, makes the PDF through `business_health_pdf` and hands the file to the owner.
+
+<img src="docs/screenshots/v4/kesehatan-usaha.png" alt="Kesehatan usaha with Unduh CSV and Unduh PDF untuk bank" width="70%" /> <img src="docs/screenshots/v4/kesehatan-usaha-hp.png" alt="Kesehatan usaha on a phone" width="22%" />
+
 ## 📆 Chapter 5 · The weeks after
 
 A shop is not one day. Money comes back, and new ways to be paid open up.
@@ -1155,7 +1176,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | Planned | What it means for your shop |
 |---|---|
 | 🏷 [**Tipku** ingredient price details](#-planned-ingredient-prices-from-tipku) | Hear about price changes and their effect on HPP and margin |
-| 🩺 **Rapor usaha PDF for the bank** ([plan](docs/plans/2026-12-08-001-feat-umk-1924-u5-business-health-plan.md)) | The owner downloads the Kesehatan usaha figures as a PDF/A report in SAK EMKM order with a digital seal, to take to a bank or cooperative. UMKMall's assistant gets it through `business_health_pdf`. Sharing with lenders comes later, with your recorded consent |
+| 🩺 **Rapor usaha shared with a lender** ([plan](docs/plans/2026-12-08-001-feat-umk-1924-u5-business-health-plan.md)) | Send the report to a licensed lending partner from the POS, only with your recorded consent, and a seal from a certified Indonesian provider (PSrE) |
 | 🤖 UMKMall's agent connected to the POS, plus a UMKMall menu link | Ask the assistant to do the typing; open the POS from UMKMall |
 | 💳 Live QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🛒 UMKMall **Etalase**: show the products you marked | Buyers see them online; the feed is not built yet |
@@ -1229,6 +1250,20 @@ flowchart LR
 ```bash
 npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+### Browser end-to-end tests
+
+The Playwright suite in `apps/pos-web/e2e` signs in and clicks through every screen of the POS on a desktop and a
+phone viewport. Its setup builds its own databases (`pos_e2e`, `payment_e2e` on the local Postgres) and starts
+payment-api, pos-api and the built pos-web on ports from 3300, so it never touches your dev data.
+
+```bash
+npm run db:up
+npx turbo build
+npm run e2e -w pos-web -- --trace off
+```
+
+Add `--project=desktop` or `--grep @phone` to run one viewport, and `--trace on` to record a failing test.
 
 **Found a bug or have an idea?** Open an issue in this repository. Never include real customer data, PINs or keys; for
 a security problem, contact the maintainer privately.

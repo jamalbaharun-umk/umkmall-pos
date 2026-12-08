@@ -7,7 +7,7 @@
  */
 
 /** Bumped whenever a definition or a threshold changes; printed on the PDF and answered by the API. */
-export const DEFINITIONS_VERSION = '2026-12-08.2';
+export const DEFINITIONS_VERSION = '2026-12-08.3';
 
 /** `not_applicable` ("Tidak dipakai", design 72 r2): the store does not use it (no kasbon, no stocked items); left out of the whole. */
 export type HealthStatus =
@@ -66,7 +66,8 @@ export const THRESHOLDS: Record<
   },
   old_stock: {
     key: 'old_stock',
-    basis: 'official',
+    // The 180 days follow IAS 2 practice, but the limits are the POS's own: the screen says "aturan POS".
+    basis: 'pos',
     source:
       'Age of 180 days follows the practice of providing for obsolete stock under IAS 2 (stock is never carried above what it can be sold for). The percentages are a POS rule.',
     attentionBps: 500,

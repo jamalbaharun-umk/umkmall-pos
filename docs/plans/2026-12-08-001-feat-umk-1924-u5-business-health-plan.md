@@ -2,7 +2,7 @@
 
 Requested by the owner on 2026-12-08. Full plan, standards and sources (Indonesian):
 [Plan: Rapor kesehatan usaha](https://claude.ai/artifact/SLYsRPAvrroXfsDU25XvY7). This file is the repo copy of its
-engineering parts. Status: **planned, not built**; UI waits for the design and the persona review.
+engineering parts. Status: **built** (design 72, owner approved 2026-12-08): API, agent tools `business_health` and `business_health_pdf`, page, dashboard card, closed days, CSV and the bank PDF (U4, PDF/A-3b, sealed when `POS_PDF_SEAL_P12` is set). Not yet: sharing with a lender (level 2) and a PSrE seal.
 
 ## Goal
 

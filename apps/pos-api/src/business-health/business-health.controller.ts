@@ -139,9 +139,9 @@ export class BusinessHealthController {
     const metrics = r.metrics.map((m) => [
       m.label,
       m.statusLabel,
-      pct(m.valueBps),
+      m.value ?? null,
       m.basis === 'official' ? 'Aturan resmi' : 'Aturan POS',
-      null,
+      m.detail ?? null,
       null,
       null,
       null,
@@ -166,7 +166,7 @@ export class BusinessHealthController {
       [
         ...months,
         [],
-        ['Ukuran', 'Status', 'Nilai', 'Acuan'],
+        ['Ukuran', 'Status', 'Nilai', 'Acuan', 'Keterangan'],
         ...metrics,
         [],
         ['Versi definisi', r.definitionsVersion],

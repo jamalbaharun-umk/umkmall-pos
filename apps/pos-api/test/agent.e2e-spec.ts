@@ -572,7 +572,7 @@ describe('UMKMall agent: session and MCP tools', () => {
         .data as { metrics: unknown[]; monthly: unknown[] };
       expect(viaAgent).toEqual(health.body);
       expect(viaAgent.metrics).toHaveLength(7);
-      expect(viaAgent.monthly).toHaveLength(7);
+      expect(viaAgent.monthly).toHaveLength(6);
       // The bank PDF through the agent: the file itself, its hash and document number, unsealed without a key.
       const pdf = (await call(client, 'business_health_pdf', { months: '6' }))
         .data as {

@@ -71,36 +71,6 @@ const MONTHS = [
 const monthLabel = (m: string) =>
   `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
-/** A measure's figure in words, as the screen says it: a change says which way, profit counts loss months. */
-function valueOf(m: HealthReport['metrics'][number], r: HealthReport): string {
-  if (m.status === 'not_applicable') return 'Tidak dipakai';
-  const v = m.valueBps;
-  switch (m.key) {
-    case 'sales_trend':
-      return v == null
-        ? 'Belum ada'
-        : Math.round(v / 100) === 0
-          ? 'Sama / Flat'
-          : `${v > 0 ? 'Naik / Up' : 'Turun / Down'} ${pct(Math.abs(v))}`;
-    case 'net_profit': {
-      const months = r.basis.lastThree;
-      if (months.length < 3) return 'Butuh 3 bulan';
-      const losses = months.filter((x) => x.netProfit < 0).length;
-      return losses === 0
-        ? 'Untung 3 dari 3 bulan'
-        : `Rugi ${losses} dari 3 bulan`;
-    }
-    case 'margin':
-      return v == null
-        ? 'Belum ada'
-        : Math.round(v / 100) === 0
-          ? 'Sama dengan rata-rata'
-          : `${v > 0 ? 'Turun' : 'Naik'} Rp${Math.abs(Math.round(v / 100))} per Rp100`;
-    default:
-      return pct(v);
-  }
-}
-
 /** The figures of the report as data, for the attached JSON (no customer name or phone: the report has none). */
 export function healthJson(
   r: HealthReport,
@@ -148,7 +118,6 @@ export function healthCsv(r: HealthReport): Buffer {
         'stock_shrinkage',
         'operating_expenses',
         'net_profit',
-        'partial_month',
       ],
       r.monthly.map((m) => [
         m.month,
@@ -158,7 +127,6 @@ export function healthCsv(r: HealthReport): Buffer {
         m.shrinkage,
         m.expenses,
         m.netProfit,
-        m.partial ? 'yes' : 'no',
       ]),
     ),
   );
@@ -225,7 +193,7 @@ export function buildHealthPdf(
     ['Telepon / Phone', store.phone ?? 'Belum diisi'],
     [
       'Periode / Period',
-      `${dateLabel(r.from)} sampai ${dateLabel(r.to)} (${r.months} bulan penuh dan bulan berjalan)`,
+      `${dateLabel(r.from)} sampai ${dateLabel(r.to)} (${r.months} bulan penuh / whole months)`,
     ],
     [
       'Mulai mencatat / First sale',
@@ -274,7 +242,7 @@ export function buildHealthPdf(
       { label: 'Laba bersih / Net', weight: 1, align: 'right' },
     ],
     rows: r.monthly.map((m) => [
-      `${monthLabel(m.month)}${m.partial ? '*' : ''}`,
+      monthLabel(m.month),
       rp(m.revenue),
       rp(m.cost),
       rp(m.grossProfit),
@@ -295,7 +263,7 @@ export function buildHealthPdf(
     ],
   });
   b.note(
-    `* Bulan berjalan sampai ${dateLabel(r.to)}. Pendapatan tanpa pajak, setelah diskon. Laba kotor per Rp100 pendapatan: ${pct(r.totals.marginBps)}. / * Month to date. Revenue excludes tax, after discounts.`,
+    `Bulan penuh saja; bulan berjalan belum masuk. Pendapatan tanpa pajak, setelah diskon. Laba kotor per Rp100 pendapatan: ${pct(r.totals.marginBps)}. / Whole months only. Revenue excludes tax, after discounts.`,
   );
 
   b.heading('3. Ringkasan posisi dari catatan POS / Position from POS records');
@@ -314,13 +282,13 @@ export function buildHealthPdf(
     columns: [
       { label: 'Ukuran / Measure', weight: 2 },
       { label: 'Status', weight: 2 },
-      { label: 'Nilai / Value', weight: 2, kind: 'code' },
+      { label: 'Nilai / Value', weight: 2.6 },
       { label: 'Acuan / Basis', weight: 1.4 },
     ],
     rows: r.metrics.map((m) => [
       m.label,
       `${m.statusLabel} / ${STATUS_EN[m.status]}`,
-      valueOf(m, r),
+      m.value ?? 'Belum ada',
       m.basis === 'official'
         ? 'Aturan resmi / Official'
         : 'Aturan POS / POS rule',
@@ -338,16 +306,25 @@ export function buildHealthPdf(
       { label: 'Isi / Value', weight: 2, align: 'right' },
     ],
     rows: [
-      [
-        'Stok rata-rata habis dalam / Days of inventory',
-        r.stock.daysOfStock == null
-          ? 'Belum ada'
-          : `${r.stock.daysOfStock} hari`,
-      ],
-      ...r.stock.aging.map((a): [string, string] => [
-        `Stok tidak laku ${a.days} hari / Unsold ${a.days} days`,
-        rp(a.value),
-      ]),
+      ...(r.stock.items === 0
+        ? [
+            [
+              'Stok / Inventory',
+              'Belum ada barang berstok / No stocked goods',
+            ] as [string, string],
+          ]
+        : ([
+            [
+              'Stok rata-rata habis dalam / Days of inventory',
+              r.stock.daysOfStock == null
+                ? 'Belum ada'
+                : `${r.stock.daysOfStock} hari`,
+            ],
+            ...r.stock.aging.map((a): [string, string] => [
+              `Stok tidak laku ${a.days} hari / Unsold ${a.days} days`,
+              rp(a.value),
+            ]),
+          ] as [string, string][])),
       ['Sisa kasbon / Receivables outstanding', rp(r.kasbon.remaining)],
       ['Belum telat / Current', rp(r.kasbon.buckets.current)],
       [

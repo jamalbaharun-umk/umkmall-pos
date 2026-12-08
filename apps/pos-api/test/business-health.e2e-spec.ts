@@ -25,8 +25,12 @@ type Metric = {
   statusLabel: string;
   basis: string;
   valueBps: number | null;
+  value: string;
+  detail: string;
 };
 type Health = {
+  today: string;
+  to: string;
   months: number;
   totals: { revenue: number };
   basis: {
@@ -175,6 +179,14 @@ describe('business health report', () => {
   const report = async (s: Store, q = ''): Promise<Health> =>
     (await get(s.auth, `/reports/business-health${q}`).expect(200))
       .body as Health;
+  /** What a status is judged on, without the words that name the period shown. */
+  const judged = (body: { metrics: Metric[] }) =>
+    body.metrics.map(({ key, status, basis, valueBps }) => ({
+      key,
+      status,
+      basis,
+      valueBps,
+    }));
   const statusOf = (
     body: { metrics: { key: string; status: string }[] },
     key: string,
@@ -184,8 +196,11 @@ describe('business health report', () => {
     const s = await createStore();
     const body = await report(s);
     expect(body.months).toBe(12);
-    expect(body.monthly).toHaveLength(13);
-    expect(body.monthly.at(-1)!.partial).toBe(true);
+    // Whole months only, ending last month (design 72: "sampai 30 Nov").
+    expect(body.monthly).toHaveLength(12);
+    expect(body.monthly.some((m) => m.partial)).toBe(false);
+    expect(body.to).toBe(body.monthly.at(-1)!.to);
+    expect(body.to < body.today).toBe(true);
     expect(body.overall).toBe('not_enough_data');
     expect(body.overallLabel).toBe('Belum cukup data');
     expect(body.history).toMatchObject({
@@ -198,13 +213,14 @@ describe('business health report', () => {
       Array(7).fill('not_enough_data'),
     );
     expect(body.definitionsVersion).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
-    expect((await report(s, '?months=6')).monthly).toHaveLength(7);
+    expect((await report(s, '?months=6')).monthly).toHaveLength(6);
   });
 
-  it("this month's figures equal Untung rugi for the same days", async () => {
+  it("last month's figures equal Untung rugi for the same days; this month is not shown yet", async () => {
     const s = await shop();
-    await s.sale(4);
-    await s.sale(2);
+    await s.backdate((await s.sale(4)).id, 1);
+    await s.backdate((await s.sale(2)).id, 1);
+    await s.sale(1);
     const body = await report(s);
     const now = body.monthly.at(-1)!;
     const pl = (
@@ -225,7 +241,7 @@ describe('business health report', () => {
     });
     expect(now.revenue).toBe(3000);
     expect(now.marginBps).toBe(4000);
-    expect(body.position.stock).toBe(4994 * 300);
+    expect(body.position.stock).toBe(4993 * 300);
   });
 
   it('judges seven traded months by the standard: kasbon past 90 days and stock unsold for 180 days need fixing', async () => {
@@ -286,22 +302,24 @@ describe('business health report', () => {
       body.metrics.find((m: { key: string }) => m.key === 'bad_kasbon')!.basis,
     ).toBe('official');
 
+    const six = await report(s, '?months=6');
     const card = (
       await get(s.auth, '/reports/business-health/summary').expect(200)
     ).body;
     expect(card.overall).toBe('fix');
-    expect(card.metrics).toEqual(body.metrics);
+    expect(judged(card)).toEqual(judged(body));
+    expect(card.metrics).toEqual(six.metrics);
     expect(card.monthly).toBeUndefined();
 
     // The statuses do not move with the period shown; "Sejak mulai pakai" shows every month since the first sale.
-    const six = await report(s, '?months=6');
     const all = await report(s, '?months=all');
-    expect(six.metrics).toEqual(body.metrics);
-    expect(all.metrics).toEqual(body.metrics);
-    expect(six.monthly).toHaveLength(7);
+    expect(judged(six)).toEqual(judged(body));
+    expect(judged(all)).toEqual(judged(body));
+    expect(six.monthly).toHaveLength(6);
     expect(all.months).toBe(7);
-    expect(all.monthly).toHaveLength(8);
-    expect(all.totals.revenue).toBe(7 * 5000 + 3 * 400 * 500);
+    expect(all.monthly).toHaveLength(7);
+    // The kasbon sales of this month are not in a whole month yet.
+    expect(all.totals.revenue).toBe(7 * 5000);
     expect(six.basis.lastThree).toHaveLength(3);
     expect(six.basis.recentRevenue).toBe(six.basis.previousRevenue);
     // Money held in stock with no sale for 30, 60, 90 and 180 days: Gula sold this month, the ten Beras never.
@@ -342,7 +360,7 @@ describe('business health report', () => {
     expect(products.rows[0]).toMatchObject({
       name: 'Gula',
       sales: all.totals.revenue,
-      grossProfit: (7 * 10 + 3 * 400) * 200,
+      grossProfit: 7 * 10 * 200,
       costMissing: false,
     });
     const csv = (
@@ -351,6 +369,13 @@ describe('business health report', () => {
     expect(csv.split('\n')[0]).toContain('Hasil jualan');
     expect(csv).toContain('Kasbon macet;Perlu diperbaiki');
     expect(csv).not.toContain('Siti');
+    // The CSV says each measure's figure in the screen's own words (V3-72-03).
+    const km = body.metrics.find((m) => m.key === 'bad_kasbon')!;
+    expect(km.value).toBe('33% dari sisa kasbon');
+    expect(csv).toContain(
+      `Kasbon macet;Perlu diperbaiki;${km.value};Aturan resmi;"${km.detail}"`,
+    );
+    expect(body.metrics.find((m) => m.key === 'old_stock')!.basis).toBe('pos');
 
     // The bank PDF (owner only): PDF/A-3b, the figures attached, no customer name, the same document number for
     // the same figures.
