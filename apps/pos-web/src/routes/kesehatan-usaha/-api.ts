@@ -45,8 +45,8 @@ export const loadHealthSummary = createServerFn().handler(() => load<Health>('/r
 
 /** Pengaturan toko, "Hari tutup mingguan" (owner only; pos-api refuses anyone else). */
 export const loadClosedDays = createServerFn().handler(async () => {
-  const r = await load<Health>('/reports/business-health/summary')
-  return r.ok ? { ok: true as const, closedWeekdays: r.data.recording.closedWeekdays } : r
+  const r = await load<{ closedWeekdays: number[] }>('/reports/business-health/closed-days')
+  return r.ok ? { ok: true as const, closedWeekdays: r.data.closedWeekdays } : r
 })
 
 export const saveClosedDays = createServerFn({ method: 'POST' })

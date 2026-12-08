@@ -17,6 +17,7 @@ import {
 } from '@umkmall/ui/primitives'
 import { useRef, useState, type ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { useIsOwner } from '@/components/shell'
 import { Empty, Panel } from '@/components/page'
 import { ListPager } from '@/components/list-pager'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -73,6 +74,7 @@ function HealthPage() {
   const result = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = useNavigate()
+  const owner = useIsOwner()
   if (!result.ok) return <ReportError message={result.error} />
   const { health: h, products } = result.data
   const period = search.period ?? '6'
@@ -80,7 +82,7 @@ function HealthPage() {
   const noSales = h.history.firstSaleDay === null
 
   return (
-    <ReportLayout title={TITLE} actions={noSales ? undefined : <CsvButton period={period} />}>
+    <ReportLayout title={TITLE} actions={noSales ? undefined : <Downloads period={period} />}>
       <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
       {noSales ? (
         <Panel>
@@ -120,6 +122,9 @@ function HealthPage() {
               <RecordsCard h={h} />
             </div>
           </div>
+          {!owner && (
+            <p className="text-sm text-default-secondary">PDF rapor untuk bank hanya bisa diunduh oleh pemilik.</p>
+          )}
         </>
       )}
     </ReportLayout>
@@ -401,8 +406,10 @@ function RecordsCard({ h }: { h: Health }) {
   )
 }
 
-/** "Unduh CSV" (owner and admin): the same figures as the screen, through the session route. */
-function CsvButton({ period }: { period: HealthPeriod }) {
+type Download = { href: string; filename: string; what: string; done: string }
+
+/** Fetches a file through the session route, saves it under the server's file name, then the toast or the error dialog. */
+function useDownload({ href, filename, what, done }: Download) {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const start = async () => {
@@ -410,31 +417,58 @@ function CsvButton({ period }: { period: HealthPeriod }) {
     running.current = true
     setBusy(true)
     try {
-      const res = await fetch(`/kesehatan-usaha/csv?months=${period}`).catch(() => null)
+      const res = await fetch(href).catch(() => null)
       if (!res?.ok) {
         const body = res?.headers.get('content-type')?.includes('application/json')
           ? ((await res.json().catch(() => null)) as { message?: string } | null)
           : null
         showError(
           { status: res?.status ?? 0, error: body?.message },
-          { action: 'membuat file CSV', fallback: 'File CSV belum bisa dibuat.', retry: () => void start() },
+          { action: `membuat ${what}`, fallback: `${what} belum bisa dibuat.`, retry: () => void start() },
         )
         return
       }
+      const named = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1]
       const url = URL.createObjectURL(await res.blob())
-      Object.assign(document.createElement('a'), { href: url, download: 'kesehatan-usaha.csv' }).click()
+      Object.assign(document.createElement('a'), { href: url, download: named ?? filename }).click()
       URL.revokeObjectURL(url)
-      notifySuccess('File CSV rapor usaha diunduh')
+      notifySuccess(done)
     } finally {
       running.current = false
       setBusy(false)
     }
   }
+  return { busy, start }
+}
+
+/**
+ * "Unduh CSV" (owner and admin) and "Unduh PDF untuk bank" (owner only, design 72 r2): the same figures as the
+ * screen, through the session routes.
+ */
+function Downloads({ period }: { period: HealthPeriod }) {
+  const owner = useIsOwner()
+  const csv = useDownload({
+    href: `/kesehatan-usaha/csv?months=${period}`,
+    filename: 'kesehatan-usaha.csv',
+    what: 'File CSV',
+    done: 'File CSV rapor usaha diunduh',
+  })
+  const pdf = useDownload({
+    href: `/kesehatan-usaha/pdf?months=${period}`,
+    filename: 'rapor-usaha.pdf',
+    what: 'PDF rapor',
+    done: 'PDF rapor usaha diunduh',
+  })
   return (
     <ActionRow>
-      <Button htmlType="button" type="outline" color="primary" width="auto" isLoading={busy} onClick={() => void start()}>
+      <Button htmlType="button" type="outline" color="primary" width="auto" isLoading={csv.busy} onClick={() => void csv.start()}>
         Unduh CSV
       </Button>
+      {owner && (
+        <Button htmlType="button" width="auto" isLoading={pdf.busy} onClick={() => void pdf.start()}>
+          Unduh PDF untuk bank
+        </Button>
+      )}
     </ActionRow>
   )
 }

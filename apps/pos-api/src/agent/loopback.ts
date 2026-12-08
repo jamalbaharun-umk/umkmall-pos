@@ -78,3 +78,39 @@ export async function callRoute(
     message: refusalText(res.status, data),
   };
 }
+
+export type FileAnswer =
+  | { ok: true; bytes: Buffer; headers: Headers }
+  | { ok: false; status: number; message: string };
+
+/** A GET whose answer is a file (the store-report PDF): the bytes and headers, or the route's refusal as text. */
+export async function fetchFile(
+  ctx: Loopback,
+  path: string,
+  query: Record<string, string | number | boolean | undefined> = {},
+): Promise<FileAnswer> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query))
+    if (v !== undefined && v !== '') qs.set(k, String(v));
+  let res: Response;
+  try {
+    res = await fetch(`${ctx.base}${path}${qs.size > 0 ? `?${qs}` : ''}`, {
+      headers: { authorization: ctx.authorization },
+      signal: AbortSignal.timeout(TIMEOUT_MS * 2),
+    });
+  } catch {
+    return { ok: false, status: 0, message: SERVER_TROUBLE };
+  }
+  if (res.ok)
+    return {
+      ok: true,
+      bytes: Buffer.from(await res.arrayBuffer()),
+      headers: res.headers,
+    };
+  const data: unknown = await res.json().catch(() => null);
+  return {
+    ok: false,
+    status: res.status,
+    message: refusalText(res.status, data),
+  };
+}

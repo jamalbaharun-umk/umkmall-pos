@@ -22,6 +22,7 @@ import { Route as KasirMasukRouteImport } from './routes/kasir/masuk'
 import { Route as KasirTutupRouteImport } from './routes/kasir/tutup'
 import { Route as KesehatanUsahaIndexRouteImport } from './routes/kesehatan-usaha/index'
 import { Route as KesehatanUsahaCsvRouteImport } from './routes/kesehatan-usaha/csv'
+import { Route as KesehatanUsahaPdfRouteImport } from './routes/kesehatan-usaha/pdf'
 import { Route as LaporanIndexRouteImport } from './routes/laporan/index'
 import { Route as LaporanJenisRouteImport } from './routes/laporan/$jenis'
 import { Route as LaporanAsalPembeliRouteImport } from './routes/laporan/asal-pembeli'
@@ -154,6 +155,11 @@ const KesehatanUsahaIndexRoute = KesehatanUsahaIndexRouteImport.update({
 const KesehatanUsahaCsvRoute = KesehatanUsahaCsvRouteImport.update({
   id: '/kesehatan-usaha/csv',
   path: '/kesehatan-usaha/csv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KesehatanUsahaPdfRoute = KesehatanUsahaPdfRouteImport.update({
+  id: '/kesehatan-usaha/pdf',
+  path: '/kesehatan-usaha/pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaporanIndexRoute = LaporanIndexRouteImport.update({
@@ -512,6 +518,7 @@ export interface FileRoutesByFullPath {
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
   '/kesehatan-usaha/csv': typeof KesehatanUsahaCsvRoute
+  '/kesehatan-usaha/pdf': typeof KesehatanUsahaPdfRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
@@ -595,6 +602,7 @@ export interface FileRoutesByTo {
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
   '/kesehatan-usaha/csv': typeof KesehatanUsahaCsvRoute
+  '/kesehatan-usaha/pdf': typeof KesehatanUsahaPdfRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
@@ -679,6 +687,7 @@ export interface FileRoutesById {
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
   '/kesehatan-usaha/csv': typeof KesehatanUsahaCsvRoute
+  '/kesehatan-usaha/pdf': typeof KesehatanUsahaPdfRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
@@ -764,6 +773,7 @@ export interface FileRouteTypes {
     | '/kasir/masuk'
     | '/kasir/tutup'
     | '/kesehatan-usaha/csv'
+    | '/kesehatan-usaha/pdf'
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
@@ -847,6 +857,7 @@ export interface FileRouteTypes {
     | '/kasir/masuk'
     | '/kasir/tutup'
     | '/kesehatan-usaha/csv'
+    | '/kesehatan-usaha/pdf'
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
@@ -930,6 +941,7 @@ export interface FileRouteTypes {
     | '/kasir/masuk'
     | '/kasir/tutup'
     | '/kesehatan-usaha/csv'
+    | '/kesehatan-usaha/pdf'
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
@@ -1014,6 +1026,7 @@ export interface RootRouteChildren {
   KasirMasukRoute: typeof KasirMasukRoute
   KasirTutupRoute: typeof KasirTutupRoute
   KesehatanUsahaCsvRoute: typeof KesehatanUsahaCsvRoute
+  KesehatanUsahaPdfRoute: typeof KesehatanUsahaPdfRoute
   LaporanJenisRoute: typeof LaporanJenisRoute
   LaporanAsalPembeliRoute: typeof LaporanAsalPembeliRoute
   LaporanHasilPromosiRoute: typeof LaporanHasilPromosiRoute
@@ -1179,6 +1192,13 @@ declare module '@tanstack/react-router' {
       path: '/kesehatan-usaha/csv'
       fullPath: '/kesehatan-usaha/csv'
       preLoaderRoute: typeof KesehatanUsahaCsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kesehatan-usaha/pdf': {
+      id: '/kesehatan-usaha/pdf'
+      path: '/kesehatan-usaha/pdf'
+      fullPath: '/kesehatan-usaha/pdf'
+      preLoaderRoute: typeof KesehatanUsahaPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/laporan/': {
@@ -1670,6 +1690,7 @@ const rootRouteChildren: RootRouteChildren = {
   KasirMasukRoute: KasirMasukRoute,
   KasirTutupRoute: KasirTutupRoute,
   KesehatanUsahaCsvRoute: KesehatanUsahaCsvRoute,
+  KesehatanUsahaPdfRoute: KesehatanUsahaPdfRoute,
   LaporanJenisRoute: LaporanJenisRoute,
   LaporanAsalPembeliRoute: LaporanAsalPembeliRoute,
   LaporanHasilPromosiRoute: LaporanHasilPromosiRoute,

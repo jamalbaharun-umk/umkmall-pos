@@ -416,6 +416,14 @@ status `healthy` | `attention` | `fix` | `not_enough_data` | `not_applicable`, `
 `position`. The thresholds and their sources are in `src/business-health/standard.ts`. A status is for the owner and
 is never a credit score (POJK 29/2024). For Rapor goal and Catatan Keuangan.
 
+### `business_health_pdf`
+The "Rapor usaha" PDF for a bank or lender (`GET /reports/business-health/pdf`, owner or agent session only; an admin
+gets 403). In: `months?` as in `business_health`. Out: `filename`, `mimeType` (`application/pdf`), `bytes`, `sha256`,
+`documentId`, `sealed`, `base64`. The file is PDF/A-3b, Indonesian with English, in SAK EMKM order, with the same
+figures attached as `rapor-usaha.json` and `laba-rugi.csv`, and sealed (PKCS#7 detached, SHA-256) when the server has
+`POS_PDF_SEAL_P12`. The seal shows the file came from the POS unchanged; it is not an audit. No customer name or phone.
+The agent hands the file to the owner and never sends it anywhere itself (no share tool).
+
 ## 6. Not yet
 
 Online payment methods through the agent; supplier payments and expenses "outside the drawer"; stock count drafts

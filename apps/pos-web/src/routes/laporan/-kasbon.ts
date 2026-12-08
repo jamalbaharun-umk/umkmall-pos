@@ -14,6 +14,9 @@ export type KasbonSummary = {
   dueRest: number
   customers: number
   dueCustomers: number
+  /** Late more than 90 days ("Macet"): the same sum as Kesehatan usaha's bad kasbon. */
+  badRest: number
+  badCustomers: number
   paidThisMonth: number
   collectorHeld: number
 }
@@ -25,6 +28,7 @@ export type KasbonCustomer = {
   paid: number
   rest: number
   dueRest: number
+  badRest: number
   oldestDueDate: string | null
   overdueDays: number | null
   status: KasbonStatus
@@ -111,4 +115,12 @@ export function exportFailure(status: number, body: { message?: unknown; code?: 
     return { status, code: 'EXPORT_TOO_LARGE', error: EXPORT_TOO_LARGE_TEXT, todo: EXPORT_TOO_LARGE_TODO }
   const message = typeof body?.message === 'string' ? body.message : undefined
   return { status, error: [403, 422, 502].includes(status) ? message : undefined }
+}
+
+/**
+ * The "Macet" filter's line: the sum late more than 90 days, as Kesehatan usaha counts it. A customer's "Sisa" in the
+ * list also holds their kasbon that is not that late yet.
+ */
+export function badLine(s: Pick<KasbonSummary, 'badRest' | 'badCustomers'>, rupiah: (n: number) => string): string {
+  return `Kasbon macet ${rupiah(s.badRest)} dari ${s.badCustomers} pelanggan, sama dengan angka di Kesehatan usaha. Sisa tiap pelanggan di bawah juga memuat kasbon mereka yang belum telat 90 hari.`
 }

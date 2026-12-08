@@ -7,7 +7,10 @@ import {
   Module,
   Put,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { z } from 'zod';
 import { validate } from '../common/validation';
 import { ExpensesModule } from '../expenses/expenses.controller';
@@ -22,6 +25,7 @@ import {
   BusinessHealthService,
   type HealthPeriod,
 } from './business-health.service';
+import { HealthPdfService } from './health-pdf.service';
 
 export const HealthQuery = z.object({
   months: z
@@ -41,7 +45,10 @@ export const ClosedDaysInput = z.object({
 @Controller('reports/business-health')
 @RequirePermission('reports.view')
 export class BusinessHealthController {
-  constructor(private readonly health: BusinessHealthService) {}
+  constructor(
+    private readonly health: BusinessHealthService,
+    private readonly pdfs: HealthPdfService,
+  ) {}
 
   @AgentRoute()
   @Get()
@@ -60,6 +67,36 @@ export class BusinessHealthController {
       s.tenantId,
       validate(ClosedDaysInput, body).closedWeekdays,
     );
+  }
+
+  /** The closed days alone, for the settings screen (no report is computed). */
+  @Get('closed-days')
+  async closedDaysOf(@CurrentSession() s: PosSession) {
+    return { closedWeekdays: await this.health.closedWeekdays(s.tenantId) };
+  }
+
+  /**
+   * "Rapor usaha" PDF for a bank (design 72 r2): the owner alone, and the agent acting for the owner. An admin with
+   * `reports.view` gets 403: the file names the owner and goes outside the store.
+   */
+  @AgentRoute()
+  @Get('pdf')
+  async pdf(
+    @CurrentSession() s: PosSession,
+    @Query() q: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (s.kind !== 'owner' && s.kind !== 'agent')
+      throw new ForbiddenException();
+    const f = await this.pdfs.build(s, validate(HealthQuery, q).months);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${f.filename}"`,
+      'Cache-Control': 'no-store',
+      'X-Document-Id': f.documentId,
+      'X-Document-Sealed': f.sealed ? '1' : '0',
+    });
+    return new StreamableFile(f.bytes);
   }
 
   /** The page's product table, one page at a time (design 71). */
@@ -146,7 +183,7 @@ export class BusinessHealthController {
 @Module({
   imports: [ReportsModule, ExpensesModule, PurchasingModule],
   controllers: [BusinessHealthController],
-  providers: [BusinessHealthService],
+  providers: [BusinessHealthService, HealthPdfService],
   exports: [BusinessHealthService],
 })
 export class BusinessHealthModule {}

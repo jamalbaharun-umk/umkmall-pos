@@ -76,10 +76,23 @@ export class PdfBuilder {
 
   constructor(
     private readonly meta: PdfMeta,
-    opts: { landscape?: boolean } = {},
+    private readonly opts: {
+      landscape?: boolean;
+      /** PDF/A-3b (ISO 19005-3): fonts embedded, sRGB output intent, XMP metadata, files may be attached. */
+      pdfa?: boolean;
+      /** A line on every page above "Dicetak ..." (the store report: "Tidak diaudit"). */
+      footerNote?: string;
+    } = {},
   ) {
     this.doc = new PDFDocument({
       size: 'A4',
+      ...(opts.pdfa
+        ? {
+            pdfVersion: '1.7' as const,
+            subset: 'PDF/A-3b' as const,
+            lang: 'id-ID',
+          }
+        : {}),
       layout: opts.landscape ? 'landscape' : 'portrait',
       bufferPages: true,
       margins: {
@@ -433,7 +446,24 @@ export class PdfBuilder {
   }
 
   /** Header and footer of every page, then the bytes. */
-  finish(): Promise<Buffer> {
+  /**
+   * A file inside the PDF (PDF/A-3 associated file, relationship Data): the same figures as the pages, for a lender's
+   * system to read without retyping.
+   */
+  attach(name: string, bytes: Buffer, mime: string, description: string): void {
+    const at = new Date();
+    this.doc.file(bytes, {
+      name,
+      type: mime,
+      description,
+      relationship: 'Data',
+      creationDate: at,
+      modifiedDate: at,
+    } as PDFKit.Mixins.PDFAttachmentOptions & { relationship: string });
+  }
+
+  /** `beforeEnd` runs on the last page once every header and footer is drawn (the seal's placeholder goes there). */
+  finish(beforeEnd?: (doc: PDFKit.PDFDocument) => void): Promise<Buffer> {
     const d = this.doc;
     const range = d.bufferedPageRange();
     const w = d.page.width;
@@ -474,27 +504,39 @@ export class PdfBuilder {
         .lineTo(w - this.left, 58)
         .lineWidth(0.6)
         .stroke(LINE);
-      const fy = d.page.height - this.footerH + 6;
-      d.moveTo(this.left, fy - 6)
-        .lineTo(w - this.left, fy - 6)
+      const fy = d.page.height - this.footerH + (this.opts.footerNote ? 1 : 6);
+      if (this.opts.footerNote) {
+        d.font('Body').fontSize(7.5).fillColor(INK);
+        this.fonts.text(
+          this.opts.footerNote,
+          this.left,
+          fy,
+          { width: this.width, lineBreak: false, ellipsis: true },
+          400,
+        );
+      }
+      const py = this.opts.footerNote ? fy + 11 : fy;
+      d.moveTo(this.left, fy - 5)
+        .lineTo(w - this.left, fy - 5)
         .lineWidth(0.6)
         .stroke(LINE);
       d.font('Body').fontSize(7.5).fillColor(MUTED);
       this.fonts.text(
         `Dicetak ${this.meta.generatedAt} oleh ${this.meta.actorName} · UMKMall POS`,
         this.left,
-        fy,
+        py,
         { width: this.width * 0.75, lineBreak: false, ellipsis: true },
         400,
       );
       this.fonts.text(
         `Halaman ${i + 1} dari ${range.count}`,
         this.left + this.width * 0.7,
-        fy,
+        py,
         { width: this.width * 0.3, align: 'right', lineBreak: false },
         400,
       );
     }
+    beforeEnd?.(d);
     return new Promise((resolve, reject) => {
       d.on('end', () => resolve(Buffer.concat(this.chunks)));
       d.on('error', reject);
