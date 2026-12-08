@@ -58,11 +58,11 @@ export function HealthCard({ ctx }: { ctx: WidgetContext }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {title}
-          <p className="text-sm text-default-secondary">{periodText('6', h.today)}</p>
+          <p className="text-sm text-default-secondary">{periodText('6', h.to)}</p>
         </div>
         <Badge color={STATUS_TONE[h.overall]}>{h.overallLabel}</Badge>
       </div>
-      <p className="font-semibold text-default-primary">{headline(h, '6')}</p>
+      <p className="font-semibold text-default-primary">{headline(h)}</p>
       {worst && <MetricAction k={worst.key} />}
       <p className="text-sm text-default-secondary">{countLine(h.metrics)}</p>
       {/* Desktop: the seven measures in two columns (design 72); a phone keeps the short card. */}

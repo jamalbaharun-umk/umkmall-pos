@@ -21,6 +21,9 @@ export type HealthMetric = {
   statusLabel: string
   basis: 'official' | 'pos'
   valueBps: number | null
+  /** The big line and the line under it, worded by pos-api so the CSV and PDF say the same (V3-72-03). */
+  value: string
+  detail: string
 }
 export type HealthMonth = {
   month: string
@@ -111,7 +114,11 @@ export const PERIODS: { value: HealthPeriod; label: string }[] = [
   { value: '12', label: '12 bulan' },
   { value: 'all', label: 'Sejak mulai pakai' },
 ]
-export const periodOf = (v: unknown): HealthPeriod => (v === '12' || v === 'all' ? v : '6')
+/** The period from the address: `?period=12` arrives as the number 12 after the router parses the search. */
+export const periodOf = (v: unknown): HealthPeriod => {
+  const s = String(v)
+  return s === '12' || s === 'all' ? s : '6'
+}
 
 export const STATUS_TONE: Record<HealthStatus, 'success' | 'warning' | 'danger' | 'light'> = {
   healthy: 'success',
@@ -121,12 +128,18 @@ export const STATUS_TONE: Record<HealthStatus, 'success' | 'warning' | 'danger' 
   not_applicable: 'light',
 }
 
-/** A share in basis points as a whole percent: 3000 → "30%"; a share above 0 that rounds to 0 is "kurang dari 1%". */
-export const pct = (bps: number) => (bps > 0 && bps < 50 ? 'kurang dari 1%' : `${Math.round(bps / 100)}%`)
+/**
+ * A share in basis points as a whole percent: 3000 → "30%". Above 0 but under 0.5% is "kurang dari 1%"; a share short
+ * of 100% that would round to it shows one decimal, rounded down (9973 → "99,7%"), as pos-api words it.
+ */
+export function pct(bps: number): string {
+  if (bps > 0 && bps < 50) return 'kurang dari 1%'
+  if (bps < 10000 && Math.round(bps / 100) >= 100) return `${(Math.floor(bps / 10) / 10).toFixed(1).replace('.', ',')}%`
+  return `${Math.round(bps / 100)}%`
+}
 /** A margin in basis points as rupiah per Rp100 of sales: 2400 → "Rp24". */
 const per100 = (bps: number) => `Rp${Math.abs(Math.round(bps / 100))}`
 
-/** "6 bulan terakhir, sampai 8 Des 2026" / "Sejak mulai pakai, sampai 8 Des 2026". */
 export function periodText(period: HealthPeriod, today: string): string {
   const head = period === 'all' ? 'Sejak mulai pakai' : `${period} bulan terakhir`
   return `${head}, sampai ${formatDay(today)}`
@@ -181,94 +194,9 @@ export const BANDS: Record<MetricKey, { healthy: string; attention: string; fix:
   },
 }
 
-const NOT_APPLICABLE: Partial<Record<MetricKey, string>> = {
-  bad_kasbon: 'Toko ini tidak punya kasbon, jadi ukuran ini tidak dinilai dan tidak ikut status keseluruhan.',
-  old_stock: 'Belum ada barang berstok, jadi tidak dinilai.',
-}
-
-/** The big line and the line under it of one measure, in everyday words. */
-export function metricText(m: HealthMetric, h: Health, period: HealthPeriod): { value: string; detail: string } {
-  if (m.status === 'not_applicable')
-    return { value: '', detail: NOT_APPLICABLE[m.key] ?? 'Ukuran ini tidak dinilai untuk toko ini.' }
-  const enough = m.status !== 'not_enough_data'
-  const months = period === 'all' ? 'sejak mulai pakai' : `dalam ${period} bulan`
-  switch (m.key) {
-    case 'bad_kasbon':
-      return {
-        value: m.valueBps == null ? 'Belum ada kasbon' : `${pct(m.valueBps)} dari sisa kasbon`,
-        detail:
-          h.kasbon.badCount === 0
-            ? 'Tidak ada kasbon yang telat lebih dari 90 hari.'
-            : `${h.kasbon.badCount} kasbon telat lebih dari 90 hari, total ${rupiah(h.kasbon.bad)}.`,
-      }
-    case 'old_stock':
-      return {
-        value: m.valueBps == null ? 'Belum ada stok' : `${pct(m.valueBps)} dari nilai stok`,
-        detail:
-          h.stock.oldValue === 0
-            ? 'Semua barang berstok laku dalam 180 hari terakhir.'
-            : `Stok senilai ${rupiah(h.stock.oldValue)} tidak laku 180 hari.`,
-      }
-    case 'net_profit': {
-      const losses = h.basis.lastThree.filter((r) => r.netProfit < 0).length
-      const total = h.totals.netProfit
-      return {
-        value: !enough || h.basis.lastThree.length < 3
-          ? 'Butuh 3 bulan penuh'
-          : losses === 0
-            ? 'Untung 3 bulan berturut-turut'
-            : `Rugi ${losses} dari 3 bulan terakhir`,
-        detail:
-          total >= 0
-            ? `Untung setelah biaya toko ${rupiah(total)} ${months}.`
-            : `Rugi setelah biaya toko ${rupiah(-total)} ${months}.`,
-      }
-    }
-    case 'margin': {
-      const recent = h.margin.recentBps
-      const value =
-        recent == null
-          ? 'Butuh 3 bulan penuh'
-          : recent < 0
-            ? `Rugi ${per100(recent)} dari tiap Rp100`
-            : `Untung ${per100(recent)} dari tiap Rp100`
-      const drop = m.valueBps
-      const detail =
-        drop == null
-          ? 'Dibandingkan setelah ada 6 bulan penuh.'
-          : Math.round(drop / 100) === 0
-            ? 'Sama dengan rata-rata 12 bulan toko Anda.'
-            : drop > 0
-              ? `Turun ${per100(drop)} dibanding rata-rata 12 bulan toko Anda.`
-              : `Naik ${per100(drop)} dibanding rata-rata 12 bulan toko Anda.`
-      return { value, detail }
-    }
-    case 'sales_trend': {
-      const change = m.valueBps
-      return {
-        value: `${rupiah(h.totals.revenue)} ${months}`,
-        detail:
-          change == null
-            ? 'Dibandingkan setelah ada 6 bulan penuh.'
-            : Math.round(change / 100) === 0
-              ? 'Hasil jualan 3 bulan terakhir sama dengan 3 bulan sebelumnya.'
-              : `Hasil jualan 3 bulan terakhir ${change > 0 ? 'naik' : 'turun'} ${pct(Math.abs(change))} dari 3 bulan sebelumnya.`,
-      }
-    }
-    case 'recording_days':
-      return {
-        value: m.valueBps == null ? 'Belum ada hari buka' : `${pct(m.valueBps)} hari buka ada jualan`,
-        detail: `${h.recording.days} dari ${h.recording.openDays} hari buka dalam ${h.recording.windowDays} hari terakhir. Terus catat semua jualan supaya angkanya bisa dipercaya.`,
-      }
-    case 'record_completeness':
-      return {
-        value: m.valueBps == null ? 'Belum ada jualan' : `${pct(m.valueBps)} jualan punya harga modal`,
-        detail:
-          m.valueBps === 10000
-            ? 'Semua barang terjual punya harga modal.'
-            : 'Ada barang terjual tanpa harga modal, jadi untungnya terlihat lebih besar. Isi harga modal di Produk.',
-      }
-  }
+/** The big line and the line under it of one measure: pos-api's words, the same on the page, card, CSV and PDF. */
+export function metricText(m: HealthMetric): { value: string; detail: string } {
+  return { value: m.value, detail: m.detail }
 }
 
 const RANK: Record<HealthStatus, number> = { fix: 0, attention: 1, healthy: 2, not_enough_data: 3, not_applicable: 4 }
@@ -280,10 +208,10 @@ export function worstMetric(h: Health): HealthMetric | null {
 }
 
 /** The card's one sentence: the worst measure's figure and detail, or that all judged measures are healthy. */
-export function headline(h: Health, period: HealthPeriod): string {
+export function headline(h: Health): string {
   const w = worstMetric(h)
   if (!w) return 'Semua ukuran yang dinilai sehat.'
-  const t = metricText(w, h, period)
+  const t = metricText(w)
   // "Kasbon macet 30% dari sisa kasbon." reads well with the name; the other figures say what they are themselves.
   if (w.key === 'bad_kasbon' || w.key === 'old_stock') return `${w.label} ${t.value}. ${t.detail}`
   if (w.key === 'sales_trend') return t.detail

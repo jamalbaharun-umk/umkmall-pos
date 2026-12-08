@@ -92,7 +92,7 @@ export function ClosedDaysCard() {
                 Batal
               </Button>
               <Button htmlType="button" width="auto" isLoading={busy} disabled={!changed || allClosed} onClick={() => void save()}>
-                Simpan
+                Simpan hari tutup
               </Button>
             </ActionRow>
           </>

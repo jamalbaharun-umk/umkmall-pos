@@ -104,7 +104,9 @@ export class ReceivablesReportService {
                coalesce(sum(o.rest), 0) as total_rest,
                coalesce(sum(o.rest) filter (where o.overdue_days is not null), 0) as due_rest,
                count(distinct o.member_id) as customers,
-               count(distinct o.member_id) filter (where o.overdue_days is not null) as due_customers
+               count(distinct o.member_id) filter (where o.overdue_days is not null) as due_customers,
+               coalesce(sum(o.rest) filter (where o.overdue_days > ${BAD_KASBON_DAYS}), 0) as bad_rest,
+               count(distinct o.member_id) filter (where o.overdue_days > ${BAD_KASBON_DAYS}) as bad_customers
           from ${this.open(tenantId, tz)} o`),
       this.reports.receivablePaid(
         tenantId,
@@ -120,6 +122,9 @@ export class ReceivablesReportService {
       dueRest: n(r.due_rest),
       customers: n(r.customers),
       dueCustomers: n(r.due_customers),
+      // "Macet" (late more than BAD_KASBON_DAYS): the same sum as the business health report's bad kasbon.
+      badRest: n(r.bad_rest),
+      badCustomers: n(r.bad_customers),
       // Instalments received this calendar month in the store's timezone (the sales report's "Piutang dibayar").
       paidThisMonth: paid,
       collectorHeld,
@@ -184,6 +189,7 @@ export class ReceivablesReportService {
         select row_number() over (${order}) as rn, o.member_id, o.member_name, count(*) as kasbon_count, sum(o.total) as total,
                sum(o.paid) as paid, sum(o.rest) as rest,
                coalesce(sum(o.rest) filter (where o.overdue_days is not null), 0) as due_rest,
+               coalesce(sum(o.rest) filter (where o.overdue_days > ${BAD_KASBON_DAYS}), 0) as bad_rest,
                min(o.due_date) as oldest_due_date, max(o.overdue_days) as overdue_days
           from ${this.open(tenantId, tz)} o
          group by o.member_id, o.member_name
@@ -214,6 +220,7 @@ export class ReceivablesReportService {
           paid: n(r.paid),
           rest: n(r.rest),
           dueRest: n(r.due_rest),
+          badRest: n(r.bad_rest),
           oldestDueDate: (r.oldest_due_date as string | null) ?? null,
           overdueDays,
           status: overdueDays === null ? 'not_due' : 'due',

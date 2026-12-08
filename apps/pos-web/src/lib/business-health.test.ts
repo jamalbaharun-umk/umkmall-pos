@@ -13,13 +13,21 @@ import {
   type HealthMetric,
 } from './business-health'
 
-const metric = (key: HealthMetric['key'], status: HealthMetric['status'], valueBps: number | null): HealthMetric => ({
+const metric = (
+  key: HealthMetric['key'],
+  status: HealthMetric['status'],
+  valueBps: number | null,
+  value = '',
+  detail = '',
+): HealthMetric => ({
   key,
   label: { bad_kasbon: 'Kasbon macet', old_stock: 'Stok lama tidak laku', net_profit: 'Untung setelah biaya toko', margin: 'Untung per Rp100 jualan', sales_trend: 'Hasil jualan', recording_days: 'Hari mencatat jualan', record_completeness: 'Harga modal terisi' }[key],
   status,
   statusLabel: status,
   basis: key === 'bad_kasbon' ? 'official' : 'pos',
   valueBps,
+  value,
+  detail,
 })
 
 const health = (metrics: HealthMetric[]): Health =>
@@ -36,42 +44,23 @@ const health = (metrics: HealthMetric[]): Health =>
   }) as unknown as Health
 
 describe('business health wording (design 72)', () => {
-  it('leads with the worst measure in everyday words', () => {
-    const h = health([metric('bad_kasbon', 'fix', 3000), metric('old_stock', 'attention', 900), metric('margin', 'healthy', 200)])
-    expect(headline(h, '6')).toBe('Kasbon macet 30% dari sisa kasbon. 3 kasbon telat lebih dari 90 hari, total Rp1.260.000.')
+  it("leads with the worst measure in pos-api's words", () => {
+    const h = health([
+      metric('bad_kasbon', 'fix', 3000, '30% dari sisa kasbon', '3 kasbon telat lebih dari 90 hari, total Rp1.260.000.'),
+      metric('old_stock', 'attention', 900),
+      metric('margin', 'healthy', 200),
+    ])
+    expect(headline(h)).toBe('Kasbon macet 30% dari sisa kasbon. 3 kasbon telat lebih dari 90 hari, total Rp1.260.000.')
     expect(countLine(h.metrics)).toBe('1 perlu diperbaiki, 1 perlu perhatian, 1 sehat')
+    const sales = health([metric('sales_trend', 'fix', -2500, 'Rp1.000 dalam 6 bulan', 'Hasil jualan turun 25%.')])
+    expect(headline(sales)).toBe('Hasil jualan turun 25%.')
+    expect(metricText(sales.metrics[0])).toEqual({ value: 'Rp1.000 dalam 6 bulan', detail: 'Hasil jualan turun 25%.' })
   })
 
   it('all judged measures healthy, and an unused one is named', () => {
     const h = health([metric('bad_kasbon', 'not_applicable', null), metric('margin', 'healthy', 0)])
-    expect(headline(h, '6')).toBe('Semua ukuran yang dinilai sehat.')
+    expect(headline(h)).toBe('Semua ukuran yang dinilai sehat.')
     expect(countLine(h.metrics)).toBe('1 sehat, 1 tidak dipakai')
-    expect(metricText(h.metrics[0], h, '6').detail).toContain('tidak punya kasbon')
-  })
-
-  it('says each measure as the design does', () => {
-    const h = health([])
-    expect(metricText(metric('old_stock', 'attention', 900), h, '6')).toEqual({
-      value: '9% dari nilai stok',
-      detail: 'Stok senilai Rp819.000 tidak laku 180 hari.',
-    })
-    expect(metricText(metric('margin', 'healthy', 200), h, '6')).toEqual({
-      value: 'Untung Rp24 dari tiap Rp100',
-      detail: 'Turun Rp2 dibanding rata-rata 12 bulan toko Anda.',
-    })
-    expect(metricText(metric('sales_trend', 'healthy', 1200), h, '6')).toEqual({
-      value: 'Rp38.400.000 dalam 6 bulan',
-      detail: 'Hasil jualan 3 bulan terakhir naik 12% dari 3 bulan sebelumnya.',
-    })
-    expect(metricText(metric('net_profit', 'attention', null), h, 'all')).toEqual({
-      value: 'Rugi 1 dari 3 bulan terakhir',
-      detail: 'Untung setelah biaya toko Rp3.840.000 sejak mulai pakai.',
-    })
-    expect(metricText(metric('recording_days', 'healthy', 8300), h, '6').value).toBe('83% hari buka ada jualan')
-    expect(metricText(metric('record_completeness', 'healthy', 10000), h, '6')).toEqual({
-      value: '100% jualan punya harga modal',
-      detail: 'Semua barang terjual punya harga modal.',
-    })
   })
 
   it('history, period and product words', () => {
@@ -83,8 +72,12 @@ describe('business health wording (design 72)', () => {
     expect(periodText('all', '2026-11-30')).toBe('Sejak mulai pakai, sampai 30 Nov 2026')
     expect(periodOf('12')).toBe('12')
     expect(periodOf('7')).toBe('6')
+    expect(periodOf(12)).toBe('12')
     expect(pct(28)).toBe('kurang dari 1%')
     expect(pct(0)).toBe('0%')
+    // V3-72-01: short of 100% never reads 100%.
+    expect(pct(9973)).toBe('99,7%')
+    expect(pct(10000)).toBe('100%')
     expect(productMargin(3800)).toBe('Rp38')
     expect(productMargin(-400)).toBe('Rugi Rp4')
     expect(productMargin(null)).toBe('Belum ada')

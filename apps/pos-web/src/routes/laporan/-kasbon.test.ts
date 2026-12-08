@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { describeError } from '../../lib/describe-error'
-import { cardLine, customerLine, emptyState, exportFailure, parseFilter, shortDate, statusLabel } from './-kasbon'
+import { badLine, cardLine, customerLine, emptyState, exportFailure, parseFilter, shortDate, statusLabel } from './-kasbon'
 
 const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`
 
@@ -48,6 +48,7 @@ describe('kasbon report wording (UMK-1964)', () => {
   it('the dashboard card line', () => {
     expect(cardLine({ customers: 4, dueRest: 2_053_500 }, rupiah)).toBe('4 pelanggan · Rp2.053.500 jatuh tempo')
     expect(cardLine({ customers: 0, dueRest: 0 }, rupiah)).toBe('Tidak ada kasbon yang belum dibayar')
+    expect(badLine({ badRest: 200_000, badCustomers: 1 }, rupiah)).toMatch(/^Kasbon macet Rp200.000 dari 1 pelanggan, sama dengan angka di Kesehatan usaha\./)
   })
 
   it('an export over the row limit gets the design dialog text and its code', () => {

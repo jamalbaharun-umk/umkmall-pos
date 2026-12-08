@@ -86,6 +86,10 @@ const EnvSchema = z
       blankIsUnset,
       z.string().url().default('https://us.i.posthog.com'),
     ),
+    // Kesehatan usaha (plan 2026-12-08-001): the store-report PDF's digital seal. A PKCS#12 file (key and
+    // certificate), base64, and its passphrase. Unset = the PDF says it carries no seal. Never logged.
+    POS_PDF_SEAL_P12: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    POS_PDF_SEAL_PASSPHRASE: z.string().default(''),
     PORT: z.coerce.number().int().positive().default(3000),
     NODE_ENV: z
       .enum(['development', 'test', 'production'])

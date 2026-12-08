@@ -3,6 +3,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import { FINAL_SALE_STATUSES } from '../db/schema';
+import { metricText } from './metric-text';
 import { ExpensesService } from '../expenses/expenses.service';
 import { PurchasingService } from '../purchasing/purchasing.service';
 import { pageFields, pageWindow, type PageArgs } from '../reports/report-page';
@@ -107,6 +108,9 @@ export interface MetricResult {
   basis: 'official' | 'pos';
   /** The figure the status is judged on: a share or change in bps, or null with not enough data. */
   valueBps: number | null;
+  /** The big line and the line under it, in everyday words (`metric-text.ts`): the same on every surface. */
+  value?: string;
+  detail?: string;
 }
 
 /**
@@ -455,7 +459,9 @@ export class BusinessHealthService {
     const traded = rows
       .slice(-(STATUS_MONTHS + 1))
       .filter((r) => !r.partial && r.calendarDays > 0);
-    const shown = rows.slice(-(months + 1));
+    // Whole months only (design 72: "6 bulan terakhir, sampai 30 Nov"); the current month is not shown yet.
+    const shown = months === 0 ? [] : rows.slice(-(months + 1), -1);
+    const lastMonthEnd = addDays(monthStart(today), -1);
     const sum = (rs: MonthFigures[], k: 'revenue' | 'grossProfit') =>
       rs.reduce((a, r) => a + r[k], 0);
 
@@ -552,12 +558,12 @@ export class BusinessHealthService {
     const overall = overallStatus(metrics.map((m) => m.status));
     const cogsPerDay = recentSales.cost / RECENT_DAYS;
 
-    return {
+    const result = {
       definitionsVersion: DEFINITIONS_VERSION,
       timezone: tz,
       today,
       from: windowFrom,
-      to: today,
+      to: lastMonthEnd,
       months,
       period,
       overall,
@@ -636,6 +642,13 @@ export class BusinessHealthService {
         supplierDebt: payable.total,
       },
     };
+    return {
+      ...result,
+      metrics: result.metrics.map((m) => ({
+        ...m,
+        ...metricText(m, result, period),
+      })),
+    };
   }
 
   /**
@@ -655,7 +668,8 @@ export class BusinessHealthService {
           : 0
         : period;
     const from = monthStart(today, -months);
-    const { start, end } = this.reports.bounds({ from, to: today }, tz);
+    const to = addDays(monthStart(today), -1);
+    const { start, end } = this.reports.bounds({ from, to }, tz);
     const win = pageWindow(page);
     const rows = await this.rows(sql`
       with g as materialized (
@@ -672,7 +686,7 @@ export class BusinessHealthService {
            limit ${win.limit} offset ${win.offset}) r on true`);
     return {
       from,
-      to: today,
+      to,
       months,
       rows: rows
         .filter((r) => r.id != null)

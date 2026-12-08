@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 import postgres from 'postgres';
 import request from 'supertest';
 import { ADMIN_DATABASE_URL } from './support/env';
@@ -24,8 +25,12 @@ type Metric = {
   statusLabel: string;
   basis: string;
   valueBps: number | null;
+  value: string;
+  detail: string;
 };
 type Health = {
+  today: string;
+  to: string;
   months: number;
   totals: { revenue: number };
   basis: {
@@ -66,6 +71,47 @@ describe('business health report', () => {
 
   const get = (auth: string, path: string) =>
     http().get(path).set('Authorization', auth);
+  /** Every compressed stream of a PDF, inflated (the attached JSON and CSV are among them). */
+  const streams = (pdf: Buffer): string[] => {
+    const out: string[] = [];
+    const text = pdf.toString('latin1');
+    const re = /stream\r?\n/g;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      const start = m.index + m[0].length;
+      const end = text.indexOf('endstream', start);
+      if (end < 0) break;
+      try {
+        out.push(inflateSync(pdf.subarray(start, end)).toString('utf8'));
+      } catch {
+        // not a deflated stream
+      }
+      re.lastIndex = end + 'endstream'.length;
+    }
+    return out;
+  };
+  const attachedJson = (pdf: Buffer) =>
+    JSON.parse(
+      streams(pdf).find((x) => x.includes('"umkmall-pos/business-health"'))!,
+    ) as {
+      documentId: string;
+      totals: { revenue: number };
+      monthly: unknown[];
+    };
+
+  const pdfOf = async (auth: string, query = '') =>
+    (
+      await http()
+        .get(`/reports/business-health/pdf${query}`)
+        .set('Authorization', auth)
+        .buffer(true)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200)
+        .expect('Content-Type', 'application/pdf')
+    ).body as Buffer;
   const post = (auth: string, path: string, body: object) =>
     http()
       .post(path)
@@ -133,6 +179,14 @@ describe('business health report', () => {
   const report = async (s: Store, q = ''): Promise<Health> =>
     (await get(s.auth, `/reports/business-health${q}`).expect(200))
       .body as Health;
+  /** What a status is judged on, without the words that name the period shown. */
+  const judged = (body: { metrics: Metric[] }) =>
+    body.metrics.map(({ key, status, basis, valueBps }) => ({
+      key,
+      status,
+      basis,
+      valueBps,
+    }));
   const statusOf = (
     body: { metrics: { key: string; status: string }[] },
     key: string,
@@ -142,8 +196,11 @@ describe('business health report', () => {
     const s = await createStore();
     const body = await report(s);
     expect(body.months).toBe(12);
-    expect(body.monthly).toHaveLength(13);
-    expect(body.monthly.at(-1)!.partial).toBe(true);
+    // Whole months only, ending last month (design 72: "sampai 30 Nov").
+    expect(body.monthly).toHaveLength(12);
+    expect(body.monthly.some((m) => m.partial)).toBe(false);
+    expect(body.to).toBe(body.monthly.at(-1)!.to);
+    expect(body.to < body.today).toBe(true);
     expect(body.overall).toBe('not_enough_data');
     expect(body.overallLabel).toBe('Belum cukup data');
     expect(body.history).toMatchObject({
@@ -156,13 +213,14 @@ describe('business health report', () => {
       Array(7).fill('not_enough_data'),
     );
     expect(body.definitionsVersion).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
-    expect((await report(s, '?months=6')).monthly).toHaveLength(7);
+    expect((await report(s, '?months=6')).monthly).toHaveLength(6);
   });
 
-  it("this month's figures equal Untung rugi for the same days", async () => {
+  it("last month's figures equal Untung rugi for the same days; this month is not shown yet", async () => {
     const s = await shop();
-    await s.sale(4);
-    await s.sale(2);
+    await s.backdate((await s.sale(4)).id, 1);
+    await s.backdate((await s.sale(2)).id, 1);
+    await s.sale(1);
     const body = await report(s);
     const now = body.monthly.at(-1)!;
     const pl = (
@@ -183,7 +241,7 @@ describe('business health report', () => {
     });
     expect(now.revenue).toBe(3000);
     expect(now.marginBps).toBe(4000);
-    expect(body.position.stock).toBe(4994 * 300);
+    expect(body.position.stock).toBe(4993 * 300);
   });
 
   it('judges seven traded months by the standard: kasbon past 90 days and stock unsold for 180 days need fixing', async () => {
@@ -244,22 +302,24 @@ describe('business health report', () => {
       body.metrics.find((m: { key: string }) => m.key === 'bad_kasbon')!.basis,
     ).toBe('official');
 
+    const six = await report(s, '?months=6');
     const card = (
       await get(s.auth, '/reports/business-health/summary').expect(200)
     ).body;
     expect(card.overall).toBe('fix');
-    expect(card.metrics).toEqual(body.metrics);
+    expect(judged(card)).toEqual(judged(body));
+    expect(card.metrics).toEqual(six.metrics);
     expect(card.monthly).toBeUndefined();
 
     // The statuses do not move with the period shown; "Sejak mulai pakai" shows every month since the first sale.
-    const six = await report(s, '?months=6');
     const all = await report(s, '?months=all');
-    expect(six.metrics).toEqual(body.metrics);
-    expect(all.metrics).toEqual(body.metrics);
-    expect(six.monthly).toHaveLength(7);
+    expect(judged(six)).toEqual(judged(body));
+    expect(judged(all)).toEqual(judged(body));
+    expect(six.monthly).toHaveLength(6);
     expect(all.months).toBe(7);
-    expect(all.monthly).toHaveLength(8);
-    expect(all.totals.revenue).toBe(7 * 5000 + 3 * 400 * 500);
+    expect(all.monthly).toHaveLength(7);
+    // The kasbon sales of this month are not in a whole month yet.
+    expect(all.totals.revenue).toBe(7 * 5000);
     expect(six.basis.lastThree).toHaveLength(3);
     expect(six.basis.recentRevenue).toBe(six.basis.previousRevenue);
     // Money held in stock with no sale for 30, 60, 90 and 180 days: Gula sold this month, the ten Beras never.
@@ -272,8 +332,14 @@ describe('business health report', () => {
     // The links from the card: kasbon filtered to macet, products unsold for 180 days.
     const bad = (
       await get(s.auth, '/reports/receivables?filter=bad').expect(200)
-    ).body as { rows: { overdueDays: number }[] };
+    ).body as {
+      rows: { overdueDays: number; badRest: number }[];
+      summary: { badRest: number; badCustomers: number };
+    };
     expect(bad.rows.map((r) => r.overdueDays)).toEqual([100]);
+    // The kasbon list's "macet" sum is the report's bad kasbon, to the rupiah.
+    expect(bad.summary.badRest).toBe(body.kasbon.bad);
+    expect(bad.rows.reduce((a, r) => a + r.badRest, 0)).toBe(body.kasbon.bad);
     const unsold = (await get(s.auth, '/reports/unsold?days=180').expect(200))
       .body as { days: number; rows: unknown[] };
     expect(unsold.days).toBe(180);
@@ -294,7 +360,7 @@ describe('business health report', () => {
     expect(products.rows[0]).toMatchObject({
       name: 'Gula',
       sales: all.totals.revenue,
-      grossProfit: (7 * 10 + 3 * 400) * 200,
+      grossProfit: 7 * 10 * 200,
       costMissing: false,
     });
     const csv = (
@@ -303,6 +369,42 @@ describe('business health report', () => {
     expect(csv.split('\n')[0]).toContain('Hasil jualan');
     expect(csv).toContain('Kasbon macet;Perlu diperbaiki');
     expect(csv).not.toContain('Siti');
+    // The CSV says each measure's figure in the screen's own words (V3-72-03).
+    const km = body.metrics.find((m) => m.key === 'bad_kasbon')!;
+    expect(km.value).toBe('33% dari sisa kasbon');
+    expect(csv).toContain(
+      `Kasbon macet;Perlu diperbaiki;${km.value};Aturan resmi;"${km.detail}"`,
+    );
+    expect(body.metrics.find((m) => m.key === 'old_stock')!.basis).toBe('pos');
+
+    // The bank PDF (owner only): PDF/A-3b, the figures attached, no customer name, the same document number for
+    // the same figures.
+    const pdf = await pdfOf(s.auth, '?months=6');
+    const text = pdf.toString('latin1');
+    expect(text.startsWith('%PDF-1.7')).toBe(true);
+    expect(text).toContain('<pdfaid:part>3</pdfaid:part>');
+    expect(text).toContain('<pdfaid:conformance>B</pdfaid:conformance>');
+    expect(text).toContain('/AFRelationship /Data');
+    expect(text).toContain('(rapor-usaha.json)');
+    expect(text).toContain('(laba-rugi.csv)');
+    expect(text).not.toContain('/ByteRange');
+    const json = attachedJson(pdf);
+    expect(json.totals).toEqual(six.totals);
+    expect(json.monthly).toEqual(six.monthly);
+    expect(streams(pdf).some((x) => x.startsWith('\ufeffmonth;revenue'))).toBe(
+      true,
+    );
+    expect(streams(pdf).join('\n')).not.toContain('Siti');
+    const again = await http()
+      .get('/reports/business-health/pdf?months=6')
+      .set('Authorization', s.auth)
+      .expect(200);
+    expect(again.headers['x-document-id']).toBe(json.documentId);
+    expect(json.documentId).toMatch(/^[0-9A-F]{12}$/);
+    expect(again.headers['x-document-sealed']).toBe('0');
+    expect(again.headers['content-disposition']).toMatch(
+      /^attachment; filename="rapor-usaha-\d{4}-\d{2}-\d{2}\.pdf"$/,
+    );
   });
 
   it('a small store is at most "Perlu perhatian" on kasbon and stock; no kasbon is "Tidak dipakai"', async () => {
@@ -340,6 +442,10 @@ describe('business health report', () => {
     expect(body.recording.closedWeekdays).toEqual([1, 7]);
     const now = body.monthly.at(-1)!;
     expect(now.openDays).toBeLessThanOrEqual(now.calendarDays);
+    expect(
+      (await get(s.auth, '/reports/business-health/closed-days').expect(200))
+        .body,
+    ).toEqual({ closedWeekdays: [1, 7] });
     await set([1, 2, 3, 4, 5, 6, 7]).expect(422);
     await set([0]).expect(422);
     // Owner only: an admin holding reports.view and catalog.manage is refused too.
@@ -381,5 +487,13 @@ describe('business health report', () => {
     await get(cashier.auth, '/reports/business-health').expect(403);
     await get(cashier.auth, '/reports/business-health/summary').expect(403);
     await get(a.auth, '/reports/business-health?months=7').expect(422);
+    // The bank PDF is the owner's: an admin with reports.view gets 403, a bad months is 422.
+    const reporter = await createCashier(app, a, ['reports.view']);
+    await get(reporter.auth, '/reports/business-health').expect(200);
+    await get(reporter.auth, '/reports/business-health/pdf').expect(403);
+    await get(cashier.auth, '/reports/business-health/pdf').expect(403);
+    await get(a.auth, '/reports/business-health/pdf?months=7').expect(422);
+    // Store B's PDF carries none of store A's figures.
+    expect(attachedJson(await pdfOf(b.auth)).totals.revenue).toBe(0);
   });
 });

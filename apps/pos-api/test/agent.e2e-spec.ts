@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer, Server, ServerResponse } from 'node:http';
 import { AddressInfo } from 'node:net';
@@ -572,7 +572,28 @@ describe('UMKMall agent: session and MCP tools', () => {
         .data as { metrics: unknown[]; monthly: unknown[] };
       expect(viaAgent).toEqual(health.body);
       expect(viaAgent.metrics).toHaveLength(7);
-      expect(viaAgent.monthly).toHaveLength(7);
+      expect(viaAgent.monthly).toHaveLength(6);
+      // The bank PDF through the agent: the file itself, its hash and document number, unsealed without a key.
+      const pdf = (await call(client, 'business_health_pdf', { months: '6' }))
+        .data as {
+        filename: string;
+        mimeType: string;
+        base64: string;
+        sha256: string;
+        bytes: number;
+        documentId: string;
+        sealed: boolean;
+      };
+      const file = Buffer.from(pdf.base64, 'base64');
+      expect(file.subarray(0, 8).toString('latin1')).toBe('%PDF-1.7');
+      expect(pdf).toMatchObject({
+        mimeType: 'application/pdf',
+        bytes: file.length,
+        sealed: false,
+        sha256: createHash('sha256').update(file).digest('hex'),
+      });
+      expect(pdf.filename).toMatch(/^rapor-usaha-\d{4}-\d{2}-\d{2}\.pdf$/);
+      expect(pdf.documentId).toMatch(/^[0-9A-F]{12}$/);
       const cats = await call(client, 'list_categories');
       expect((cats.data as { data: unknown[] }).data).toHaveLength(1);
       const ctx = await call(client, 'business_context');

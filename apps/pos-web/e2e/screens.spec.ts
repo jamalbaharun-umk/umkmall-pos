@@ -23,6 +23,7 @@ const SERVER_ROUTES = new Set([
   '/laporan/csv/kasbon',
   '/laporan/pdf/$jenis',
   '/kesehatan-usaha/csv',
+  '/kesehatan-usaha/pdf',
   '/catalog/products/$id/gambar/$imageId',
   '/pengaturan/logo',
   '/pengaturan/qris',

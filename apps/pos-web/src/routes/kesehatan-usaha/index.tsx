@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@umkmall/ui/primitives'
 import { useRef, useState, type ReactNode } from 'react'
-import { ActionRow } from '@/components/action-row'
+import { useIsOwner } from '@/components/shell'
 import { Empty, Panel } from '@/components/page'
 import { ListPager } from '@/components/list-pager'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -44,7 +44,8 @@ import {
   type HealthProducts,
 } from '@/lib/business-health'
 import { formatDay } from '@/lib/expiry'
-import { ReportError, ReportLayout, ReportPending } from '../laporan/-ui'
+import { ReportLayout } from '../laporan/-ui'
+import { HealthError, HealthPending } from './-states'
 import { offlineSafe } from '../laporan/-offline'
 import { loadHealthPage } from './-api'
 import { MetricAction } from './-metric-action'
@@ -63,8 +64,9 @@ export const Route = createFileRoute('/kesehatan-usaha/')({
   loader: ({ deps }) =>
     offlineSafe(loadHealthPage({ data: { period: deps.period ?? '6', page: deps.page, perPage: deps.perPage } })),
   component: HealthPage,
-  pendingComponent: ReportPending,
-  errorComponent: ({ error }) => <ReportError error={error} />,
+  pendingComponent: HealthPending,
+  pendingMs: 300,
+  errorComponent: ({ error }) => <HealthError error={error} />,
 })
 
 const TITLE = 'Kesehatan usaha'
@@ -73,14 +75,15 @@ function HealthPage() {
   const result = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = useNavigate()
-  if (!result.ok) return <ReportError message={result.error} />
+  const owner = useIsOwner()
+  if (!result.ok) return <HealthError message={result.error} />
   const { health: h, products } = result.data
   const period = search.period ?? '6'
   const setPeriod = (p: HealthPeriod) => void navigate({ to: '/kesehatan-usaha', search: p === '6' ? {} : { period: p } })
   const noSales = h.history.firstSaleDay === null
 
   return (
-    <ReportLayout title={TITLE} actions={noSales ? undefined : <CsvButton period={period} />}>
+    <ReportLayout title={TITLE} actions={noSales ? undefined : <Downloads period={period} />}>
       <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
       {noSales ? (
         <Panel>
@@ -103,7 +106,7 @@ function HealthPage() {
               Seberapa sehat usaha Anda
             </h2>
             <div className="@container">
-              <div className="grid gap-4 @2xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 [&>*]:min-w-0">
                 {h.metrics.map((m) => (
                   <MetricCard key={m.key} m={m} h={h} period={period} />
                 ))}
@@ -113,13 +116,16 @@ function HealthPage() {
           <Charts h={h} />
           <Products products={products} search={search} />
           <div className="@container">
-            <div className="grid gap-4 @2xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 [&>*]:min-w-0">
               <StockCard h={h} />
               <KasbonCard h={h} />
               <PositionCard h={h} />
               <RecordsCard h={h} />
             </div>
           </div>
+          {!owner && (
+            <p className="text-sm text-default-secondary">PDF rapor untuk bank hanya bisa diunduh oleh pemilik.</p>
+          )}
         </>
       )}
     </ReportLayout>
@@ -137,13 +143,13 @@ function Overview({ h, period }: { h: Health; period: HealthPeriod }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-default-primary">{TITLE}</p>
-          <p className="text-sm text-default-secondary">{periodText(period, h.today)}</p>
+          <p className="text-sm text-default-secondary">{periodText(period, h.to)}</p>
         </div>
         <StatusBadge m={{ status: h.overall, statusLabel: h.overallLabel }} />
       </div>
       {h.history.enough ? (
         <>
-          <p className="font-semibold text-default-primary">{headline(h, period)}</p>
+          <p className="font-semibold text-default-primary">{headline(h)}</p>
           {worst && <MetricAction k={worst.key} />}
         </>
       ) : (
@@ -163,7 +169,7 @@ function Overview({ h, period }: { h: Health; period: HealthPeriod }) {
 }
 
 function MetricCard({ m, h, period }: { m: HealthMetric; h: Health; period: HealthPeriod }) {
-  const t = metricText(m, h, period)
+  const t = metricText(m)
   const b = BANDS[m.key]
   if (m.status === 'not_applicable')
     return (
@@ -196,10 +202,10 @@ function MetricCard({ m, h, period }: { m: HealthMetric; h: Health; period: Heal
 
 function Charts({ h }: { h: Health }) {
   const rows = h.monthly ?? []
-  const categories = rows.map((r) => (r.partial ? `${monthLabel(r.month)} (berjalan)` : monthLabel(r.month)))
+  const categories = rows.map((r) => monthLabel(r.month))
   return (
     <div className="@container">
-      <div className="grid gap-4 @2xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 [&>*]:min-w-0">
         <Card variant="outlined" padding="medium">
           <LineChart
             title="Hasil jualan per bulan"
@@ -309,7 +315,7 @@ function Line({ label, value, strong }: { label: string; value: ReactNode; stron
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
       <span className="min-w-0 text-default-secondary">{label}</span>
-      <span className={`shrink-0 whitespace-nowrap tabular-nums text-default-primary ${strong ? 'font-semibold' : 'font-medium'}`}>
+      <span className={`min-w-0 text-right tabular-nums text-default-primary [overflow-wrap:anywhere] ${strong ? 'font-semibold' : 'font-medium'}`}>
         {value}
       </span>
     </div>
@@ -318,6 +324,13 @@ function Line({ label, value, strong }: { label: string; value: ReactNode; stron
 
 function StockCard({ h }: { h: Health }) {
   const s = h.stock
+  if (s.items === 0)
+    return (
+      <Card variant="outlined" padding="medium" className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-default-primary">Stok</h2>
+        <p className="text-sm text-default-secondary">Belum ada barang berstok.</p>
+      </Card>
+    )
   return (
     <Card variant="outlined" padding="medium" className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold text-default-primary">Stok</h2>
@@ -401,8 +414,10 @@ function RecordsCard({ h }: { h: Health }) {
   )
 }
 
-/** "Unduh CSV" (owner and admin): the same figures as the screen, through the session route. */
-function CsvButton({ period }: { period: HealthPeriod }) {
+type Download = { href: string; filename: string; what: string; done: string }
+
+/** Fetches a file through the session route, saves it under the server's file name, then the toast or the error dialog. */
+function useDownload({ href, filename, what, done }: Download) {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
   const start = async () => {
@@ -410,31 +425,59 @@ function CsvButton({ period }: { period: HealthPeriod }) {
     running.current = true
     setBusy(true)
     try {
-      const res = await fetch(`/kesehatan-usaha/csv?months=${period}`).catch(() => null)
+      const res = await fetch(href).catch(() => null)
       if (!res?.ok) {
         const body = res?.headers.get('content-type')?.includes('application/json')
           ? ((await res.json().catch(() => null)) as { message?: string } | null)
           : null
         showError(
           { status: res?.status ?? 0, error: body?.message },
-          { action: 'membuat file CSV', fallback: 'File CSV belum bisa dibuat.', retry: () => void start() },
+          { action: `membuat ${what}`, fallback: `${what} belum bisa dibuat.`, retry: () => void start() },
         )
         return
       }
+      const named = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1]
       const url = URL.createObjectURL(await res.blob())
-      Object.assign(document.createElement('a'), { href: url, download: 'kesehatan-usaha.csv' }).click()
+      Object.assign(document.createElement('a'), { href: url, download: named ?? filename }).click()
       URL.revokeObjectURL(url)
-      notifySuccess('File CSV rapor usaha diunduh')
+      notifySuccess(done)
     } finally {
       running.current = false
       setBusy(false)
     }
   }
+  return { busy, start }
+}
+
+/**
+ * "Unduh CSV" (owner and admin) and "Unduh PDF untuk bank" (owner only, design 72 r2): the same figures as the
+ * screen, through the session routes.
+ */
+function Downloads({ period }: { period: HealthPeriod }) {
+  const owner = useIsOwner()
+  const csv = useDownload({
+    href: `/kesehatan-usaha/csv?months=${period}`,
+    filename: 'kesehatan-usaha.csv',
+    what: 'File CSV',
+    done: 'File CSV rapor usaha diunduh',
+  })
+  const pdf = useDownload({
+    href: `/kesehatan-usaha/pdf?months=${period}`,
+    filename: 'rapor-usaha.pdf',
+    what: 'PDF rapor',
+    done: 'PDF rapor usaha diunduh',
+  })
+  // The page header's own action row lays these out (a nested row would be held to one button's height).
   return (
-    <ActionRow>
-      <Button htmlType="button" type="outline" color="primary" width="auto" isLoading={busy} onClick={() => void start()}>
+    <>
+      <Button htmlType="button" type="outline" color="primary" width="auto" isLoading={csv.busy} onClick={() => void csv.start()}>
         Unduh CSV
       </Button>
-    </ActionRow>
+      {owner && (
+        <Button htmlType="button" width="auto" isLoading={pdf.busy} onClick={() => void pdf.start()}>
+          Unduh PDF untuk bank
+        </Button>
+      )}
+    </>
   )
 }

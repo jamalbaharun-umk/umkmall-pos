@@ -93,6 +93,7 @@ describe('repo guards', () => {
         'GET /insights/promo-candidates',
         'GET /insights/vouchers',
         'GET /reports/business-health',
+        'GET /reports/business-health/pdf',
         'GET /reports/dashboard',
         'GET /reports/products',
         'GET /reports/profit-loss',

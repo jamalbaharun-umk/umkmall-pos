@@ -29,6 +29,7 @@ import { SCROLL_ROW } from '@/lib/scroll-row'
 import { loadKasbonPage, rupiah } from './-api'
 import {
   customerLine,
+  badLine,
   emptyState,
   FILTERS,
   parseFilter,
@@ -103,6 +104,9 @@ function KasbonPage() {
             </ActionRow>
           )}
         </div>
+        {filter === 'bad' && summary.badCustomers > 0 && (
+          <p className="border-b border-default-primary px-4 py-2 text-sm text-default-secondary">{badLine(summary, rupiah)}</p>
+        )}
         {result.data.truncated && (
           <p className="border-b border-default-primary px-4 py-2 text-sm text-default-secondary">
             Hanya 5.000 pelanggan pertama yang ditampilkan; ringkasan di atas tetap mencakup semuanya.

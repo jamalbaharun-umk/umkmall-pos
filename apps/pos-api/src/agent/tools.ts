@@ -15,7 +15,12 @@ import {
   withRecipes,
 } from './hpp';
 import type { AgentIdempotency } from './idempotency';
-import { callRoute, type Loopback, type RouteAnswer } from './loopback';
+import {
+  callRoute,
+  fetchFile,
+  type Loopback,
+  type RouteAnswer,
+} from './loopback';
 import type { AgentUsage, CallContext } from './usage';
 
 // The MCP tools UMKMall's agent calls (UMK-1979, UMK-1980), shaped for New Teman AI: every tool carries a registry
@@ -198,6 +203,7 @@ export const AGENT_TOOL_NAMES = [
   'voucher_report',
   // Kesehatan usaha (plan 2026-12-08-001)
   'business_health',
+  'business_health_pdf',
 ] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
 
@@ -275,6 +281,7 @@ export const V3_SERVES: Record<AgentToolName, V3Solution[]> = {
   create_voucher: ['target-bisnis', 'konten-feed-9-kotak', 'caption-writer'],
   voucher_report: ['rapor-goal', 'target-bisnis'],
   business_health: ['rapor-goal', 'catatan-keuangan', 'target-bisnis'],
+  business_health_pdf: ['rapor-goal', 'catatan-keuangan'],
 };
 
 /** The recipe a `create_recipe` call carries: the recipe route's own checks, minus the product it is for. */
@@ -2062,6 +2069,39 @@ export function buildAgentServer(
       ),
     },
     async (a) => answer(await get('/reports/business-health', a as Query)),
+  );
+
+  tool(
+    'business_health_pdf',
+    {
+      description:
+        'The "Rapor usaha" PDF of business_health for a bank or lender, made on the owner\'s request: PDF/A-3b, Indonesian with English, income statement in SAK EMKM order, the position from POS records (not a balance sheet), the 7 measures with their limits and sources, and the figures attached as rapor-usaha.json and laba-rugi.csv. Sealed with the POS seal when the server has one (shows origin, never an audit). Out: filename, mimeType, base64, sha256, bytes, documentId, sealed. Give the file to the owner only; never send it to anyone yourself. months as in business_health.',
+      inputSchema: { months: z.enum(['6', '12', 'all']).optional() },
+      registry: reads(
+        'Rapor goal and Catatan Keuangan: a business report file the owner can hand to a bank',
+        '/kesehatan-usaha',
+      ),
+    },
+    async (a) => {
+      const f = await fetchFile(
+        ctx,
+        '/reports/business-health/pdf',
+        a as Query,
+      );
+      if (!f.ok) return refused(f.message);
+      const name = /filename="([^"]+)"/.exec(
+        f.headers.get('content-disposition') ?? '',
+      );
+      return ok({
+        filename: name?.[1] ?? 'rapor-usaha.pdf',
+        mimeType: 'application/pdf',
+        bytes: f.bytes.length,
+        sha256: createHash('sha256').update(f.bytes).digest('hex'),
+        documentId: f.headers.get('x-document-id'),
+        sealed: f.headers.get('x-document-sealed') === '1',
+        base64: f.bytes.toString('base64'),
+      });
+    },
   );
 
   return server;
