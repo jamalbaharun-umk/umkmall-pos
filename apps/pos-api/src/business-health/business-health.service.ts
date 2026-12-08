@@ -500,9 +500,11 @@ export class BusinessHealthService {
          where tenant_id = ${tenantId} and status in (${FINAL_LIST})
            and paid_at >= ${this.reports.bounds({ from: recordingFrom, to: today }, tz).start}) x
        where extract(isodow from d)::int <> all (${intArray(closed)})`);
-    const recordingShare = enoughHistory
-      ? ratioBps(n(recentRecording?.days), recordingCalendar)
-      : null;
+    // Shown with any history (V3-72b-01); the status is still gated below.
+    const recordingShare = ratioBps(
+      n(recentRecording?.days),
+      recordingCalendar,
+    );
 
     const badShare = ratioBps(kasbon.bad, kasbon.remaining);
     const oldShare = ratioBps(stock.oldValue, stock.value);
