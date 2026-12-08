@@ -66,6 +66,17 @@ type Fixtures = { store: Store; ownerPage: Page }
  * first-run guides so they never cover what a test clicks.
  */
 export const test = base.extend<Fixtures>({
+  // Every `page.goto` waits for React to hydrate the server-rendered page. Before that the inputs are plain HTML: text a
+  // test types is dropped when React takes over, which made search tests flaky on a loaded machine (Mac run, 8 Dec).
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page)
+    page.goto = async (url, options) => {
+      const answer = await goto(url, options)
+      await waitForHydration(page)
+      return answer
+    }
+    await use(page)
+  },
   store: async ({}, use) => {
     await use(storeOf(await newOwner()))
   },
@@ -75,6 +86,11 @@ export const test = base.extend<Fixtures>({
     await use(page)
   },
 })
+
+/** React marks the nodes it has hydrated with its own keys; the body has one once the whole document is React's. */
+export async function waitForHydration(page: Page) {
+  await page.waitForFunction(() => Object.keys(document.body).some((k) => k.startsWith('__react')))
+}
 
 /** Coach marks (UMK-2134) are kept per person on pos-api; a test that is not about them starts past every one. */
 export async function skipGuides(api: Api) {

@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -35,7 +35,11 @@ export default async function globalSetup() {
   for (const db of [POS_DB, PAY_DB]) {
     if (!/^[a-z][a-z0-9_]{0,62}$/.test(db)) throw new Error(`${db}: the e2e database must be a lower-case identifier`)
   }
-  if (POS_DB === 'pos') throw new Error('E2E_DB must not be the shared `pos` database')
+  // Both databases are wiped at every run, so neither may ever name a developer's or another suite's database.
+  for (const [name, db] of [['E2E_DB', POS_DB], ['E2E_PAY_DB', PAY_DB]]) {
+    if (!db.includes('e2e')) throw new Error(`${name} must name an e2e database (its name contains "e2e"), not ${db}`)
+  }
+  if (POS_DB === PAY_DB) throw new Error('E2E_DB and E2E_PAY_DB must be two databases')
   for (const dist of ['apps/pos-api/dist/main.js', 'apps/payment-api/dist/main.js', 'apps/pos-web/.output/server/index.mjs']) {
     if (!existsSync(path.join(ROOT, dist))) throw new Error(`${dist} is missing: run \`npx turbo build\` first`)
   }
@@ -49,49 +53,66 @@ export default async function globalSetup() {
   const devUserId = (devUser[0] as { id: string }).id
 
   mkdirSync(LOGS, { recursive: true })
-  const children: ChildProcess[] = []
-  children.push(
-    start('payment-api', ['apps/payment-api/dist/main.js'], {
-      NODE_ENV: 'test',
-      PORT: String(PORTS.paymentApi),
-      DATABASE_URL: dbUrl('payment_app', PAY_APP_KEY, PAY_DB),
-      PAYMENT_SERVICE_KEY: PAYMENT_KEY,
-      PAYMENT_ADAPTERS: 'fake',
-      PAYMENT_GATEWAY_MODE: 'fake',
-    }),
-  )
-  await waitFor(`${PAYMENT_API}/health`)
-  children.push(
-    start('pos-api', ['apps/pos-api/dist/main.js'], {
-      NODE_ENV: 'test',
-      PORT: String(PORTS.posApi),
-      DATABASE_URL: dbUrl('pos_app', POS_APP_KEY, POS_DB),
-      POS_SESSION_SECRET: SESSION_SECRET,
-      POS_SERVICE_KEY: SERVICE_KEY,
-      UMKMALL_WEB_URL: 'http://127.0.0.1:9',
-      POS_STORAGE_DIR: mkdtempSync(path.join(tmpdir(), 'pos-e2e-storage-')),
-      PAYMENT_API_URL: PAYMENT_API,
-      PAYMENT_SERVICE_KEY: PAYMENT_KEY,
-      // The suite drives the waiting sales itself; a background job would race it.
-      POS_PAYMENT_RECONCILE_INTERVAL_SECONDS: '0',
-      TZ: 'Asia/Jakarta',
-    }),
-  )
-  await waitFor(`${POS_API}/health`)
-  children.push(
-    start('pos-web', ['apps/pos-web/.output/server/index.mjs'], {
-      NODE_ENV: 'test',
-      PORT: String(PORTS.posWeb),
-      HOST: '127.0.0.1',
-      POS_API_URL: POS_API,
-      POS_WEB_URL: POS_WEB,
-      POS_DEV_USER_ID: devUserId,
-      TZ: 'Asia/Jakarta',
-    }),
-  )
-  await waitFor(`${POS_WEB}/`)
-  writeFileSync(PIDS_FILE, children.map((c) => c.pid).join('\n'))
+  // A file left by a run that was killed holds ids that may belong to other processes by now: forget it, kill nothing.
+  rmSync(PIDS_FILE, { force: true })
+  try {
+    await startStack(devUserId)
+  } catch (e) {
+    // Playwright skips the teardown when the setup throws: stop what did start, so no process outlives the run.
+    stopStack()
+    throw e
+  }
   process.env.E2E_DEV_USER_ID = devUserId
+}
+
+async function startStack(devUserId: string) {
+  start('payment-api', ['apps/payment-api/dist/main.js'], {
+    NODE_ENV: 'test',
+    PORT: String(PORTS.paymentApi),
+    DATABASE_URL: dbUrl('payment_app', PAY_APP_KEY, PAY_DB),
+    PAYMENT_SERVICE_KEY: PAYMENT_KEY,
+    PAYMENT_ADAPTERS: 'fake',
+    PAYMENT_GATEWAY_MODE: 'fake',
+  })
+  await waitFor(`${PAYMENT_API}/health`)
+  start('pos-api', ['apps/pos-api/dist/main.js'], {
+    NODE_ENV: 'test',
+    PORT: String(PORTS.posApi),
+    DATABASE_URL: dbUrl('pos_app', POS_APP_KEY, POS_DB),
+    POS_SESSION_SECRET: SESSION_SECRET,
+    POS_SERVICE_KEY: SERVICE_KEY,
+    UMKMALL_WEB_URL: 'http://127.0.0.1:9',
+    POS_STORAGE_DIR: mkdtempSync(path.join(tmpdir(), 'pos-e2e-storage-')),
+    PAYMENT_API_URL: PAYMENT_API,
+    PAYMENT_SERVICE_KEY: PAYMENT_KEY,
+    // The suite drives the waiting sales itself; a background job would race it.
+    POS_PAYMENT_RECONCILE_INTERVAL_SECONDS: '0',
+    TZ: 'Asia/Jakarta',
+  })
+  await waitFor(`${POS_API}/health`)
+  start('pos-web', ['apps/pos-web/.output/server/index.mjs'], {
+    NODE_ENV: 'test',
+    PORT: String(PORTS.posWeb),
+    HOST: '127.0.0.1',
+    POS_API_URL: POS_API,
+    POS_WEB_URL: POS_WEB,
+    POS_DEV_USER_ID: devUserId,
+    TZ: 'Asia/Jakarta',
+  })
+  await waitFor(`${POS_WEB}/`)
+}
+
+/** Stops every process of the stack whose id is in the pids file, then removes the file. */
+export function stopStack() {
+  if (!existsSync(PIDS_FILE)) return
+  for (const pid of readFileSync(PIDS_FILE, 'utf8').split('\n').filter(Boolean)) {
+    try {
+      process.kill(Number(pid), 'SIGTERM')
+    } catch {
+      // already gone
+    }
+  }
+  rmSync(PIDS_FILE, { force: true })
 }
 
 async function prepareDatabases() {
@@ -130,6 +151,8 @@ export async function adminSql<T>(db: string, work: (sql: postgres.Sql) => Promi
 function start(name: string, args: string[], env: Record<string, string>): ChildProcess {
   const log = createWriteStream(path.join(LOGS, `${name}.log`))
   const child = spawn(process.execPath, args, { cwd: ROOT, env: { PATH: process.env.PATH ?? '', ...env }, detached: false })
+  // Written as each process starts, so a startup that fails half way still leaves every id for stopStack.
+  if (child.pid) appendFileSync(PIDS_FILE, `${child.pid}\n`)
   child.stdout?.pipe(log)
   child.stderr?.pipe(log)
   child.on('exit', (code) => {
