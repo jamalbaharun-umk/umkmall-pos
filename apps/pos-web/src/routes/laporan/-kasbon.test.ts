@@ -32,6 +32,7 @@ describe('kasbon report wording (UMK-1964)', () => {
   it('reads the filter from the address, anything unknown is Semua', () => {
     expect(parseFilter('due')).toBe('due')
     expect(parseFilter('not_due')).toBe('not_due')
+    expect(parseFilter('bad')).toBe('bad')
     expect(parseFilter('late')).toBe('all')
     expect(parseFilter(undefined)).toBe('all')
   })
@@ -41,6 +42,7 @@ describe('kasbon report wording (UMK-1964)', () => {
     expect(emptyState('due', 0)).toMatchObject({ title: 'Belum ada kasbon', showAll: false })
     expect(emptyState('due', 3)).toMatchObject({ title: 'Tidak ada pelanggan yang jatuh tempo.', showAll: true })
     expect(emptyState('not_due', 3)).toMatchObject({ showAll: true })
+    expect(emptyState('bad', 3)).toMatchObject({ title: 'Tidak ada kasbon macet (telat lebih dari 90 hari).', showAll: true })
   })
 
   it('the dashboard card line', () => {

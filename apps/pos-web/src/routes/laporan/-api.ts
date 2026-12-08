@@ -1,7 +1,7 @@
 import { isRedirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { api } from '@/lib/api.server'
-import type { Unsold } from '@/lib/unsold'
+import { unsoldDaysOf, type Unsold, type UnsoldDays } from '@/lib/unsold'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
 import { periodRange, type BuyerSourceReport, type SourcePeriod } from './-asal-pembeli'
 import { asPromoSearch, chosenWindow, futureStartError, type Promo, type PromoResult, type PromoSearch } from './-hasil-promosi'
@@ -107,8 +107,12 @@ export const loadReport = createServerFn()
 
 /** R10 r10-a8-02 "Tidak laku 30 hari" on Laporan produk, for one category or all. */
 export const loadUnsold = createServerFn()
-  .validator((category: string | undefined) => category)
-  .handler(({ data }) => load<Unsold>(`/reports/unsold${data ? `?category=${encodeURIComponent(data)}` : ''}`))
+  .validator((d: { category?: string; days: UnsoldDays }) => ({ category: d.category, days: unsoldDaysOf(d.days) }))
+  .handler(({ data }) => {
+    const q = new URLSearchParams({ days: String(data.days) })
+    if (data.category) q.set('category', data.category)
+    return load<Unsold>(`/reports/unsold?${q}`)
+  })
 
 export const loadSettings = createServerFn().handler(() => load<{ timezone: string }>('/reports/settings'))
 

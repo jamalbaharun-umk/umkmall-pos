@@ -9,6 +9,7 @@ export const REPORT_LINKS: { href: string; label: string }[] = [
   { href: '/laporan/kasbon', label: 'Laporan kasbon' },
   { href: '/laporan/asal-pembeli', label: 'Omzet per asal pembeli' },
   { href: '/laporan/hasil-promosi', label: 'Hasil promosi' },
+  { href: '/kesehatan-usaha', label: 'Kesehatan usaha' },
 ]
 
 /** The dropdown's value for a path: the report it is, or its parent page (kasbon of one customer → Laporan kasbon). */

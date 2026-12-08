@@ -7,7 +7,7 @@ import { Card } from '@umkmall/ui/compositions'
 import { Alert, Badge, Button, Chip, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField, Select } from '@umkmall/ui/primitives'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadReport, loadUnsold, rupiah, type FieldErrors, type Report } from './-api'
-import { UNSOLD_TITLE, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue, type Unsold } from '@/lib/unsold'
+import { unsoldDaysOf, unsoldTitle, unsoldDetail, unsoldEmpty, unsoldFooter, unsoldValue, type Unsold, type UnsoldDays } from '@/lib/unsold'
 import { cardLayout, cashDiff, checkRange, QUICK_RANGES, quickRange, REPORTS, soloReport, type CashierSummary, type Column, type ReportDef } from './-reports'
 import { useSolo } from '@/components/shell'
 import { ReportError, ReportLayout, ReportPending } from './-ui'
@@ -18,7 +18,7 @@ import { downloadPdf } from './-pdf-download'
 import { rangeLabel } from './-pdf'
 import { KIND_BY_JENIS } from './-visuals'
 
-type Search = { from?: string; to?: string; cashier?: string; category?: string; shiftCashier?: string } & PageSearch
+type Search = { from?: string; to?: string; cashier?: string; category?: string; shiftCashier?: string; unsold?: UnsoldDays } & PageSearch
 
 export const Route = createFileRoute('/laporan/$jenis')({
   validateSearch: (s): Search => ({
@@ -27,6 +27,8 @@ export const Route = createFileRoute('/laporan/$jenis')({
     ...(typeof s.cashier === 'string' && s.cashier ? { cashier: s.cashier } : {}),
     ...(typeof s.category === 'string' && s.category ? { category: s.category } : {}),
     ...(typeof s.shiftCashier === 'string' && s.shiftCashier ? { shiftCashier: s.shiftCashier } : {}),
+    // "Kesehatan usaha" links to stock unsold for 180 days (design 72).
+    ...(unsoldDaysOf(s.unsold) !== 30 ? { unsold: unsoldDaysOf(s.unsold) } : {}),
     page: pageOf(s.page),
     perPage: perPageOf(s.perPage),
   }),
@@ -89,7 +91,7 @@ function ReportPage() {
           {/* The charts are for the whole store; beside a one-cashier table they would not add up. */}
           {!search.cashier && !result.data.category && <ReportVisuals kind={KIND_BY_JENIS[jenis]} query={{ from: result.data.from, to: result.data.to }} />}
           <Printable def={def} report={result.data} />
-          {def.kind === 'products' && <UnsoldSection category={result.data.category ?? null} />}
+          {def.kind === 'products' && <UnsoldSection category={result.data.category ?? null} days={search.unsold ?? 30} />}
         </>
       ) : (
         <RangeForm jenis={jenis} from={search.from ?? ''} to={search.to ?? ''} serverErrors={result.errors ?? { _: result.error }} />
@@ -472,7 +474,7 @@ function CategoryTotals({ name, totals }: { name: string; totals: NonNullable<Re
  * R10 r10-a8-02: stock that sold nothing in the last 30 days, most money held first. It does not follow the date range
  * above (always the last 30 days), only the category.
  */
-function UnsoldSection({ category }: { category: { id: string; name: string } | null }) {
+function UnsoldSection({ category, days }: { category: { id: string; name: string } | null; days: UnsoldDays }) {
   type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: Unsold }
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -480,13 +482,13 @@ function UnsoldSection({ category }: { category: { id: string; name: string } | 
   useEffect(() => {
     let live = true
     setState({ status: 'loading' })
-    loadUnsold({ data: id })
+    loadUnsold({ data: { category: id, days } })
       .then((r) => live && setState(r.ok ? { status: 'ready', data: r.data } : { status: 'error', message: r.error }))
       .catch(() => live && setState({ status: 'error', message: 'Gagal memuat barang yang tidak laku, coba lagi.' }))
     return () => {
       live = false
     }
-  }, [id, attempt])
+  }, [id, days, attempt])
   // The dashboard card links here (#tidak-laku); the section fills in after the page, so scroll once it has its content.
   const scrolled = useRef(false)
   useEffect(() => {
@@ -514,9 +516,9 @@ function UnsoldSection({ category }: { category: { id: string; name: string } | 
   return (
     <Card id="tidak-laku" variant="outlined" padding="medium" className="mt-4 scroll-mt-20 print:hidden">
       <header className="mb-3">
-        <h2 className="text-lg font-semibold text-default-primary">{UNSOLD_TITLE}</h2>
+        <h2 className="text-lg font-semibold text-default-primary">{unsoldTitle(days)}</h2>
         <p className="text-sm text-default-secondary">
-          Barang yang masih ada stoknya tetapi tidak terjual 30 hari terakhir{category ? ` di kategori ${category.name}` : ''}.
+          Barang yang masih ada stoknya tetapi tidak terjual {days} hari terakhir{category ? ` di kategori ${category.name}` : ''}.
           Nilainya dihitung dengan harga beli. Barang yang baru ditambahkan bulan ini belum dihitung.
         </p>
       </header>
@@ -533,7 +535,7 @@ function UnsoldSection({ category }: { category: { id: string; name: string } | 
         </div>
       ) : state.data.rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-default-secondary [overflow-wrap:anywhere]">
-          {unsoldEmpty(state.data.stocked, category?.name)}
+          {unsoldEmpty(state.data.stocked, category?.name, days)}
         </p>
       ) : (
         <>

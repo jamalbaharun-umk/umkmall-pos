@@ -12,6 +12,7 @@ import {
   Database,
   Factory,
   FileText,
+  HeartPulse,
   HandCoins,
   Layers,
   LayoutDashboard,
@@ -99,6 +100,8 @@ export const NAV: NavGroup[] = [
       // V3-08 (design 68): revenue per buyer source the till recorded.
       { to: '/laporan/asal-pembeli', label: 'Omzet per asal pembeli', icon: FileText, permission: 'reports.view' },
       { to: '/laporan/hasil-promosi', label: 'Hasil promosi', icon: FileText, permission: 'reports.view' },
+      // Design 72: seven measures against a written standard, the store's own health report.
+      { to: '/kesehatan-usaha', label: 'Kesehatan usaha', icon: HeartPulse, permission: 'reports.view' },
     ],
   },
   { items: [{ to: '/voucher', label: 'Voucher', icon: TicketPercent, permission: 'vouchers.manage' }] },

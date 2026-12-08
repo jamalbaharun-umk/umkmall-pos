@@ -313,5 +313,6 @@ export class PurchaseRefundsController {
   imports: [StockModule, ShiftsModule],
   controllers: [PurchasingController, PurchaseRefundsController],
   providers: [PurchasingService, PurchasePaymentsService],
+  exports: [PurchasingService],
 })
 export class PurchasingModule {}

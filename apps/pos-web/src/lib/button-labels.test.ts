@@ -32,7 +32,7 @@ describe('button labels', () => {
     expect(src).not.toContain('SCROLL_ROW')
     // R10 g69-14: every tab is a 44 px target.
     const tabs = src.match(/className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2/g) ?? []
-    expect(tabs.length).toBe(7)
-    expect(src.match(/<Link /g)?.length).toBe(7)
+    expect(tabs.length).toBe(8)
+    expect(src.match(/<Link /g)?.length).toBe(8)
   })
 })

@@ -18,6 +18,7 @@ import { ReceivablesReportService } from './receivables-report.service';
 import {
   CashierQuery,
   CategoryQuery,
+  UnsoldQuery,
   DashboardQuery,
   DateRange,
   ReceivablesCsvQuery,
@@ -280,6 +281,7 @@ export class ReportsController {
   unsold(@CurrentSession() s: PosSession, @Query() q: unknown) {
     return this.reports.unsold(s.tenantId, {
       categoryId: parse(CategoryQuery, q).category,
+      days: parse(UnsoldQuery, q).days,
     });
   }
 

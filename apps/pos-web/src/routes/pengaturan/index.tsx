@@ -12,6 +12,7 @@ import { useCan, useIsOwner, useSoloStatus } from '@/components/shell'
 import { DailyTargetForm } from '../ringkasan/-target-form'
 import { SetupBoard } from '../ringkasan/-panels'
 import { appSettingsPayload } from './-app-settings'
+import { ClosedDaysCard } from './-closed-days'
 import { GENERIC_ERROR, placeErrors } from '@/lib/refusal'
 import { shrinkImage } from '@/lib/shrink-image'
 import { IMAGE_ERROR, splitImages, storeProfileErrors, taxToBps, type Errors } from '@/lib/validate'
@@ -85,6 +86,7 @@ function SettingsPage() {
             <ScanBeepCard />
             <BuyerSourceCard enabled={buyerSourceEnabled} />
             {owner && <DailyTargetForm />}
+            {owner && <ClosedDaysCard />}
           </TabsContent>
           <TabsContent value="tentang">
             <Panel className="mt-4 flex flex-col gap-2 p-6 text-sm text-default-secondary">
