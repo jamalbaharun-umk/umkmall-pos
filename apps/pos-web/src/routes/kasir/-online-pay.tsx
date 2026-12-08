@@ -687,8 +687,10 @@ export function OnlineWait({
                     Penjualan kasir lain: hanya kasirnya yang bisa menggantinya ke tunai. Anda tetap bisa mengecek atau membatalkannya.
                   </p>
                 )}
-                {/* Stacked on a phone, "Ganti ke tunai" on top (the reversed column puts the last child first). */}
-                <ActionRow>
+                {/* Stacked at every width, "Ganti ke tunai" on top (the reversed column puts the last child first): three
+                    natural-width buttons do not fit the dialog's row from `sm`, and the row pushed "Batalkan pembayaran"
+                    out of the dialog, under the overlay, where it could not be pressed (found by the browser e2e suite). */}
+                <ActionRow stacked>
                   <Button width="auto" type="text" color="danger" disabled={busy !== null} onClick={askCancel}>
                     {expiredOpen ? 'Batalkan penjualan' : 'Batalkan pembayaran'}
                   </Button>

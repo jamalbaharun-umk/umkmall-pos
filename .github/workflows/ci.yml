@@ -43,3 +43,44 @@ jobs:
         run: npx turbo test
       - name: Build
         run: npx turbo build
+
+  # Browser end-to-end suite (UMK-1975, plan docs/plans/2026-12-08-001): the built pos-web, pos-api and payment-api
+  # (fake gateway) against their own databases, driven by Playwright on a desktop and a phone viewport.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pos
+          POSTGRES_PASSWORD: pos
+          POSTGRES_DB: pos
+        ports: ['5544:5432']
+        options: >-
+          --health-cmd "pg_isready -U pos" --health-interval 2s --health-retries 20
+    env:
+      PGTEST_HOST: localhost:5544
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the Playwright browser
+        run: npx -w pos-web playwright install --with-deps chromium
+      - name: Build
+        run: npx turbo build
+      - name: Browser e2e
+        run: npm run e2e -w pos-web
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            apps/pos-web/playwright-report
+            apps/pos-web/test-results
+          retention-days: 7

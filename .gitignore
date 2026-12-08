@@ -14,3 +14,7 @@ coverage/
 
 # Built by apps/pos-api/scripts/bundle-charts.mjs (the report PDF charts)
 apps/pos-api/generated/
+
+# Browser e2e suite (apps/pos-web/e2e)
+apps/pos-web/test-results/
+apps/pos-web/playwright-report/
