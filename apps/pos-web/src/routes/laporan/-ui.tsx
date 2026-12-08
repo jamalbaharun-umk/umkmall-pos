@@ -52,6 +52,9 @@ export function ReportLayout({ title, children, actions }: { title: string; chil
         <Link to="/laporan/hasil-promosi" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
           Hasil promosi
         </Link>
+        <Link to="/kesehatan-usaha" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 py-2 hover:bg-weak-brand" activeProps={{ className: 'bg-weak-brand font-medium text-default-brand' }} inactiveProps={{ className: 'text-default-primary' }}>
+          Kesehatan usaha
+        </Link>
       </nav>
       <QueuedSalesBadge />
       {children}

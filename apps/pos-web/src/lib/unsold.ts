@@ -25,6 +25,15 @@ export type Unsold = {
 
 export const UNSOLD_TITLE = 'Tidak laku 30 hari'
 
+/** The windows a link may ask for ("Kesehatan usaha" links to 180); 30 is the default. */
+export const UNSOLD_WINDOWS = [30, 60, 90, 180] as const
+export type UnsoldDays = (typeof UNSOLD_WINDOWS)[number]
+export const unsoldDaysOf = (v: unknown): UnsoldDays => {
+  const n = Number(v)
+  return (UNSOLD_WINDOWS as readonly number[]).includes(n) ? (n as UnsoldDays) : 30
+}
+export const unsoldTitle = (days: UnsoldDays = 30) => `Tidak laku ${days} hari`
+
 /** "Terakhir terjual 2 Okt 2026", or "Belum pernah terjual" for an item no receipt ever carried. */
 export function lastSoldText(day: string | null): string {
   return day ? `Terakhir terjual ${formatDay(day)}` : 'Belum pernah terjual'
@@ -50,7 +59,9 @@ export function unsoldValue(value: number): string {
  * The empty list's words (R10 g69-11): no stocked goods at all is not the same as everything selling.
  * `category` is the picked category's name, if any.
  */
-export function unsoldEmpty(stocked: number, category?: string): string {
+export function unsoldEmpty(stocked: number, category?: string, days: UnsoldDays = 30): string {
   if (stocked === 0) return category ? `Tidak ada barang berstok di kategori ${category}.` : 'Belum ada barang yang punya stok.'
-  return 'Semua barang berstok terjual dalam 30 hari terakhir atau baru ditambahkan bulan ini.'
+  return days === 30
+    ? 'Semua barang berstok terjual dalam 30 hari terakhir atau baru ditambahkan bulan ini.'
+    : `Semua barang berstok terjual dalam ${days} hari terakhir atau baru ditambahkan.`
 }
