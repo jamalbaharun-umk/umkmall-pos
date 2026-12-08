@@ -95,7 +95,8 @@ describe('business health report', () => {
     ) as {
       documentId: string;
       totals: { revenue: number };
-      monthly: unknown[];
+      monthly: object[];
+      metrics: object[];
     };
 
   const pdfOf = async (auth: string, query = '') =>
@@ -390,7 +391,45 @@ describe('business health report', () => {
     expect(text).not.toContain('/ByteRange');
     const json = attachedJson(pdf);
     expect(json.totals).toEqual(six.totals);
-    expect(json.monthly).toEqual(six.monthly);
+    expect(json.monthly.map((m) => ({ ...m, partial: false }))).toEqual(
+      six.monthly,
+    );
+    // Allow-list: only the named keys reach the bank file (no product names from `margin`, no `basis`).
+    expect(Object.keys(json).sort()).toEqual(
+      [
+        'audited',
+        'creditScore',
+        'currency',
+        'dataQuality',
+        'definitionsVersion',
+        'documentId',
+        'history',
+        'kasbon',
+        'metrics',
+        'monthly',
+        'overall',
+        'period',
+        'position',
+        'recording',
+        'schema',
+        'stock',
+        'store',
+        'timezone',
+        'totals',
+      ].sort(),
+    );
+    expect(Object.keys(json.metrics[0]).sort()).toEqual(
+      [
+        'basis',
+        'detail',
+        'key',
+        'label',
+        'status',
+        'statusLabel',
+        'value',
+        'valueBps',
+      ].sort(),
+    );
     expect(streams(pdf).some((x) => x.startsWith('\ufeffmonth;revenue'))).toBe(
       true,
     );

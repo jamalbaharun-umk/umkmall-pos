@@ -71,7 +71,80 @@ const MONTHS = [
 const monthLabel = (m: string) =>
   `${MONTHS[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 
-/** The figures of the report as data, for the attached JSON (no customer name or phone: the report has none). */
+/** Copies only the named keys, so a field added to the report later stays out of the bank file until listed here. */
+function pick<T extends object, K extends keyof T>(o: T, keys: readonly K[]) {
+  const out = {} as Pick<T, K>;
+  for (const k of keys) out[k] = o[k];
+  return out;
+}
+
+const METRIC_KEYS = [
+  'key',
+  'label',
+  'status',
+  'statusLabel',
+  'basis',
+  'valueBps',
+  'value',
+  'detail',
+] as const;
+const MONTH_KEYS = [
+  'month',
+  'from',
+  'to',
+  'salesCount',
+  'revenue',
+  'cost',
+  'grossProfit',
+  'shrinkage',
+  'expenses',
+  'netProfit',
+  'marginBps',
+  'recordingDays',
+  'calendarDays',
+  'openDays',
+] as const;
+const STOCK_KEYS = [
+  'value',
+  'items',
+  'oldValue',
+  'oldProducts',
+  'oldDays',
+  'daysOfStock',
+] as const;
+const KASBON_KEYS = [
+  'remaining',
+  'openCount',
+  'late',
+  'lateCount',
+  'bad',
+  'badCount',
+  'badDays',
+  'averageDaysToPay',
+  'settledCount',
+] as const;
+const BUCKET_KEYS = [
+  'current',
+  'late1To90',
+  'late91To120',
+  'late121To180',
+  'lateOver180',
+] as const;
+const QUALITY_KEYS = [
+  'revenue',
+  'salesCount',
+  'manualPriceCount',
+  'voidCount',
+  'lineSales',
+  'noCostSales',
+  'windowDays',
+] as const;
+const METHOD_KEYS = ['cash', 'debit', 'wallet', 'online', 'kasbon'] as const;
+
+/**
+ * The figures of the report as data, for the attached JSON. Every key is named (allow-list): no customer name or
+ * phone, no product name, nothing the report gains later without a decision to send it to a lender.
+ */
 export function healthJson(
   r: HealthReport,
   store: { name: string; ownerName: string | null },
@@ -86,19 +159,52 @@ export function healthJson(
         currency: 'IDR',
         timezone: r.timezone,
         period: { from: r.from, to: r.to, months: r.months },
-        store,
+        store: { name: store.name, ownerName: store.ownerName },
         audited: false,
         creditScore: false,
         overall: r.overall,
-        metrics: r.metrics,
-        monthly: r.monthly,
-        totals: r.totals,
-        stock: r.stock,
-        kasbon: r.kasbon,
-        recording: r.recording,
-        dataQuality: r.dataQuality,
-        position: r.position,
-        history: r.history,
+        metrics: r.metrics.map((m) => pick(m, METRIC_KEYS)),
+        monthly: r.monthly.map((m) => pick(m, MONTH_KEYS)),
+        totals: pick(r.totals, [
+          'revenue',
+          'grossProfit',
+          'netProfit',
+          'marginBps',
+        ]),
+        stock: {
+          ...pick(r.stock, STOCK_KEYS),
+          aging: r.stock.aging.map((a) =>
+            pick(a, ['days', 'value', 'products']),
+          ),
+        },
+        kasbon: {
+          ...pick(r.kasbon, KASBON_KEYS),
+          buckets: pick(r.kasbon.buckets, BUCKET_KEYS),
+        },
+        recording: pick(r.recording, [
+          'days',
+          'openDays',
+          'windowDays',
+          'closedWeekdays',
+        ]),
+        dataQuality: {
+          ...pick(r.dataQuality, QUALITY_KEYS),
+          revenueByMethod: pick(r.dataQuality.revenueByMethod, METHOD_KEYS),
+        },
+        position: pick(r.position, [
+          'asOf',
+          'storeCash',
+          'stock',
+          'kasbon',
+          'supplierDebt',
+        ]),
+        history: pick(r.history, [
+          'firstSaleDay',
+          'days',
+          'enough',
+          'daysUntilEnough',
+          'sixMonths',
+        ]),
       },
       null,
       2,
