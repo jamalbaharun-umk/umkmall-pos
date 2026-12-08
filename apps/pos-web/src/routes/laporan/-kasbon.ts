@@ -3,7 +3,8 @@ import type { FailureLike } from '@/lib/describe-error'
 // Pure helpers of the kasbon report (UMK-1964, design feature 28). pos-api computes every number and the store-day
 // status; these only word them.
 
-export type KasbonFilter = 'all' | 'due' | 'not_due'
+// `bad`: "Macet", late more than 90 days (the business health report links here).
+export type KasbonFilter = 'all' | 'due' | 'not_due' | 'bad'
 export type KasbonStatus = 'due' | 'not_due'
 
 export type KasbonSummary = {
@@ -48,9 +49,10 @@ export const FILTERS: { value: KasbonFilter; label: string }[] = [
   { value: 'all', label: 'Semua' },
   { value: 'due', label: 'Jatuh tempo' },
   { value: 'not_due', label: 'Belum jatuh tempo' },
+  { value: 'bad', label: 'Macet' },
 ]
 
-export const parseFilter = (v: unknown): KasbonFilter => (v === 'due' || v === 'not_due' ? v : 'all')
+export const parseFilter = (v: unknown): KasbonFilter => (v === 'due' || v === 'not_due' || v === 'bad' ? v : 'all')
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
 
@@ -80,7 +82,12 @@ export function emptyState(filter: KasbonFilter, customers: number): { title: st
   if (customers === 0 || filter === 'all')
     return { title: 'Belum ada kasbon', body: 'Penjualan kasbon akan muncul di sini.', showAll: false }
   return {
-    title: filter === 'due' ? 'Tidak ada pelanggan yang jatuh tempo.' : 'Tidak ada pelanggan yang belum jatuh tempo.',
+    title:
+      filter === 'due'
+        ? 'Tidak ada pelanggan yang jatuh tempo.'
+        : filter === 'bad'
+          ? 'Tidak ada kasbon macet (telat lebih dari 90 hari).'
+          : 'Tidak ada pelanggan yang belum jatuh tempo.',
     body: 'Pilih Tampilkan semua untuk melihat semua pelanggan yang masih berhutang.',
     showAll: true,
   }

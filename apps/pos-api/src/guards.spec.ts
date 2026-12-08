@@ -92,6 +92,7 @@ describe('repo guards', () => {
         'GET /insights/goal-outcome',
         'GET /insights/promo-candidates',
         'GET /insights/vouchers',
+        'GET /reports/business-health',
         'GET /reports/dashboard',
         'GET /reports/products',
         'GET /reports/profit-loss',
@@ -476,6 +477,8 @@ describe('repo guards', () => {
       path.join('summaries', 'summaries.service.ts'),
       path.join('reports', 'export', 'trend.service.ts'),
       path.join('reports', 'export', 'visuals.service.ts'),
+      // Kesehatan usaha (plan 2026-12-08-001): receipts only.
+      path.join('business-health', 'business-health.service.ts'),
     ]) {
       const text = files.find((x) => x.f === f)!.text;
       expect(text).toContain('FINAL_SALE_STATUSES');
@@ -492,6 +495,8 @@ describe('repo guards', () => {
       path.join('agent', 'ledger.controller.ts'),
       // UMK-1960: one sale by id, just completed, for its event's kinds (no aggregate).
       path.join('analytics', 'analytics.ts'),
+      // Kesehatan usaha: receipts only (`FINAL_SALE_STATUSES`).
+      path.join('business-health', 'business-health.service.ts'),
       // V3-08 omzet per asal pembeli: completed sales only (`status = 'completed'`, voided sales left out).
       path.join('buyer-sources', 'buyer-sources.controller.ts'),
       // V3 insights: completed sales only, the daily target by FINAL_SALE_STATUSES.

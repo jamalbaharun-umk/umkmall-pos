@@ -190,6 +190,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Bandingkan omzet dan pesanan selama promo dengan hari sebelum promo.',
     'Pilih promosi atau ubah tanggal; kedua rentang selalu sama panjang.',
   ),
+  '/kesehatan-usaha': screen(
+    'Kesehatan usaha',
+    'Lihat seberapa sehat usaha Anda menurut tujuh ukuran dengan batas tertulis.',
+    'Mulai dari ukuran yang Perlu diperbaiki, lalu ketuk tautannya untuk membereskan.',
+  ),
   '/laporan/kasbon': screen(
     'Laporan kasbon',
     'Lihat siapa yang masih berutang, berapa, dan siapa yang terlambat.',

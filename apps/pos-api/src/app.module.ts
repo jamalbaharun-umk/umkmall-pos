@@ -39,6 +39,7 @@ import { OnboardingModule } from './onboarding/onboarding.controller';
 import { GuidesModule } from './guides/guides.controller';
 import { ProductionModule } from './production/production.controller';
 import { HelperModule } from './helper/helper.controller';
+import { BusinessHealthModule } from './business-health/business-health.controller';
 import { HealthController } from './health/health.controller';
 import { SessionGuard } from './tenancy/session.guard';
 import { TenancyController } from './tenancy/tenancy.controller';
@@ -66,6 +67,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     StoreCashModule,
     CashCorrectionsModule,
     ExpensesModule,
+    BusinessHealthModule,
     PurgeModule,
     StoreModule,
     SummariesModule,

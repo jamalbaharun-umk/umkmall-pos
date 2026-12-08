@@ -338,7 +338,7 @@ export class ReportPdfService {
       const b = new PdfBuilder({
         ...who,
         title: 'Laporan kasbon',
-        period: `Per ${dateLabel(sum.today)} · ${filter === 'due' ? 'yang sudah jatuh tempo' : filter === 'not_due' ? 'yang belum jatuh tempo' : 'semua yang belum lunas'}`,
+        period: `Per ${dateLabel(sum.today)} · ${filter === 'due' ? 'yang sudah jatuh tempo' : filter === 'bad' ? 'yang macet, telat lebih dari 90 hari' : filter === 'not_due' ? 'yang belum jatuh tempo' : 'semua yang belum lunas'}`,
       });
       b.summary([
         { label: 'Total kasbon', value: rp(sum.totalRest), strong: true },

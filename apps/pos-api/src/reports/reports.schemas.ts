@@ -73,6 +73,14 @@ export const CashierQuery = z.object({
 export type ReportCashier = { id: string; agent: boolean };
 
 /** Product report and "Tidak laku": one category. Empty or missing means every product. */
+/** "Tidak laku N hari": the windows the business health report shows (30 by default). */
+export const UnsoldQuery = z.object({
+  days: z
+    .enum(['30', '60', '90', '180'])
+    .default('30')
+    .transform((d) => Number(d)),
+});
+
 export const CategoryQuery = z.object({
   category: z.preprocess(
     (v) => (v === undefined || asText(v) === '' ? undefined : asText(v)),
@@ -113,7 +121,8 @@ export type DateRange = z.infer<typeof DateRange>;
 export type Period = (typeof PERIODS)[number];
 
 /** UMK-1964 kasbon report: which customers to list, by the status of their open kasbon. */
-export const RECEIVABLE_FILTERS = ['all', 'due', 'not_due'] as const;
+// `bad`: late more than BAD_KASBON_DAYS ("Kasbon macet", business health).
+export const RECEIVABLE_FILTERS = ['all', 'due', 'not_due', 'bad'] as const;
 export type ReceivableFilter = (typeof RECEIVABLE_FILTERS)[number];
 export const ReceivablesQuery = z.object({
   filter: z.preprocess(

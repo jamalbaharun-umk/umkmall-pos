@@ -20,6 +20,8 @@ import { Route as KasirIndexRouteImport } from './routes/kasir/index'
 import { Route as KasirKasLaciRouteImport } from './routes/kasir/kas-laci'
 import { Route as KasirMasukRouteImport } from './routes/kasir/masuk'
 import { Route as KasirTutupRouteImport } from './routes/kasir/tutup'
+import { Route as KesehatanUsahaIndexRouteImport } from './routes/kesehatan-usaha/index'
+import { Route as KesehatanUsahaCsvRouteImport } from './routes/kesehatan-usaha/csv'
 import { Route as LaporanIndexRouteImport } from './routes/laporan/index'
 import { Route as LaporanJenisRouteImport } from './routes/laporan/$jenis'
 import { Route as LaporanAsalPembeliRouteImport } from './routes/laporan/asal-pembeli'
@@ -142,6 +144,16 @@ const KasirMasukRoute = KasirMasukRouteImport.update({
 const KasirTutupRoute = KasirTutupRouteImport.update({
   id: '/kasir/tutup',
   path: '/kasir/tutup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KesehatanUsahaIndexRoute = KesehatanUsahaIndexRouteImport.update({
+  id: '/kesehatan-usaha/',
+  path: '/kesehatan-usaha/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KesehatanUsahaCsvRoute = KesehatanUsahaCsvRouteImport.update({
+  id: '/kesehatan-usaha/csv',
+  path: '/kesehatan-usaha/csv',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaporanIndexRoute = LaporanIndexRouteImport.update({
@@ -499,6 +511,7 @@ export interface FileRoutesByFullPath {
   '/kasir/kas-laci': typeof KasirKasLaciRoute
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
+  '/kesehatan-usaha/csv': typeof KesehatanUsahaCsvRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
@@ -532,6 +545,7 @@ export interface FileRoutesByFullPath {
   '/catalog/': typeof CatalogIndexRoute
   '/kas-toko/': typeof KasTokoIndexRoute
   '/kasir/': typeof KasirIndexRoute
+  '/kesehatan-usaha/': typeof KesehatanUsahaIndexRoute
   '/laporan/': typeof LaporanIndexRoute
   '/metode-pembayaran/': typeof MetodePembayaranIndexRoute
   '/mulai/': typeof MulaiIndexRoute
@@ -580,6 +594,7 @@ export interface FileRoutesByTo {
   '/kasir/kas-laci': typeof KasirKasLaciRoute
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
+  '/kesehatan-usaha/csv': typeof KesehatanUsahaCsvRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
@@ -613,6 +628,7 @@ export interface FileRoutesByTo {
   '/catalog': typeof CatalogIndexRoute
   '/kas-toko': typeof KasTokoIndexRoute
   '/kasir': typeof KasirIndexRoute
+  '/kesehatan-usaha': typeof KesehatanUsahaIndexRoute
   '/laporan': typeof LaporanIndexRoute
   '/metode-pembayaran': typeof MetodePembayaranIndexRoute
   '/mulai': typeof MulaiIndexRoute
@@ -662,6 +678,7 @@ export interface FileRoutesById {
   '/kasir/kas-laci': typeof KasirKasLaciRoute
   '/kasir/masuk': typeof KasirMasukRoute
   '/kasir/tutup': typeof KasirTutupRoute
+  '/kesehatan-usaha/csv': typeof KesehatanUsahaCsvRoute
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
@@ -695,6 +712,7 @@ export interface FileRoutesById {
   '/catalog/': typeof CatalogIndexRoute
   '/kas-toko/': typeof KasTokoIndexRoute
   '/kasir/': typeof KasirIndexRoute
+  '/kesehatan-usaha/': typeof KesehatanUsahaIndexRoute
   '/laporan/': typeof LaporanIndexRoute
   '/metode-pembayaran/': typeof MetodePembayaranIndexRoute
   '/mulai/': typeof MulaiIndexRoute
@@ -745,6 +763,7 @@ export interface FileRouteTypes {
     | '/kasir/kas-laci'
     | '/kasir/masuk'
     | '/kasir/tutup'
+    | '/kesehatan-usaha/csv'
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
@@ -778,6 +797,7 @@ export interface FileRouteTypes {
     | '/catalog/'
     | '/kas-toko/'
     | '/kasir/'
+    | '/kesehatan-usaha/'
     | '/laporan/'
     | '/metode-pembayaran/'
     | '/mulai/'
@@ -826,6 +846,7 @@ export interface FileRouteTypes {
     | '/kasir/kas-laci'
     | '/kasir/masuk'
     | '/kasir/tutup'
+    | '/kesehatan-usaha/csv'
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
@@ -859,6 +880,7 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/kas-toko'
     | '/kasir'
+    | '/kesehatan-usaha'
     | '/laporan'
     | '/metode-pembayaran'
     | '/mulai'
@@ -907,6 +929,7 @@ export interface FileRouteTypes {
     | '/kasir/kas-laci'
     | '/kasir/masuk'
     | '/kasir/tutup'
+    | '/kesehatan-usaha/csv'
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
@@ -940,6 +963,7 @@ export interface FileRouteTypes {
     | '/catalog/'
     | '/kas-toko/'
     | '/kasir/'
+    | '/kesehatan-usaha/'
     | '/laporan/'
     | '/metode-pembayaran/'
     | '/mulai/'
@@ -989,6 +1013,7 @@ export interface RootRouteChildren {
   KasirKasLaciRoute: typeof KasirKasLaciRoute
   KasirMasukRoute: typeof KasirMasukRoute
   KasirTutupRoute: typeof KasirTutupRoute
+  KesehatanUsahaCsvRoute: typeof KesehatanUsahaCsvRoute
   LaporanJenisRoute: typeof LaporanJenisRoute
   LaporanAsalPembeliRoute: typeof LaporanAsalPembeliRoute
   LaporanHasilPromosiRoute: typeof LaporanHasilPromosiRoute
@@ -1022,6 +1047,7 @@ export interface RootRouteChildren {
   CatalogIndexRoute: typeof CatalogIndexRoute
   KasTokoIndexRoute: typeof KasTokoIndexRoute
   KasirIndexRoute: typeof KasirIndexRoute
+  KesehatanUsahaIndexRoute: typeof KesehatanUsahaIndexRoute
   LaporanIndexRoute: typeof LaporanIndexRoute
   MetodePembayaranIndexRoute: typeof MetodePembayaranIndexRoute
   MulaiIndexRoute: typeof MulaiIndexRoute
@@ -1139,6 +1165,20 @@ declare module '@tanstack/react-router' {
       path: '/kasir/tutup'
       fullPath: '/kasir/tutup'
       preLoaderRoute: typeof KasirTutupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kesehatan-usaha/': {
+      id: '/kesehatan-usaha/'
+      path: '/kesehatan-usaha'
+      fullPath: '/kesehatan-usaha/'
+      preLoaderRoute: typeof KesehatanUsahaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kesehatan-usaha/csv': {
+      id: '/kesehatan-usaha/csv'
+      path: '/kesehatan-usaha/csv'
+      fullPath: '/kesehatan-usaha/csv'
+      preLoaderRoute: typeof KesehatanUsahaCsvRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/laporan/': {
@@ -1629,6 +1669,7 @@ const rootRouteChildren: RootRouteChildren = {
   KasirKasLaciRoute: KasirKasLaciRoute,
   KasirMasukRoute: KasirMasukRoute,
   KasirTutupRoute: KasirTutupRoute,
+  KesehatanUsahaCsvRoute: KesehatanUsahaCsvRoute,
   LaporanJenisRoute: LaporanJenisRoute,
   LaporanAsalPembeliRoute: LaporanAsalPembeliRoute,
   LaporanHasilPromosiRoute: LaporanHasilPromosiRoute,
@@ -1662,6 +1703,7 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogIndexRoute: CatalogIndexRoute,
   KasTokoIndexRoute: KasTokoIndexRoute,
   KasirIndexRoute: KasirIndexRoute,
+  KesehatanUsahaIndexRoute: KesehatanUsahaIndexRoute,
   LaporanIndexRoute: LaporanIndexRoute,
   MetodePembayaranIndexRoute: MetodePembayaranIndexRoute,
   MulaiIndexRoute: MulaiIndexRoute,

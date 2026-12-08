@@ -315,6 +315,7 @@ built.
 | **Laporan penjualan** per cashier (**Semua kasir** chips) | See what the evening cashier sold | ✅ POS tool `sales_report` |
 | **Omzet per asal pembeli** | See whether WhatsApp or TikTok actually sells | 💡 Feed UMKMall's marketing advice |
 | **Hasil promosi**: before and during a voucher | "Did the year-end promo pay for its discount?" shown as sales up or down and discount given | ✅ POS tools `goal_outcome`, `voucher_report` |
+| **Kesehatan usaha**: seven health measures with written limits, a dashboard card, CSV | "Is my shop healthy?" in everyday words: Sehat, Perlu perhatian or Perlu diperbaiki for late kasbon (bank's 90-day rule), old stock, profit after shop costs, profit per Rp100, sales trend, recording days and cost prices, plus monthly charts, profit per product, stock and kasbon. Weekly closed days are set by the owner. Never a credit score | ✅ POS tool `business_health` |
 | **Laporan produk** by category, **Tidak laku 30 hari** | Find the cooking oil that has sat for a month and the money stuck in it | ✅ POS tool `promo_candidates` leaves out empty stock and losses |
 | **Tampilkan di Etalase** per product or in bulk | Choose what buyers may see online; cost and stock are never shown | 💡 The Etalase itself and its feed are not built yet |
 | Business alerts, promo candidates and profile for the assistant | The assistant can say "three things need attention today" | ✅ POS tools `business_alerts`, `promo_candidates`, `business_context` |
@@ -1154,6 +1155,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | Planned | What it means for your shop |
 |---|---|
 | 🏷 [**Tipku** ingredient price details](#-planned-ingredient-prices-from-tipku) | Hear about price changes and their effect on HPP and margin |
+| 🩺 **Rapor usaha PDF for the bank** ([plan](docs/plans/2026-12-08-001-feat-umk-1924-u5-business-health-plan.md)) | The owner downloads the Kesehatan usaha figures as a PDF/A report in SAK EMKM order with a digital seal, to take to a bank or cooperative. UMKMall's assistant gets it through `business_health_pdf`. Sharing with lenders comes later, with your recorded consent |
 | 🤖 UMKMall's agent connected to the POS, plus a UMKMall menu link | Ask the assistant to do the typing; open the POS from UMKMall |
 | 💳 Live QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🛒 UMKMall **Etalase**: show the products you marked | Buyers see them online; the feed is not built yet |

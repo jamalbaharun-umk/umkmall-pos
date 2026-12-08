@@ -256,6 +256,7 @@ const EXPORT_CHOICES: { value: KasbonFilter; label: string }[] = [
   { value: 'all', label: 'Semua yang belum lunas' },
   { value: 'due', label: 'Yang sudah jatuh tempo' },
   { value: 'not_due', label: 'Yang belum jatuh tempo' },
+  { value: 'bad', label: 'Yang macet, telat lebih dari 90 hari' },
 ]
 
 function ExportDialog({ open, onOpenChange, initial }: { open: boolean; onOpenChange: (o: boolean) => void; initial: KasbonFilter }) {
