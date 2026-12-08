@@ -1154,6 +1154,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | Planned | What it means for your shop |
 |---|---|
 | 🏷 [**Tipku** ingredient price details](#-planned-ingredient-prices-from-tipku) | Hear about price changes and their effect on HPP and margin |
+| 🩺 **Kesehatan usaha**: a page of all health metrics, a dashboard card, a bank-ready PDF ([plan](docs/plans/2026-12-08-001-feat-umk-1924-u5-business-health-plan.md)) | See sales and profit trends, product margins, slow stock, late kasbon and recording days against one standard (Sehat, Perlu perhatian, Bahaya); take a PDF/A report in SAK EMKM order to the bank. UMKMall's assistant reads it through `business_health`. Sharing with lenders comes later, with your recorded consent |
 | 🤖 UMKMall's agent connected to the POS, plus a UMKMall menu link | Ask the assistant to do the typing; open the POS from UMKMall |
 | 💳 Live QRIS and virtual account payments | Self-confirming payments with real money, after legal approval |
 | 🛒 UMKMall **Etalase**: show the products you marked | Buyers see them online; the feed is not built yet |
