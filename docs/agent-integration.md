@@ -409,7 +409,7 @@ startDate, expired, kuotaLeft, deleted, uses, discountGiven, revenue, averageOrd
 in the window.
 
 ### `business_health`
-In: `months?` (`6` | `12`, default 12). Out: `GET /reports/business-health`: `overall` and seven `metrics` (key, label,
+In: `months?` (`6` | `12` | `all`, default 12; statuses always read the last 12 complete months). Out: `GET /reports/business-health`: `overall` and seven `metrics` (key, label,
 status `healthy` | `attention` | `fix` | `not_enough_data` | `not_applicable`, `basis` official or POS rule,
 `valueBps`), `monthly` rows (revenue without tax, cost, gross and net profit, open days with a sale), `stock`,
 `kasbon` (remaining, OJK kolektibilitas buckets, average days to pay; no names), `recording`, `dataQuality` and

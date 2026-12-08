@@ -5,6 +5,7 @@ import { InjectDb } from '../db/db.module';
 import { FINAL_SALE_STATUSES } from '../db/schema';
 import { ExpensesService } from '../expenses/expenses.service';
 import { PurchasingService } from '../purchasing/purchasing.service';
+import { pageFields, pageWindow, type PageArgs } from '../reports/report-page';
 import { ReportsService } from '../reports/reports.service';
 import {
   BAD_KASBON_DAYS,
@@ -634,6 +635,57 @@ export class BusinessHealthService {
         kasbon: kasbon.remaining,
         supplierDebt: payable.total,
       },
+    };
+  }
+
+  /**
+   * "Untung tiap produk": gross profit per product over the period shown, the largest first, one page. A product with
+   * sales but no cost on some line is `costMissing` (its profit would be overstated); a loss is sales below cost.
+   */
+  async products(tenantId: string, period: HealthPeriod, page: PageArgs) {
+    const [tz, today] = await Promise.all([
+      this.reports.timezone(tenantId),
+      this.expenses.today(tenantId),
+    ]);
+    const firstDay = await this.firstSaleDay(tenantId, tz);
+    const months =
+      period === 'all'
+        ? firstDay
+          ? Math.min(MAX_MONTHS, monthsBetween(firstDay, today))
+          : 0
+        : period;
+    const from = monthStart(today, -months);
+    const { start, end } = this.reports.bounds({ from, to: today }, tz);
+    const win = pageWindow(page);
+    const rows = await this.rows(sql`
+      with g as materialized (
+        select p.id, p.name, sum(x.line_total - x.discount) as sales, sum(x.cost_total) as cost,
+               bool_or(x.cost_total = 0 and x.line_total > 0) as cost_missing
+          from ${this.reports.lineRows(tenantId, start, end)} x
+          join pos.products p on p.tenant_id = ${tenantId} and p.id = x.product_id
+         group by p.id
+        having sum(x.line_total - x.discount) <> 0 or sum(x.cost_total) <> 0),
+      t as (select count(*) as row_count from g)
+      select t.row_count, r.* from t
+        left join lateral (
+          select g.* from g order by g.sales - g.cost desc, g.name, g.id
+           limit ${win.limit} offset ${win.offset}) r on true`);
+    return {
+      from,
+      to: today,
+      months,
+      rows: rows
+        .filter((r) => r.id != null)
+        .map((r) => ({
+          productId: r.id as string,
+          name: r.name as string,
+          sales: n(r.sales),
+          cost: n(r.cost),
+          grossProfit: n(r.sales) - n(r.cost),
+          marginBps: ratioBps(n(r.sales) - n(r.cost), n(r.sales)),
+          costMissing: r.cost_missing === true,
+        })),
+      ...pageFields(page, n(rows[0]?.row_count)),
     };
   }
 

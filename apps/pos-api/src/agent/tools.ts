@@ -2054,8 +2054,8 @@ export function buildAgentServer(
     'business_health',
     {
       description:
-        'Business health ("Kesehatan usaha"): monthly sales and profit, margin, slow and old stock, kasbon by days past due (OJK kolektibilitas buckets), open days with a sale, share of sales with a cost price, and a store-cash, stock, kasbon and supplier-debt position. Each of 7 measures has a status (healthy, attention, fix, not_enough_data, not_applicable) against a written standard; the worst decides the whole. A status is for the owner, never a credit score. No customer names. months: 6 or 12 complete months plus the current one.',
-      inputSchema: { months: z.enum(['6', '12']).optional() },
+        'Business health ("Kesehatan usaha"): monthly sales and profit, margin, slow and old stock, kasbon by days past due (OJK kolektibilitas buckets), open days with a sale, share of sales with a cost price, and a store-cash, stock, kasbon and supplier-debt position. Each of 7 measures has a status (healthy, attention, fix, not_enough_data, not_applicable) against a written standard; the worst decides the whole. A status is for the owner, never a credit score. No customer names. months: 6 or 12 complete months plus the current one, or all (every month since the first sale, at most 36). Statuses always read the last 12 complete months.',
+      inputSchema: { months: z.enum(['6', '12', 'all']).optional() },
       registry: reads(
         'Rapor goal and Catatan Keuangan: how healthy the business is, what to fix first',
         '/kesehatan-usaha',

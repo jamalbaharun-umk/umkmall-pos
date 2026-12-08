@@ -279,6 +279,30 @@ describe('business health report', () => {
     expect(unsold.days).toBe(180);
     expect(unsold.rows).toHaveLength(10);
     await get(s.auth, '/reports/unsold?days=45').expect(422);
+
+    // The page's product table, paged, and the CSV with the same figures.
+    const products = (
+      await get(
+        s.auth,
+        '/reports/business-health/products?months=all&page=1&perPage=10',
+      ).expect(200)
+    ).body as {
+      rowCount: number;
+      rows: { name: string; sales: number; grossProfit: number }[];
+    };
+    expect(products.rowCount).toBe(1);
+    expect(products.rows[0]).toMatchObject({
+      name: 'Gula',
+      sales: all.totals.revenue,
+      grossProfit: (7 * 10 + 3 * 400) * 200,
+      costMissing: false,
+    });
+    const csv = (
+      await get(s.auth, '/reports/business-health/csv?months=6').expect(200)
+    ).text;
+    expect(csv.split('\n')[0]).toContain('Hasil jualan');
+    expect(csv).toContain('Kasbon macet;Perlu diperbaiki');
+    expect(csv).not.toContain('Siti');
   });
 
   it('a small store is at most "Perlu perhatian" on kasbon and stock; no kasbon is "Tidak dipakai"', async () => {
