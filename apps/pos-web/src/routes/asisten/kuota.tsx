@@ -10,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { StateView } from '@/components/illustration'
