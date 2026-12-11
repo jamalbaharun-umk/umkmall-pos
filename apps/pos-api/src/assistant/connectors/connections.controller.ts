@@ -18,7 +18,7 @@ import type { PosSession } from '../../tenancy/session';
 import { hasPermission } from '../../staff/require-permission';
 import { CONNECTOR_IDS, PERSONA_IDS } from '../personas';
 import { ACTION_IDS } from './actions';
-import { ComposioClient } from './composio.client';
+import { composioClientOf } from './composio.client';
 import {
   COMPOSIO_API,
   ConnectionsService,
@@ -146,7 +146,7 @@ export class ConnectionsController {
       useFactory: () => {
         const env = loadEnv();
         return {
-          api: env.COMPOSIO_API_KEY ? new ComposioClient(env) : null,
+          api: composioClientOf(env),
           authConfigs: parseAuthConfigs(env.COMPOSIO_AUTH_CONFIGS),
         };
       },

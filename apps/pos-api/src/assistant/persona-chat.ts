@@ -156,8 +156,8 @@ export class PersonaChat {
           ...writeToolsFor(has)
             .filter((t) => persona.writes.includes(t.name))
             .map((t) => opts.drafting(t)),
-          ...(await this.connectorWrites(persona, s, actor.tenantId)).map(
-            (t) => opts.drafting(t, persona.id),
+          ...(await this.connectorWrites(persona, s, actor.tenantId)).map((t) =>
+            opts.drafting(t, persona.id),
           ),
         ]
       : [];
@@ -395,8 +395,9 @@ export class PersonaChat {
             return { error: 'Pemasok itu tidak ditemukan.' };
           supplierName = sup.name;
         }
+        // Not "whatsapp": that key is dropped as contact data before the model (and the screen) see an answer.
         return {
-          whatsapp: {
+          waMessage: {
             persona: persona.id,
             supplierId: v.supplierId ?? null,
             supplierName,

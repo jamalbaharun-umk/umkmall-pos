@@ -371,7 +371,8 @@ export class ConnectionsService {
     } catch (e) {
       if (
         e instanceof ComposioError &&
-        (e.status === 401 || e.status === 403 || e.status === 410)
+        // 401 is our own key (an outage to the person); 403 and 410 are the store's sign-in that ended. UNVERIFIED.
+        (e.status === 403 || e.status === 410)
       ) {
         await this.db
           .update(assistantConnections)

@@ -11,7 +11,7 @@ import { ACTION_INPUTS, type ActionId, scrub } from './actions';
  * lost answer, so the person checks the service itself.
  */
 const cut = (t: unknown, n: number) => {
-  const s = scrub(String(t ?? ''));
+  const s = scrub(typeof t === 'string' ? t : '');
   return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 };
 
@@ -79,7 +79,10 @@ export const CONNECTOR_WRITES: WriteTool[] = [
         { label: 'Acara', value: cut(a.title, 120) },
         {
           label: 'Mulai',
-          value: String(a.start ?? '').replace('T', ' pukul '),
+          value: (typeof a.start === 'string' ? a.start : '').replace(
+            'T',
+            ' pukul ',
+          ),
         },
         { label: 'Lama', value: `${Number(a.hours ?? 1)} jam` },
       ],

@@ -143,3 +143,8 @@ export class ComposioClient implements ComposioApi {
     }
   }
 }
+
+/** The client, or null when Composio is not configured (no key): every connector then shows "Belum tersedia". */
+export function composioClientOf(env: Env): ComposioApi | null {
+  return env.COMPOSIO_API_KEY ? new ComposioClient(env) : null;
+}
