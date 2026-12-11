@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NAV, activeNav, helperMayOpen, visibleNav } from './nav'
+import { MAX_PHONE_TABS, NAV, SHORTCUTS, activeNav, helperMayOpen, phoneTabs, shortcuts, visibleNav } from './nav'
 import { PAIR_MENU_LABEL } from './lib/pairing'
 
 describe('nav config', () => {
@@ -135,5 +135,42 @@ describe('Resep entry (UMK-2125)', () => {
     for (const ok of ['/kasir', '/kasir/', '/kasir/struk/abc', '/kasir/struk/abc/']) expect(helperMayOpen(ok)).toBe(true)
     for (const no of ['/', '/kasir/riwayat', '/kasir/tutup', '/kasir/struk', '/kasir/struk/a/b', '/catalog/products', '/kasirx'])
       expect(helperMayOpen(no)).toBe(false)
+  })
+})
+
+describe('phone tabs and shortcuts (design 80)', () => {
+  const all = () => true
+  const OWNER = ['reports.view', 'sales.create', 'catalog.manage', 'receivables.manage', 'expenses.manage']
+  const CASHIER = ['sales.create', 'receivables.manage', 'members.add']
+  const tabs = (perms: string[], exists: (to: string) => boolean = all) =>
+    phoneTabs(visibleNav(NAV, exists, perms), perms).map((t) => t.label)
+
+  it('a reader of reports gets the store view, a cashier the till view', () => {
+    expect(tabs(OWNER)).toEqual(['Dasbor', 'Kasir', 'Produk', 'Laporan'])
+    expect(tabs(CASHIER)).toEqual(['Dasbor', 'Kasir', 'Kasbon', 'Riwayat'])
+  })
+
+  it('a tab appears only when its entry is in the visible navigation', () => {
+    expect(tabs(['receivables.manage'])).toEqual(['Dasbor', 'Kasbon', 'Riwayat'])
+    expect(tabs(OWNER, (to) => to !== '/laporan')).toEqual(['Dasbor', 'Kasir', 'Produk'])
+  })
+
+  it('never more than four screens (the fifth tab is Menu)', () => {
+    for (const perms of [OWNER, CASHIER, []]) expect(tabs(perms).length).toBeLessThanOrEqual(MAX_PHONE_TABS)
+  })
+
+  it('every tab points at a NAV entry, so the sidebar shows the same screens', () => {
+    const entries = new Set(NAV.flatMap((g) => g.items.map((i) => i.to)))
+    for (const t of phoneTabs(visibleNav(NAV, all, OWNER), OWNER).concat(phoneTabs(visibleNav(NAV, all, CASHIER), CASHIER)))
+      expect(entries.has(t.to), t.to).toBe(true)
+  })
+
+  it('shortcuts follow permissions and existing routes, four at most', () => {
+    const labels = (perms: string[], exists: (to: string) => boolean = all) => shortcuts(exists, perms).map((s) => s.label)
+    expect(labels(OWNER)).toEqual(['Jual', 'Tambah produk', 'Kasbon', 'Pengeluaran'])
+    expect(labels(CASHIER)).toEqual(['Jual', 'Kasbon', 'Riwayat'])
+    expect(labels([])).toEqual(['Riwayat'])
+    expect(labels(OWNER, (to) => to !== '/catalog/products/baru')).toEqual(['Jual', 'Kasbon', 'Pengeluaran', 'Riwayat'])
+    expect(SHORTCUTS.every((s) => s.label.length <= 14)).toBe(true)
   })
 })

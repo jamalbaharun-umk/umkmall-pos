@@ -2,10 +2,10 @@ import { PaymentOutboxFlusher } from '@/routes/piutang/-payment-outbox-panel'
 import { PurchaseOutboxFlusher } from '@/routes/pembelian/-outbox-panel'
 import { clearOfflineCaches } from '@/lib/scoped-store'
 import { AppShell } from '@lapak/ui/layouts'
-import { Alert, Button, Header, Icon, Menu, Sidebar, SidebarMenuItem } from '@lapak/ui/primitives'
+import { Alert, Button, Header, Icon, Menu, QuickActions, Sidebar, SidebarMenuItem, TabBar, TabBarItem } from '@lapak/ui/primitives'
 import { Link, getRouteApi, useRouter, useRouterState } from '@tanstack/react-router'
 import { forwardRef, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { NAV, activeNav, visibleNav } from '@/nav'
+import { NAV, activeNav, phoneTabs, shortcuts, visibleNav } from '@/nav'
 import type { SoloStatus } from '@/lib/owner-pin'
 
 export type Me = {
@@ -43,6 +43,24 @@ function useIsDesktop(): boolean {
 export function useCan(permission: string): boolean {
   const me = root.useLoaderData() as Me | null
   return me?.actor.permissions.includes(permission) ?? false
+}
+
+/**
+ * Design 80: the dashboard's round shortcuts, phone only (the sidebar is in view from `md`). Built from `SHORTCUTS` in
+ * nav.ts with the navigation's own test: the route exists and the actor holds its permission.
+ */
+export function HomeShortcuts({ className }: { className?: string }) {
+  const me = root.useLoaderData() as Me | null
+  const router = useRouter()
+  const exists = (to: string) => Boolean((router.routesByPath as unknown as Record<string, unknown>)[to])
+  const items = shortcuts(exists, me?.actor.permissions ?? []).map((s) => ({
+    to: s.to,
+    label: s.label,
+    icon: <s.icon className="size-5" aria-hidden />,
+  }))
+  return (
+    <QuickActions label="Jalan pintas" items={items} linkComponent={RouterLink} className={['md:hidden', className ?? ''].join(' ')} />
+  )
 }
 
 /** The signed-in actor's id (the owner's own id for a retry's approver); '' when nobody is signed in. */
@@ -111,6 +129,7 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
   const exists = (to: string) => Boolean((router.routesByPath as unknown as Record<string, unknown>)[to])
   const groups = visibleNav(NAV, exists, me.actor.permissions, me.solo)
   const active = activeNav(groups, pathname)
+  const tabs = phoneTabs(groups, me.actor.permissions)
   const store = me.tenant.name?.trim() ?? ''
   const canEditStore = me.actor.permissions.includes('catalog.manage')
   const actor = me.actor.kind === 'owner' ? 'Pemilik' : (me.actor.name ?? 'Kasir')
@@ -237,6 +256,24 @@ export function Shell({ me, children }: { me: Me; children: ReactNode }) {
       // inside it, so screen readers and keyboards meet one menu (two instances meant four menus in the DOM).
       sidebar={desktop ? nav(false, 'Navigasi') : undefined}
       mobileSidebar={desktop ? undefined : nav(true, 'Navigasi')}
+      // Design 80: on a phone the main screens are one thumb away; "Menu" opens the full navigation.
+      bottomBar={
+        desktop ? undefined : (
+          <TabBar label="Menu utama">
+            {tabs.map((t) => (
+              <TabBarItem
+                key={t.to}
+                label={t.label}
+                icon={t.icon}
+                href={t.to}
+                linkComponent={RouterLink}
+                active={t.to === active}
+              />
+            ))}
+            <TabBarItem label="Menu" icon="menu" active={open} aria-expanded={open} onClick={() => setOpen(true)} />
+          </TabBar>
+        )
+      }
     >
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto bg-default-secondary">
         {me.offline && (

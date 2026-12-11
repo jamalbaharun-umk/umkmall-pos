@@ -1,4 +1,4 @@
-import { formatRupiah, type StatDelta } from '@lapak/ui/primitives'
+import { formatInt, formatPercent, formatRupiah, type StatDelta } from '@lapak/ui/primitives'
 
 // Pure wording of the dashboard widgets (design feature 35). pos-api computes every figure (sums, averages, percent
 // changes, order); these only choose words and labels, and cap a list for the card.
@@ -149,4 +149,46 @@ export function weekdayComparison(today: string, change: number | null): string 
   const day = WEEKDAYS[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()]
   if (change === 0) return `Sama dengan ${day} lalu`
   return `${change > 0 ? 'Naik' : 'Turun'} ${Math.abs(change)}% dibanding ${day} lalu`
+}
+
+/** Design 80: the purple field's note, the change in words ("naik 12% dari kemarin sampai jam ini"); never colour alone. */
+export function deltaWords(delta: StatDelta | undefined): string | undefined {
+  if (!delta) return undefined
+  const abs = Math.abs(delta.value)
+  const amount = (delta.unit ?? 'percent') === 'percent' ? formatPercent(abs) : formatInt(abs)
+  const words = delta.value > 0 ? `naik ${amount}` : delta.value < 0 ? `turun ${amount}` : 'tetap'
+  return delta.label ? `${words} ${delta.label}` : words
+}
+
+/**
+ * Design 80's yellow highlight: the ONE thing on the dashboard to act on now, or nothing. Kasbon past its due date
+ * comes first (money owed to the store), then products that ran out, then products running low. Built from the
+ * figures the cards already load (receivables aging and low stock), so it never says more than they do.
+ */
+export type HighlightPick = { title: string; body: string; link: { to: string; label: string; search?: { stock: 'low' } } }
+
+export function pickHighlight(
+  aging: { buckets: { key: string; amount: number }[] } | null,
+  stock: { out: number; low: number } | null,
+): HighlightPick | null {
+  const overdue = (aging?.buckets ?? []).filter((b) => b.key !== 'not_due').reduce((sum, b) => sum + b.amount, 0)
+  if (overdue > 0)
+    return {
+      title: `Kasbon lewat jatuh tempo ${formatRupiah(overdue)}`,
+      body: 'Tagih pelanggan yang sudah lewat waktunya.',
+      link: { to: '/laporan/kasbon', label: 'Lihat kasbon' },
+    }
+  if (stock && stock.out > 0)
+    return {
+      title: `${stock.out} produk habis`,
+      body: 'Isi stoknya supaya tetap bisa dijual.',
+      link: { to: '/catalog/products', label: 'Lihat produk', search: { stock: 'low' } },
+    }
+  if (stock && stock.low > 0)
+    return {
+      title: `${stock.low} produk hampir habis`,
+      body: 'Belanja sebelum stoknya habis.',
+      link: { to: '/catalog/products', label: 'Lihat produk', search: { stock: 'low' } },
+    }
+  return null
 }

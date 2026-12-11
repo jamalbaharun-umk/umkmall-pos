@@ -20,8 +20,8 @@ the workspace-private package `@lapak/ui` (`packages/lapak-ui`, never published)
 
 | Stage | What | State |
 |---|---|---|
-| S1 | Tokens, the package, `Hero`, `Highlight`, `QuickActions`, every import moved to `@lapak/ui`, CLAUDE.md rule | this PR |
-| S2 | Shell: phone tab bar (at most five tabs) and home shortcuts built from `nav.ts` filtered by permission; sidebar active item filled purple; dashboard hero and highlight | next |
+| S1 | Tokens, the package, `Hero`, `Highlight`, `QuickActions`, every import moved to `@lapak/ui`, CLAUDE.md rule | merged (PR 294) |
+| S2 | Shell: phone tab bar (at most five tabs) and home shortcuts built from `nav.ts` filtered by permission; sidebar active item filled purple; dashboard hero and highlight | this PR |
 | S3 | Kasir: rounded menu tiles with purple prices, the full-width purple cart bar | |
 | S4 | Every other screen, Asisten POS (purple thinking dots, answers without bubbles) and Kesehatan usaha included | |
 | S5 | Dark theme (its own values, not inverted) and the per-device "Tampilan" picker: Terang, Gelap, Ikuti perangkat | |
@@ -44,6 +44,21 @@ both themes land together (antislop R-34). Until then the POS is light only, as 
   badges keep 4.5:1, now read through the Lapak tokens.
 - [cmd] `npm run lint && npm run typecheck && npm test && npm run build`.
 - [qa] Screens rendered from the build at 375 and 1280 px show the purple theme, illustrations in the new colours.
+
+## S2 Definition of Done
+
+- [test] `nav.test.ts`: a reader of reports gets the tabs Dasbor, Kasir, Produk, Laporan; a cashier Dasbor, Kasir,
+  Kasbon, Riwayat; a tab shows only when its NAV entry is visible; never more than four plus "Menu"; shortcuts follow
+  permission and route, four at most.
+- [test] `-dashboard/wording.test.ts`: the hero's change in words; the highlight picks overdue kasbon, then products
+  out, then products low, else nothing.
+- [test] `components.test.tsx`: the hero's detail line.
+- [cmd] lint, typecheck, tests and build of pos-web and @lapak/ui; browser e2e (75 tests, phone and desktop).
+- [qa] Dashboard at 375 px: purple field, shortcuts, yellow highlight, bottom tabs; at 1280 px the sidebar's current
+  screen is a filled purple row.
+
+Tab label: the first tab is "Dasbor", the screen's own title, where the design drew "Beranda", so the tab, the sidebar
+and the page heading say one word.
 
 ## Files
 
