@@ -4,6 +4,7 @@ import { Toaster } from '@umkmall/ui/primitives'
 import { useEffect, useState, type ReactNode } from 'react'
 import { FeedbackHost } from '@/components/feedback-host'
 import { Empty, Page } from '@/components/page'
+import { usePauseWhenHidden } from '@/components/illustration'
 import { GuideProvider } from '@/components/guide'
 import { Shell, type Me } from '@/components/shell'
 import { API_DOWN, UMKMALL_DOWN, api } from '@/lib/api.server'
@@ -67,7 +68,7 @@ export const Route = createRootRoute({
   component: Root,
   notFoundComponent: () => (
     <Page title="Halaman tidak ditemukan">
-      <Empty title="Halaman ini tidak ada">Periksa alamatnya, atau kembali lewat menu di samping.</Empty>
+      <Empty kind="search" title="Halaman ini tidak ada">Periksa alamatnya, atau kembali lewat menu di samping.</Empty>
     </Page>
   ),
 })
@@ -81,6 +82,7 @@ function Root() {
   const helper = me?.actor.kind === 'helper'
   const router = useRouter()
   useEffect(registerOfflineShell, []) // off-till-08: the till opens with no signal
+  usePauseWhenHidden() // design 79: no illustration or skeleton moves while the page is hidden
   // Another tab handed the till over or took it back: reload, so this tab shows nothing of the previous session.
   // Coming back to a tab reads who is signed in again (a swap without the signal, such as an expired handover).
   useEffect(() => {

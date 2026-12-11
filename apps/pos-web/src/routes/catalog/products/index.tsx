@@ -244,7 +244,7 @@ function ProductsPage() {
           <StorefrontSelect products={page.data} onDone={() => setSelecting(false)} />
         ) : page.data.length === 0 ? (
           search.storefront && !search.q && !search.categoryId && !search.stock && !search.cost ? (
-            <Empty
+            <Empty kind="box"
               title="Belum ada produk siap tampil"
               action={
                 <Button
@@ -264,9 +264,9 @@ function ProductsPage() {
               Pilih produk yang boleh dilihat pembeli di Etalase UMKMall.
             </Empty>
           ) : filtered ? (
-            <Empty title="Produk tidak ditemukan">Coba kata kunci atau kategori lain.</Empty>
+            <Empty kind="search" title="Produk tidak ditemukan">Coba kata kunci atau kategori lain.</Empty>
           ) : (
-            <Empty
+            <Empty kind="box"
               title="Belum ada produk"
               action={
                 <Button asChild type="primary" color="primary" size="small" width="auto">

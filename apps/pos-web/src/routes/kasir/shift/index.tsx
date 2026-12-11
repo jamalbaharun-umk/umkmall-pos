@@ -28,7 +28,7 @@ function ShiftsPage() {
     <Page title="Riwayat kasir" crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Riwayat kasir' }]}>
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {total === 0 ? (
-          <Empty title="Belum ada sesi kasir" hint="Sesi kasir muncul di sini setelah dibuka dari layar Kasir." />
+          <Empty kind="receipt" title="Belum ada sesi kasir" hint="Sesi kasir muncul di sini setelah dibuka dari layar Kasir." />
         ) : (
           <>
           <CardList label="Riwayat kasir">

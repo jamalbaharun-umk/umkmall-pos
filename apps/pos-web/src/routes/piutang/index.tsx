@@ -129,7 +129,7 @@ function ReceivablesPage() {
           </form>
         </div>
         {rows.length === 0 ? (
-          <Empty title={q || status ? 'Tidak ada kasbon yang cocok' : 'Belum ada kasbon'}>
+          <Empty kind={q || status ? 'search' : 'people'} title={q || status ? 'Tidak ada kasbon yang cocok' : 'Belum ada kasbon'}>
             {q || status ? 'Ubah pencarian atau filter status.' : 'Penjualan dengan metode kasbon akan muncul di sini.'}
           </Empty>
         ) : (

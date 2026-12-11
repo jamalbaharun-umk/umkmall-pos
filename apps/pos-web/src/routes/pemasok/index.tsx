@@ -104,7 +104,7 @@ function SuppliersPage() {
           </div>
         </div>
         {list.total === 0 ? (
-          <Empty
+          <Empty kind={!search.q ? 'people' : 'search'}
             title={!search.q ? 'Belum ada pemasok' : `Tidak ada pemasok bernama "${search.q}"`}
             hint={!search.q ? 'Tambahkan pemasok tempat Anda membeli barang.' : 'Cek ejaan atau coba kata lain.'}
           />

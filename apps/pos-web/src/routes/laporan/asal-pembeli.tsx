@@ -55,14 +55,14 @@ function NoSources({ enabled }: { enabled: boolean | null }) {
   if (enabled)
     return (
       <Panel>
-        <Empty title="Belum ada penjualan dengan asal pembeli di periode ini">
+        <Empty kind="receipt" title="Belum ada penjualan dengan asal pembeli di periode ini">
           Catat asal pembeli sudah menyala. Kasir memilihnya di layar bayar, di baris Pembeli tahu dari, sebelum menekan Bayar.
         </Empty>
       </Panel>
     )
   return (
     <Panel>
-      <Empty
+      <Empty kind="receipt"
         title="Belum ada penjualan dengan asal pembeli di periode ini"
         action={
           canSet ? (

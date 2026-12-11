@@ -187,7 +187,7 @@ function HistoryPage() {
           )}
         </form>
         {total === 0 ? (
-          <Empty
+          <Empty kind={filtered ? 'search' : 'receipt'}
             title={
               filtered
                 ? search.q

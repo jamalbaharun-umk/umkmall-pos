@@ -1,6 +1,7 @@
 import { Alert } from '@umkmall/ui'
 import type { ReactNode } from 'react'
 import { notifySuccess, showError, type ErrorContext } from '../lib/feedback'
+import type { IllustrationKind, IllustrationSize } from './illustration'
 import { Empty as PageEmpty } from './page'
 
 // Extras the ui-parity-b screens (kasir, pemasok, pembelian, stok-opname) add on top of the shell's page pieces
@@ -16,9 +17,23 @@ export type Outcome = { ok: true } | { ok: false; error: string; errors?: FieldE
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
 
-export function Empty({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+export function Empty({
+  kind,
+  title,
+  hint,
+  action,
+  size,
+  still,
+}: {
+  kind: IllustrationKind
+  title: string
+  hint?: string
+  action?: ReactNode
+  size?: IllustrationSize
+  still?: boolean
+}) {
   return (
-    <PageEmpty title={title} action={action}>
+    <PageEmpty kind={kind} title={title} action={action} size={size} still={still}>
       {hint}
     </PageEmpty>
   )

@@ -42,6 +42,7 @@ import { noExpensesNote, dailyCostNote } from './-reports'
 import { loadTrend } from './-visuals-api'
 import { ReportError, ReportLayout } from './-ui'
 import { offlineSafe } from './-offline'
+import { LoadingNote } from '@/components/illustration'
 
 // Design feature 37 "Laporan dengan diagram batang dan ekspor PDF": sales and expenses per day, month or year with the
 // change from the period before, a chart and the table twin. Every figure is pos-api's (the profit and loss figures);
@@ -65,7 +66,8 @@ const money = (n: number) => formatRupiah(n)
 function TrendPending() {
   return (
     <ReportLayout title={TITLE}>
-      <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
+      <div role="status" className="flex flex-col gap-4">
+        <LoadingNote label="Menyiapkan laporan" />
         <Skeleton className="h-11 w-72" />
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
@@ -139,7 +141,7 @@ function TrendPage() {
       </Panel>
       {empty ? (
         <Panel>
-          <Empty title="Belum ada penjualan atau pengeluaran di periode ini">Pilih periode lain.</Empty>
+          <Empty kind="receipt" title="Belum ada penjualan atau pengeluaran di periode ini">Pilih periode lain.</Empty>
         </Panel>
       ) : (
         <>

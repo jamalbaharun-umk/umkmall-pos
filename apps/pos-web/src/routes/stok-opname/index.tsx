@@ -104,7 +104,7 @@ function OpnamesPage() {
           </div>
         </div>
         {list.total === 0 ? (
-          <Empty
+          <Empty kind={!filtered ? 'box' : 'search'}
             title={!filtered ? 'Belum ada hitung stok' : 'Tidak ada hitungan yang cocok'}
             hint={!filtered ? 'Hitung stok fisik di toko, lalu samakan dengan stok di sistem.' : 'Ubah filter.'}
           />

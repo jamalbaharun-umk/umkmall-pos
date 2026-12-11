@@ -170,14 +170,14 @@ export function HelperTill({
         )}
         {!hasShift ? (
           <Card>
-            <Empty
+            <Empty kind="shop" still
               title="Kasir belum dibuka"
               hint="Penjualan pembantu masuk ke sesi kasir pemilik. Kembali ke pemilik untuk membuka sesi kasir."
             />
           </Card>
         ) : products.length === 0 && productsTotal === 0 && !q.trim() ? (
           <Card>
-            <Empty title="Belum ada produk aktif" hint="Minta pemilik menambahkan produk di Katalog." />
+            <Empty kind="box" title="Belum ada produk aktif" hint="Minta pemilik menambahkan produk di Katalog." />
           </Card>
         ) : catalog.failed ? (
           <Card>
@@ -190,7 +190,7 @@ export function HelperTill({
           </Card>
         ) : shown.length === 0 && catalog.loading ? null : shown.length === 0 ? (
           <Card>
-            <Empty title="Produk tidak ditemukan" hint="Coba kata lain." />
+            <Empty kind="search" size="sm" title="Produk tidak ditemukan" hint="Coba kata lain." />
           </Card>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-guide="helper-products">

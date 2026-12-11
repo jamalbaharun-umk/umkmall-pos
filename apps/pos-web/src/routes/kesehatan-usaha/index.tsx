@@ -87,7 +87,7 @@ function HealthPage() {
       <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
       {noSales ? (
         <Panel>
-          <Empty
+          <Empty kind="receipt"
             title="Belum ada penjualan di periode ini"
             action={
               <Button asChild width="auto">

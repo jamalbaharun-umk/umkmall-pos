@@ -53,6 +53,7 @@ import {
 } from './wording'
 import { ChartNames } from '@/components/chart-names'
 import { CHART_LABEL_TWO_LINES, rankedNames } from '@/lib/chart-names'
+import { LoadingNote } from '@/components/illustration'
 
 /**
  * In a narrow tile the value and its small line do not fit side by side (the package's tile keeps them in one row and the
@@ -101,7 +102,8 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
   const info = periodInfo(period)
   if (state.status === 'loading')
     return (
-      <div className="grid gap-3" role="status" aria-label="Memuat ringkasan">
+      <div className="grid gap-3" role="status">
+        <LoadingNote label="Menyiapkan ringkasan" />
         <Skeleton className="h-28 w-full" />
         <div className="grid gap-3 @2xl:grid-cols-3">
           {[0, 1, 2].map((i) => (

@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest'
 const SRC = join(__dirname)
 
 const WAITING_FOR_LIBRARY_ICON: Record<string, string[]> = {
-  'components/page.tsx': ['Inbox'],
   'nav.ts': ['menu icons with no library match'],
   'routes/kasir/masuk.tsx': ['Delete'],
   'routes/mulai/index.tsx': ['LayoutTemplate', 'Calculator'],

@@ -54,7 +54,7 @@ export function CollectorsPanel({ collectors }: { collectors: CollectorCash[] })
         </p>
       </div>
       {collectors.length === 0 ? (
-        <Empty
+        <Empty kind="people"
           title="Belum ada uang yang dipegang penagih"
           hint="Kasbon tunai yang ditagih di luar kasir akan muncul di sini."
         />

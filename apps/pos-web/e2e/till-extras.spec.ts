@@ -20,7 +20,7 @@ test.describe('till extras @phone', () => {
     await page.getByRole('button', { name: 'Tambah Kopi Susu' }).first().click()
     await page.getByRole('button', { name: 'Tahan keranjang' }).click()
     await expectToast(page, 'Keranjang 1 ditahan')
-    await expect(page.getByText('Belum ada item')).toBeVisible()
+    await expect(page.getByText('Keranjang masih kosong')).toBeVisible()
 
     await page.getByRole('button', { name: 'Tambah Roti Bakar' }).first().click()
     await page.getByRole('button', { name: 'Lanjut ke pembayaran' }).click()

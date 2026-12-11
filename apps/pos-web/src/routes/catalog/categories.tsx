@@ -106,9 +106,9 @@ function CategoriesPage() {
         </div>
         {list.total === 0 ? (
           search.q ? (
-            <Empty title="Kategori tidak ditemukan">Coba kata kunci lain.</Empty>
+            <Empty kind="search" title="Kategori tidak ditemukan">Coba kata kunci lain.</Empty>
           ) : (
-            <Empty
+            <Empty kind="box"
               title="Belum ada kategori"
               action={
                 <Button type="primary" color="primary" size="small" width="auto" onClick={() => setEditing('new')}>

@@ -382,7 +382,7 @@ function ApproverList({
         <h2 className="text-base font-semibold">Admin yang bisa menyetujui</h2>
       </div>
       {approvers.length === 0 ? (
-        <Empty title="Belum ada admin">Beri izin “Menyetujui pembatalan struk” ke sebuah peran di menu Peran.</Empty>
+        <Empty kind="people" title="Belum ada admin">Beri izin “Menyetujui pembatalan struk” ke sebuah peran di menu Peran.</Empty>
       ) : (
         <ul className="divide-y divide-border-light">
           {approvers.map((a) => {

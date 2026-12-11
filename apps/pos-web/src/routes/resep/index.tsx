@@ -86,7 +86,7 @@ function RecipesPage() {
           </div>
         )}
         {list.total === 0 ? (
-          <Empty
+          <Empty kind={!any ? 'box' : 'search'}
             title={!any ? 'Belum ada resep' : `Tidak ada resep bernama "${search.q ?? ''}"`}
             hint={!any ? 'Buat resep untuk tahu biaya satu porsi dari harga bahan terakhir.' : 'Cek ejaan atau coba kata lain.'}
             action={!any ? newButton : undefined}

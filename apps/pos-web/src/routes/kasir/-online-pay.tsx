@@ -53,6 +53,7 @@ import { NOT_STORED_TEXT } from './-pending'
 import { QUIET_ZONE, qrMatrix, qrPath } from './-qr'
 import { useLost } from './-use-lost'
 import { ActionRow } from '@/components/action-row'
+import { Illustration, StateView } from '@/components/illustration'
 
 export type OnlineFinish =
   | { kind: 'paid'; saleId: string }
@@ -373,9 +374,7 @@ export function OnlineWait({
 
           {outcome.kind === 'paid' && (
             <div className="flex flex-col items-center gap-2 py-2 text-center">
-              <span className="text-default-success">
-                <Icon name="check-circle" size="xl" />
-              </span>
+              <Illustration kind="success" size="sm" />
               <Text variant="h4" weight="bold">
                 {rupiah(payment.amount)}
               </Text>
@@ -419,6 +418,7 @@ export function OnlineWait({
             </div>
           )}
 
+          {outcome.kind === 'closed' && <Illustration kind="error" size="sm" className="mx-auto" />}
           {outcome.kind === 'closed' && (
             <Alert variant={outcome.why === 'cancelled' ? 'warning' : 'danger'} size="small" role="status">
               {/* The dialog's heading already carries the title (R7-a3-04). */}
@@ -949,10 +949,9 @@ export function AwaitingList({
           </Alert>
         )}
         {state.s === 'ready' && state.rows.length === 0 && (
-          <p className="py-4 text-center text-sm text-default-secondary">
-            <span className="block font-semibold text-default-primary">Tidak ada penjualan yang menunggu</span>
+          <StateView kind="qris" size="sm" title="Tidak ada penjualan yang menunggu">
             Penjualan QRIS atau VA yang belum dibayar muncul di sini.
-          </p>
+          </StateView>
         )}
         {state.s === 'ready' &&
           state.rows.map((r) => (

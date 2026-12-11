@@ -97,7 +97,7 @@ function RunsPage() {
           </ActionRow>
         </form>
         {total === 0 ? (
-          <Empty
+          <Empty kind={filtered ? 'search' : 'box'}
             title={filtered ? 'Tidak ada produksi di periode ini' : 'Belum ada produksi'}
             hint={filtered ? 'Ubah tanggal filter.' : 'Catat produksi pertama: bahan keluar dari stok dan barang jadi masuk stok.'}
             action={filtered ? undefined : newButton}

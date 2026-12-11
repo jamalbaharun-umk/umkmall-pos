@@ -1,4 +1,4 @@
-import { Alert, Button, Icon, Skeleton } from '@umkmall/ui/primitives'
+import { Alert, Button, Icon } from '@umkmall/ui/primitives'
 import { useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
@@ -6,6 +6,7 @@ import { codeRequestBanner, codeRequestNeedsDialog, describeCodeRequestError } f
 import { PAIR_INSTRUCTION, WARN_SECONDS, formatCountdown, groupCode, secondsLeft } from '@/lib/pairing'
 import { currentPairing, pairingStatus, startPairing, type PairingResult, type PairingStatus } from '../staf/-pairing-api'
 import { ActionRow } from '@/components/action-row'
+import { Illustration } from '@/components/illustration'
 
 const POLL_MS = 3000
 const POLL_SLOW_MS = 8000
@@ -121,11 +122,9 @@ export function PairingScreen() {
   if (phase.kind === 'loading')
     return (
       <Frame title="Pasang perangkat">
-        <div role="status" aria-label="Memuat" className="flex w-full flex-col items-center gap-3">
-          <Skeleton className="h-4 w-56" />
-          <Skeleton className="h-14 w-64" />
-          <Skeleton className="h-8 w-40" />
-          <p className="text-xs text-default-secondary">Meminta kode pasang…</p>
+        <div role="status" className="flex w-full flex-col items-center gap-3">
+          <Illustration kind="sync" size="sm" />
+          <p className="text-sm text-default-secondary">Meminta kode pasang…</p>
         </div>
       </Frame>
     )

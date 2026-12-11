@@ -42,6 +42,7 @@ import {
 import { downloadKasbonCsv } from './-kasbon-download'
 import { ReportError, ReportLayout } from './-ui'
 import { offlineSafe } from './-offline'
+import { LoadingNote } from '@/components/illustration'
 
 // UMK-1964 "Laporan kasbon" (design feature 28): who still owes, how much, and who is overdue. Every number is
 // pos-api's, from the kasbon and the append-only payment book.
@@ -62,7 +63,8 @@ export const Route = createFileRoute('/laporan/kasbon/')({
 function KasbonPending() {
   return (
     <ReportLayout title="Laporan kasbon">
-      <div role="status" aria-label="Memuat" className="flex flex-col gap-4">
+      <div role="status" className="flex flex-col gap-4">
+        <LoadingNote label="Menyiapkan laporan" />
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-24 w-full" />
@@ -169,7 +171,7 @@ function EmptyList({ filter, customers, onShowAll }: { filter: KasbonFilter; cus
   const canSell = useCan('sales.create')
   const e = emptyState(filter, customers)
   return (
-    <Empty
+    <Empty kind="people"
       title={e.title}
       action={
         e.showAll ? (

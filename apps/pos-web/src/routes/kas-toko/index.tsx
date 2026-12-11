@@ -66,7 +66,7 @@ function StoreCashPage() {
       <CollectorsPanel collectors={list.collectors} />
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {list.total === 0 ? (
-          <Empty
+          <Empty kind="receipt"
             title="Belum ada entri kas"
             hint="Kasbon tunai yang dibayar di luar jam kasir akan muncul di sini."
           />

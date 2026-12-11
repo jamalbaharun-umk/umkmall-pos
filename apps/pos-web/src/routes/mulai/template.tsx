@@ -57,7 +57,7 @@ function TemplateScreen() {
         <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : templates.length === 0 ? (
         <Panel>
-          <Empty title="Belum ada template">Tambahkan produk sendiri atau impor dari CSV.</Empty>
+          <Empty kind="box" title="Belum ada template">Tambahkan produk sendiri atau impor dari CSV.</Empty>
         </Panel>
       ) : (
         <Panel className="flex flex-col gap-4 p-4 md:p-6">

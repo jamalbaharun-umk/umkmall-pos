@@ -153,7 +153,7 @@ function OrdersPage() {
           </div>
         </div>
         {total === 0 && !filtered ? (
-          <Empty
+          <Empty kind="box"
             title="Belum ada pembelian"
             hint="Catat pembelian pertama dari pemasok. Stok bertambah saat pembelian disetujui."
             action={
@@ -165,7 +165,7 @@ function OrdersPage() {
             }
           />
         ) : total === 0 ? (
-          <Empty
+          <Empty kind="search"
             title={noMatchText(pay)}
             hint="Ubah filter untuk melihat pembelian lain."
             action={

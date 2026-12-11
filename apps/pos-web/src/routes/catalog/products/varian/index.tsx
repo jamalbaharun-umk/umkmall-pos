@@ -69,7 +69,7 @@ function VariantWizard() {
     return (
       <Page title="Produk varian" crumbs={crumbs}>
         <Panel>
-          <Empty
+          <Empty kind="box"
             title="Belum ada kategori"
             action={
               <Button asChild type="primary" color="primary" size="small" width="auto">

@@ -20,7 +20,8 @@ describe('button labels', () => {
   })
 
   it('an Empty-state action is wrapped in the action row (44 px high buttons)', () => {
-    const src = readFileSync(join(__dirname, '..', 'components', 'page.tsx'), 'utf8')
+    // Design 79: Empty draws through StateView, which holds the action row.
+    const src = readFileSync(join(__dirname, '..', 'components', 'illustration.tsx'), 'utf8')
     expect(src).toMatch(/\{action && <div className=\{actionRowClass\(/)
     expect(actionRowClass()).toContain('[&>*]:h-11!')
   })

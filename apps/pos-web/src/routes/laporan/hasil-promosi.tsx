@@ -151,7 +151,7 @@ function NoPromo({ onDates }: { onDates: () => void }) {
   const canCreate = useCan('vouchers.manage')
   return (
     <Panel>
-      <Empty
+      <Empty kind="receipt"
         title="Belum ada promosi untuk dilihat"
         action={
           <ActionRow>

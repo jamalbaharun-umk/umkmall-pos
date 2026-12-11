@@ -189,7 +189,7 @@ export function ResourcePage<T extends { id: string }>(props: {
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {props.toolbar && <div className="border-b border-default-primary p-4">{props.toolbar}</div>}
         {paging.total === 0 ? (
-          <Empty title={`Belum ada ${props.singular}`}>{props.emptyHint}</Empty>
+          <Empty kind="people" title={`Belum ada ${props.singular}`}>{props.emptyHint}</Empty>
         ) : (
           <>
           <CardList label={props.title}>

@@ -149,7 +149,7 @@ export function OrderForm({
     return (
       <Page crumbs={crumbs} title={title}>
         <Card variant="outlined">
-          <Empty
+          <Empty kind="lock"
             title="Anda tidak punya izin"
             hint="Membuat pembelian butuh izin Kelola pembelian. Minta pemilik toko menambahkannya ke peran Anda."
           />
@@ -161,7 +161,7 @@ export function OrderForm({
     return (
       <Page crumbs={crumbs} title={title}>
         <Card variant="outlined">
-          <Empty title="Pembelian ini tidak bisa diubah lagi" hint="Barangnya sudah datang, atau pembeliannya dibatalkan." />
+          <Empty kind="lock" title="Pembelian ini tidak bisa diubah lagi" hint="Barangnya sudah datang, atau pembeliannya dibatalkan." />
         </Card>
       </Page>
     )
@@ -170,7 +170,7 @@ export function OrderForm({
     return (
       <Page crumbs={crumbs} title={title}>
         <Card variant="outlined">
-          <Empty
+          <Empty kind="box"
             title="Belum ada produk berstok"
             hint="Tambahkan produk berjenis Barang di katalog dulu."
             action={

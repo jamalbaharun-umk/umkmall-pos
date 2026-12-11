@@ -29,7 +29,7 @@ test.describe('till @phone', () => {
     expect(list.data[0]).toMatchObject({ total: 24000 })
 
     await done.getByRole('button', { name: 'Transaksi baru' }).click()
-    await expect(page.getByText('Belum ada item')).toBeVisible()
+    await expect(page.getByText('Keranjang masih kosong')).toBeVisible()
   })
 
   test('typed cash: short amount cannot be paid, exact amount can', async ({ ownerPage: page, store }) => {
