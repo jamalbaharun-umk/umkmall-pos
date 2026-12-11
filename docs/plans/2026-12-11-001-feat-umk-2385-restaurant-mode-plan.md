@@ -45,10 +45,19 @@ Each unit is its own plan file when it starts, its own PR, and server work witho
   one level 3). The old "Satu produk dan satuan cukup satu baris" stays for lines with identical options and note.
 - **R5 Required groups.** A sale of a product without a choice in one of its required groups answers 422 naming the
   group ("Pilih Level pedas"), also for the agent and a queued offline sale; an inactive or unknown option answers 422.
-- **R6 Order type.** `dine_in`, `takeaway`, `ojol_gofood`, `ojol_grabfood`, `ojol_shopeefood`; null for a store without
-  restaurant mode. A product may have a price per ojol platform; without one it sells at its normal price.
-- **R7 Queue number.** Taken in the transaction that completes the sale (like the receipt number), from 1 every store
-  day, only when restaurant mode is on. A table label is typed by the cashier (up to 10 characters).
+- **R6 Order type** (design 76, owner-approved). `dine_in`, `takeaway`, `ojol` with its app (`gofood`, `grabfood`,
+  `shopeefood`) and an optional order code or driver name; null for a store without order types. One ojol price per
+  product for every app (`products.ojol_price`, base unit, no wholesale tiers); none sells at the normal price. An ojol
+  order is paid through the app: the store's "Aplikasi ojol" method (`is_platform`, made by the first ojol sale, never
+  listed or picked by hand), completed at once, nothing charged at payment-api, not drawer cash; the shift answers it
+  as `platformSales` ("Dibayar lewat aplikasi ojol"). The till's type is kept as sent even after the owner turns order
+  types off (a sale rung up offline), like the buyer source. Ojol commission is a later phase.
+- **R7 Queue number.** One sequence "A-001" (owner-approved), taken in the transaction that completes the sale (like
+  the receipt number, also when a PG sale completes later), from 1 every store day, only while the mode and its queue
+  numbers are on. A table label or buyer's name is typed by the cashier (up to 20 characters).
+- **R7b Settings.** `pos.restaurant_settings`, one row per store; no row is the mode off. Only the owner changes it
+  (`PUT /restaurant/settings`, 403 for staff); every till reads it (`GET`, a helper route). Turning a feature off hides
+  it and keeps its data.
 - **R8 Printing.** The receipt and the kitchen ticket are documents pos-api builds (lines, options, notes, big number);
   the browser prints them with its dialog and the Android app prints them natively (ESC/POS, Sunmi, iMin, Epson,
   Star). The printer setup stays on the device, never on the server (Servana ADR-110).
@@ -72,3 +81,29 @@ Each unit is its own plan file when it starts, its own PR, and server work witho
 - `apps/pos-api/src/catalog/options.controller.ts`, `options.service.ts`, `options.schemas.ts`.
 - `apps/pos-api/src/sales/sales.schemas.ts`, `sales.service.ts` (price, insert, quote, receipt).
 - `apps/pos-api/test/menu-options.e2e-spec.ts`.
+
+## RM3 + RM5 + settings (second PR): Definition of Done
+
+- [test] e2e: the mode starts off; a cashier reads and gets 403 on change; turning the starting type off moves it to
+  the next type on; all types off, a starting type that is off, an empty body and an unknown switch answer 422; store
+  B's settings are its own.
+- [test] e2e: with the mode on, sales take the starting type and A-001, A-002; store B starts at A-001; a new store
+  day starts at A-001 again (revert-red: without the day reset the test fails); the receipt prints type, table, queue.
+- [test] e2e: mode off gives no type and no number; a sent type is kept; queue numbers off gives none.
+- [test] e2e: an ojol quote and sale price with the ojol price (a product without one at its normal price), need the
+  app, refuse a picked method, save paid = total and change 0 under "Aplikasi ojol"; the shift shows `platformSales`
+  apart from cash; the method is not listed, not usable for another sale; a second ojol sale reuses it; the report
+  splits ojol per app; a name clash answers 409.
+- [test] the helper route pin and the `pos.sales` reader guard list the new route and report.
+- [cmd] `npm run lint && npm run typecheck && npm test && npm run build` green (the purge chmod test fails as root only).
+
+## RM3 + RM5 files
+
+- `apps/pos-api/src/db/schema/restaurant.ts` (`restaurant_settings`), `catalog.ts` (`products.ojol_price`), `sales.ts`
+  (`payment_methods.is_platform`, `sales.order_type`, `ojol_app`, `ojol_ref`, `table_label`, `queue_number`,
+  `queue_day`), migration `0091_restaurant_order_types`.
+- `apps/pos-api/src/restaurant/` (settings, queue number, order-type report).
+- `apps/pos-api/src/sales/` (order type, ojol pricing and method, queue number), `payments-client/payment-sync.service.ts`
+  (queue number on a later completion), `shifts/shifts.service.ts` (`platformSales`), `payment-methods/` and
+  `receivables/` (the ojol method is hidden and never pays a kasbon).
+- `apps/pos-api/test/restaurant-orders.e2e-spec.ts`.

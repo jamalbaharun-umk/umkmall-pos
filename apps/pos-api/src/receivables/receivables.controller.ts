@@ -727,6 +727,8 @@ export class ReceivablesService {
         and(
           eq(paymentMethods.tenantId, tenantId),
           isNull(paymentMethods.deletedAt),
+          // UMK-2385: "Aplikasi ojol" pays ojol orders only; a kasbon is never paid through an ojol app.
+          eq(paymentMethods.isPlatform, false),
           id ? eq(paymentMethods.id, id) : eq(paymentMethods.name, 'Tunai'),
         ),
       );

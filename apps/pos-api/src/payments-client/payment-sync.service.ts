@@ -33,6 +33,7 @@ import {
   saleVoids,
 } from '../db/schema';
 import { cashMethodId, cashRounding } from '../sales/cash';
+import { takeQueueNumber } from '../restaurant/restaurant';
 import { takeNumber } from '../sales/numbers';
 import { StockService } from '../stock/stock.service';
 import { restoreVoucher } from '../vouchers/vouchers.controller';
@@ -896,11 +897,14 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
         // row lock, so receipts are numbered in the order they are completed and a sale that is cancelled
         // never took one.
         const { number } = await takeNumber(tx, tenantId, 'receipt');
+        // UMK-2385 RM5: and the queue number, in the same write, while the store's queue numbers are on.
+        const queue = await takeQueueNumber(tx, tenantId);
         await tx
           .update(sales)
           .set({
             status: 'completed',
             number,
+            ...(queue ?? {}),
             // The clock, not the transaction's start: `paid-since` pages through sales in this order.
             completedAt: sql`clock_timestamp()`,
             settledByJob: how.byJob === true,

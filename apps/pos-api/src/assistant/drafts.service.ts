@@ -230,7 +230,19 @@ export class DraftsService {
         return answerOf(row);
       });
     }
-    if (answer.status >= 400 && answer.status < 500) {
+    const outcome = saveOutcome(answer.status);
+    if (outcome === 'retry') {
+      // Not refused for good (signed out, too many requests, timed out): nothing was written.
+      await this.mark(actor.tenantId, id, 'pending', null);
+      throw refuse(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        'draft_retry',
+        answer.status === 401
+          ? 'Sesi Anda sudah habis. Masuk lagi, lalu tekan Simpan.'
+          : 'POS sedang sibuk. Tunggu sebentar, lalu tekan Simpan lagi.',
+      );
+    }
+    if (outcome === 'refused') {
       // Refused: nothing was written.
       await this.mark(actor.tenantId, id, 'failed', answer.message);
       throw refuse(
@@ -305,6 +317,19 @@ export class DraftsService {
     if (!row) throw new NotFoundException({ message: 'Draf tidak ditemukan.' });
     return row;
   }
+}
+
+/** Statuses that refuse the draft itself: saving it again would be refused again. */
+const REFUSED = new Set([400, 403, 404, 409, 422]);
+
+/**
+ * What a save's answer means for the draft: `refused` (nothing written, never again), `retry` (nothing
+ * written, Simpan may be pressed again) or `lost` (no answer: the route may have written it).
+ */
+export function saveOutcome(status: number): 'refused' | 'retry' | 'lost' {
+  if (REFUSED.has(status)) return 'refused';
+  if (status >= 400 && status < 500) return 'retry';
+  return 'lost';
 }
 
 /** Marks a non-idempotent save whose answer was lost: it is never tried again. */

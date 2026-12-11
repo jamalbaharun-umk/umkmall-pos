@@ -77,7 +77,9 @@ const flags = (kind: PaymentKind, gatewayMethod?: string) => ({
   gatewayMethod: kind === 'online' ? (gatewayMethod ?? null) : null,
 });
 
-export const paymentKind = sql<PaymentKind>`case when ${paymentMethods.isCash} then 'cash' when ${paymentMethods.isDebit} then 'debit' when ${paymentMethods.isCredit} then 'credit' when ${paymentMethods.isOnline} then 'online' else 'wallet' end`;
+export const paymentKind = sql<
+  PaymentKind | 'platform'
+>`case when ${paymentMethods.isCash} then 'cash' when ${paymentMethods.isDebit} then 'debit' when ${paymentMethods.isCredit} then 'credit' when ${paymentMethods.isOnline} then 'online' when ${paymentMethods.isPlatform} then 'platform' else 'wallet' end`;
 
 const columns = {
   id: paymentMethods.id,
@@ -90,6 +92,8 @@ const live = (tenantId: string, id?: string) =>
   and(
     eq(paymentMethods.tenantId, tenantId),
     isNull(paymentMethods.deletedAt),
+    // UMK-2385: "Aplikasi ojol" is the store's own, made by the first ojol sale: never listed, changed or deleted here.
+    eq(paymentMethods.isPlatform, false),
     id ? eq(paymentMethods.id, id) : undefined,
   );
 

@@ -19,7 +19,7 @@ whose role allows it. Nothing is saved until that person taps Simpan on the card
 - Simpan (`POST /assistant/drafts/:id/save`) is the one way a draft is written: only the asker's own draft (404
   otherwise, also across stores), switch still on (403 `assistant_write_off`), permission still held. It claims the
   draft (`pending` -> `saving`, one update) before it calls the route over loopback with the asker's token, and never
-  inside a transaction. Saved: `saved` + `assistant_saved` audit row in one transaction. Refused (4xx): `failed`,
+  inside a transaction. Saved: `saved` + `assistant_saved` audit row in one transaction. Refused (400, 403, 404, 409, 422): `failed`; 401, 408, 429 or another 4xx: back to `pending` (Simpan again),
   nothing written. No answer: an expense (the route dedupes by `Idempotency-Key = asisten-<draftId>`) goes back to
   `pending` for another Simpan; any other write is never tried again and the screen says where to check.
 - Batal closes a pending draft for good. A draft can be saved for 24 hours.

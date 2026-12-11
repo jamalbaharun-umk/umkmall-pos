@@ -1,5 +1,5 @@
 {
-  "id": "ddd13191-0afe-4233-b48c-8473b9f8093c",
+  "id": "ebb88701-8734-4678-baba-55d3ed642dde",
   "prevId": "64e92ba1-cc2c-42b4-afc5-2ca3cfad3f68",
   "version": "7",
   "dialect": "postgresql",
@@ -1165,6 +1165,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "ojol_price": {
+          "name": "ojol_price",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "type": {
           "name": "type",
           "type": "text",
@@ -1363,6 +1369,10 @@
         "products_prices_ck": {
           "name": "products_prices_ck",
           "value": "\"pos\".\"products\".\"cost_price\" >= 0 and \"pos\".\"products\".\"selling_price\" >= 0"
+        },
+        "products_ojol_price_ck": {
+          "name": "products_ojol_price_ck",
+          "value": "\"pos\".\"products\".\"ojol_price\" is null or \"pos\".\"products\".\"ojol_price\" > 0"
         },
         "products_type_ck": {
           "name": "products_type_ck",
@@ -4427,6 +4437,13 @@
           "notNull": true,
           "default": false
         },
+        "is_platform": {
+          "name": "is_platform",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "gateway_method": {
           "name": "gateway_method",
           "type": "text",
@@ -4469,6 +4486,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "payment_methods_tenant_platform_uq": {
+          "name": "payment_methods_tenant_platform_uq",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"pos\".\"payment_methods\".\"is_platform\" and \"pos\".\"payment_methods\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4502,7 +4535,7 @@
       "checkConstraints": {
         "payment_methods_kind_ck": {
           "name": "payment_methods_kind_ck",
-          "value": "\"pos\".\"payment_methods\".\"is_cash\"::int + \"pos\".\"payment_methods\".\"is_debit\"::int + \"pos\".\"payment_methods\".\"is_credit\"::int + \"pos\".\"payment_methods\".\"is_wallet\"::int + \"pos\".\"payment_methods\".\"is_online\"::int = 1"
+          "value": "\"pos\".\"payment_methods\".\"is_cash\"::int + \"pos\".\"payment_methods\".\"is_debit\"::int + \"pos\".\"payment_methods\".\"is_credit\"::int + \"pos\".\"payment_methods\".\"is_wallet\"::int + \"pos\".\"payment_methods\".\"is_online\"::int + \"pos\".\"payment_methods\".\"is_platform\"::int = 1"
         },
         "payment_methods_online_ck": {
           "name": "payment_methods_online_ck",
@@ -5119,6 +5152,42 @@
           "primaryKey": false,
           "notNull": false
         },
+        "order_type": {
+          "name": "order_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ojol_app": {
+          "name": "ojol_app",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ojol_ref": {
+          "name": "ojol_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "table_label": {
+          "name": "table_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "queue_number": {
+          "name": "queue_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "queue_day": {
+          "name": "queue_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -5558,6 +5627,10 @@
         "sales_hold_day_ck": {
           "name": "sales_hold_day_ck",
           "value": "(\"pos\".\"sales\".\"hold_number\" is null) = (\"pos\".\"sales\".\"hold_day\" is null)\n          and (\"pos\".\"sales\".\"cancel_reason\" is null or \"pos\".\"sales\".\"status\" = 'cancelled')"
+        },
+        "sales_order_type_ck": {
+          "name": "sales_order_type_ck",
+          "value": "(\"pos\".\"sales\".\"order_type\" is null or \"pos\".\"sales\".\"order_type\" in ('dine_in', 'takeaway', 'ojol'))\n          and coalesce(\"pos\".\"sales\".\"order_type\" = 'ojol', false) = (\"pos\".\"sales\".\"ojol_app\" is not null)\n          and (\"pos\".\"sales\".\"ojol_app\" is null or \"pos\".\"sales\".\"ojol_app\" in ('gofood', 'grabfood', 'shopeefood'))\n          and (\"pos\".\"sales\".\"ojol_ref\" is null or \"pos\".\"sales\".\"ojol_app\" is not null)\n          and (\"pos\".\"sales\".\"ojol_ref\" is null or char_length(\"pos\".\"sales\".\"ojol_ref\") between 1 and 40)\n          and (\"pos\".\"sales\".\"table_label\" is null or char_length(\"pos\".\"sales\".\"table_label\") between 1 and 20)\n          and (\"pos\".\"sales\".\"queue_number\" is null) = (\"pos\".\"sales\".\"queue_day\" is null)"
         },
         "sales_buyer_source_ck": {
           "name": "sales_buyer_source_ck",
@@ -10828,140 +10901,8 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "pos.assistant_drafts": {
-      "name": "assistant_drafts",
-      "schema": "pos",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_kind": {
-          "name": "actor_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tool": {
-          "name": "tool",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "input": {
-          "name": "input",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "view": {
-          "name": "view",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "result_ref": {
-          "name": "result_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "saving_at": {
-          "name": "saving_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "assistant_drafts_tenant_idx": {
-          "name": "assistant_drafts_tenant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "assistant_drafts_tenant_id_tenants_id_fk": {
-          "name": "assistant_drafts_tenant_id_tenants_id_fk",
-          "tableFrom": "assistant_drafts",
-          "tableTo": "tenants",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "pos.assistant_settings": {
-      "name": "assistant_settings",
+    "pos.restaurant_settings": {
+      "name": "restaurant_settings",
       "schema": "pos",
       "columns": {
         "tenant_id": {
@@ -10970,12 +10911,95 @@
           "primaryKey": true,
           "notNull": true
         },
-        "write_enabled": {
-          "name": "write_enabled",
+        "enabled": {
+          "name": "enabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "menu_options": {
+          "name": "menu_options",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "line_notes": {
+          "name": "line_notes",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "order_types": {
+          "name": "order_types",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "bundles": {
+          "name": "bundles",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "kitchen_tickets": {
+          "name": "kitchen_tickets",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "queue_numbers": {
+          "name": "queue_numbers",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "dine_in": {
+          "name": "dine_in",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "takeaway": {
+          "name": "takeaway",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "ojol": {
+          "name": "ojol",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "default_order_type": {
+          "name": "default_order_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'dine_in'"
+        },
+        "last_queue_number": {
+          "name": "last_queue_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "queue_day": {
+          "name": "queue_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -10987,9 +11011,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "assistant_settings_tenant_id_tenants_id_fk": {
-          "name": "assistant_settings_tenant_id_tenants_id_fk",
-          "tableFrom": "assistant_settings",
+        "restaurant_settings_tenant_id_tenants_id_fk": {
+          "name": "restaurant_settings_tenant_id_tenants_id_fk",
+          "tableFrom": "restaurant_settings",
           "tableTo": "tenants",
           "schemaTo": "pos",
           "columnsFrom": [
@@ -11005,7 +11029,16 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "restaurant_settings_order_type_ck": {
+          "name": "restaurant_settings_order_type_ck",
+          "value": "\"pos\".\"restaurant_settings\".\"default_order_type\" in ('dine_in', 'takeaway', 'ojol')"
+        },
+        "restaurant_settings_types_ck": {
+          "name": "restaurant_settings_types_ck",
+          "value": "(\"pos\".\"restaurant_settings\".\"dine_in\" or \"pos\".\"restaurant_settings\".\"takeaway\" or \"pos\".\"restaurant_settings\".\"ojol\")\n          and (\"pos\".\"restaurant_settings\".\"default_order_type\" <> 'dine_in' or \"pos\".\"restaurant_settings\".\"dine_in\")\n          and (\"pos\".\"restaurant_settings\".\"default_order_type\" <> 'takeaway' or \"pos\".\"restaurant_settings\".\"takeaway\")\n          and (\"pos\".\"restaurant_settings\".\"default_order_type\" <> 'ojol' or \"pos\".\"restaurant_settings\".\"ojol\")"
+        }
+      },
       "isRLSEnabled": true
     }
   },
