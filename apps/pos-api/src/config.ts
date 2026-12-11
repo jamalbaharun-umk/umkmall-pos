@@ -126,6 +126,21 @@ const EnvSchema = z
       z.string().url().default('https://openrouter.ai/api/v1'),
     ),
     AI_ROUTER_TOKEN: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    // Assistant connectors (A6, design 82): Composio runs Google, Meta and Canva sign-ins for each store (Composio user
+    // id = the store's id). Cloud first (owner, 2026-12-11); a self-hosted Composio is a change of COMPOSIO_BASE_URL.
+    // The key is read only here and in src/assistant/connectors/composio.client.ts (guard test), and never logged.
+    // COMPOSIO_AUTH_CONFIGS maps each connector to its Composio auth config: "gmail:ac_1,googlesheets:ac_2". A
+    // connector without one shows "Belum tersedia".
+    COMPOSIO_API_KEY: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    COMPOSIO_BASE_URL: z.preprocess(
+      blankIsUnset,
+      z.string().url().default('https://backend.composio.dev'),
+    ),
+    COMPOSIO_AUTH_CONFIGS: z.preprocess(blankIsUnset, z.string().default('')),
+    COMPOSIO_TIMEOUT_MS: z.preprocess(
+      blankIsUnset,
+      z.coerce.number().int().min(1000).max(60000).default(15000),
+    ),
     // A router names models its own way ("anthropic/…", "google/…"), and its prices depend on the model it routes to:
     // no default is guessed, so all four are required when AI_PROVIDER=router.
     AI_ROUTER_MODEL_CHAT: z.preprocess(
@@ -210,6 +225,13 @@ const EnvSchema = z
         ? true
         : env.AI_ROUTER_URL.startsWith('https://')),
     { path: ['AI_ROUTER_URL'] },
+  )
+  .refine(
+    (env) =>
+      !env.COMPOSIO_API_KEY ||
+      env.NODE_ENV !== 'production' ||
+      env.COMPOSIO_BASE_URL.startsWith('https://'),
+    { path: ['COMPOSIO_BASE_URL'] },
   )
   .refine((env) => !env.PAYMENT_API_URL || !!env.PAYMENT_SERVICE_KEY, {
     path: ['PAYMENT_SERVICE_KEY'],

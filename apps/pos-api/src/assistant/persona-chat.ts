@@ -32,6 +32,7 @@ import {
   PERSONA_IDS,
   PERSONAS,
   personaState,
+  type ConnectorId,
   type Persona,
   type PersonaId,
 } from './personas';
@@ -39,6 +40,14 @@ import { aiSettings, type AiSettings } from './provider';
 import { QuotaService, type QuotaActor } from './quota.service';
 import { loopbackGet, toolsFor, type AssistantTool } from './tools';
 import { writeToolsFor, type WriteTool } from './writes';
+import {
+  connectorOfAction,
+  OWNER_ONLY_ACTIONS,
+  scrub,
+  type ActionId,
+} from './connectors/actions';
+import { CONNECTOR_WRITES, WhatsAppCard } from './connectors/connector-writes';
+import { ConnectionsService } from './connectors/connections.service';
 
 /** At most this many other assistants asked in one turn: each costs its own price. */
 export const MAX_CONSULTS_PER_TURN = 2;
@@ -62,6 +71,7 @@ export class PersonaChat {
   constructor(
     private readonly quota: QuotaService,
     private readonly drafts: DraftsService,
+    private readonly connections: ConnectionsService,
   ) {}
 
   /** Every preset assistant as this person sees it. */
@@ -108,7 +118,7 @@ export class PersonaChat {
     };
     loopback: Loopback;
     res: Response;
-    drafting: (t: WriteTool) => AssistantTool;
+    drafting: (t: WriteTool, persona?: PersonaId) => AssistantTool;
   }): Promise<void> {
     const { s, actor, settings, messages, options, res } = opts;
     const has: Has = (p) => hasPermission(s, p);
@@ -142,9 +152,17 @@ export class PersonaChat {
     const others = team.filter((p) => p.id !== persona.id);
     const reads = toolsFor(has).filter((t) => persona.tools.includes(t.name));
     const writes = writing
-      ? writeToolsFor(has)
-          .filter((t) => persona.writes.includes(t.name))
-          .map(opts.drafting)
+      ? [
+          ...writeToolsFor(has)
+            .filter((t) => persona.writes.includes(t.name))
+            .map((t) => opts.drafting(t)),
+          ...(await this.connectorWrites(persona, s, actor.tenantId)).map(
+            (t) => opts.drafting(t, persona.id),
+          ),
+        ]
+      : [];
+    const cards = persona.connectors.includes('whatsapp')
+      ? [this.whatsapp(persona, has)]
       : [];
     const teamTools =
       others.length > 0
@@ -185,7 +203,7 @@ export class PersonaChat {
       const run = await runAssistant({
         model: metered(assistantModel(this.env, 'chat'), main.meter),
         instructions,
-        tools: [...reads.map(watched), ...writes, ...teamTools],
+        tools: [...reads.map(watched), ...writes, ...cards, ...teamTools],
         get,
         messages,
         abortSignal: abort.signal,
@@ -327,6 +345,67 @@ export class PersonaChat {
         this.log.warn('persona release failed; the hold expires by itself');
       }
     }
+  }
+
+  /** The connector cards this assistant may prepare now: its connectors that the owner has connected. */
+  private async connectorWrites(
+    persona: Persona,
+    s: PosSession,
+    tenantId: string,
+  ): Promise<WriteTool[]> {
+    const out: WriteTool[] = [];
+    for (const t of CONNECTOR_WRITES) {
+      const action = t.name as ActionId;
+      if (OWNER_ONLY_ACTIONS.includes(action) && s.kind !== 'owner') continue;
+      const needs: ConnectorId[] =
+        action === 'social_post'
+          ? ['instagram', 'facebook']
+          : [connectorOfAction(action, {})];
+      const usable = needs.filter((c) => persona.connectors.includes(c));
+      let on = false;
+      for (const c of usable)
+        if (await this.connections.connected(tenantId, c)) on = true;
+      if (on) out.push(t);
+    }
+    return out;
+  }
+
+  /**
+   * prepare_whatsapp: a card that opens WhatsApp (wa.me) with the text written; nothing is sent by POS. A supplier's
+   * phone never reaches the model: the card carries the supplier's id and the screen opens the chat.
+   */
+  private whatsapp(persona: Persona, has: Has): AssistantTool {
+    return {
+      name: 'prepare_whatsapp',
+      description:
+        'Prepare a WhatsApp message the person opens with one tap (to a supplier by supplierId from list_suppliers, or to a contact they pick). Never to a customer, never a phone number in the text.',
+      permission: null,
+      input: WhatsAppCard,
+      run: async (get, input) => {
+        const v = WhatsAppCard.parse(input);
+        let supplierName: string | null = null;
+        if (v.supplierId) {
+          if (!has('purchasing.manage'))
+            return { error: 'Peran Anda tidak bisa membuka data pemasok.' };
+          const sup = (await get(`/suppliers/${v.supplierId}`)) as {
+            name?: unknown;
+            error?: unknown;
+          };
+          if (sup.error || typeof sup.name !== 'string')
+            return { error: 'Pemasok itu tidak ditemukan.' };
+          supplierName = sup.name;
+        }
+        return {
+          whatsapp: {
+            persona: persona.id,
+            supplierId: v.supplierId ?? null,
+            supplierName,
+            text: scrub(v.text),
+          },
+          note: 'Nothing is sent. The person taps the card to open WhatsApp and sends it themselves.',
+        };
+      },
+    };
   }
 
   /**

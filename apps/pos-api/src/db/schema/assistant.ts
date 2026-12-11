@@ -320,3 +320,62 @@ export const assistantAutoSeen = pos
     (t) => [primaryKey({ columns: [t.tenantId, t.actorKind, t.actorId] })],
   )
   .enableRLS();
+
+export const ASSISTANT_CONNECTION_STATUSES = [
+  'pending', // the owner was sent to the provider's sign-in page
+  'connected',
+  'needs_reauth', // the provider's sign-in ended: "Perlu masuk lagi"
+] as const;
+
+// A store's connection to an outside service for the assistants (A6, design 82). Google, Meta and Canva sign-ins are
+// held by Composio: POS keeps only Composio's connected account id (`account_ref`), never a token. One row per
+// connector per store; only the owner connects and disconnects (audited). Disconnecting deletes the row after
+// Composio deleted the account and revoked the grant; the U8 purge does the same first.
+export const assistantConnections = pos
+  .table(
+    'assistant_connections',
+    {
+      id: id(),
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      connector: text('connector').notNull(),
+      accountRef: text('account_ref').notNull(),
+      status: text('status', { enum: ASSISTANT_CONNECTION_STATUSES })
+        .notNull()
+        .default('pending'),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [
+      uniqueIndex('assistant_connections_tenant_connector_uq').on(
+        t.tenantId,
+        t.connector,
+      ),
+    ],
+  )
+  .enableRLS();
+
+// "Log aktivitas asisten" (design 82 screen 5d): every outbound action a person approved. Who, what, where to and
+// when; never the message, the file or a phone number.
+export const assistantOutboundLog = pos
+  .table(
+    'assistant_outbound_log',
+    {
+      id: id(),
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      persona: text('persona'),
+      connector: text('connector').notNull(),
+      action: text('action').notNull(),
+      target: text('target').notNull(),
+      actorKind: text('actor_kind', { enum: ['owner', 'cashier'] }).notNull(),
+      actorId: text('actor_id').notNull(),
+      createdAt: createdAt(),
+    },
+    (t) => [
+      index('assistant_outbound_log_tenant_idx').on(t.tenantId, t.createdAt),
+    ],
+  )
+  .enableRLS();

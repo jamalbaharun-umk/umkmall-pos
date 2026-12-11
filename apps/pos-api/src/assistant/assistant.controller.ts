@@ -32,8 +32,10 @@ import { aiSettings } from './provider';
 import { QuotaService, type QuotaActor } from './quota.service';
 import { loopbackGet, toolsFor, type AssistantTool } from './tools';
 import { writeToolsFor, type WriteTool } from './writes';
+import { withPersona } from './connectors/connector-writes';
 import { MAX_SUMMARY_CHARS, PERSONA_IDS, type PersonaId } from './personas';
 import { PersonaChat } from './persona-chat';
+import { AssistantConnectorsModule } from './connectors/connections.controller';
 import { engine, isErrorChunk, safeChunk, STOPPED_TEXT } from './chat-stream';
 
 export { safeChunk } from './chat-stream';
@@ -237,7 +239,7 @@ export class AssistantController {
         options: { ...options, persona: options.persona },
         loopback: loopbackOf(req),
         res,
-        drafting: (t) => this.drafting(actor, t),
+        drafting: (t, persona) => this.drafting(actor, t, persona),
       });
       return;
     }
@@ -311,7 +313,11 @@ export class AssistantController {
   }
 
   /** A write tool as the model sees it: it checks the input and answers a draft card, never a saved row. */
-  private drafting(actor: QuotaActor, t: WriteTool): AssistantTool {
+  private drafting(
+    actor: QuotaActor,
+    t: WriteTool,
+    persona?: PersonaId,
+  ): AssistantTool {
     return {
       name: t.name,
       description: t.description,
@@ -320,7 +326,12 @@ export class AssistantController {
       run: async (get, input) => {
         const view = await t.preview(get, input);
         if ('error' in view) return view;
-        const draft = await this.drafts.create(actor, t, input, view);
+        // A connector action's route checks the assistant that prepared it: stored here, never from the model.
+        const stored =
+          t.permission === null && persona
+            ? withPersona(input, persona)
+            : input;
+        const draft = await this.drafts.create(actor, t, stored, view);
         return {
           draft,
           saved: false,
@@ -353,6 +364,7 @@ export class AssistantController {
 }
 
 @Module({
+  imports: [AssistantConnectorsModule],
   controllers: [AssistantController],
   providers: [QuotaService, DraftsService, PersonaChat],
   exports: [QuotaService, DraftsService],

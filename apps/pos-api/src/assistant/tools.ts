@@ -174,6 +174,15 @@ export const ASSISTANT_TOOLS: AssistantTool[] = [
     }),
     run: (get, a) => get('/receivables', { perPage: 20, ...(a as Query) }),
   }),
+  tool({
+    name: 'list_suppliers',
+    description:
+      "The store's suppliers with their ids and names (contact details are never shown). q searches the name.",
+    permission: 'purchasing.manage',
+    input: z.object({ q: text(60).optional() }),
+    run: (get, a) =>
+      get('/suppliers', { page: 1, perPage: 20, ...(a as Query) }),
+  }),
 ];
 
 /** The tools this person may use. */

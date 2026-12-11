@@ -73,6 +73,7 @@ export const PERSONAS: Record<PersonaId, Persona> = {
       'list_categories',
       'product_report',
       'business_alerts',
+      'list_suppliers',
     ],
     writes: ['create_product'],
     connectors: ['googlesheets', 'gmail', 'whatsapp'],

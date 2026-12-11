@@ -123,6 +123,9 @@ const ACTIONS: Record<string, string> = {
   assistant_auto_settings: 'Ubah Asisten otomatis',
   assistant_persona_on: 'Nyalakan asisten',
   assistant_persona_off: 'Matikan asisten',
+  assistant_connect: 'Hubungkan koneksi asisten',
+  assistant_disconnect: 'Putuskan koneksi asisten',
+  assistant_outbound: 'Tindakan keluar asisten',
 }
 export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 

@@ -187,7 +187,10 @@ export class DraftsService {
     const tool = writeTool(draft.tool);
     if (!(await this.writeEnabled(actor.tenantId)))
       throw refuse(HttpStatus.FORBIDDEN, 'assistant_write_off', WRITE_OFF_TEXT);
-    if (!tool || !hasPermission(s, tool.permission))
+    if (
+      !tool ||
+      (tool.permission !== null && !hasPermission(s, tool.permission))
+    )
       throw refuse(
         HttpStatus.FORBIDDEN,
         'forbidden',

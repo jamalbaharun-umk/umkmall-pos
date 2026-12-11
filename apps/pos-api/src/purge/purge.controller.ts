@@ -1,3 +1,4 @@
+import { AssistantConnectorsModule } from '../assistant/connectors/connections.controller';
 import {
   Body,
   Controller,
@@ -51,6 +52,7 @@ export class PurgeController {
 }
 
 @Module({
+  imports: [AssistantConnectorsModule],
   controllers: [PurgeController],
   providers: [
     PurgeService,
