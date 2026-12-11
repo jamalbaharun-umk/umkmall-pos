@@ -1,0 +1,169 @@
+---
+import Base from '../layouts/Base.astro'
+import { APP_URL } from '../lib/site'
+import { DEFAULT_MARGIN, MAX_MARGIN, MIN_MARGIN } from '../lib/hpp'
+
+const rows = [
+  { name: 'Beras', packPrice: '14000', packSize: '1000', used: '150', waste: '0' },
+  { name: 'Telur', packPrice: '30000', packSize: '15', used: '1', waste: '0' },
+  { name: 'Bumbu dan minyak', packPrice: '27000', packSize: '1000', used: '40', waste: '10' },
+]
+const input =
+  'h-11 w-full rounded-[12px] border border-line bg-white px-3 text-[16px] tabular-nums focus:border-brand focus:outline-none'
+---
+<Base
+  title="Kalkulator HPP gratis"
+  description="Hitung modal per porsi dan harga jual dari resep: bahan, bahan terbuang, kemasan, dan tenaga kerja. Gratis, tanpa daftar."
+>
+  <section class="mx-auto max-w-6xl px-4 pt-10 pb-6 sm:px-6 md:pt-14">
+    <p class="eyebrow">Alat gratis</p>
+    <h1 class="mt-3 text-[34px] leading-tight font-extrabold sm:text-[46px]">Kalkulator HPP per porsi</h1>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-2">
+      Isi bahan dari satu resep. Hasilnya modal per porsi dan harga jual untuk untung yang kamu mau. Hitungannya sama
+      dengan di aplikasi Tokolio. Tidak ada data yang dikirim ke mana pun.
+    </p>
+  </section>
+
+  <form id="hpp" class="mx-auto grid max-w-6xl gap-6 px-4 pb-20 sm:px-6 lg:grid-cols-[1.6fr_1fr]" novalidate>
+    <div class="space-y-6">
+      <fieldset class="card p-4 sm:p-6">
+        <legend class="sr-only">Bahan</legend>
+        <div class="flex items-center justify-between">
+          <h2 class="text-[20px] font-extrabold">Bahan per porsi</h2>
+        </div>
+        <p class="mt-1 text-[14px] text-ink-2">Satuan bebas, asal isi kemasan dan yang dipakai sama. Contoh: beras 1 kg = 1000 gram, dipakai 150 gram.</p>
+        <ol id="rows" class="mt-4 space-y-4">
+          {rows.map((r) => (
+            <li class="row rounded-[16px] border border-line bg-paper p-3 sm:p-4">
+              <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1.3fr_1fr_0.8fr_0.8fr_0.8fr]">
+                <label class="col-span-2 block sm:col-span-1"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Nama bahan</span><input class={input} name="name" value={r.name} autocomplete="off" /></label>
+                <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Harga beli (Rp)</span><input class={input} name="packPrice" value={r.packPrice} inputmode="numeric" /></label>
+                <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Isi kemasan</span><input class={input} name="packSize" value={r.packSize} inputmode="decimal" /></label>
+                <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Dipakai</span><input class={input} name="used" value={r.used} inputmode="decimal" /></label>
+                <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Terbuang %</span><input class={input} name="waste" value={r.waste} inputmode="numeric" /></label>
+              </div>
+              <div class="mt-2 flex items-center justify-between gap-3">
+                <p class="text-[14px] text-ink-2">Per porsi: <b class="line-cost text-ink tabular-nums">Rp0</b></p>
+                <button type="button" class="remove btn h-11 px-3 text-[14px] text-bad hover:bg-bad-soft">Hapus bahan</button>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <button type="button" id="add" class="btn-ghost mt-4 w-full sm:w-auto">Tambah bahan</button>
+      </fieldset>
+
+      <fieldset class="card p-4 sm:p-6">
+        <legend class="sr-only">Biaya lain</legend>
+        <h2 class="text-[20px] font-extrabold">Biaya lain</h2>
+        <div class="mt-4 grid gap-3 sm:grid-cols-3">
+          <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Kemasan per porsi (Rp)</span><input class={input} name="packaging" value="1000" inputmode="numeric" /></label>
+          <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Tenaga kerja per batch (Rp)</span><input class={input} name="labor" value="50000" inputmode="numeric" /></label>
+          <label class="block"><span class="block text-[13px] font-medium whitespace-nowrap text-ink-2">Porsi per batch</span><input class={input} name="portions" value="30" inputmode="numeric" /></label>
+        </div>
+        <p class="mt-3 text-[14px] text-ink-2">Sewa, listrik, dan gaji bulanan tidak dihitung di sini. Di aplikasi, biaya itu masuk pengeluaran toko supaya tidak terhitung dua kali.</p>
+      </fieldset>
+    </div>
+
+    <aside class="lg:sticky lg:top-24 lg:self-start">
+      <div class="card overflow-hidden shadow-xl shadow-brand/5" aria-live="polite">
+        <div class="bg-brand-deep px-5 py-4 text-white">
+          <p class="text-[14px] text-white/80">Modal 1 porsi</p>
+          <p id="total" class="text-[36px] leading-tight font-extrabold tabular-nums">Rp0</p>
+        </div>
+        <dl class="divide-y divide-line px-5 text-[15px]">
+          <div class="flex justify-between py-2.5"><dt>Bahan</dt><dd id="b-ing" class="tabular-nums">Rp0</dd></div>
+          <div class="flex justify-between py-2.5"><dt>Kemasan</dt><dd id="b-pack" class="tabular-nums">Rp0</dd></div>
+          <div class="flex justify-between py-2.5"><dt>Tenaga kerja</dt><dd id="b-labor" class="tabular-nums">Rp0</dd></div>
+        </dl>
+        <div class="border-t border-line bg-paper px-5 py-4">
+          <label class="block"><span class="text-[14px] font-medium">Untung yang diinginkan (%)</span>
+            <input name="margin" type="range" min={MIN_MARGIN} max={MAX_MARGIN} value={DEFAULT_MARGIN} class="mt-2 h-11 w-full accent-brand" />
+          </label>
+          <p class="text-[14px] text-ink-2">Untung <b id="margin-out" class="text-ink">{DEFAULT_MARGIN}%</b> dari harga jual</p>
+        </div>
+        <div class="bg-accent-soft px-5 py-4">
+          <p class="text-[14px]">Harga jual usulan, dibulatkan ke atas ke Rp100</p>
+          <p id="price" class="text-[30px] font-extrabold tabular-nums">Belum ada</p>
+        </div>
+        <div class="px-5 py-4">
+          <label class="block"><span class="text-[14px] font-medium">Harga jualmu sekarang (Rp, boleh kosong)</span><input class={input} name="current" inputmode="numeric" /></label>
+          <p id="current-out" class="mt-2 text-[14px] text-ink-2"></p>
+        </div>
+      </div>
+      <div class="mt-4 rounded-[20px] bg-brand p-5 text-white">
+        <p class="font-bold">Simpan resep dan pantau harga bahan</p>
+        <p class="mt-1 text-[15px] text-white/85">Di Tokolio, modal ikut berubah saat harga beli bahan naik, dan dasbor memberi tahu menu mana yang terdampak.</p>
+        <a href={`${APP_URL}/`} class="btn mt-4 w-full bg-white text-brand-deep hover:bg-brand-tint">Coba gratis</a>
+      </div>
+    </aside>
+  </form>
+
+  <script>
+    import { costPerPortion, marginOf, rupiah, suggestedPrice, type Ingredient } from '../lib/hpp'
+
+    const form = document.getElementById('hpp') as HTMLFormElement
+    const list = document.getElementById('rows') as HTMLOListElement
+    const $ = (id: string) => document.getElementById(id) as HTMLElement
+
+    // "14.000", "14000" and "1,5" are all read as people type them in Indonesia.
+    const num = (v: string | undefined) => {
+      const s = (v ?? '').trim().replace(/\s/g, '')
+      if (!s) return Number.NaN
+      const cleaned = /,\d{1,2}$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(/[.,]/g, '')
+      return Number(cleaned)
+    }
+    const field = (root: ParentNode, name: string) =>
+      (root.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.value
+
+    function update() {
+      const rows = [...list.querySelectorAll<HTMLLIElement>('.row')]
+      const ingredients: Ingredient[] = rows.map((r) => ({
+        packPrice: num(field(r, 'packPrice')),
+        packSize: num(field(r, 'packSize')),
+        used: num(field(r, 'used')),
+        wastePercent: num(field(r, 'waste')) || 0,
+      }))
+      rows.forEach((r, i) => {
+        const one = costPerPortion({ ingredients: [ingredients[i]], packagingPerPortion: 0, laborPerBatch: 0, portionsPerBatch: 1 })
+        ;(r.querySelector('.line-cost') as HTMLElement).textContent = rupiah(one.ingredients)
+        ;(r.querySelector('.remove') as HTMLButtonElement).disabled = rows.length === 1
+      })
+      const b = costPerPortion({
+        ingredients,
+        packagingPerPortion: num(field(form, 'packaging')),
+        laborPerBatch: num(field(form, 'labor')),
+        portionsPerBatch: Math.floor(num(field(form, 'portions'))),
+      })
+      $('total').textContent = rupiah(b.total)
+      $('b-ing').textContent = rupiah(b.ingredients)
+      $('b-pack').textContent = rupiah(b.packaging)
+      $('b-labor').textContent = rupiah(b.labor)
+      const margin = Number(field(form, 'margin'))
+      $('margin-out').textContent = `${margin}%`
+      const price = suggestedPrice(b.total, margin)
+      $('price').textContent = price === null ? 'Belum ada' : rupiah(price)
+      const current = num(field(form, 'current'))
+      const m = Number.isFinite(current) ? marginOf(current, b.total) : null
+      $('current-out').textContent =
+        m === null ? '' : m < 0 ? `Rugi ${rupiah(b.total - current)} per porsi.` : `Untungmu sekarang ${m}% dari harga jual.`
+    }
+
+    $('add').addEventListener('click', () => {
+      const first = list.querySelector('.row') as HTMLLIElement
+      const copy = first.cloneNode(true) as HTMLLIElement
+      copy.querySelectorAll('input').forEach((i) => (i.value = i.name === 'waste' ? '0' : ''))
+      list.append(copy)
+      ;(copy.querySelector('input') as HTMLInputElement).focus()
+      update()
+    })
+    list.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('.remove')
+      if (!btn || list.children.length === 1) return
+      btn.closest('.row')?.remove()
+      update()
+    })
+    form.addEventListener('input', update)
+    form.addEventListener('submit', (e) => e.preventDefault())
+    update()
+  </script>
+</Base>
