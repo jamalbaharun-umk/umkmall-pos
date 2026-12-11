@@ -6,7 +6,12 @@ import { expectToast, loose } from './support/ui'
 
 test('a new store starts from a template, fills a price and goes to the till @phone', async ({ ownerPage: page, store }) => {
   await page.goto('/mulai')
+  // UMK-2385 design 74: a store without a business type is asked first; a shop is not offered Restaurant mode.
   await expect(page.getByRole('heading', { name: 'Usaha Anda apa?' })).toBeVisible()
+  await page.getByText('Toko atau warung kelontong').click()
+  await page.getByRole('button', { name: 'Lanjut' }).click()
+  await expectToast(page, 'Jenis usaha disimpan')
+  await expect(page.getByRole('heading', { name: 'Mulai dari mana?' })).toBeVisible()
   await page.getByText('Mulai dari template').click()
   await expect(page).toHaveURL(/\/mulai\/template$/)
   await expect(page.getByRole('heading', { name: 'Pilih jenis usaha' })).toBeVisible()
@@ -99,4 +104,18 @@ test('a collector\'s kasbon cash is held outside the drawer until the owner rece
   await page.getByRole('link', { name: 'Riwayat setoran' }).click()
   await expect(page.getByRole('heading', { name: 'Riwayat setoran penagih' })).toBeVisible()
   await expect(page.getByText('Dodi').filter({ visible: true }).first()).toBeVisible()
+})
+
+test('a cafe is offered Restaurant mode at Mulai and turns it on @phone', async ({ ownerPage: page, store }) => {
+  await page.goto('/mulai')
+  await expect(page.getByRole('heading', { name: 'Usaha Anda apa?' })).toBeVisible()
+  await page.getByText('Kafe atau kedai kopi').click()
+  await page.getByRole('button', { name: 'Lanjut' }).click()
+  await expect(page.getByRole('heading', { name: 'Mode restoran kami nyalakan' })).toBeVisible()
+  await expect(page.getByText('Tiket dapur')).toBeVisible()
+  await page.getByRole('button', { name: 'Lanjut' }).click()
+  await expectToast(page, 'Mode restoran menyala')
+  await expect(page.getByRole('heading', { name: 'Mulai dari mana?' })).toBeVisible()
+  expect((await store.api('GET', '/restaurant/settings')).enabled).toBe(true)
+  expect((await store.api('GET', '/store/profile')).businessType).toBe('cafe')
 })

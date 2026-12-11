@@ -1,6 +1,7 @@
 // UMK-1985: pure logic of the cashier's units and wholesale prices. The server picks every unit price and tier
 // (POST /sales/quote); this only builds the request, matches the answer to the cart's lines and words the hints.
 import { rupiah } from '../../lib/rupiah'
+import { optionsPrice, type ChosenOption } from './-menu-options'
 
 export type SaleUnit = { id?: string; name: string; unitQty: number; price: number }
 export type UnitProduct = {
@@ -16,7 +17,16 @@ export type UnitProduct = {
 }
 
 /** `unit` is null for the base unit; otherwise the name of one of the product's units, as the product spells it. */
-export type CartEntry<P extends UnitProduct = UnitProduct> = { product: P; unit: string | null; qty: number }
+export type CartEntry<P extends UnitProduct = UnitProduct> = {
+  product: P
+  unit: string | null
+  qty: number
+  /** UMK-2385 design 75: menu options chosen for this line (base unit only) and the cashier's note. */
+  options?: ChosenOption[]
+  note?: string
+}
+/** What makes two lines of one product and unit different lines: their options and note. */
+export type LineExtras = Pick<CartEntry, 'options' | 'note'>
 
 export type Tier = { minQty: number; price: number }
 export type NextTier = Tier & { remaining: number }
@@ -37,9 +47,19 @@ export type Quote = { lines: QuoteLine[]; subtotal: number }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
-/** One cart line per product and unit (the server refuses the same pair twice), compared ignoring case. */
-export const lineKey = (productId: string, unit: string | null) => `${productId}:${(unit ?? '').toLowerCase()}`
-export const entryKey = (e: { product: { id: string }; unit: string | null }) => lineKey(e.product.id, e.unit)
+/**
+ * One cart line per product and unit (the server refuses the same pair twice), compared ignoring case. UMK-2385: a
+ * line with options or a note is its own line (pos-api's `lineKeyOf`); a plain line keeps the old key, so a saved
+ * cart and its discounts still match.
+ */
+export const lineKey = (productId: string, unit: string | null, extras?: LineExtras) => {
+  const base = `${productId}:${(unit ?? '').toLowerCase()}`
+  const ids = (extras?.options ?? []).map((o) => o.id).sort().join(',')
+  const note = (extras?.note ?? '').trim().toLowerCase()
+  return ids || note ? `${base}:${ids}:${note}` : base
+}
+export const entryKey = (e: { product: { id: string }; unit: string | null } & LineExtras) =>
+  lineKey(e.product.id, e.unit, e)
 
 /** The product's unit named `name` (any case), or undefined for the base unit or an unknown name. */
 export const findUnit = (p: UnitProduct, name: string | null) =>
@@ -49,7 +69,8 @@ export const findUnit = (p: UnitProduct, name: string | null) =>
 export const unitQtyOf = (p: UnitProduct, unit: string | null) => findUnit(p, unit)?.unitQty ?? 1
 
 /** The list price of the line's unit, before any wholesale tier (what the cart shows until the quote arrives). */
-export const normalPriceOf = (p: UnitProduct, unit: string | null) => findUnit(p, unit)?.price ?? p.sellingPrice
+export const normalPriceOf = (p: UnitProduct, unit: string | null, options?: ChosenOption[]) =>
+  (findUnit(p, unit)?.price ?? p.sellingPrice) + optionsPrice(options)
 
 /** The name to show for a line's unit. */
 export const unitLabel = (p: UnitProduct, unit: string | null) => findUnit(p, unit)?.name ?? p.unit ?? 'pcs'
@@ -89,11 +110,39 @@ export function unitOptions(p: UnitProduct): UnitOption[] {
 export const needsUnitPicker = (p: UnitProduct) => (p.units?.length ?? 0) > 0
 
 /** Adds `qty` of a unit: onto the product's line for that unit when there is one, else a new line at the end. */
-export function addEntry<P extends UnitProduct>(cart: CartEntry<P>[], product: P, unit: string | null, qty: number) {
-  const key = lineKey(product.id, unit)
+export function addEntry<P extends UnitProduct>(
+  cart: CartEntry<P>[],
+  product: P,
+  unit: string | null,
+  qty: number,
+  extras: LineExtras = {},
+) {
+  const key = lineKey(product.id, unit, extras)
+  const line: CartEntry<P> = {
+    product,
+    unit,
+    qty,
+    ...(extras.options?.length ? { options: extras.options } : {}),
+    ...(extras.note?.trim() ? { note: extras.note.trim() } : {}),
+  }
   return cart.some((l) => entryKey(l) === key)
     ? cart.map((l) => (entryKey(l) === key ? { ...l, qty: l.qty + qty } : l))
-    : [...cart, { product, unit, qty }]
+    : [...cart, line]
+}
+
+/**
+ * Design 75 "Ubah pilihan atau catatan": the line takes new options and note. When another line already has them,
+ * the two become one line (quantities added), as two taps of the same choice would.
+ */
+export function setEntryExtras<P extends UnitProduct>(cart: CartEntry<P>[], key: string, extras: LineExtras) {
+  const line = cart.find((l) => entryKey(l) === key)
+  if (!line) return cart
+  const rest = cart.filter((l) => entryKey(l) !== key)
+  const at = cart.indexOf(line)
+  const merged = addEntry(rest, line.product, line.unit, line.qty, extras)
+  if (merged.length === rest.length) return merged // joined an existing line
+  const moved = merged[merged.length - 1]
+  return [...rest.slice(0, at), moved, ...rest.slice(at)]
 }
 
 /** Sets a line's quantity; zero or less removes the line. */
@@ -103,7 +152,13 @@ export function setEntryQty<P extends UnitProduct>(cart: CartEntry<P>[], key: st
 
 /** Body of POST /sales/quote (and the sale's lines): the base unit is sent as no unit at all. */
 export const requestLines = (cart: CartEntry[]) =>
-  cart.map((l) => ({ productId: l.product.id, qty: l.qty, ...(l.unit === null ? {} : { unit: l.unit }) }))
+  cart.map((l) => ({
+    productId: l.product.id,
+    qty: l.qty,
+    ...(l.unit === null ? {} : { unit: l.unit }),
+    ...(l.options?.length ? { options: l.options.map((o) => o.id) } : {}),
+    ...(l.note ? { note: l.note } : {}),
+  }))
 
 /** Changes whenever the request would: identifies which cart a quote answered. */
 export const cartSignature = (cart: CartEntry[]) => JSON.stringify(requestLines(cart))
@@ -160,7 +215,7 @@ export function priceEntries(cart: CartEntry[], quote: Quote | null | undefined)
         savings: q.savings,
       }
     }
-    const price = normalPriceOf(l.product, l.unit)
+    const price = normalPriceOf(l.product, l.unit, l.options)
     return {
       key: entryKey(l),
       unitPrice: price,
@@ -199,10 +254,35 @@ export function wholesaleHints(cart: CartEntry[], quote: Quote | null | undefine
 export const savingsNote = (e: PricedEntry) =>
   e.appliedTier ? `Harga normal ${rp(e.normalUnitPrice)}, hemat ${rp(e.savings)}` : null
 
-export type SavedLine = { productId: string; qty: number; unit?: string | null }
+export type SavedLine = { productId: string; qty: number; unit?: string | null; options?: ChosenOption[]; note?: string }
 
 export const savedLines = (cart: CartEntry[]): SavedLine[] =>
-  cart.map((l) => ({ productId: l.product.id, qty: l.qty, ...(l.unit === null ? {} : { unit: l.unit }) }))
+  cart.map((l) => ({
+    productId: l.product.id,
+    qty: l.qty,
+    ...(l.unit === null ? {} : { unit: l.unit }),
+    ...(l.options?.length ? { options: l.options } : {}),
+    ...(l.note ? { note: l.note } : {}),
+  }))
+
+const isChosen = (o: unknown): o is ChosenOption => {
+  const x = o as Partial<ChosenOption> | null
+  return (
+    !!x &&
+    typeof x.id === 'string' &&
+    typeof x.name === 'string' &&
+    x.name.length <= 60 &&
+    Number.isInteger(x.price) &&
+    (x.price as number) >= 0
+  )
+}
+
+/** A saved line's options and note, as far as they are well formed (a bad one is left out, never guessed). */
+export function savedExtras(l: Partial<SavedLine> | null | undefined): LineExtras {
+  const options = Array.isArray(l?.options) ? l.options.filter(isChosen).slice(0, 50) : []
+  const note = typeof l?.note === 'string' ? l.note.trim().slice(0, 100) : ''
+  return { ...(options.length ? { options } : {}), ...(note ? { note } : {}) }
+}
 
 type SoldLine = {
   qty: number
