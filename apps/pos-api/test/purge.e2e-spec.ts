@@ -205,6 +205,8 @@ describe('store purge on UMKMall account erasure (U8)', () => {
 
     // Shift, a cash sale with a voucher, a kasbon sale to a member and a payment on it.
     await post('/shifts/open', { openingCash: 100_000 }).expect(201);
+    // UMK-2385: restaurant_settings (the sale below takes a queue number from it).
+    await put('/restaurant/settings', { enabled: true }).expect(200);
     const v = await post('/vouchers', {
       name: 'Hemat',
       code: `V${Math.random().toString(36).slice(2, 8)}`,

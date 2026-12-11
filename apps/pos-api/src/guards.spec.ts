@@ -55,6 +55,8 @@ describe('repo guards', () => {
         'GET /catalog/products/:id/images/:imageId',
         'GET /catalog/variant-groups/:id',
         'GET /payment-methods',
+        // UMK-2385: which restaurant features and order types the till shows.
+        'GET /restaurant/settings',
         'GET /sales/:id/receipt',
         'GET /sales/settings',
         'GET /shifts/current',
@@ -538,6 +540,8 @@ describe('repo guards', () => {
       // The kasbon report (UMK-1964): each open kasbon's sale number, joined by id, receipts only.
       path.join('reports', 'receivables-report.service.ts'),
       path.join('reports', 'reports.service.ts'),
+      // UMK-2385 revenue per order type: completed sales only (`status = 'completed'`), as the buyer-source report.
+      path.join('restaurant', 'restaurant.service.ts'),
       path.join('sales', 'sales.service.ts'),
       path.join('shifts', 'shifts.service.ts'),
       // The summaries above each menu (feature 39): receipts only, by status.

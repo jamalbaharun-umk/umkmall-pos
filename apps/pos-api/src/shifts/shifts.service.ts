@@ -111,6 +111,14 @@ const shiftReadColumns = {
      where cs.tenant_id = "shifts"."tenant_id" and cs.shift_id = "shifts"."id"
        and cs.status in (${sql.raw(FINAL_SALE_STATUSES.map((x) => `'${x}'`).join(', '))})
        and (cm.is_cash or (cm.is_credit and cs.paid > 0)))`.mapWith(Number),
+  // UMK-2385 RM3 (design 76): what the ojol apps collected for the shift's orders, "Dibayar lewat aplikasi ojol". It is
+  // never drawer cash; a voided order still counts here, as a voided cash sale counts in `cashSales`.
+  platformSales: sql<number>`(
+    select coalesce(sum(ps.total), 0) from pos.sales ps
+      join pos.payment_methods pm on pm.tenant_id = ps.tenant_id and pm.id = ps.payment_method_id
+     where ps.tenant_id = "shifts"."tenant_id" and ps.shift_id = "shifts"."id"
+       and ps.status in (${sql.raw(FINAL_SALE_STATUSES.map((x) => `'${x}'`).join(', '))})
+       and pm.is_platform)`.mapWith(Number),
 };
 
 type ShiftRow = {

@@ -65,6 +65,14 @@ const productFields = {
     .int('Harga jual harus bilangan bulat rupiah')
     .positive('Harga jual harus lebih dari 0')
     .max(1_000_000_000_000, 'Harga jual terlalu besar'),
+  // UMK-2385 RM3 (design 76): the base unit's price on an ojol order; null (or left out) sells at the normal price.
+  ojolPrice: z
+    .number({ invalid_type_error: 'Harga ojol harus berupa angka' })
+    .int('Harga ojol harus bilangan bulat rupiah')
+    .positive('Harga ojol harus lebih dari 0')
+    .max(1_000_000_000_000, 'Harga ojol terlalu besar')
+    .nullable()
+    .optional(),
   type: z.enum(PRODUCT_TYPES).optional(),
   isActive: z.boolean().optional(),
   // V3-13: "Tampilkan di Etalase" (design 70); refused for a product that cannot be shown (storefront/).
