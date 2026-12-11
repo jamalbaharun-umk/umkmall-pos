@@ -5,3 +5,5 @@
  */
 export * from '@umkmall/ui'
 export * from './components'
+
+export { Card } from './card'

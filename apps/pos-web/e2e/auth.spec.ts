@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test'
-import { newOwner, signInContext } from './support/fixtures'
+import { test, expect, newOwner, signInContext, skipGuides, storeOf } from './support/fixtures'
 
 test('signed out: the sign-in page, and a screen sends you back to it', async ({ page }) => {
   await page.goto('/kasir/riwayat')
@@ -20,7 +19,11 @@ test('dev sign-in button signs the owner in; the token never reaches page script
 })
 
 test('sign out from the account menu ends the session', async ({ page, context }) => {
-  await signInContext(context, (await newOwner()).token)
+  // The page waits for hydration (fixtures) and starts past the first-run guide, whose coach mark otherwise opens over
+  // the header while the menu is clicked on a busy machine (CI, PR 307).
+  const owner = await newOwner()
+  await skipGuides(storeOf(owner).api)
+  await signInContext(context, owner.token)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Dasbor', level: 1 })).toBeVisible()
   await page.getByRole('banner').getByRole('button', { name: /Pemilik/ }).click()

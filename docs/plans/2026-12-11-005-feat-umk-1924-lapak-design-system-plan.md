@@ -22,8 +22,8 @@ the workspace-private package `@lapak/ui` (`packages/lapak-ui`, never published)
 |---|---|---|
 | S1 | Tokens, the package, `Hero`, `Highlight`, `QuickActions`, every import moved to `@lapak/ui`, CLAUDE.md rule | merged (PR 294) |
 | S2 | Shell: phone tab bar (at most five tabs) and home shortcuts built from `nav.ts` filtered by permission; sidebar active item filled purple; dashboard hero and highlight | merged (PR 297) |
-| S3 | Kasir: rounded menu tiles with purple prices, the full-width purple cart bar | this PR |
-| S4 | Every other screen, Asisten POS (purple thinking dots, answers without bubbles) and Kesehatan usaha included | |
+| S3 | Kasir: rounded menu tiles with purple prices, the full-width purple cart bar | merged (PR 304) |
+| S4 | Every other screen, Asisten POS (purple thinking dots, answers without bubbles) and Kesehatan usaha included | this PR |
 | S5 | Dark theme (its own values, not inverted) and the per-device "Tampilan" picker: Terang, Gelap, Ikuti perangkat | |
 
 Dark values are designed (design 80 picture 2) but ship only with S5, where the picker and a check of every screen in
@@ -83,6 +83,18 @@ of the pay sheet becomes `MethodCards` (`routes/kasir/-method-cards.tsx`): a car
 the name and, from `sm`, one line on what the method does; the chosen card is tinted with a purple ring; native radios
 named by the method. Two to a row at every width, so the keypad keeps its place at 360x640; more than four methods on a
 phone keep the one-row dropdown (g68f-01).
+
+## S4 Definition of Done
+
+Most screens took Lapak through the tokens in S1 (purple buttons, tabs, alerts, illustrations, the Asisten POS thinking
+dots and its answers without bubbles, Kesehatan usaha's word badges); a sweep of the owner's screens at 412 and 1280 px
+found one thing left: the card corner.
+
+- [test] `components.test.tsx`: `@lapak/ui`'s `Card` defaults to `rounded="md"` (16 px, design 80 "kartu 16"), keeps
+  `lg` (24) when asked, and is the `Card` both `@lapak/ui` and `@lapak/ui/compositions` export (it shadows the library
+  Card of `export *`). Sheets keep 24.
+- [cmd] lint, typecheck, tests and build of pos-web and @lapak/ui; browser e2e.
+- [qa] Products, Laporan, Kasbon, Pengaturan at 412 and 1280 px: 16 px cards.
 
 ## Files
 
