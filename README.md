@@ -332,11 +332,14 @@ off until the server sets `AI_PROVIDER` (`anthropic`, or `router` for any OpenAI
 | Feature | At your shop | With UMKMall |
 |---|---|---|
 | **Asisten POS** chat | "Berapa untung minggu ini?" or "Produk apa yang hampir habis?" answered from the store's own figures: sales, products, profit and loss, stock, business alerts, **Kesehatan usaha**, kasbon and the open cashier. The answer streams in, **Hentikan** stops it, **Salin** copies it, and each person's history stays on their own device | 💡 Same figures UMKMall's agent reads over MCP; the assistant only sees what the asker's role may see |
-| Credits (**kuota**) | Each store gets free credits every month, then paid ones. An answer costs what the model really used; an answer that fails costs nothing. The credit line is always on screen and warns when few are left | 💡 One credit balance for UMKMall's AI tools |
+| Credits (**kuota**) | Each store gets free credits every month, then paid ones. Every call is charged on its own: each model call of an answer (routing, the answer, each consult) at what that model really used, and each connector call at a fixed price once the service answered. A call that fails costs nothing. The credit line is always on screen and warns when few are left | 💡 One credit balance for UMKMall's AI tools |
 | **Beli kuota** with QRIS | The owner buys Rp10.000 = 100, Rp25.000 = 300 or Rp50.000 = 700 credits. Paid credits last 12 months, the oldest are spent first after the free ones. The receipt shows the total only (no PPN). Buying with real money stays off outside development until the legal review allows it | ✅ Paid to UMKMall's own Xendit account through payment-api, never the store's |
 | **Mencatat** switch (**Pengaturan** → **Asisten POS**) | With the owner's switch on, the assistant prepares a record: an expense paid outside the drawer, a new product, a new voucher (at most 30% off) or a new customer by name. Nothing is saved until the asker presses **Simpan** on the card. It never cancels a receipt, refunds, changes a price or an existing product, takes drawer cash, or changes staff | 💡 Not shared with UMKMall's agent switches, which stay in **Asisten UMKMall** |
+| Preset assistants: **Asisten Kasir**, **Asisten Stok**, **Asisten Keuangan**, **Asisten Promo** | Each knows its own job and reads only its own reports: Kasir looks up prices, stock, the open cashier and kasbon, fast and short. **Otomatis** picks the right one for each question at no cost, and every answer names who answered. One assistant can offer to hand the chat over to another (**Lanjutkan di Asisten Stok?**, with a summary that leaves out phone numbers and customer names) or ask another a read-only question. The owner turns each on in **Pengaturan** → **Asisten POS** (Kasir is on by default); Stok needs catalog access, Keuangan is the owner's, Promo needs voucher access | 💡 Same split for UMKMall's agent |
+| Connectors (**Koneksi asisten**) | The owner connects Gmail, Google Sheets, Google Calendar, Instagram or Facebook through Composio. The assistant then prepares a Gmail draft, a sheet, a calendar event or a post as a card, sent only after **Simpan** (a post only by the owner, with **Terbitkan**). A WhatsApp card opens wa.me and never sends the supplier's number to the model. Canva and Google Drive can be connected but have no actions yet. **Putuskan** disconnects; built and tested against a stand-in, not yet against Composio with a real key | 💡 Not part of UMKMall's agent |
+| **Log asisten** | Every message the assistant sent out (to whom, through which service, when) is listed for the owner, never the message itself | 💡 Not an agent tool |
 | **Asisten otomatis** | A morning summary (1 credit), the day's alerts (1 credit) and a Monday promo idea (2 credits, as a voucher draft that needs **Simpan**), in the inbox at **Asisten POS** → **Kotak masuk**. Off until the owner turns it on; the owner sets the hour and a monthly credit cap (40 by default), and the last 20 credits stay for questions. Staff without report access see only stock and kasbon alerts | 💡 The same summary in the UMKMall app |
-| Privacy | Questions, and product, customer and staff names that appear in the assistant's tool answers, are sent to the AI provider. Phone numbers and addresses are dropped first, and provider error text never reaches the screen | Must be named in the privacy policy before go-live |
+| Privacy | Questions, and product, customer and staff names that appear in the assistant's tool answers, are sent to the AI provider; connected services go through Composio. Phone numbers and addresses are dropped first, and provider error text never reaches the screen. The POS keeps only Composio's account id, never a Google or Meta password or token | The AI provider and Composio must be named in the privacy policy before go-live |
 
 ### Mode restoran: warung makan, kafe and katering
 
@@ -470,7 +473,8 @@ Set these in every deployed environment, not only locally (names and defaults in
 - `POS_HELP_URL` on pos-web: an https help page, used only when `POS_HELP_WHATSAPP` is unset. With neither set, the help
   button opens UMKMall's home page, which helps nobody.
 - Asisten POS: the privacy policy and consent must say that questions, and the product, customer and staff names in the
-  assistant's answers, go to the AI provider before `AI_PROVIDER` is turned on. Buying credits stays off until
+  assistant's answers, go to the AI provider before `AI_PROVIDER` is turned on, and name Composio before
+  `COMPOSIO_API_KEY` is set (its Gmail sign-in should ask for drafts only). Buying credits stays off until
   `AI_CREDIT_PURCHASES_ENABLED` is set after the legal review, and needs `PAYMENT_API_URL`; `fake_qris` refuses to start
   outside development.
 - tokolio-web: build with `PUBLIC_APP_URL` (where **Coba gratis** leads) and `PUBLIC_HELP_WHATSAPP`. The site goes live
@@ -1209,7 +1213,10 @@ Shortcuts for the days when one person does everything.
 5. To let the assistant write, the owner turns on **Mencatat** in **Pengaturan** → **Asisten POS**. Now "catat beli
    gas Rp25.000 tadi pagi" makes a card with the expense on it; nothing is recorded until Bu Ani presses **Simpan**.
    **Batal** throws it away. The same screen lists what the assistant may never do.
-6. **Pengaturan** → **Asisten otomatis** turns on the morning summary, the day's alerts and the Monday promo idea, sets
+6. Above the box, Bu Ani picks **Asisten Stok** or leaves it on **Otomatis**. In **Pengaturan** → **Koneksi asisten**
+   she connects Gmail; "buat draf email pesanan ke pemasok" then makes a card she checks and saves. **Pengaturan** →
+   **Log asisten** lists what went out.
+7. **Pengaturan** → **Asisten otomatis** turns on the morning summary, the day's alerts and the Monday promo idea, sets
    their hour and the monthly credit cap, and shows an estimate per month. The messages arrive in **Kotak masuk** and
    as cards on the **Dasbor**.
 
@@ -1248,6 +1255,8 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 - **Lapak**, the POS's own design system, replaces the admin theme step by step: purple and yellow tokens, a phone tab
   bar and shortcuts, a sales field on the **Dasbor**, menu tiles and a purple pay bar at the till, and a card per
   payment method.
+- Preset assistants (Kasir, Stok, Keuangan, Promo) with **Otomatis** routing, connectors through Composio (Gmail,
+  Google Sheets, Calendar, Instagram, Facebook) whose actions are drafts, **Koneksi asisten** and **Log asisten**.
 - Every empty, waiting and error state has its own drawing and words.
 - `apps/tokolio-web`: the static site for tokolio.com with a free HPP calculator. Not deployed yet.
 
@@ -1290,7 +1299,7 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | 🛍 Online store stock sync *(being explored)* | One stock for the shop and the online store |
 | 🌐 Launch on `pos.umkmall.id` | Use it with no installation |
 | 🍜 **Mode restoran** screens for order types, ojol orders, queue numbers, paket and kitchen tickets ([plan](docs/plans/2026-12-11-001-feat-umk-2385-restaurant-mode-plan.md)) | The server side is built; the till and settings screens come next, then printing kitchen tickets from an Android app |
-| 🔌 Asisten POS preset assistants and connectors (Gmail, Google Sheets, Calendar, Instagram and Facebook) | Ready-made assistants for the till, stock, money and promotion, and drafts that go to the owner's own accounts after **Simpan** |
+| 🔌 Asisten POS connectors live | Built; waits for a run with a real Composio key, the owner's choice of Google sign-in app, and the privacy text. Canva and Google Drive actions come later |
 | 💳 Buying assistant credits with real money | After the legal review; works locally with the test gateway today |
 | 🌍 tokolio.com live | The site's **Coba gratis** button waits for the app to be deployed |
 
