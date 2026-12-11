@@ -85,9 +85,7 @@ export function OwnerSignIn({ failed, devSignIn }: { failed?: number; devSignIn:
   return (
     <main className="flex min-h-svh items-center justify-center bg-default-secondary px-4">
       <Card variant="outlined" padding="large" className="flex w-full max-w-md flex-col items-center gap-5 bg-default-primary text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-weak-brand text-default-brand">
-          <Icon name="tile-shop" className="size-6" aria-hidden />
-        </span>
+        <img src="/tokolio-logo.svg" alt="Tokolio" width={174} height={32} className="h-8 w-auto" />
         {failed !== undefined && (
           <Alert variant="danger" className="w-full text-left">
             {failureText(failed)}
