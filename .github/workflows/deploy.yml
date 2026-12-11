@@ -1,0 +1,31 @@
+name: Deploy
+
+# Continuous deployment of Tokolio to the Coolify host. Runs only after CI is green on main.
+# The job must run on a self-hosted runner ON the Docker/Coolify host: it builds the images and
+# pushes to the local registry (127.0.0.1:5000), which a GitHub-hosted runner cannot reach.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: [self-hosted, umkmall-pos]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Build, push and redeploy
+        env:
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: bash scripts/deploy.sh
