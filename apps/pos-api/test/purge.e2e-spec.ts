@@ -120,6 +120,18 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       .attach('file', PNG, { filename: 'a.png', contentType: 'image/png' })
       .expect(201);
     await post('/stock/opening', { productId, qty: 50 }).expect(201);
+    // UMK-2385: option_groups, options, product_option_groups (and sale_line_options from the sale below).
+    const sugar = await post('/catalog/option-groups', {
+      name: 'Gula',
+      minSelect: 0,
+      maxSelect: 1,
+      options: [{ name: 'Less sugar' }, { name: 'Extra', price: 1000 }],
+    }).expect(201);
+    await http()
+      .put(`/catalog/products/${productId}/option-groups`)
+      .set('Authorization', s.auth)
+      .send({ groupIds: [sugar.body.id] })
+      .expect(200);
     // UMK-2125: an ingredient with a manual cost and a recipe using it: ingredient_costs, recipes, recipe_lines.
     const milk = await post('/catalog/products', {
       categoryId: cat.body.id,
@@ -205,7 +217,7 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     await post(
       '/sales',
       {
-        lines: [{ productId, qty: 1 }],
+        lines: [{ productId, qty: 1, options: [sugar.body.options[1].id] }],
         voucherCode: v.body.code,
         paid: 10_000,
       },

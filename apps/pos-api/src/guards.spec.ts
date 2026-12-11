@@ -47,6 +47,10 @@ describe('repo guards', () => {
     // Design 42: the restricted till reads what it shows, sells, prints its own receipts, and hands back.
     expect(reached.sort()).toEqual(
       [
+        // UMK-2385: the till asks a product's menu options.
+        'GET /catalog/option-groups',
+        'GET /catalog/option-groups/:id',
+        'GET /catalog/products/:productId/option-groups',
         'GET /catalog/products',
         'GET /catalog/products/:id/images/:imageId',
         'GET /catalog/variant-groups/:id',
