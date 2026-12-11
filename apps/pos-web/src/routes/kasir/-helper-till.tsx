@@ -39,6 +39,7 @@ import { useTillCatalog } from './-use-till-catalog'
 import { groupsOf, noteLine, optionsLine } from './-menu-options'
 import { OptionsSheet } from './-options-sheet'
 import { tillFeatures, useTillResto } from './-use-till-resto'
+import { asksGroups } from './-menu-options'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42): the till a helper sees while the owner's session is parked. Products,
 // cart and Bayar only: no menu, no discount, no manual price, no voucher, member or kasbon, no online payment, no
@@ -82,7 +83,6 @@ export function HelperTill({
   )
 
   // Every word must match (UMK-2165), and a product's sizes and colours share one tile with a picker (UMK-2163).
-  const tiles = useMemo(() => tilesOf(shown), [shown])
   const [variantTile, setVariantTile] = useState<{ groupId: string; name: string }>()
   const [variantRows, setVariantRows] = useState<Product[]>([])
   const openVariantTile = (t: Extract<Tile, { kind: 'group' }>) => {
@@ -125,13 +125,14 @@ export function HelperTill({
   // UMK-2385 design 75: a menu item with choices opens the same sheet as the cashier's till.
   const resto = useTillResto()
   const feats = tillFeatures(resto)
+  const tiles = useMemo(() => tilesOf(feats.bundles ? shown : shown.filter((p) => p.type !== 'bundle')), [shown, feats.bundles])
   const [choosing, setChoosing] = useState<Product>()
-  const groupsFor = (productId: string) => (feats.options ? groupsOf(resto.menu, productId) : [])
+  const groupsFor = (product: Product) => (asksGroups(feats.options, product) ? groupsOf(resto.menu, product.id) : [])
 
   const add = (product: Product) => {
     if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : product.madeInProduction ? `${product.name} belum ada stok jadi.` : `${product.name} habis.`)
     setSoldOut(undefined)
-    if (groupsFor(product.id).length) setChoosing(product)
+    if (groupsFor(product).length) setChoosing(product)
     else if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
   }
@@ -358,7 +359,7 @@ export function HelperTill({
       />
       <OptionsSheet
         product={choosing}
-        groups={choosing ? groupsFor(choosing.id) : []}
+        groups={choosing ? groupsFor(choosing) : []}
         notes={feats.notes}
         onClose={() => setChoosing(undefined)}
         onDone={(product, extras) => {

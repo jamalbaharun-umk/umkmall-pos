@@ -58,3 +58,15 @@ export const setProductGroups = createServerFn({ method: 'POST' })
       }),
     ),
   )
+
+// UMK-2385 design 77: a paket's fixed items; the list replaces the stored one (catalog.manage).
+export const saveBundleItems = createServerFn({ method: 'POST' })
+  .validator((d: { productId: string; items: { productId: string; qty: number }[] }) => d)
+  .handler(async ({ data }) =>
+    done(
+      await call(`/catalog/products/${encodeURIComponent(data.productId)}/bundle-items`, {
+        method: 'PUT',
+        body: JSON.stringify({ items: data.items }),
+      }),
+    ),
+  )

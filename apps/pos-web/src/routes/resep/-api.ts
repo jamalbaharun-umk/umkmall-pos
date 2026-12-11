@@ -14,7 +14,7 @@ export type Result<T = unknown> =
   | { ok: true; data: T }
   | { ok: false; error: string; errors?: Record<string, string>; status?: number; code?: string }
 
-export type PickerProduct = { id: string; name: string; sku: string; unit: string }
+export type PickerProduct = { id: string; name: string; sku: string; unit: string; type?: string }
 export type PickerKind = 'ingredient' | 'sale'
 
 const enc = encodeURIComponent
@@ -85,7 +85,7 @@ async function pickerPage(q: string, kind: PickerKind): Promise<PickerProduct[]>
   const term = q.trim().slice(0, 100)
   if (term) params.set('q', term)
   const page = await load<{ data: (PickerProduct & Record<string, unknown>)[] }>(`/catalog/products?${params}`)
-  return page.data.map((p) => ({ id: p.id, name: p.name, sku: p.sku, unit: p.unit }))
+  return page.data.map((p) => ({ id: p.id, name: p.name, sku: p.sku, unit: p.unit, type: typeof p.type === 'string' ? p.type : undefined }))
 }
 
 export const searchPickerProducts = createServerFn()

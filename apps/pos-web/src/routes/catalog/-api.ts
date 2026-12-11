@@ -14,7 +14,7 @@ import type { BatchResult } from './products/-storefront'
 
 export type Category = { id: string; name: string }
 // UMK-2125: `ingredient` is bought and stocked like `product`, never sold (pos-api refuses it at the till).
-export type ProductType = 'product' | 'service' | 'non_stock' | 'ingredient'
+export type ProductType = 'product' | 'service' | 'non_stock' | 'ingredient' | 'bundle'
 /** The types that keep stock (pos-api's STOCKED_TYPES). */
 export const isStockedType = (type: ProductType) => type === 'product' || type === 'ingredient'
 export type Product = {

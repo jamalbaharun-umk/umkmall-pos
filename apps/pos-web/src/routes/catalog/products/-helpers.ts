@@ -145,6 +145,7 @@ export const TYPE_HELP: Record<string, string> = {
   ingredient: 'Dipakai di resep, dihitung stoknya, tidak tampil di kasir.',
   service: 'Jasa, misalnya potong rambut. Tanpa stok.',
   non_stock: 'Dijual di kasir tanpa menghitung stok.',
+  bundle: 'Beberapa menu dengan satu harga. Isi tetap dan pilihannya diatur di halaman produk setelah disimpan.',
 }
 
 /**

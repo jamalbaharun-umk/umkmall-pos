@@ -59,3 +59,6 @@ export const addButtonText = (basePrice: number, options: readonly ChosenOption[
 export const MAX_NOTE = 100
 /** A note as the sale takes it: trimmed, at most 100 characters, empty = none. */
 export const cleanNote = (note: string) => note.trim().slice(0, MAX_NOTE)
+
+/** Design 77: a paket asks its slots even with Pilihan menu off (pos-api requires them); other menus only while it is on. */
+export const asksGroups = (options: boolean, product: { type: string }) => options || product.type === 'bundle'

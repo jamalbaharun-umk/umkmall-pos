@@ -1,4 +1,5 @@
 import { Button, Dialog, SelectionCard, TextField } from '@lapak/ui'
+import { bundleItemsText, loadBundleItems } from './-till-resto-api'
 import { useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import type { Product } from './-api'
@@ -46,6 +47,20 @@ export function OptionsSheet({
     setTried(false)
   }, [product?.id, editing])
 
+  // Design 77: a paket names its fixed items under its title.
+  const [items, setItems] = useState('')
+  useEffect(() => {
+    setItems('')
+    if (product?.type !== 'bundle') return
+    let live = true
+    loadBundleItems({ data: product.id })
+      .then((xs) => live && xs && setItems(bundleItemsText(xs)))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [product?.id])
+
   const error = choiceError(groups, chosen)
   const picked = chosenOptions(groups, chosen)
   const pick = (g: MenuGroup, ids: string[]) =>
@@ -63,6 +78,7 @@ export function OptionsSheet({
             if (!error) onDone(product, { options: picked, note: cleanNote(note) })
           }}
         >
+          {items && <p className="text-sm text-default-secondary">{items}</p>}
           {groups.map((g) => {
             const live = g.options.filter((o) => o.isActive)
             const out = g.options.filter((o) => !o.isActive)

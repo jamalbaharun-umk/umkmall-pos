@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { restoreCart } from './-cart'
+import { asksGroups } from './-menu-options'
 import { addEntry, entryKey, lineKey, priceEntries, requestLines, savedLines, setEntryExtras } from './-helpers'
 import {
   addButtonText,
@@ -104,7 +105,17 @@ describe('both tills ask for the choices (design 75)', () => {
     for (const f of ['index.tsx', '-helper-till.tsx']) {
       const text = readFileSync(join(__dirname, f), 'utf8')
       expect(text, f).toMatch(/<OptionsSheet\b/)
-      expect(text, f).toMatch(/if \(groupsFor\(product\.id\)\.length\) setChoosing\(/)
+      expect(text, f).toMatch(/if \(groupsFor\(product\)\.length\) setChoosing\(/)
+      // Design 77: a paket asks its slots even with Pilihan menu off.
+      expect(text, f).toMatch(/asksGroups\(feats\.options, product\)/)
     }
+  })
+})
+
+describe('a paket at the till (design 77)', () => {
+  it('asks its slots even with Pilihan menu off; another menu only while it is on', () => {
+    expect(asksGroups(false, { type: 'bundle' })).toBe(true)
+    expect(asksGroups(false, { type: 'non_stock' })).toBe(false)
+    expect(asksGroups(true, { type: 'non_stock' })).toBe(true)
   })
 })
