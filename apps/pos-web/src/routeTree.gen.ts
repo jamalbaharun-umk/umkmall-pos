@@ -58,6 +58,7 @@ import { Route as PengaturanModeRestoranRouteImport } from './routes/pengaturan/
 import { Route as PengaturanPanduanRouteImport } from './routes/pengaturan/panduan'
 import { Route as PengaturanPembayaranOnlineRouteImport } from './routes/pengaturan/pembayaran-online'
 import { Route as PengaturanQrisRouteImport } from './routes/pengaturan/qris'
+import { Route as PengaturanTampilanRouteImport } from './routes/pengaturan/tampilan'
 import { Route as PengaturanTiketDapurRouteImport } from './routes/pengaturan/tiket-dapur'
 import { Route as PengeluaranIndexRouteImport } from './routes/pengeluaran/index'
 import { Route as PengeluaranIdRouteImport } from './routes/pengeluaran/$id'
@@ -352,6 +353,11 @@ const PengaturanQrisRoute = PengaturanQrisRouteImport.update({
   path: '/pengaturan/qris',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PengaturanTampilanRoute = PengaturanTampilanRouteImport.update({
+  id: '/pengaturan/tampilan',
+  path: '/pengaturan/tampilan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PengaturanTiketDapurRoute = PengaturanTiketDapurRouteImport.update({
   id: '/pengaturan/tiket-dapur',
   path: '/pengaturan/tiket-dapur',
@@ -619,6 +625,7 @@ export interface FileRoutesByFullPath {
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
+  '/pengaturan/tampilan': typeof PengaturanTampilanRoute
   '/pengaturan/tiket-dapur': typeof PengaturanTiketDapurRoute
   '/pengeluaran/$id': typeof PengeluaranIdRoute
   '/pengeluaran/baru': typeof PengeluaranBaruRoute
@@ -715,6 +722,7 @@ export interface FileRoutesByTo {
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
+  '/pengaturan/tampilan': typeof PengaturanTampilanRoute
   '/pengaturan/tiket-dapur': typeof PengaturanTiketDapurRoute
   '/pengeluaran/$id': typeof PengeluaranIdRoute
   '/pengeluaran/baru': typeof PengeluaranBaruRoute
@@ -812,6 +820,7 @@ export interface FileRoutesById {
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
+  '/pengaturan/tampilan': typeof PengaturanTampilanRoute
   '/pengaturan/tiket-dapur': typeof PengaturanTiketDapurRoute
   '/pengeluaran/$id': typeof PengeluaranIdRoute
   '/pengeluaran/baru': typeof PengeluaranBaruRoute
@@ -910,6 +919,7 @@ export interface FileRouteTypes {
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
+    | '/pengaturan/tampilan'
     | '/pengaturan/tiket-dapur'
     | '/pengeluaran/$id'
     | '/pengeluaran/baru'
@@ -1006,6 +1016,7 @@ export interface FileRouteTypes {
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
+    | '/pengaturan/tampilan'
     | '/pengaturan/tiket-dapur'
     | '/pengeluaran/$id'
     | '/pengeluaran/baru'
@@ -1102,6 +1113,7 @@ export interface FileRouteTypes {
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
+    | '/pengaturan/tampilan'
     | '/pengaturan/tiket-dapur'
     | '/pengeluaran/$id'
     | '/pengeluaran/baru'
@@ -1199,6 +1211,7 @@ export interface RootRouteChildren {
   PengaturanPanduanRoute: typeof PengaturanPanduanRoute
   PengaturanPembayaranOnlineRoute: typeof PengaturanPembayaranOnlineRoute
   PengaturanQrisRoute: typeof PengaturanQrisRoute
+  PengaturanTampilanRoute: typeof PengaturanTampilanRoute
   PengaturanTiketDapurRoute: typeof PengaturanTiketDapurRoute
   PengeluaranIdRoute: typeof PengeluaranIdRoute
   PengeluaranBaruRoute: typeof PengeluaranBaruRoute
@@ -1603,6 +1616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PengaturanQrisRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pengaturan/tampilan': {
+      id: '/pengaturan/tampilan'
+      path: '/pengaturan/tampilan'
+      fullPath: '/pengaturan/tampilan'
+      preLoaderRoute: typeof PengaturanTampilanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pengaturan/tiket-dapur': {
       id: '/pengaturan/tiket-dapur'
       path: '/pengaturan/tiket-dapur'
@@ -1959,6 +1979,7 @@ const rootRouteChildren: RootRouteChildren = {
   PengaturanPanduanRoute: PengaturanPanduanRoute,
   PengaturanPembayaranOnlineRoute: PengaturanPembayaranOnlineRoute,
   PengaturanQrisRoute: PengaturanQrisRoute,
+  PengaturanTampilanRoute: PengaturanTampilanRoute,
   PengaturanTiketDapurRoute: PengaturanTiketDapurRoute,
   PengeluaranIdRoute: PengeluaranIdRoute,
   PengeluaranBaruRoute: PengeluaranBaruRoute,

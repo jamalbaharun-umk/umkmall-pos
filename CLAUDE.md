@@ -121,8 +121,9 @@ silent, follow the monorepo's principles.
   status green/amber/red always with a word; every text pair tested at 4.5:1 in `src/tokens.test.ts`), and holds the
   POS's own components (`Hero`, `Highlight`, `QuickActions`). A colour is a token there, never a value in a screen;
   `app.css` only points at tokens. #8B67EC never carries text; the yellow highlight is only for something real to
-  act on. Rollout is staged (plan 2026-12-11-005): tokens and core components, then shell, kasir, the other screens,
-  dark theme. Layout and flows follow Lakasir screen by screen (`~/Documents/lakasir-test`, running at
+  act on. Dark theme is `tokens.css`'s `:root.dark` block (the `dark` class on `<html>`), chosen per device at
+  Pengaturan, Tampilan (`lib/theme.ts`, local storage only); a new token needs its dark value and both themes' contrast
+  test. Layout and flows follow Lakasir screen by screen (`~/Documents/lakasir-test`, running at
   http://localhost:8090). The GPL-3 implication of bundling the library is noted on UMK-1924 for legal.
 - **Tombol** (UI base guideline section 6, UMK-2018): a label is one line and never wraps; height is fixed 44 px, radius
   12 px, never a full pill (`@umkmall/ui` Button has no such step and `packages/ui` is not edited, so the shared

@@ -104,7 +104,7 @@ export function InboxButton({ count }: { count: number }) {
     >
       <Icon name="sparkles" className="size-5" aria-hidden />
       {count > 0 && (
-        <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-default-error px-1 text-xs font-semibold text-white">
+        <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-default-error px-1 text-xs font-semibold text-default-invert">
           {count > 9 ? '9+' : count}
         </span>
       )}

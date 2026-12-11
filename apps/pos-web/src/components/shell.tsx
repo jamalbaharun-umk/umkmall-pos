@@ -106,8 +106,10 @@ export function useHelper(): { name: string | null; expiresAt: string } | null {
 }
 
 // SidebarMenuItem renders `linkComponent` with `href`; TanStack's Link wants `to`.
+// The menu's own `active` (one entry, `activeNav`) says which row is current. The router's Link would also mark every
+// entry whose path starts the address (Kasir on /kasir/riwayat), so it marks only an exact match here.
 const RouterLink = forwardRef<HTMLAnchorElement, { href: string }>(({ href, ...props }, ref) => (
-  <Link ref={ref} to={href} {...props} />
+  <Link ref={ref} to={href} activeOptions={{ exact: true, includeSearch: false }} {...props} />
 ))
 
 /** The signed-in frame: Lakasir's left navigation (store name on top, grouped entries) and a top bar with the actor. */

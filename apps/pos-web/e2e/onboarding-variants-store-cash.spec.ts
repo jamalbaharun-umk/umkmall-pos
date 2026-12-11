@@ -112,7 +112,8 @@ test('a cafe is offered Restaurant mode at Mulai and turns it on @phone', async 
   await page.getByText('Kafe atau kedai kopi').click()
   await page.getByRole('button', { name: 'Lanjut' }).click()
   await expect(page.getByRole('heading', { name: 'Mode restoran kami nyalakan' })).toBeVisible()
-  await expect(page.getByText('Tiket dapur')).toBeVisible()
+  // The menu has a "Tiket dapur" entry too (kitchen stations, PR 311): read the list on the page.
+  await expect(page.getByRole('main').getByText('Tiket dapur')).toBeVisible()
   await page.getByRole('button', { name: 'Lanjut' }).click()
   await expectToast(page, 'Mode restoran menyala')
   await expect(page.getByRole('heading', { name: 'Mulai dari mana?' })).toBeVisible()

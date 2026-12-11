@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LAPAK, UPSTREAM, ratio, rgb } from './contrast'
+import { LAPAK, LAPAK_DARK, UPSTREAM, ratio, rgb, type Theme } from './contrast'
 
 /**
  * Design 80's contrast rules, read from the token file itself: every role resolved through its var() chain, then
@@ -38,23 +38,51 @@ const TEXT: [string, string[]][] = [
   ['text-default-error', [...PANELS, 'surface-weak-error']],
   ['callout-default-text', ['callout-default-surface']],
   // fills under white text: buttons, the hero, its pill, solid toasts
-  ['lapak-on-brand', ['surface-default-brand', 'surface-hover-brand', 'surface-active-brand', 'lapak-pill']],
+  ['lapak-on-brand', ['surface-default-brand', 'surface-hover-brand', 'surface-active-brand']],
+  ['lapak-on-pill', ['lapak-pill']],
   ['text-default-invert', ['surface-default-brand', 'surface-default-success', 'surface-default-warning', 'surface-default-error']],
-  ['lapak-on-accent', ['lapak-accent', 'lapak-accent-soft']],
+  ['lapak-on-accent', ['lapak-accent']],
+  // the soft yellow carries the amber word, which is dark ink in light and light amber in dark
+  ['text-default-warning', ['lapak-accent-soft']],
 ]
 
-describe('every text pair is at least 4.5:1', () => {
+describe.each<Theme>(['light', 'dark'])('every text pair is at least 4.5:1 (%s)', (theme) => {
   for (const [ink, backgrounds] of TEXT) {
     for (const bg of backgrounds) {
-      it(`${ink} on ${bg}`, () => expect(ratio(rgb(ink), rgb(bg))).toBeGreaterThanOrEqual(4.5))
+      it(`${ink} on ${bg}`, () => expect(ratio(rgb(ink, theme), rgb(bg, theme))).toBeGreaterThanOrEqual(4.5))
     }
   }
+})
+
+describe('the dark theme is its own values (design 80 picture 2)', () => {
+  it.each([
+    ['brand-b400', '#B79CFF'],
+    ['brand-b600', '#D6C7FF'],
+    ['brand-b10', '#2B1F5C'],
+    ['lapak-accent', '#FFD23F'],
+    ['lapak-on-brand', '#190A44'],
+    ['neutral-n400', '#F1EDFF'],
+    ['neutral-n200', '#B9B3D4'],
+    ['neutral-n30', '#2E2650'],
+    ['neutral-n20', '#120E22'],
+    ['neutral-n0', '#1B1530'],
+    ['green-g500', '#6FD17B'],
+    ['yellow-y500', '#FFCB57'],
+    ['red-r450', '#FF8A80'],
+  ])('%s is %s', (token, value) => expect(rgb(token, 'dark')).toEqual(hex(value)))
+  it('changes only steps and roles the light theme has', () => {
+    for (const name of LAPAK_DARK.keys()) if (name !== 'lapak-shadow-tap') expect(LAPAK.has(name) || UPSTREAM.has(name), name).toBe(true)
+  })
 })
 
 describe('graphics are at least 3:1 on white', () => {
   it.each(['brand-b400', 'brand-b600', 'brand-b300', 'neutral-n100', 'icon-default-success', 'icon-default-warning', 'icon-default-error'])(
     '%s',
     (token) => expect(ratio(rgb(token), rgb('neutral-n0'))).toBeGreaterThanOrEqual(3),
+  )
+  it.each(['brand-b400', 'brand-b600', 'neutral-n100', 'icon-default-success', 'icon-default-warning', 'icon-default-error'])(
+    '%s on the dark card',
+    (token) => expect(ratio(rgb(token, 'dark'), rgb('neutral-n0', 'dark'))).toBeGreaterThanOrEqual(3),
   )
 })
 

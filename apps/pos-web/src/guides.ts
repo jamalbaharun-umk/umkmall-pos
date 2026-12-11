@@ -281,6 +281,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Semua panduan layar ada di sini, dengan tanda sudah atau belum dilihat.',
     'Ketuk Ulangi untuk memutar lagi panduan sebuah layar.',
   ),
+  '/pengaturan/tampilan': screen(
+    'Tampilan',
+    'Pilih layar terang, gelap, atau ikut pengaturan perangkat ini.',
+    'Pilihan langsung berlaku dan hanya untuk perangkat ini.',
+  ),
   '/pengaturan/mode-restoran': screen(
     'Mode restoran',
     'Nyalakan untuk usaha makan dan minum: pilihan menu, catatan, jenis pesanan, paket, tiket dapur dan nomor antrean.',

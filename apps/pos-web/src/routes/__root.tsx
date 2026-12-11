@@ -13,6 +13,7 @@ import { onSessionChange, takeToastAfterReload } from '@/lib/session-signal'
 import { notifySuccess } from '@/lib/feedback'
 import { registerOfflineShell } from '@/lib/offline-shell'
 import { sessionKind } from '@/lib/sign-in'
+import { THEME_BOOT, applyTheme, followDevice } from '@/lib/theme'
 import { BARE_ROUTES, helperMayOpen } from '@/nav'
 import appCss from '@/styles/app.css?url'
 
@@ -85,6 +86,10 @@ function Root() {
   const helper = me?.actor.kind === 'helper'
   const router = useRouter()
   useEffect(registerOfflineShell, []) // off-till-08: the till opens with no signal
+  useEffect(() => {
+    applyTheme() // design 80 S5: Tampilan, per device
+    return followDevice()
+  }, [])
   usePauseWhenHidden() // design 79: no illustration or skeleton moves while the page is hidden
   // Another tab handed the till over or took it back: reload, so this tab shows nothing of the previous session.
   // Coming back to a tab reads who is signed in again (a swap without the signal, such as an expired handover).
@@ -135,8 +140,11 @@ function BootNote() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
+    // The boot script adds `dark` before React hydrates, so the class differs from the server's on purpose.
+    <html lang="id" suppressHydrationWarning>
       <head>
+        {/* Design 80 S5: the chosen Tampilan before the first paint, so a dark device never flashes white. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <HeadContent />
       </head>
       <body>

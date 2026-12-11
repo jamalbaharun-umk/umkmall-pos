@@ -34,7 +34,7 @@ export function Hero({ label, value, note, noteIcon, detail, bleed = false, clas
       <p className="m-0 text-ds-paragraph-mobile">{label}</p>
       <p className="m-0 text-ds-h1-mobile font-extrabold tabular-nums">{value}</p>
       {note ? (
-        <p className="m-0 mt-ds-4xs inline-flex min-h-7 items-center gap-ds-3xs rounded-ds-lg bg-[rgb(var(--lapak-pill))] px-ds-xs text-ds-paragraph-mobile font-semibold">
+        <p className="m-0 mt-ds-4xs inline-flex min-h-7 items-center gap-ds-3xs rounded-ds-lg bg-[rgb(var(--lapak-pill))] px-ds-xs text-[rgb(var(--lapak-on-pill))] text-ds-paragraph-mobile font-semibold">
           {noteIcon ? (
             <span aria-hidden="true" className="inline-flex">
               {noteIcon}
