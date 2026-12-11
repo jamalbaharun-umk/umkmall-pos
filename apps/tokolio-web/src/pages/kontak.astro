@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro'
+import { APP_URL, whatsappLink } from '../lib/site'
+const wa = whatsappLink('Halo Tokolio, saya mau tanya.')
+const partner = whatsappLink('Halo Tokolio, saya mau bicara soal kerja sama.')
+---
+<Base title="Kontak" description="Hubungi tim Tokolio untuk bantuan atau kerja sama.">
+  <section class="mx-auto max-w-4xl px-4 pt-10 pb-20 sm:px-6 md:pt-14">
+    <p class="eyebrow">Kontak</p>
+    <h1 class="mt-3 text-[34px] leading-tight font-extrabold sm:text-[46px]">Ada yang bisa kami bantu?</h1>
+    <div class="mt-10 grid gap-4 sm:grid-cols-2">
+      <article class="card p-6">
+        <h2 class="text-[20px] font-extrabold">Bantuan pemakaian</h2>
+        <p class="mt-2 text-[15px] text-ink-2">Pertanyaan soal kasir, resep, laporan, atau akun.</p>
+        {wa
+          ? <a href={wa} rel="noopener" class="btn-primary mt-5 w-full sm:w-auto">Chat lewat WhatsApp</a>
+          : <p class="mt-5 text-[15px]">Nomor WhatsApp bantuan kami umumkan saat peluncuran.</p>}
+      </article>
+      <article class="card p-6">
+        <h2 class="text-[20px] font-extrabold">Kerja sama</h2>
+        <p class="mt-2 text-[15px] text-ink-2">Pemasok, komunitas UMKM, lembaga keuangan, atau program pendampingan.</p>
+        {partner
+          ? <a href={partner} rel="noopener" class="btn-ghost mt-5 w-full sm:w-auto">Hubungi tim kerja sama</a>
+          : <p class="mt-5 text-[15px]">Kontak kerja sama kami umumkan saat peluncuran.</p>}
+      </article>
+    </div>
+    <p class="mt-8 text-[15px] text-ink-2">Sudah punya akun? <a class="font-bold text-brand underline" href={`${APP_URL}/`}>Masuk ke Tokolio</a>.</p>
+  </section>
+</Base>

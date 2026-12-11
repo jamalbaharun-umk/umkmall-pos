@@ -1,0 +1,27 @@
+{
+  "name": "tokolio-web",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 3201",
+    "build": "astro build",
+    "preview": "astro preview --port 3201",
+    "typecheck": "astro check",
+    "lint": "astro check",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.6"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.0",
+    "cookie": "^2.0.2",
+    "tailwindcss": "^4.3.5"
+  }
+}

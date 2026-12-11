@@ -1,0 +1,60 @@
+/* Tokolio site styles. Colours come from the Lapak tokens (the same values as the Tokolio brand proposal), never
+   from a value in a page. Yellow is the one accent a section may carry; text on it is ink. */
+@import 'tailwindcss';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/be-vietnam-pro/800.css';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-brand: #6c3be2;
+  --color-brand-deep: #3b1d9b;
+  --color-brand-bright: #8b67ec;
+  --color-brand-tint: #eee8fd;
+  --color-brand-soft: #d6c7ff;
+  --color-accent: #ffc400;
+  --color-accent-soft: #fff3d6;
+  --color-ink: #1a1033;
+  --color-ink-2: #52506a;
+  --color-line: #e2ddf3;
+  --color-paper: #f7f5fc;
+  --color-ok: #1b6b2a;
+  --color-ok-soft: #e3f5e6;
+  --color-warn: #9a5800;
+  --color-warn-soft: #fff3d6;
+  --color-bad: #c42418;
+  --color-bad-soft: #ffedeb;
+  --radius-card: 20px;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-paper text-ink font-sans antialiased; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  p { text-wrap: pretty; }
+}
+
+/* Buttons: one line, 44 px high, 12 px radius (UI base guideline section 6). */
+@utility btn { @apply inline-flex h-11 items-center justify-center gap-2 rounded-[12px] px-5 text-[15px] font-bold whitespace-nowrap transition-colors; }
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-deep; }
+@utility btn-accent { @apply btn bg-accent text-ink hover:bg-[#ffd23f]; }
+@utility btn-ghost { @apply btn border border-line bg-white text-brand-deep hover:border-brand-soft hover:bg-brand-tint; }
+@utility btn-on-brand { @apply btn border border-white/40 text-white hover:bg-white/10; }
+@utility eyebrow { @apply text-[13px] font-bold tracking-wide text-brand uppercase; }
+@utility card { @apply rounded-[var(--radius-card)] border border-line bg-white; }
+@utility tag-soon { @apply inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 text-[12px] font-bold text-warn; }
+@utility tag-ready { @apply inline-flex items-center rounded-full bg-ok-soft px-2 py-0.5 text-[12px] font-bold text-ok; }
+
+/* Sections fade in once as they enter the screen; nothing moves for people who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.is-in { opacity: 1; transform: none; }
+}
+
+/* Slow bob for the hero's figure cards, as a utility so it can be limited to wide screens (md:float). */
+@utility float {
+  @media (prefers-reduced-motion: no-preference) { animation: float 6s ease-in-out infinite; }
+}
+@keyframes float { 50% { transform: translateY(-8px); } }
