@@ -436,6 +436,11 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     await admin`insert into pos.assistant_drafts (tenant_id, actor_kind, actor_id, tool, input, view)
       values (${s.tenantId}, 'owner', ${s.userId}, 'add_customer', ${admin.json({ name: 'Bu Ani' })},
               ${admin.json({ title: 'Tambah pelanggan ini?', rows: [] })})`;
+    // A5: an automatic message and the "seen" mark of the inbox.
+    await admin`insert into pos.assistant_auto_messages (tenant_id, kind, day, status, facts)
+      values (${s.tenantId}, 'summary', current_date, 'ready', ${admin.json({ sales: 0 })})`;
+    await admin`insert into pos.assistant_auto_seen (tenant_id, actor_kind, actor_id, seen_at)
+      values (${s.tenantId}, 'owner', ${s.userId}, now())`;
     // UMK-2132: a production run of the recipe above (production_runs, production_run_lines, a production batch).
     await post('/stock/opening', {
       productId: milk.body.id,

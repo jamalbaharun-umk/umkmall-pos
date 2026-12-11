@@ -62,3 +62,30 @@ export async function runAssistant(opts: {
   }) as unknown as AsyncIterable<unknown>;
   return { chunks };
 }
+
+/**
+ * One short text the assistant writes on its own (Asisten otomatis, A5): no tools, one step. The caller meters the
+ * model and decides what it costs; a provider error is thrown as it is and never shown to anyone.
+ */
+export async function writeText(opts: {
+  model: LanguageModelV4;
+  instructions: string;
+  prompt: string;
+  abortSignal: AbortSignal;
+}): Promise<string> {
+  const agent = new Agent({
+    id: 'asisten-otomatis',
+    name: 'Asisten otomatis',
+    instructions: opts.instructions,
+    model: opts.model,
+    maxRetries: 0,
+  });
+  agent.__setLogger(noopLogger);
+  const out = await agent.generate(
+    [{ role: 'user', content: opts.prompt }] as Parameters<
+      Agent['generate']
+    >[0],
+    { maxSteps: 1, abortSignal: opts.abortSignal },
+  );
+  return out.text.trim();
+}

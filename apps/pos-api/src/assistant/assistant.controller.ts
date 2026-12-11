@@ -305,7 +305,7 @@ export class AssistantController {
 @Module({
   controllers: [AssistantController],
   providers: [QuotaService, DraftsService],
-  exports: [QuotaService],
+  exports: [QuotaService, DraftsService],
 })
 export class AssistantModule {}
 
