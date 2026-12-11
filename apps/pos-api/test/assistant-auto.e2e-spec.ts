@@ -112,9 +112,12 @@ describe('assistant automatic messages (A5)', () => {
     return s;
   }
 
+  const freeMonthly = process.env.AI_FREE_CREDITS_MONTHLY;
   beforeAll(async () => {
     for (const k of AI_ENV) saved[k] = process.env[k];
     Object.assign(process.env, {
+      // The production default: room above the 30-credit reserve for a month of automatic messages.
+      AI_FREE_CREDITS_MONTHLY: '100',
       AI_PROVIDER: 'router',
       AI_ROUTER_URL: await router.start(),
       AI_ROUTER_TOKEN: 'router-test-token',
@@ -131,6 +134,7 @@ describe('assistant automatic messages (A5)', () => {
     await app.close();
     await router.stop();
     await admin.end();
+    process.env.AI_FREE_CREDITS_MONTHLY = freeMonthly;
     for (const k of AI_ENV)
       if (saved[k] === undefined) delete process.env[k];
       else process.env[k] = saved[k];
@@ -312,14 +316,14 @@ describe('assistant automatic messages (A5)', () => {
       .expect(404);
   });
 
-  it('keeps 20 credits for questions: the summary pauses, the alerts still show from the rules', async () => {
+  it('keeps 30 credits for questions: the summary pauses, the alerts still show from the rules', async () => {
     const s = await shop();
     await put(s, SETTINGS).expect(200);
     await http()
       .get('/assistant/quota')
       .set('Authorization', s.auth)
       .expect(200);
-    await admin`update pos.ai_credit_accounts set free_credits = 20, paid_credits = 0
+    await admin`update pos.ai_credit_accounts set free_credits = 30, paid_credits = 0
                  where tenant_id = ${s.tenantId}`;
     await auto.runNow(s.tenantId);
     expect(modelCalls()).toHaveLength(0);

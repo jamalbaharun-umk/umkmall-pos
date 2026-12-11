@@ -56,4 +56,4 @@ export function creditsFor(costMicro: number, creditCostMicro: number): number {
 }
 
 /** Credits set aside for one model call of a turn: about what a long turn with tools costs on the chat model. */
-export const TURN_HOLD_CREDITS = 10;
+export const TURN_HOLD_CREDITS = 20;

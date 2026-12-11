@@ -20,7 +20,7 @@ those facts. The owner switches each kind on, and every message says what it cos
   is made: `QuotaService.holdAuto` holds the credits under the account lock, `settleFlat` charges the fixed price,
   free credits first then the oldest paid lot. The usage row's `ref` is `auto:<message id>`, unique per store, so a
   second settle charges nothing.
-- **Reserve and cap.** A message is not made when it would leave fewer than `AUTO_RESERVE_CREDITS` (20) for questions
+- **Reserve and cap.** A message is not made when it would leave fewer than `AUTO_RESERVE_CREDITS` (30 since 2026-12-11, was 20) for questions
   (reason `quota`, card "Beli kuota"), or when the month's automatic credits would pass the owner's cap (default 40;
   reason `cap`, card "Naikkan batas"). In both cases the alerts still show, from the rules alone, without the
   assistant's words. The summary and the ide promo are paused.

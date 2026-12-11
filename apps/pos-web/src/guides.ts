@@ -294,7 +294,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/pengaturan/asisten-otomatis': screen(
     'Asisten otomatis',
     'Nyalakan ringkasan pagi, peringatan usaha dan ide promo; awalnya semua mati.',
-    'Batas kredit per bulan menghentikan asisten otomatis; 20 kredit selalu disisakan untuk tanya jawab.',
+    'Batas kredit per bulan menghentikan asisten otomatis; 30 kredit selalu disisakan untuk tanya jawab.',
   ),
   '/pengaturan/koneksi': screen(
     'Koneksi asisten',

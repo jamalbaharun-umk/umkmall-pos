@@ -149,7 +149,7 @@ function Form({ initial }: { initial: Settings }) {
         </fieldset>
 
         <p className="max-w-xl text-sm text-default-secondary">
-          {estimateText({ ...s, monthlyCap: Number.isInteger(capNumber) ? capNumber : s.monthlyCap })} 20 kredit selalu
+          {estimateText({ ...s, monthlyCap: Number.isInteger(capNumber) ? capNumber : s.monthlyCap })} 30 kredit selalu
           disisakan untuk tanya jawab. Asisten hanya menerima jumlah, nama produk dan hitungan, tidak pernah nama, nomor
           atau catatan pelanggan.
         </p>
