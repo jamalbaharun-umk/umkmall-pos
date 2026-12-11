@@ -36,6 +36,9 @@ import { tilesOf, type Tile } from './-variant-tiles'
 import { deviceCatalogNote, searchFailureText, shownLabel } from './-catalog'
 import { CatalogMore, offlineNow } from './-catalog-ui'
 import { useTillCatalog } from './-use-till-catalog'
+import { groupsOf, noteLine, optionsLine } from './-menu-options'
+import { OptionsSheet } from './-options-sheet'
+import { tillFeatures, useTillResto } from './-use-till-resto'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42): the till a helper sees while the owner's session is parked. Products,
 // cart and Bayar only: no menu, no discount, no manual price, no voucher, member or kasbon, no online payment, no
@@ -119,10 +122,17 @@ export function HelperTill({
   const subtotal = subtotalOf(priced)
   const { tax, total } = breakdown({ subtotal, lineDiscount: 0, voucherDiscount: 0, taxBps })
 
+  // UMK-2385 design 75: a menu item with choices opens the same sheet as the cashier's till.
+  const resto = useTillResto()
+  const feats = tillFeatures(resto)
+  const [choosing, setChoosing] = useState<Product>()
+  const groupsFor = (productId: string) => (feats.options ? groupsOf(resto.menu, productId) : [])
+
   const add = (product: Product) => {
     if (stockState(product.stock, product.lowStockThreshold) === 'out') return setSoldOut(product.deductsIngredients ? `Bahan ${product.name} kurang.` : product.madeInProduction ? `${product.name} belum ada stok jadi.` : `${product.name} habis.`)
     setSoldOut(undefined)
-    if (needsUnitPicker(product)) setPicking(product)
+    if (groupsFor(product.id).length) setChoosing(product)
+    else if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
   }
   const setQty = (key: string, qty: number) =>
@@ -281,6 +291,8 @@ export function HelperTill({
                     <p className="mt-1 text-xs text-default-secondary">
                       {l.qty} {unitLabel(l.product, l.unit)} × {rupiah(pl.unitPrice)}
                     </p>
+                    {l.options?.length ? <p className="mt-1 text-xs text-default-secondary">{optionsLine(l.options)}</p> : null}
+                    {l.note && <p className="mt-1 text-xs text-default-secondary">{noteLine(l.note)}</p>}
                     <div className="mt-2 flex items-center gap-2">
                       <QtyStepper name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
                     </div>
@@ -342,6 +354,16 @@ export function HelperTill({
         onPick={(product) => {
           setVariantTile(undefined)
           add(product)
+        }}
+      />
+      <OptionsSheet
+        product={choosing}
+        groups={choosing ? groupsFor(choosing.id) : []}
+        notes={feats.notes}
+        onClose={() => setChoosing(undefined)}
+        onDone={(product, extras) => {
+          setCart((c) => addEntry(c, product, null, 1, extras))
+          setChoosing(undefined)
         }}
       />
       <UnitPicker

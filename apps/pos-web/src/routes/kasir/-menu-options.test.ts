@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { restoreCart } from './-cart'
 import { addEntry, entryKey, lineKey, priceEntries, requestLines, savedLines, setEntryExtras } from './-helpers'
@@ -94,5 +96,15 @@ describe('menu options at the till (UMK-2385 design 75)', () => {
     expect(back.lines[0]).toMatchObject({ options: [{ id: 'o1', name: 'Normal', price: 0 }], note: 'tanpa es' })
     const bad = restoreCart({ lines: [{ productId: 'kopi', qty: 1, options: [{ id: 1 }], note: 7 }], note: '' }, [kopi])
     expect(bad.lines[0]).toEqual({ product: kopi, unit: null, qty: 1 })
+  })
+})
+
+describe('both tills ask for the choices (design 75)', () => {
+  it('the cashier till and the helper till open the options sheet before adding a menu item', () => {
+    for (const f of ['index.tsx', '-helper-till.tsx']) {
+      const text = readFileSync(join(__dirname, f), 'utf8')
+      expect(text, f).toMatch(/<OptionsSheet\b/)
+      expect(text, f).toMatch(/if \(groupsFor\(product\.id\)\.length\) setChoosing\(/)
+    }
   })
 })
