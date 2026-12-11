@@ -9,6 +9,9 @@ database `payment`. Only other services call it ([pos-api](../pos-api/README.md)
   `X-Tenant-Id`.
 - Cash, card terminal and static QRIS are recorded without any outside call.
 - One real gateway: [Xendit](#xendit). Live money waits for a legal review. Only adapters may talk to a gateway.
+- A payment has a payee: `merchant` (the store's own gateway sub-account, the default) or `platform` (UMKMall's own
+  account, used only for the POS assistant's credits; no `for-user-id`, and the store's merchant account is not
+  checked).
 
 ## Run
 

@@ -2,7 +2,7 @@
 
 [← Back to the project README](../../README.md)
 
-The business API of UMKMall POS: NestJS 11, Drizzle ORM, PostgreSQL (schema `pos`), zod validation. Used by
+The business API of Tokolio: NestJS 11, Drizzle ORM, PostgreSQL (schema `pos`), zod validation. Used by
 [pos-web](../pos-web/README.md); records payments in [payment-api](../payment-api/README.md).
 
 ## Run
@@ -35,6 +35,11 @@ NODE_ENV=development DATABASE_URL=... POS_SESSION_SECRET=... UMKMALL_WEB_URL=...
 | `PAYMENT_API_URL`, `PAYMENT_SERVICE_KEY` | Optional. Without the URL, payments are not sent and sales finish in one step |
 | `POS_TRUSTED_PROXIES` | Number of proxy hops in front, for device-pairing limits |
 | `POS_STORAGE_DIR`, `PORT` | Image storage folder, port (default 3000) |
+| `AI_PROVIDER` | Asisten POS: `off` (default), `anthropic` (needs `ANTHROPIC_API_KEY`) or `router` (any OpenAI-compatible router: `AI_ROUTER_URL`, `AI_ROUTER_TOKEN`, `AI_ROUTER_MODEL_CHAT`/`_LIGHT`, `AI_ROUTER_PRICE_CHAT`/`_LIGHT`). Each provider keeps its own model and price variables, so a switch is one variable and a restart |
+| `AI_FREE_CREDITS_MONTHLY`, `AI_CREDIT_COST_MICRO_USD` | Optional: free credits per store month, and the model cost one credit covers |
+| `AI_CREDIT_PAYMENT_METHOD`, `AI_CREDIT_PURCHASES_ENABLED` | Optional: buying credits through payment-api. Off outside development and test until the legal review (`fake_qris` is a boot error there) |
+| `COMPOSIO_API_KEY`, `COMPOSIO_BASE_URL`, `COMPOSIO_AUTH_CONFIGS`, `COMPOSIO_CALL_COST_MICRO_USD` | Optional: the assistant's connectors through Composio. Unset = the connectors show **Belum tersedia** |
+| `ASSISTANT_AUTO_INTERVAL_SECONDS` | Optional: how often Asisten otomatis makes due messages (default 300, 0 = off) |
 
 See [`.env.example`](../../.env.example) for the rest.
 
@@ -54,6 +59,10 @@ See [`.env.example`](../../.env.example) for the rest.
 | `recipes`, `production` | `/recipes`, `/ingredient-costs`, `/production-runs` |
 | `onboarding`, `guides`, `summaries`, `helper`, `audit` | `/onboarding`, `/guides/progress`, `/summaries`, `/helper`, `/audit-log` |
 | `agent` | `/mcp`, `/agent/activity`, `/agent/access*` (UMKMall's agent, MCP) |
+| `assistant` | `/assistant/chat`, `/assistant/quota`, `/assistant/drafts/:id/*`, `/assistant/settings`, `/assistant/credits/**`, `/assistant/auto/**`, `/assistant/connections*`, `/assistant/outbound` (Asisten POS: Mastra engine, preset assistants, credits, drafts, Composio connectors, Asisten otomatis) |
+| `restaurant`, `kitchen` | `/restaurant/settings`, `/restaurant/setup*`, `/restaurant/order-types/report`, `/kitchen/stations`, `/sales/:id/kitchen-tickets` (Mode restoran) |
+| `catalog` (menu options, paket) | `/catalog/option-groups`, `/catalog/products/:id/option-groups`, `/catalog/products/:id/bundle-items` |
+| `business-health`, `insights`, `promo-results`, `buyer-sources`, `storefront`, `holds`, `cash-corrections` | Kesehatan usaha and the Rapor usaha PDF, agent insights, Hasil promosi, Omzet per asal pembeli, Etalase flags, held carts, cash corrections |
 
 ## Test
 
@@ -70,4 +79,6 @@ actions are gated by permissions. The full list is in [CLAUDE.md](../../CLAUDE.m
 
 ## Libraries
 
-NestJS 11, Drizzle ORM, `postgres`, zod, `jose`, RxJS; Jest, Supertest, ESLint.
+NestJS 11, Drizzle ORM, `postgres`, zod, `jose`, RxJS, the MCP SDK, Mastra with the AI SDK providers (Anthropic and
+OpenAI-compatible), PDFKit, `@signpdf`, the AWS S3 client; Jest (run with `--experimental-vm-modules` for the ESM
+assistant packages), Supertest, ESLint.
