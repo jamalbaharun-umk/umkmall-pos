@@ -191,6 +191,7 @@ export class QuotaService {
   /**
    * An automatic message was made: its hold is dropped and it costs its fixed price (`credits`), free credits
    * first, never below zero. `ref` names the message (`auto:<id>`): a second settle of it charges nothing.
+   * `costMicro` is what the call cost us when it is not tokens (a Composio tool call); else it is counted from them.
    */
   settleFlat(
     actor: QuotaActor,
@@ -199,6 +200,7 @@ export class QuotaService {
     ref: string,
     usage: TokenUsage,
     charged: ChargedModel,
+    costMicro?: number,
   ): Promise<{ creditsCharged: number }> {
     return this.db.transaction(async (tx) => {
       const account = await this.lock(tx, actor.tenantId);
@@ -227,7 +229,7 @@ export class QuotaService {
           outputTokens: usage.output,
           cacheReadTokens: usage.cacheRead ?? 0,
           cacheWriteTokens: usage.cacheWrite ?? 0,
-          costMicroUsd: costMicroUsd(usage, charged.price),
+          costMicroUsd: costMicro ?? costMicroUsd(usage, charged.price),
           creditsDue: credits,
           ref,
         })

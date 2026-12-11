@@ -24,6 +24,7 @@ import { HandoffBanner, HandoverCard, PersonaPicker, WaCard } from './-persona-c
 import { loadPersonas, type PersonasResult } from './-personas-api'
 import {
   answererOf,
+  creditsUsedOf,
   answererText,
   firstChoice,
   handoverOfPart,
@@ -549,6 +550,7 @@ function AssistantTurn({
     .filter((d): d is Draft => d !== null)
   const parts = message.parts as { type: string; data?: unknown; state?: string; output?: unknown }[]
   const answerer = answererOf(parts)
+  const creditsUsed = creditsUsedOf(parts)
   const handovers = parts.map(handoverOfPart).filter((h): h is Handover => h !== null)
   const waCards = parts.map(waMessageOfPart).filter((w): w is WaMessage => w !== null)
   const thinkingMs = timing ? (timing.firstTextAt ?? Date.now()) - timing.sentAt : null
@@ -557,7 +559,8 @@ function AssistantTurn({
     <article aria-label={answerer?.name ?? 'Jawaban asisten'} className="flex flex-col gap-1">
       {answerer && (
         <p className="text-xs font-semibold text-default-secondary">
-          {answererText(answerer)} · {creditsText(answerer.price)}
+          {answererText(answerer)}
+          {creditsUsed !== null && ` · ${creditsText(creditsUsed)} terpakai`}
         </p>
       )}
       <ThinkingRow

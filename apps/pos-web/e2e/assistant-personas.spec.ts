@@ -10,6 +10,7 @@ test('the owner turns Asisten Stok on and the chat offers Otomatis, Kasir and St
   await page.goto('/pengaturan/asisten-pos')
   await expect(page.getByRole('heading', { name: 'Asisten siap pakai' })).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Asisten Kasir menyala' })).toBeChecked()
+  await expect(page.getByText(/Kredit dipotong sesuai pemakaian/)).toBeVisible()
   await page.getByRole('switch', { name: 'Asisten Stok mati' }).click()
   await expectToast(page, 'Asisten Stok dinyalakan')
   await expect(page.getByRole('switch', { name: 'Asisten Stok menyala' })).toBeChecked()

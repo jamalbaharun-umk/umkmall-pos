@@ -2,8 +2,8 @@ import type { PosSession } from '../tenancy/session';
 import type { Permission } from '../staff/permissions';
 
 /**
- * Preset assistants (A6, design 82): each has its own job, tools, fixed price per task and who may use it. People
- * cannot change a persona's tools; the owner only turns personas on and off. What a persona may call is always its
+ * Preset assistants (A6, design 82): each has its own job, tools and who may use it; its calls are charged by their
+ * real tokens like any assistant call. People cannot change a persona's tools; the owner only turns personas on and off. What a persona may call is always its
  * own list cut down to the asker's permissions, so a persona never widens anyone's access.
  */
 export const PERSONA_IDS = ['kasir', 'stok', 'keuangan', 'promo'] as const;
@@ -18,8 +18,6 @@ export type Persona = {
   /** One line on what it does, in the shop's words (shown on the screen and given to the coordinator). */
   job: string;
   access: PersonaAccess;
-  /** Credits one task costs, shown before it runs. */
-  price: number;
   /** Read tools it may call (names in ASSISTANT_TOOLS), before the asker's permissions cut them. */
   tools: readonly string[];
   /** Write tools it may prepare as drafts (names in WRITE_TOOLS), with the owner's "Mencatat" switch on. */
@@ -48,7 +46,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     name: 'Asisten Kasir',
     job: 'Bantu di kasir: cari harga, cek stok, lihat kasbon pelanggan.',
     access: 'all',
-    price: 1,
     tools: [
       'search_products',
       'get_product_stock',
@@ -66,7 +63,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     name: 'Asisten Stok',
     job: 'Pantau stok menipis dan susun daftar belanja.',
     access: { permission: 'catalog.manage' },
-    price: 1,
     tools: [
       'search_products',
       'get_product_stock',
@@ -85,7 +81,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     name: 'Asisten Keuangan',
     job: 'Rangkum untung, kas dan kasbon. Siapkan data untuk bank.',
     access: 'owner',
-    price: 1,
     tools: [
       'store_summary',
       'sales_report',
@@ -104,7 +99,6 @@ export const PERSONAS: Record<PersonaId, Persona> = {
     name: 'Asisten Promo',
     job: 'Beri ide voucher dan pesan promo untuk pelanggan.',
     access: { permission: 'vouchers.manage' },
-    price: 2,
     tools: ['store_summary', 'product_report', 'search_products'],
     writes: ['create_voucher'],
     connectors: [

@@ -35,8 +35,15 @@ describe('assistant personas (A6)', () => {
       .set('Authorization', auth)
       .send({ enabled });
   const usage = (tenantId: string) => admin<
-    { credits_due: number; free_delta: number; ref: string }[]
-  >`select credits_due, free_delta, ref from pos.ai_credit_ledger
+    {
+      credits_due: number;
+      free_delta: number;
+      ref: string;
+      model: string;
+      input_tokens: number;
+      output_tokens: number;
+    }[]
+  >`select credits_due, free_delta, ref, model, input_tokens, output_tokens from pos.ai_credit_ledger
      where tenant_id = ${tenantId} and kind = 'usage' order by created_at`;
   const offered = (i: number) =>
     (router.requests[i].body.tools ?? []).map((t) => t.function.name).sort();
@@ -83,20 +90,26 @@ describe('assistant personas (A6)', () => {
               .get('/assistant/personas')
               .set('Authorization', auth)
               .expect(200)
-          ).body as { personas: { id: string; state: string; price: number }[] }
-        ).personas.map((p) => [p.id, `${p.state}:${p.price}`]),
+          ).body as {
+            personas: { id: string; state: string; price?: number }[];
+          }
+        ).personas.map((p) => {
+          // No fixed price any more: every call is charged its real tokens.
+          expect(p.price).toBeUndefined();
+          return [p.id, p.state];
+        }),
       );
     expect(await states(s.auth)).toEqual({
-      kasir: 'ready:1',
-      stok: 'off:1',
-      keuangan: 'off:1',
-      promo: 'off:2',
+      kasir: 'ready',
+      stok: 'off',
+      keuangan: 'off',
+      promo: 'off',
     });
     expect(await states(cashier.auth)).toEqual({
-      kasir: 'ready:1',
-      stok: 'locked:1',
-      keuangan: 'locked:1',
-      promo: 'locked:2',
+      kasir: 'ready',
+      stok: 'locked',
+      keuangan: 'locked',
+      promo: 'locked',
     });
 
     await turnOn(cashier.auth, 'stok').expect(403);
@@ -105,8 +118,8 @@ describe('assistant personas (A6)', () => {
     await turnOn(s.auth, 'stok').expect(200);
     await turnOn(s.auth, 'kasir', false).expect(200);
     expect(await states(s.auth)).toMatchObject({
-      kasir: 'off:1',
-      stok: 'ready:1',
+      kasir: 'off',
+      stok: 'ready',
     });
     const [row] =
       await admin`select personas from pos.assistant_settings where tenant_id = ${s.tenantId}`;
@@ -123,7 +136,7 @@ describe('assistant personas (A6)', () => {
     expect(audit[2].details).toEqual({ persona: 'kasir' });
   });
 
-  it('Asisten Kasir answers a cashier with its own tools, names itself, and costs its fixed price once', async () => {
+  it('Asisten Kasir answers a cashier with its own tools, names itself, and is charged its real tokens once, shown before the answer finishes', async () => {
     const s = await createStore();
     const cashier = await createCashier(app, s, ['sales.create']);
     router.toolCall = { name: 'search_products', args: '{"q":"kopi"}' };
@@ -145,7 +158,17 @@ describe('assistant personas (A6)', () => {
     ]);
     const rows = await usage(s.tenantId);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ credits_due: 1, free_delta: -1 });
+    // Two chat calls (the tool step, then the answer): their tokens at 2/10 USD per Mtok, rounded up to 1 credit.
+    expect(rows[0]).toMatchObject({
+      credits_due: 1,
+      free_delta: -1,
+      model: 'test/chat-model',
+    });
+    expect(rows[0].input_tokens).toBeGreaterThan(0);
+    expect(rows[0].output_tokens).toBeGreaterThan(0);
+    const credits = ev.findIndex((e) => e.type === 'data-credits');
+    expect(ev[credits]).toEqual({ type: 'data-credits', data: { credits: 1 } });
+    expect(credits).toBe(ev.findIndex((e) => e.type === 'finish') - 1);
     const [{ held }] = await admin`select coalesce(sum(credits), 0)::int as held
       from pos.ai_credit_holds where tenant_id = ${s.tenantId}`;
     expect(held).toBe(0);
@@ -191,12 +214,18 @@ describe('assistant personas (A6)', () => {
       ]),
     );
     expect(offered(1)).not.toContain('search_products');
-    // The routing call is not charged: one task, Keuangan's price.
+    // The routing call is charged too, at the light model's price, then Keuangan's answer at the chat model's.
     const rows = await usage(s.tenantId);
-    expect(rows.map((r) => r.credits_due)).toEqual([1]);
+    expect(rows.map((r) => [r.model, r.credits_due])).toEqual([
+      ['test/light-model', 1],
+      ['test/chat-model', 1],
+    ]);
+    expect(
+      events(res.text).find((e) => e.type === 'data-credits')?.data,
+    ).toEqual({ credits: 2 });
   });
 
-  it('asking another assistant: one level, read only, cut to the asker, and its price in the same turn', async () => {
+  it('asking another assistant: one level, read only, cut to the asker, and its tokens charged in the same turn', async () => {
     const s = await createStore();
     const cashier = await createCashier(app, s, [
       'sales.create',
@@ -227,6 +256,9 @@ describe('assistant personas (A6)', () => {
     );
     const rows = await usage(s.tenantId);
     expect(rows.map((r) => r.credits_due).sort()).toEqual([1, 1]);
+    expect(
+      events(res.text).find((e) => e.type === 'data-credits')?.data,
+    ).toEqual({ credits: 2 });
   });
 
   it('hand-over: a card for the target with phone numbers taken out; a locked target says so', async () => {
@@ -284,7 +316,7 @@ describe('assistant personas (A6)', () => {
     expect(held).toBe(0);
   });
 
-  it('402 before any model call when the store cannot pay the price', async () => {
+  it('402 before any model call when the store has no credits left', async () => {
     const s = await createStore();
     await http()
       .get('/assistant/quota')

@@ -416,6 +416,82 @@ describe('assistant connections (A6)', () => {
     expect(await outbound(s)).toEqual([]);
   });
 
+  it('every Composio call is charged its credits once it ran; one that never ran is free; no credits, no call', async () => {
+    const s = await createStore();
+    await setUp(s, ['stok', 'keuangan']);
+    await connected(s, 'gmail');
+    await connected(s, 'googlesheets');
+    const charges = () =>
+      admin<
+        {
+          provider: string;
+          model: string;
+          credits_due: number;
+          cost_micro_usd: number;
+        }[]
+      >`select provider, model, credits_due, cost_micro_usd::int as cost_micro_usd from pos.ai_credit_ledger
+        where tenant_id = ${s.tenantId} and kind = 'usage' order by created_at, id`;
+    const held = async () =>
+      (
+        await admin<
+          { held: number }[]
+        >`select coalesce(sum(credits), 0)::int as held
+          from pos.ai_credit_holds where tenant_id = ${s.tenantId}`
+      )[0].held;
+    const gmail = () =>
+      http()
+        .post('/assistant/connections/actions/gmail_draft')
+        .set('Authorization', s.auth)
+        .send({
+          persona: 'stok',
+          input: { to: 'a@example.com', subject: 'Halo', body: 'Isi' },
+        });
+
+    // USD 0.0103 a call (the default) at USD 0.01 a credit (the tests' rate): 2 credits a call, rounded up.
+    await gmail().expect(200);
+    expect(await charges()).toEqual([
+      {
+        provider: 'composio',
+        model: 'GMAIL_CREATE_EMAIL_DRAFT',
+        credits_due: 2,
+        cost_micro_usd: 10300,
+      },
+    ]);
+
+    // Two Composio calls (make the file, write the rows): two charges.
+    await http()
+      .post('/assistant/connections/actions/sheets_export')
+      .set('Authorization', s.auth)
+      .send({
+        persona: 'keuangan',
+        input: { title: 'Laba', rows: [['Produk', 'Jumlah']] },
+      })
+      .expect(200);
+    expect((await charges()).length).toBe(3);
+
+    // Composio ran the tool and the app said no: Composio bills it, so it is charged.
+    composio.refuseTools = true;
+    await gmail().expect(502);
+    composio.refuseTools = false;
+    expect((await charges()).length).toBe(4);
+
+    // An outage never reached the tool: free, and the hold is given back.
+    composio.failStatus = 500;
+    await gmail().expect(503);
+    composio.failStatus = null;
+    expect((await charges()).length).toBe(4);
+    expect(await held()).toBe(0);
+
+    // A store without the credits gets 402 before Composio is called.
+    await admin`update pos.ai_credit_accounts set free_credits = 1, paid_credits = 0 where tenant_id = ${s.tenantId}`;
+    composio.requests = [];
+    expect((await gmail().expect(402)).body.code).toBe('quota_exhausted');
+    expect(
+      composio.calls('POST', '/api/v3/tools/execute/GMAIL_CREATE_EMAIL_DRAFT'),
+    ).toEqual([]);
+    expect(await held()).toBe(0);
+  });
+
   it('WhatsApp is a card the person opens; only the tap is logged, never the number', async () => {
     const s = await createStore();
     await setUp(s, ['stok']);

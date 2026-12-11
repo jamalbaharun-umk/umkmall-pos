@@ -30,6 +30,9 @@ import {
 } from '../personas';
 import type { Permission } from '../../staff/permissions';
 import { mayUse } from '../personas';
+import { loadEnv } from '../../config';
+import { creditsFor } from '../credits';
+import { QuotaService, type QuotaActor } from '../quota.service';
 import {
   ACTION_INPUTS,
   connectorOfAction,
@@ -147,6 +150,7 @@ const callbackOk = (url: string): boolean => {
 @Injectable()
 export class ConnectionsService {
   private readonly log = new Logger('AssistantConnections');
+  private readonly env = loadEnv();
 
   constructor(
     @InjectDb() private readonly db: Db,
@@ -155,7 +159,16 @@ export class ConnectionsService {
       api: ComposioApi | null;
       authConfigs: Partial<Record<ConnectorId, string>>;
     },
+    private readonly quota: QuotaService,
   ) {}
+
+  /** Credits one Composio tool call costs the store: what it costs UMKMall, rounded up to whole credits. */
+  creditsPerCall(): number {
+    return creditsFor(
+      this.env.COMPOSIO_CALL_COST_MICRO_USD,
+      this.env.AI_CREDIT_COST_MICRO_USD,
+    );
+  }
 
   private available(c: ConnectorId): boolean {
     return (
@@ -347,13 +360,15 @@ export class ConnectionsService {
 
   /**
    * Runs one Composio tool for an approved action. A provider sign-in that ended marks the connection "Perlu masuk
-   * lagi" (409 `connection_reauth`); an outage is 503 `provider_down`. Neither is charged.
+   * lagi" (409 `connection_reauth`); an outage is 503 `provider_down`. Neither is charged. `ran` turns true once
+   * Composio answered, which is when it bills the call.
    */
   async execute(
     tenantId: string,
     c: ConnectorId,
     slug: string,
     args: Record<string, unknown>,
+    ran: { value: boolean } = { value: false },
   ): Promise<unknown> {
     const api = this.composio.api;
     const ref = await this.connected(tenantId, c);
@@ -364,6 +379,8 @@ export class ConnectionsService {
       });
     try {
       const out = await api.execute(slug, tenantId, ref, args);
+      // Composio answered: it ran the tool and bills the call, whatever the app said.
+      ran.value = true;
       if (!out.successful)
         throw new HttpException(
           {
@@ -401,7 +418,9 @@ export class ConnectionsService {
   /**
    * An outbound action the person approved with Simpan (A6): the persona must use this connector and be allowed for
    * the person, a post is the owner's alone, the connection must be live. Each Composio call runs in order; the log
-   * row is written once all of them succeeded.
+   * row is written once all of them succeeded. Every Composio call is charged its credits (owner 2026-12-11):
+   * held before the call (402 `quota_exhausted` when the store has too few), charged once Composio ran it, given back
+   * when it never reached Composio's tool (no connection, sign-in ended, outage).
    */
   async runAction(
     s: PosSession,
@@ -439,9 +458,14 @@ export class ConnectionsService {
     const steps = stepsOf(action, v);
     const entry = logOf(action, v);
     let done = 0;
+    const actor: QuotaActor = {
+      tenantId: s.tenantId,
+      kind: s.kind === 'owner' ? 'owner' : 'cashier',
+      id: s.actorId,
+    };
     try {
       for (const step of steps) {
-        prev = await this.step(s.tenantId, c, step, prev);
+        prev = await this.step(actor, c, step, prev);
         done += 1;
       }
     } catch (e) {
@@ -460,7 +484,7 @@ export class ConnectionsService {
   }
 
   private async step(
-    tenantId: string,
+    actor: QuotaActor,
     c: ConnectorId,
     step: (prev: unknown) => { slug: string; args: Record<string, unknown> },
     prev: unknown,
@@ -477,7 +501,45 @@ export class ConnectionsService {
         HttpStatus.BAD_GATEWAY,
       );
     }
-    return this.execute(tenantId, c, call.slug, call.args);
+    const credits = this.creditsPerCall();
+    const { holdId } = await this.quota.hold(actor, credits);
+    const ran = { value: false };
+    try {
+      return await this.execute(actor.tenantId, c, call.slug, call.args, ran);
+    } finally {
+      await this.chargeCall(actor, holdId, credits, call.slug, ran.value);
+    }
+  }
+
+  /** Charges a Composio call that ran, once (ref = its hold); gives the hold back for one that never ran. */
+  private async chargeCall(
+    actor: QuotaActor,
+    holdId: string,
+    credits: number,
+    slug: string,
+    ran: boolean,
+  ): Promise<void> {
+    try {
+      if (!ran) {
+        await this.quota.release(actor.tenantId, holdId);
+        return;
+      }
+      await this.quota.settleFlat(
+        actor,
+        holdId,
+        credits,
+        holdId,
+        { input: 0, output: 0 },
+        {
+          provider: 'composio',
+          model: slug,
+          price: { inputMicro: 0, outputMicro: 0 },
+        },
+        this.env.COMPOSIO_CALL_COST_MICRO_USD,
+      );
+    } catch {
+      this.log.warn('connector charge failed; the hold expires by itself');
+    }
   }
 
   /** One row of "Log aktivitas asisten": who, what, where to; never the message. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   answererOf,
+  creditsUsedOf,
   answererText,
   firstChoice,
   handoverOfPart,
@@ -16,7 +17,6 @@ const p = (id: Persona['id'], state: Persona['state'], access: Persona['access']
   id,
   name: `Asisten ${id[0].toUpperCase()}${id.slice(1)}`,
   job: '',
-  price: 1,
   access,
   connectors: [],
   state,
@@ -27,12 +27,12 @@ describe('personas', () => {
     expect(
       parsePersonas({
         personas: [
-          { id: 'stok', name: 'Asisten Stok', job: 'x', price: 1, access: 'staff', connectors: ['gmail'], state: 'ready' },
+          { id: 'stok', name: 'Asisten Stok', job: 'x', access: 'staff', connectors: ['gmail'], state: 'ready' },
           { id: 'hacker', name: 'X', state: 'ready' },
           null,
         ],
       }),
-    ).toEqual([{ id: 'stok', name: 'Asisten Stok', job: 'x', price: 1, access: 'staff', connectors: ['gmail'], state: 'ready' }])
+    ).toEqual([{ id: 'stok', name: 'Asisten Stok', job: 'x', access: 'staff', connectors: ['gmail'], state: 'ready' }])
     expect(parsePersonas(null)).toEqual([])
   })
 
@@ -51,7 +51,7 @@ describe('personas', () => {
   })
 
   it('reads who answered from the data part', () => {
-    const a = answererOf([{ type: 'data-persona', data: { id: 'stok', name: 'Asisten Stok', price: 1, routed: true } }])
+    const a = answererOf([{ type: 'data-persona', data: { id: 'stok', name: 'Asisten Stok', routed: true } }])
     expect(a && answererText(a)).toBe('Dijawab Asisten Stok, dipilih otomatis')
     expect(answererOf([{ type: 'text' }])).toBeNull()
   })
@@ -81,5 +81,15 @@ describe('personas', () => {
     expect(waNumber('021 555 1234')).toBeNull()
     expect(waLink('Pesan 10 kg & kopi', '081234567890')).toBe('https://wa.me/6281234567890?text=Pesan%2010%20kg%20%26%20kopi')
     expect(waLink('Halo', null)).toBe('https://wa.me/?text=Halo')
+  })
+})
+
+describe('creditsUsedOf', () => {
+  it('reads what the turn really cost, or nothing while it is still coming', () => {
+    expect(creditsUsedOf([{ type: 'text' }, { type: 'data-credits', data: { credits: 3 } }])).toBe(3)
+    expect(creditsUsedOf([{ type: 'data-credits', data: { credits: 0 } }])).toBe(0)
+    expect(creditsUsedOf([{ type: 'text' }])).toBeNull()
+    expect(creditsUsedOf([{ type: 'data-credits', data: { credits: -1 } }])).toBeNull()
+    expect(creditsUsedOf([{ type: 'data-credits', data: { credits: '2' } }])).toBeNull()
   })
 })

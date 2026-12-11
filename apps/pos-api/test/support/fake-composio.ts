@@ -37,6 +37,8 @@ export class FakeComposio {
   }
 
   stop() {
+    // Keep-alive sockets from pos-api's fetch would hold the server (and the jest process) open.
+    this.server.closeAllConnections();
     return new Promise<void>((r) => this.server.close(() => r()));
   }
 

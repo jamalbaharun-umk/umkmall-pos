@@ -7,7 +7,6 @@ export type Persona = {
   id: PersonaId
   name: string
   job: string
-  price: number
   access: 'all' | 'owner' | 'staff'
   connectors: string[]
   state: PersonaState
@@ -21,10 +20,6 @@ export function accessText(p: Pick<Persona, 'access'>): string {
   if (p.access === 'owner') return 'Hanya pemilik'
   if (p.access === 'staff') return 'Pemilik dan admin'
   return 'Semua peran'
-}
-
-export function priceText(n: number): string {
-  return `${n} kredit per tugas`
 }
 
 const isId = (v: unknown): v is PersonaId => typeof v === 'string' && (PERSONA_IDS as string[]).includes(v)
@@ -41,7 +36,6 @@ export function parsePersonas(body: unknown): Persona[] {
         id: p.id,
         name: p.name,
         job: typeof p.job === 'string' ? p.job : '',
-        price: Number(p.price) || 1,
         access: p.access === 'owner' || p.access === 'staff' ? p.access : 'all',
         connectors: Array.isArray(p.connectors) ? p.connectors.filter((c): c is string => typeof c === 'string') : [],
         state: p.state === 'ready' || p.state === 'off' ? p.state : 'locked',
@@ -76,14 +70,24 @@ export function firstChoice(list: Persona[]): 'auto' | PersonaId | null {
 
 type PartLike = { type: string; data?: unknown; state?: string; output?: unknown }
 
-export type Answerer = { id: PersonaId; name: string; price: number; routed: boolean }
+export type Answerer = { id: PersonaId; name: string; routed: boolean }
 
 /** "Dijawab Asisten Stok": the `data-persona` part pos-api puts first in a persona's answer. */
 export function answererOf(parts: PartLike[]): Answerer | null {
   const part = parts.find((p) => p.type === 'data-persona')
   const d = part?.data as Record<string, unknown> | undefined
   if (!d || !isId(d.id) || typeof d.name !== 'string') return null
-  return { id: d.id, name: d.name, price: Number(d.price) || 0, routed: d.routed === true }
+  return { id: d.id, name: d.name, routed: d.routed === true }
+}
+
+/**
+ * What the answer really cost: the `data-credits` part pos-api sends just before the answer finishes (every model
+ * call of the turn, by its real tokens). Null while the answer is still coming or when it was cut off.
+ */
+export function creditsUsedOf(parts: PartLike[]): number | null {
+  const part = parts.find((p) => p.type === 'data-credits')
+  const n = (part?.data as { credits?: unknown } | undefined)?.credits
+  return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : null
 }
 
 export function answererText(a: Answerer): string {

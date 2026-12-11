@@ -19,6 +19,7 @@ import { hasPermission } from '../../staff/require-permission';
 import { CONNECTOR_IDS, PERSONA_IDS } from '../personas';
 import { ACTION_IDS } from './actions';
 import { composioClientOf } from './composio.client';
+import { QuotaService } from '../quota.service';
 import {
   COMPOSIO_API,
   ConnectionsService,
@@ -144,6 +145,8 @@ export class ConnectionsController {
   controllers: [ConnectionsController],
   providers: [
     ConnectionsService,
+    // Each Composio call is charged credits (stateless over the database, so its own instance here is the same).
+    QuotaService,
     {
       provide: COMPOSIO_API,
       useFactory: () => {

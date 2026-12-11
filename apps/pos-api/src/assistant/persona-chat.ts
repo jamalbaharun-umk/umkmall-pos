@@ -24,6 +24,7 @@ import {
   routerInstructions,
   writeLine,
 } from './instructions';
+import { TURN_HOLD_CREDITS } from './credits';
 import { metered, UsageMeter } from './meter';
 import {
   cleanSummary,
@@ -49,19 +50,32 @@ import {
 import { CONNECTOR_WRITES, WhatsAppCard } from './connectors/connector-writes';
 import { ConnectionsService } from './connectors/connections.service';
 
-/** At most this many other assistants asked in one turn: each costs its own price. */
+/** At most this many other assistants asked in one turn: each pays its own tokens. */
 export const MAX_CONSULTS_PER_TURN = 2;
 
 type Get = ReturnType<typeof loopbackGet>;
 type Has = (p: Permission) => boolean;
 
-/** What a hold for one credited step is, so the turn can settle or release each once. */
-type Charge = { holdId: string; credits: number; meter: UsageMeter };
+/** Credits held for the routing call on the light model: a few hundred tokens. */
+export const ROUTE_HOLD_CREDITS = 2;
 
 /**
- * A turn with a preset assistant (A6, design 82). Its price is fixed per task and shown before it runs: the persona's
- * price, plus the price of each assistant it asked behind the scenes. A failed turn is free; a turn the person
- * stopped after the assistant started answering pays its price.
+ * One model call of a turn: its hold, its meter and the model it runs on, so the turn settles or releases each once.
+ * `charged` is what it came to, once settled.
+ */
+type Charge = {
+  holdId: string;
+  tier: 'chat' | 'light';
+  meter: UsageMeter;
+  charged: number | null;
+};
+
+/**
+ * A turn with a preset assistant (A6, design 82). Every model call is charged its real tokens at the model's list
+ * price (owner, 2026-12-11: "tiap call kita harus hargain"): the routing call (Otomatis, light model), the assistant's
+ * answer and each assistant it asked behind the scenes. Each call holds credits first and settles once. A failed call
+ * is free; a call the person stopped pays what it used (`UsageMeter`). The screen gets the turn's total as a
+ * `data-credits` part just before the answer finishes.
  */
 @Injectable()
 export class PersonaChat {
@@ -85,7 +99,6 @@ export class PersonaChat {
           id,
           name: p.name,
           job: p.job,
-          price: p.price,
           access:
             p.access === 'all'
               ? 'all'
@@ -129,13 +142,19 @@ export class PersonaChat {
           'Belum ada asisten yang menyala. Minta pemilik menyalakan asisten di menu Asisten.',
         code: 'persona_none',
       });
+    const charges: Charge[] = [];
     const persona =
       options.persona === 'auto'
-        ? await this.route(team, messages[messages.length - 1].content)
+        ? await this.route(
+            actor,
+            settings,
+            charges,
+            team,
+            messages[messages.length - 1].content,
+          )
         : this.pick(options.persona, team, s, has);
 
     // Everything that can throw is set up before the hold, so a failed setup never strands held credits.
-    const charges: Charge[] = [];
     const abort = new AbortController();
     res.on('close', () => abort.abort());
     const get = loopbackGet(opts.loopback);
@@ -197,8 +216,8 @@ export class PersonaChat {
       dateLine(await this.quota.today(actor.tenantId)),
     ].join('\n');
 
-    const main = await this.hold(actor, persona.price);
-    charges.unshift(main);
+    const main = await this.hold(actor, 'chat');
+    charges.push(main);
     let failed = false;
     try {
       const { assistantModel, runAssistant } = engine();
@@ -223,13 +242,20 @@ export class PersonaChat {
         data: {
           id: persona.id,
           name: persona.name,
-          price: persona.price,
           routed: options.persona === 'auto',
         },
       };
       for await (const chunk of run.chunks) {
         if (abort.signal.aborted) break;
         if (isErrorChunk(chunk)) failed = true;
+        if ((chunk as { type?: unknown }).type === 'finish') {
+          // Charged before the answer finishes, so the screen can show what this turn really cost.
+          await this.charge(actor, main, failed, settings);
+          const credits = charges.reduce((n, c) => n + (c.charged ?? 0), 0);
+          res.write(
+            `data: ${JSON.stringify({ type: 'data-credits', data: { credits } })}\n\n`,
+          );
+        }
         res.write(`data: ${JSON.stringify(safeChunk(chunk))}\n\n`);
         // Who answered goes right after the message starts, so the screen can name it (design 82 rule).
         if (!labelled && (chunk as { type?: unknown }).type === 'start') {
@@ -256,7 +282,8 @@ export class PersonaChat {
         `data: ${JSON.stringify({ type: 'error', errorText: STOPPED_TEXT })}\n\n`,
       );
     } finally {
-      await this.charge(actor, main, failed, settings);
+      if (main.charged === null)
+        await this.charge(actor, main, failed, settings);
       if (res.headersSent) res.end();
     }
   }
@@ -284,22 +311,33 @@ export class PersonaChat {
   }
 
   /**
-   * The coordinator (Otomatis): the light model picks one assistant from the person's team. It has no tools and costs
-   * nothing on its own; a failure or an answer off the list falls back to the first assistant on the team.
+   * The coordinator (Otomatis): the light model picks one assistant from the person's team. It has no tools; its
+   * tokens are charged like any call (held first: a store with no credits gets 402 before anything runs). A failure or
+   * an answer off the list falls back to the first assistant on the team, and a failed call is free.
    */
-  private async route(team: Persona[], question: string): Promise<Persona> {
+  private async route(
+    actor: QuotaActor,
+    settings: AiSettings,
+    charges: Charge[],
+    team: Persona[],
+    question: string,
+  ): Promise<Persona> {
     if (team.length === 1) return team[0];
+    const c = await this.hold(actor, 'light');
+    charges.push(c);
+    let ok = false;
     try {
       const { assistantModel, writeText } = engine();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15_000);
       try {
         const answer = await writeText({
-          model: assistantModel(this.env, 'light'),
+          model: metered(assistantModel(this.env, 'light'), c.meter),
           instructions: routerInstructions(team),
           prompt: question.slice(0, 1_000),
           abortSignal: controller.signal,
         });
+        ok = true;
         const id: string[] = answer.toLowerCase().match(/[a-z]+/g) ?? [];
         return team.find((p) => id.includes(p.id)) ?? team[0];
       } finally {
@@ -308,32 +346,49 @@ export class PersonaChat {
     } catch {
       this.log.warn('persona routing failed; first assistant answers');
       return team[0];
+    } finally {
+      await this.charge(actor, c, !ok, settings);
     }
   }
 
-  private async hold(actor: QuotaActor, credits: number): Promise<Charge> {
-    const { holdId } = await this.quota.hold(actor, credits);
-    return { holdId, credits, meter: new UsageMeter() };
+  /** Holds credits for one model call: up to what a long call costs, or what the store has left (402 at none). */
+  private async hold(
+    actor: QuotaActor,
+    tier: 'chat' | 'light',
+  ): Promise<Charge> {
+    const { holdId } = await this.quota.holdUpTo(
+      actor,
+      tier === 'light' ? ROUTE_HOLD_CREDITS : TURN_HOLD_CREDITS,
+    );
+    return { holdId, tier, meter: new UsageMeter(), charged: null };
   }
 
-  /** A finished (or stopped after it started) task pays its fixed price once; a failed or empty one is free. */
+  /** A call that ran (or was stopped after it started) pays its real tokens once; a failed or empty one is free. */
   private async charge(
     actor: QuotaActor,
     c: Charge,
     failed: boolean,
     settings: AiSettings,
   ): Promise<void> {
+    if (c.charged !== null) return;
+    c.charged = 0;
     try {
       const used = c.meter.total();
       if (failed || used.input + used.output === 0) {
         await this.quota.release(actor.tenantId, c.holdId);
         return;
       }
-      await this.quota.settleFlat(actor, c.holdId, c.credits, c.holdId, used, {
-        provider: settings.provider,
-        model: settings.models.chat,
-        price: settings.prices.chat,
-      });
+      const { creditsCharged } = await this.quota.settle(
+        actor,
+        c.holdId,
+        used,
+        {
+          provider: settings.provider,
+          model: settings.models[c.tier],
+          price: settings.prices[c.tier],
+        },
+      );
+      c.charged = creditsCharged;
     } catch {
       this.log.warn('persona charge failed; the hold expires by itself');
     }
@@ -450,7 +505,7 @@ export class PersonaChat {
 
   /**
    * ask_assistant: one level deep, read only. The asked assistant gets its own read tools cut down to the asker's
-   * permissions, no write, hand-over or ask tool, and costs its own price in this same turn (held first; a store
+   * permissions, no write, hand-over or ask tool, and pays its own tokens in this same turn (held first; a store
    * without the credits gets a refusal the model reports).
    */
   private consult(opts: {
@@ -467,7 +522,7 @@ export class PersonaChat {
     let asked = 0;
     return {
       name: 'ask_assistant',
-      description: `Ask another assistant one question behind the scenes and get its answer (read only, costs its price). At most ${MAX_CONSULTS_PER_TURN} per turn.`,
+      description: `Ask another assistant one question behind the scenes and get its answer (read only, costs credits). At most ${MAX_CONSULTS_PER_TURN} per turn.`,
       permission: null,
       input: z.object({
         persona: z.enum(ids),
@@ -482,7 +537,7 @@ export class PersonaChat {
         const target = PERSONAS[input.persona as PersonaId];
         let c: Charge;
         try {
-          c = await this.hold(opts.actor, target.price);
+          c = await this.hold(opts.actor, 'chat');
         } catch {
           return {
             error: `Kredit tidak cukup untuk bertanya ke ${target.name}.`,
@@ -516,7 +571,7 @@ export class PersonaChat {
             abortSignal: opts.abort,
           });
           ok = true;
-          return { assistant: target.name, answer, credits: target.price };
+          return { assistant: target.name, answer };
         } catch {
           return {
             error: `${target.name} sedang tidak bisa menjawab. Tidak ada kredit terpakai.`,

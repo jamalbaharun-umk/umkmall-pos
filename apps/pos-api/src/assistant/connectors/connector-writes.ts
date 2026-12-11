@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { callRoute } from '../../agent/loopback';
 import type { DraftView, WriteTool } from '../writes';
-import { ACTION_INPUTS, type ActionId, scrub } from './actions';
+import { loadEnv } from '../../config';
+import { creditsFor } from '../credits';
+import { ACTION_INPUTS, type ActionId, scrub, stepsOf } from './actions';
 
 /**
  * Connector actions as draft cards (A6, design 82 screens 4c-4e). The model prepares the card; Simpan (or Terbitkan
@@ -17,6 +19,20 @@ const cut = (t: unknown, n: number) => {
 
 const PERSONA_KEY = 'persona';
 
+/** What Simpan will cost: each Composio call is charged its credits (owner 2026-12-11), shown before the tap. */
+export function actionCredits(
+  action: ActionId,
+  a: Record<string, unknown>,
+): number {
+  const env = loadEnv();
+  const parsed = ACTION_INPUTS[action].safeParse(a);
+  const calls = parsed.success ? stepsOf(action, parsed.data).length : 1;
+  return (
+    calls *
+    creditsFor(env.COMPOSIO_CALL_COST_MICRO_USD, env.AI_CREDIT_COST_MICRO_USD)
+  );
+}
+
 const connectorTool = (
   action: ActionId,
   t: {
@@ -31,7 +47,16 @@ const connectorTool = (
   input: ACTION_INPUTS[action],
   idempotent: false,
   checkAt: t.checkAt,
-  preview: (_get, a) => Promise.resolve(t.view(a)),
+  preview: (_get, a) => {
+    const v = t.view(a);
+    return Promise.resolve({
+      ...v,
+      rows: [
+        ...v.rows,
+        { label: 'Biaya', value: `${actionCredits(action, a)} kredit` },
+      ],
+    });
+  },
   save: (ctx, a) => {
     const { [PERSONA_KEY]: persona, ...input } = a;
     return callRoute(ctx, 'POST', `/assistant/connections/actions/${action}`, {

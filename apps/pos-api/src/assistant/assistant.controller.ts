@@ -25,6 +25,7 @@ import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 import type { TokenUsage } from './credits';
 import type { ChatMessage } from './engine';
+import { TURN_HOLD_CREDITS } from './credits';
 import { metered, UsageMeter } from './meter';
 import { ASSISTANT_INSTRUCTIONS, dateLine, writeLine } from './instructions';
 import { DraftsService } from './drafts.service';
@@ -47,8 +48,7 @@ export function quotaActorOf(s: PosSession): QuotaActor {
   return { tenantId: s.tenantId, kind: s.kind, id: s.actorId };
 }
 
-/** Credits set aside for one turn: about what a long turn with tools costs on the chat model. */
-export const TURN_HOLD_CREDITS = 10;
+export { TURN_HOLD_CREDITS };
 /** Turns per person per minute: a stop for a stuck screen or a script, far above a person typing. */
 export const TURNS_PER_MINUTE = 20;
 export const MAX_MESSAGES = 40;

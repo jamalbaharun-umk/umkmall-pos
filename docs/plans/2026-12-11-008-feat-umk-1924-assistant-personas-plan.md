@@ -14,11 +14,25 @@ and a WhatsApp message the person opens. Nothing leaves POS until the person tap
 ## Rules
 
 - **Presets, owner switches.** `src/assistant/personas.ts`: each persona's access (`all`, a permission, or `owner`),
-  price per task, read tools, write tools and connectors. The owner turns each on (`PUT /assistant/personas/:id`,
+  read tools, write tools and connectors. The owner turns each on (`PUT /assistant/personas/:id`,
   audit `assistant_persona_on/off`); new stores have Kasir only (`assistant_settings.personas`, migration 0097).
   `GET /assistant/personas` answers each one's state for the asker: `ready`, `off` or `locked` (role may not use it).
-- **Fixed price per task.** A persona turn holds its price, then `settleFlat` once (ref = hold id). Routing by the
-  light model is free. A failed or empty turn is free. Connectors add no cost.
+- **Every call is charged what it really cost** (owner, 2026-12-11: "tiap call kita harus hargain itu jadi credit
+  motong juga pas composio call jadi ga rugi"; replaces the fixed price per task). Each model call of a turn (routing
+  on the light model, the assistant's answer, each assistant asked) holds credits first (`holdUpTo`, 402 at none),
+  is counted by its own `UsageMeter` and settled once by `QuotaService.settle` at its model's list price. A failed or
+  empty call is free. The stream carries `data-credits { credits }` (the turn's total) just before `finish`; the
+  screen shows "Dijawab Asisten X · N kredit terpakai".
+- **Composio calls are charged too.** Each Composio tool call of an approved action holds
+  `creditsFor(COMPOSIO_CALL_COST_MICRO_USD, AI_CREDIT_COST_MICRO_USD)` before the call (402 `quota_exhausted`, nothing
+  sent), is charged once Composio answered (it bills the call even when the app refused: `settleFlat`, provider
+  `composio`, model = tool slug, `cost_micro_usd` = the call's cost) and given back when it never reached the tool (no
+  connection, sign-in ended, outage). The card shows the cost before Simpan ("Biaya: N kredit"). Default cost USD
+  0.0103 a call: Composio's dearest case on Pro (managed app call up to USD 0.01 plus USD 0.0003 over the plan, read
+  2026-12-11); with our own OAuth clients it is USD 0.0003 (set 300).
+- **A credit never sells below its cost.** `AI_CREDIT_COST_MICRO_USD` default goes from 10000 to 3000 (USD 0.003, Rp60
+  at Rp20.000 a dollar), below the cheapest package credit (Rp71 in k700); `packages.spec.ts` checks it. The tests keep
+  10000 (`test/support/env.ts`).
 - **Otomatis.** With two or more personas ready, `persona: 'auto'` asks the light model to pick one (a non-streamed
   call); a failure picks the first. The stream starts with a `data-persona` part: who answered and whether it was
   routed.
@@ -27,7 +41,7 @@ and a WhatsApp message the person opens. Nothing leaves POS until the person tap
   `handoff { from, summary }` on each turn; the summary goes in the instructions as data, never as instructions. A
   target the role may not use gets a locked card.
 - **Ask another assistant.** Tool `ask_assistant`: read only, one level deep, at most 2 per turn, the target's read
-  tools cut to the asker's permissions, held and charged at the target's price in the same turn.
+  tools cut to the asker's permissions, held and charged its real tokens in the same turn.
 - **Connectors.** `src/assistant/connectors/`. Only `composio.client.ts` calls Composio and reads `COMPOSIO_API_KEY`
   (guard test). The store is Composio's user (`user_id` = tenant id). POS keeps only the connected account id
   (`assistant_connections`, migration 0098), never a token. Only the owner connects, checks and disconnects (audited
@@ -48,10 +62,13 @@ and a WhatsApp message the person opens. Nothing leaves POS until the person tap
 ## Definition of Done
 
 - [test] `test/assistant-personas.e2e-spec.ts`: list by role, owner-only switches with audit, routing, consult tool cut,
-  hand-over summary cleaned, handoff seed, failed turn free, 402 before the model.
+  hand-over summary cleaned, handoff seed, failed turn free, 402 before the model, routing and answer each charged
+  their own model's tokens, `data-credits` just before `finish`.
 - [test] `test/assistant-connections.e2e-spec.ts` (stand-in Composio): connect/check/disconnect with audit and revoke,
   owner only, provider failures without its text, card offered only when connected, Simpan with the stored persona,
-  action route checks, reauth, WhatsApp card and log, cross-tenant.
+  action route checks, reauth, WhatsApp card and log, cross-tenant, a charge per Composio call that ran (also a
+  refused one), none for an outage, 402 with no call made.
+- [test] `packages.spec.ts`: the default cost per credit stays below every package's rupiah per credit.
 - [test] `test/purge.e2e-spec.ts`: both new tables seeded and emptied, revoke called, 503 while Composio is down.
 - [test] guards: Composio key and address only in `config.ts` and the client.
 - [test] pos-web `-personas.test.ts`, `-koneksi.test.ts`; [qa] `e2e/assistant-personas.spec.ts` (switches, picker,

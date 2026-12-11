@@ -4,6 +4,10 @@ import {
   purchaseOrderRef,
   receiptNumberOf,
 } from './packages';
+import { AI_CREDIT_COST_MICRO_USD_DEFAULT } from '../config';
+
+/** A dear rupiah on purpose: the check must hold when the dollar is strong, not only today. */
+const IDR_PER_USD_CEILING = 20_000;
 
 describe('credit packages (A4)', () => {
   it('sells the three approved packages', () => {
@@ -24,5 +28,12 @@ describe('credit packages (A4)', () => {
       'KA-20261212-0B0F6A52',
     );
     expect(purchaseOrderRef(id)).toBe(`aicredit:${id}`);
+  });
+
+  it('never sells a credit below what it covers at the default cost (owner: never at a loss)', () => {
+    const costPerCreditRupiah =
+      (AI_CREDIT_COST_MICRO_USD_DEFAULT / 1_000_000) * IDR_PER_USD_CEILING;
+    for (const p of CREDIT_PACKAGES)
+      expect(p.price / p.credits).toBeGreaterThan(costPerCreditRupiah);
   });
 });

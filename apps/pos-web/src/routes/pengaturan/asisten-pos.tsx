@@ -5,7 +5,7 @@ import { Page, Panel } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { loadQuota, setAssistantWrite, type QuotaResult } from '../asisten/-api'
 import { loadPersonas, setPersona, type PersonasResult } from '../asisten/-personas-api'
-import { accessText, priceText, STATE_TEXT, type Persona } from '../asisten/-personas'
+import { accessText, STATE_TEXT, type Persona } from '../asisten/-personas'
 
 // Asisten POS (design 73, rule "Draf hanya tersimpan setelah ketukan Simpan"): the owner's "Mencatat" switch. Off, the
 // assistant only reads. On, every staff member can have it prepare the records their own role allows; each one is
@@ -134,7 +134,7 @@ function SettingsScreen() {
 
 /**
  * Design 82 v8: the four preset assistants. The owner turns each on or off (Asisten Kasir alone at first); each has
- * fixed tools and a fixed price per task. A role that may not use one sees it locked in the chat.
+ * fixed tools; every answer and every connector action is charged by what it really used. A role that may not use one sees it locked in the chat.
  */
 function PersonaSwitches({ initial }: { initial: Persona[] }) {
   const [list, setList] = useState(initial)
@@ -159,6 +159,8 @@ function PersonaSwitches({ initial }: { initial: Persona[] }) {
         <h2 className="text-lg font-semibold text-default-primary">Asisten siap pakai</h2>
         <p className="text-sm text-default-secondary">
           Tiap asisten punya tugas dan alat tetap. Otomatis memilih asisten yang cocok bila lebih dari satu menyala.
+          Kredit dipotong sesuai pemakaian: tiap jawaban, termasuk saat Otomatis memilih asisten, dan tiap tindakan di
+          Gmail, Sheets, Kalender, atau media sosial.
         </p>
       </div>
       <ul className="flex flex-col divide-y divide-default-primary rounded-[12px] border border-default-primary">
@@ -169,9 +171,7 @@ function PersonaSwitches({ initial }: { initial: Persona[] }) {
               <Badge color={p.state === 'off' ? 'light' : 'success'}>{STATE_TEXT[p.state === 'off' ? 'off' : 'ready']}</Badge>
             </div>
             <p className="text-sm text-default-secondary">{p.job}</p>
-            <p className="text-xs text-default-secondary">
-              {priceText(p.price)} · {accessText(p)}
-            </p>
+            <p className="text-xs text-default-secondary">{accessText(p)}</p>
             <Switch
               label={p.state === 'off' ? `${p.name} mati` : `${p.name} menyala`}
               checked={p.state !== 'off'}
