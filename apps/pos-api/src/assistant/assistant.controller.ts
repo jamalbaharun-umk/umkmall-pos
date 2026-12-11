@@ -20,9 +20,12 @@ import { loadEnv } from '../config';
 import { hasPermission } from '../staff/require-permission';
 import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
-import { runAssistant, type ChatMessage } from './engine';
+import type { TokenUsage } from './credits';
+import type * as Engine from './engine';
+import type { ChatMessage } from './engine';
+import { metered, UsageMeter } from './meter';
 import { ASSISTANT_INSTRUCTIONS, dateLine } from './instructions';
-import { assistantModel } from './model';
+import type * as Model from './model';
 import { aiSettings } from './provider';
 import { QuotaService, type QuotaActor } from './quota.service';
 import { loopbackGet, toolsFor } from './tools';
@@ -39,21 +42,18 @@ export const TURN_HOLD_CREDITS = 10;
 /** Turns per person per minute: a stop for a stuck screen or a script, far above a person typing. */
 export const TURNS_PER_MINUTE = 20;
 export const MAX_MESSAGES = 40;
-/** How long the charge waits for the run's token count after the stream ended. */
-const USAGE_WAIT_MS = 5_000;
 
-async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
-  let timer: NodeJS.Timeout | undefined;
-  try {
-    return await Promise.race([
-      p,
-      new Promise<null>((r) => {
-        timer = setTimeout(() => r(null), ms);
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
+/**
+ * Mastra and the AI SDK providers are large ESM packages: they are loaded on the first chat turn, never at boot and
+ * never in a test that does not chat (each jest file would load and transform them again).
+ */
+function engine(): typeof Engine & typeof Model {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  return {
+    ...(require('./engine') as typeof Engine),
+    ...(require('./model') as typeof Model),
+  };
+  /* eslint-enable @typescript-eslint/no-require-imports */
 }
 export const MAX_MESSAGE_CHARS = 4_000;
 export const MAX_CONVERSATION_CHARS = 40_000;
@@ -153,16 +153,13 @@ export class AssistantController {
 
     const abort = new AbortController();
     res.on('close', () => abort.abort());
-    let usage:
-      | Promise<{
-          input: number;
-          output: number;
-          cacheRead?: number;
-          cacheWrite?: number;
-        }>
-      | undefined;
+    // Charging rule (design 73: a failed answer uses no credits): a turn that failed (the provider or the server)
+    // is free; a turn that ended, or that the person stopped, is charged the tokens it used (`UsageMeter`).
+    const meter = new UsageMeter();
+    let failed = false;
     try {
-      const model = assistantModel(this.env, 'chat');
+      const { assistantModel, runAssistant } = engine();
+      const model = metered(assistantModel(this.env, 'chat'), meter);
       const run = await runAssistant({
         model,
         instructions: `${ASSISTANT_INSTRUCTIONS}\n\n${dateLine(await this.quota.today(actor.tenantId))}`,
@@ -174,7 +171,6 @@ export class AssistantController {
         messages,
         abortSignal: abort.signal,
       });
-      usage = run.usage;
       res.status(200);
       res.setHeader('content-type', 'text/event-stream');
       res.setHeader('cache-control', 'no-cache');
@@ -184,10 +180,12 @@ export class AssistantController {
       res.flushHeaders();
       for await (const chunk of run.chunks) {
         if (abort.signal.aborted) break;
+        if (isErrorChunk(chunk)) failed = true;
         res.write(`data: ${JSON.stringify(safeChunk(chunk))}\n\n`);
       }
       if (!abort.signal.aborted) res.write('data: [DONE]\n\n');
     } catch {
+      failed = !abort.signal.aborted;
       // Never the provider's message: it can carry request details. Log what kind of failure only.
       this.log.warn('assistant turn failed');
       if (!res.headersSent) {
@@ -206,7 +204,12 @@ export class AssistantController {
       );
     } finally {
       // Charged before the stream ends, so the quota the screen reads next already counts this turn.
-      await this.charge(actor, hold.holdId, usage, settings);
+      await this.charge(
+        actor,
+        hold.holdId,
+        failed ? null : meter.total(),
+        settings,
+      );
       if (res.headersSent) res.end();
     }
   }
@@ -214,24 +217,10 @@ export class AssistantController {
   private async charge(
     actor: QuotaActor,
     holdId: string,
-    usage:
-      | Promise<{
-          input: number;
-          output: number;
-          cacheRead?: number;
-          cacheWrite?: number;
-        }>
-      | undefined,
+    used: TokenUsage | null,
     settings: NonNullable<ReturnType<typeof aiSettings>>,
   ): Promise<void> {
     try {
-      // A failed run rejects its usage: nothing billable came back, so the hold is released.
-      const used = usage
-        ? await withTimeout(
-            usage.catch(() => null),
-            USAGE_WAIT_MS,
-          )
-        : null;
       if (!used || used.input + used.output === 0) {
         await this.quota.release(actor.tenantId, holdId);
         return;
@@ -260,6 +249,14 @@ const STOPPED_TEXT = 'Asisten berhenti di tengah jawaban. Coba lagi.';
  * A stream chunk as the screen may see it. Every `errorText` (the run's own error, a tool's) is replaced by fixed
  * words: the provider's message can carry request details, and the screen never shows internals.
  */
+function isErrorChunk(chunk: unknown): boolean {
+  return (
+    !!chunk &&
+    typeof chunk === 'object' &&
+    (chunk as { type?: unknown }).type === 'error'
+  );
+}
+
 export function safeChunk(chunk: unknown): unknown {
   if (chunk && typeof chunk === 'object' && 'errorText' in chunk)
     return { ...chunk, errorText: STOPPED_TEXT };

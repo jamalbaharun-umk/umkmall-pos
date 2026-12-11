@@ -3,7 +3,6 @@ import { Agent } from '@mastra/core/agent';
 import { noopLogger } from '@mastra/core/logger';
 import { createTool } from '@mastra/core/tools';
 import { toAISdkStream } from '@mastra/ai-sdk';
-import type { TokenUsage } from './credits';
 import { runTool, type AssistantTool } from './tools';
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
@@ -11,8 +10,6 @@ export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 export type AssistantRun = {
   /** AI SDK UI message stream chunks (protocol v1), for pos-web's useChat. */
   chunks: AsyncIterable<unknown>;
-  /** The tokens of every step of the run, once it ends (zeros when the model answered nothing billable). */
-  usage: Promise<TokenUsage>;
 };
 
 /** The most model steps in one turn (tool calls and the answer). */
@@ -59,19 +56,9 @@ export async function runAssistant(opts: {
       abortSignal: opts.abortSignal,
     },
   );
-  const usage = Promise.resolve(out.totalUsage).then((u) => {
-    const cacheRead = u?.cachedInputTokens ?? 0;
-    const cacheWrite = u?.cacheCreationInputTokens ?? 0;
-    return {
-      input: Math.max(0, (u?.inputTokens ?? 0) - cacheRead - cacheWrite),
-      output: u?.outputTokens ?? 0,
-      cacheRead,
-      cacheWrite,
-    };
-  });
   const chunks = toAISdkStream(out, {
     from: 'agent',
     version: 'v7',
   }) as unknown as AsyncIterable<unknown>;
-  return { chunks, usage };
+  return { chunks };
 }

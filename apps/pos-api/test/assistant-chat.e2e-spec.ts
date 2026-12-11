@@ -1,6 +1,11 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import {
+  createServer,
+  request as httpRequest,
+  type IncomingMessage,
+  type Server,
+} from 'node:http';
 import type { AddressInfo } from 'node:net';
 import postgres from 'postgres';
 import request from 'supertest';
@@ -27,7 +32,12 @@ class FakeRouter {
   requests: RouterRequest[] = [];
   toolCall: { name: string; args: string } | null = null;
   fail = false;
+  /** Fail only the call after a tool answered: an error once the stream to the screen has started. */
+  failAfterTool = false;
+  /** Send the first words of the answer, then keep the response open until the caller goes away. */
+  hang = false;
   private server!: Server;
+  private open = new Set<import('node:http').ServerResponse>();
 
   async start(): Promise<string> {
     this.server = createServer((req, res) => void this.handle(req, res));
@@ -36,6 +46,7 @@ class FakeRouter {
   }
 
   stop() {
+    for (const r of this.open) r.destroy();
     return new Promise<void>((r) => this.server.close(() => r()));
   }
 
@@ -47,12 +58,12 @@ class FakeRouter {
     for await (const c of req) raw += String(c);
     const body = JSON.parse(raw) as RouterRequest['body'];
     this.requests.push({ authorization: req.headers.authorization, body });
-    if (this.fail) {
+    const answeredTool = body.messages.some((m) => m.role === 'tool');
+    if (this.fail || (this.failAfterTool && answeredTool)) {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { message: 'upstream secret detail' } }));
       return;
     }
-    const answeredTool = body.messages.some((m) => m.role === 'tool');
     const base = {
       id: 'c',
       object: 'chat.completion.chunk',
@@ -96,6 +107,11 @@ class FakeRouter {
           },
         ],
       });
+      if (this.hang) {
+        this.open.add(res);
+        res.on('close', () => this.open.delete(res));
+        return;
+      }
       send({
         choices: [
           {
@@ -193,6 +209,8 @@ describe('assistant chat (A2)', () => {
     router.requests = [];
     router.toolCall = null;
     router.fail = false;
+    router.failAfterTool = false;
+    router.hang = false;
   });
 
   it('answers a question with a tool it ran as the owner, streamed for useChat, and charges the real use', async () => {
@@ -329,4 +347,113 @@ describe('assistant chat (A2)', () => {
       heldCredits: 0,
     });
   }, 30_000);
+  it('an error after the answer started: plain words to the screen, and the turn is free (design 73)', async () => {
+    const s = await createStore();
+    router.toolCall = { name: 'store_summary', args: '{"period":"today"}' };
+    router.failAfterTool = true;
+    const res = await ask(s.auth, 'Berapa penjualan hari ini?').expect(200);
+    const ev = events(res.text);
+    expect(ev.some((e) => e.type.startsWith('tool-'))).toBe(true);
+    const errors = ev.filter((e) => e.type === 'error');
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((e) => !e.errorText?.includes('upstream'))).toBe(true);
+    // The tool step, then the failing answer step (retried by the engine on a 5xx; a failed call is not billed).
+    expect(router.requests.length).toBeGreaterThanOrEqual(2);
+    expect(await quota(s.auth)).toMatchObject({
+      freeCredits: 30,
+      heldCredits: 0,
+    });
+    const rows = await admin`
+      select 1 from pos.ai_credit_ledger where tenant_id = ${s.tenantId} and kind = 'usage'`;
+    expect(rows).toHaveLength(0);
+  }, 30_000);
+
+  it('a person who leaves mid-answer is charged what was used: the prompt and the words so far, estimated', async () => {
+    const s = await createStore();
+    router.hang = true;
+    const addr = (app.getHttpServer() as Server).address() as AddressInfo;
+    await new Promise<void>((resolve, reject) => {
+      const req = httpRequest(
+        {
+          host: '127.0.0.1',
+          port: addr.port,
+          path: '/assistant/chat',
+          method: 'POST',
+          headers: {
+            authorization: s.auth,
+            'content-type': 'application/json',
+          },
+        },
+        (res) => {
+          res.on('data', (c: Buffer) => {
+            if (String(c).includes('text-delta')) {
+              req.destroy();
+              resolve();
+            }
+          });
+        },
+      );
+      req.on('error', () => undefined);
+      req.end(
+        JSON.stringify({
+          messages: [
+            { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'halo' }] },
+          ],
+        }),
+      );
+      setTimeout(() => reject(new Error('no answer started')), 10_000);
+    });
+    let row: Record<string, unknown> | undefined;
+    for (let i = 0; i < 50 && !row; i++) {
+      [row] = await admin`
+        select input_tokens, output_tokens, cost_micro_usd, ref from pos.ai_credit_ledger
+        where tenant_id = ${s.tenantId} and kind = 'usage'`;
+      if (!row) await new Promise((r) => setTimeout(r, 100));
+    }
+    // 'Penjualan hari ini ' is 19 characters: 7 tokens at 3 characters a token; the prompt is estimated the same way.
+    expect(row).toMatchObject({ output_tokens: 7 });
+    expect(Number(row!.input_tokens)).toBeGreaterThan(100);
+    expect(Number(row!.cost_micro_usd)).toBeGreaterThan(0);
+    expect(await quota(s.auth)).toMatchObject({
+      freeCredits: 29,
+      heldCredits: 0,
+    });
+  });
+
+  it('limits a person to 20 turns a minute (429), before the model is called', async () => {
+    const s = await createStore();
+    for (let i = 0; i < 20; i++) await ask(s.auth, `tanya ${i}`).expect(200);
+    const calls = router.requests.length;
+    await ask(s.auth, 'satu lagi').expect(429);
+    expect(router.requests).toHaveLength(calls);
+    // Another person of the same store has a limit of their own.
+    const cashier = await createCashier(app, s, ['sales.create']);
+    await ask(cashier.auth, 'halo').expect(200);
+  }, 30_000);
+
+  it('caps the conversation: 40 messages, 4,000 characters a message, 40,000 in all (422)', async () => {
+    const s = await createStore();
+    const turn = (i: number, text: string) => ({
+      id: `m${i}`,
+      role: i % 2 === 0 ? 'user' : 'assistant',
+      parts: [{ type: 'text', text }],
+    });
+    const send = (messages: object[]) =>
+      http()
+        .post('/assistant/chat')
+        .set('Authorization', s.auth)
+        .send({ messages });
+    await send(Array.from({ length: 41 }, (_, i) => turn(i, 'hai'))).expect(
+      422,
+    );
+    await send([turn(0, 'x'.repeat(4001))]).expect(422);
+    await send(
+      Array.from({ length: 11 }, (_, i) => turn(i, 'x'.repeat(3_900))),
+    ).expect(422);
+    expect(router.requests).toHaveLength(0);
+    // At the caps it is accepted.
+    await send(
+      Array.from({ length: 39 }, (_, i) => turn(i, 'x'.repeat(1_000))),
+    ).expect(200);
+  });
 });

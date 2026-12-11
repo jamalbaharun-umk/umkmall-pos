@@ -204,7 +204,13 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   memory or storage; its logger is the noop one). Tools (`src/assistant/tools.ts`) call REST routes over loopback with
   the asker's token and are offered only when the asker holds their permission. Never send the provider's error text
   to the screen (`safeChunk`). Mastra and AI SDK are ESM: jest runs with `--experimental-vm-modules` and transforms
-  them (`transformIgnorePatterns` in pos-api's `package.json`).
+  them (`transformIgnorePatterns` in pos-api's `package.json`; run a single spec with `npm test -- <file>`).
+- **What a turn costs** (`src/assistant/meter.ts`, counted at the model, step by step): a failed turn (provider or
+  server error) is free (design 73); a finished turn pays the tokens the provider reported; a turn the person stops
+  pays its finished steps plus an estimate of the cut-off one (prompt and words so far, 3 characters a token). A hold
+  is charged once: the usage row's `ref` is the hold id, unique per store.
+- **Before go-live:** the privacy policy and consent must say that questions, and the store's product, customer and
+  staff names in tool answers, are sent to the AI provider (Anthropic or the router's model host).
 
 ## payment-api (UMK-1991)
 

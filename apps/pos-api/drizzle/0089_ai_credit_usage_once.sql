@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "ai_credit_ledger_usage_hold_uq" ON "pos"."ai_credit_ledger" USING btree ("tenant_id","ref") WHERE "pos"."ai_credit_ledger"."kind" = 'usage';

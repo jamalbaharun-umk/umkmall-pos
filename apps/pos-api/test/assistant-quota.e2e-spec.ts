@@ -189,6 +189,22 @@ describe('assistant quota (A1)', () => {
     });
   });
 
+  it('charges a hold once: a second settle of the same hold, also at the same time, charges nothing', async () => {
+    const s = await createStore();
+    const h = await quota.hold(owner(s), 10);
+    const use = { input: 0, output: 10_000 };
+    const outs = await Promise.all([
+      quota.settle(owner(s), h.holdId, use, SONNET),
+      quota.settle(owner(s), h.holdId, use, SONNET),
+    ]);
+    expect(outs.map((o) => o.creditsCharged).sort()).toEqual([0, 10]);
+    await quota.settle(owner(s), h.holdId, use, SONNET);
+    expect(await read(s.auth)).toMatchObject({ freeCredits: 20 });
+    const rows = await admin`
+      select ref from pos.ai_credit_ledger where tenant_id = ${s.tenantId} and kind = 'usage'`;
+    expect(rows).toEqual([{ ref: h.holdId }]);
+  });
+
   it('never takes a balance below zero: a call that cost more than was left is charged what was left', async () => {
     const s = await createStore();
     const h = await quota.hold(owner(s), 30);

@@ -164,6 +164,33 @@ export class QuotaService {
         );
       const fromFree = Math.min(due, account.freeCredits);
       const fromPaid = Math.min(due - fromFree, account.paidCredits);
+      // The hold id is the usage row's ref (unique per store for usage rows): a second settle of the same hold
+      // writes nothing and charges nothing.
+      const written = await tx
+        .insert(aiCreditLedger)
+        .values({
+          tenantId: actor.tenantId,
+          kind: 'usage',
+          freeDelta: -fromFree,
+          paidDelta: -fromPaid,
+          actorKind: actor.kind,
+          actorId: actor.id,
+          provider: charged.provider,
+          model: charged.model,
+          inputTokens: usage.input,
+          outputTokens: usage.output,
+          cacheReadTokens: usage.cacheRead ?? 0,
+          cacheWriteTokens: usage.cacheWrite ?? 0,
+          costMicroUsd: cost,
+          creditsDue: due,
+          ref: holdId,
+        })
+        .onConflictDoNothing({
+          target: [aiCreditLedger.tenantId, aiCreditLedger.ref],
+          where: sql`${aiCreditLedger.kind} = 'usage'`,
+        })
+        .returning({ id: aiCreditLedger.id });
+      if (written.length === 0) return { creditsDue: due, creditsCharged: 0 };
       if (fromFree + fromPaid > 0) {
         await tx
           .update(aiCreditAccounts)
@@ -174,22 +201,6 @@ export class QuotaService {
           })
           .where(eq(aiCreditAccounts.tenantId, actor.tenantId));
       }
-      await tx.insert(aiCreditLedger).values({
-        tenantId: actor.tenantId,
-        kind: 'usage',
-        freeDelta: -fromFree,
-        paidDelta: -fromPaid,
-        actorKind: actor.kind,
-        actorId: actor.id,
-        provider: charged.provider,
-        model: charged.model,
-        inputTokens: usage.input,
-        outputTokens: usage.output,
-        cacheReadTokens: usage.cacheRead ?? 0,
-        cacheWriteTokens: usage.cacheWrite ?? 0,
-        costMicroUsd: cost,
-        creditsDue: due,
-      });
       return { creditsDue: due, creditsCharged: fromFree + fromPaid };
     });
   }

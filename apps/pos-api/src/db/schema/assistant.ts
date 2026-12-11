@@ -6,6 +6,7 @@ import {
   integer,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, pos, updatedAt } from './_base';
@@ -91,12 +92,16 @@ export const aiCreditLedger = pos
       cacheWriteTokens: integer('cache_write_tokens'),
       costMicroUsd: bigint('cost_micro_usd', { mode: 'number' }),
       creditsDue: integer('credits_due'),
-      // The store month of a grant or expiry, the purchase id of a purchase.
+      // The store month of a grant or expiry, the purchase id of a purchase, the hold id of a usage row.
       ref: text('ref'),
       createdAt: createdAt(),
     },
     (t) => [
       index('ai_credit_ledger_tenant_at_idx').on(t.tenantId, t.createdAt),
+      // One charge per hold: a second settle of the same hold finds its row and charges nothing.
+      uniqueIndex('ai_credit_ledger_usage_hold_uq')
+        .on(t.tenantId, t.ref)
+        .where(sql`${t.kind} = 'usage'`),
     ],
   )
   .enableRLS();

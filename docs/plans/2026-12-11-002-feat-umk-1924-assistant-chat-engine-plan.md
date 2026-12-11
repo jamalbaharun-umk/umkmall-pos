@@ -23,6 +23,10 @@ a confirm card). The answer streams in AI SDK's UI message stream, so pos-web's 
 - Quota: holds up to 10 credits before the call (402 `quota_exhausted` when none), charges the run's real tokens
   after (before the stream ends, so the next quota read counts it), releases the hold when the run failed or used
   nothing.
+- Charging (review of PR 287, design 73 "gagal tidak memakai kredit"): tokens are counted at the model step by step
+  (`meter.ts`). Failed turn: free. Finished turn: reported tokens. Stopped by the person: finished steps plus an
+  estimate of the cut-off step (3 characters a token). `settle` charges a hold once (usage row `ref` = hold id, unique
+  index, migration 0089).
 - Errors: never the provider's message. Before the stream starts: 503 `assistant_unavailable`; during it: every
   chunk's `errorText` is replaced by fixed words (`safeChunk`).
 
@@ -34,7 +38,18 @@ a confirm card). The answer streams in AI SDK's UI message stream, so pos-web's 
 - [test] router failure: the answer never contains the router's message, the hold is released (revert-red: without
   `safeChunk` the router's message reached the screen)
 - [test] `AI_PROVIDER=off` answers 404 `assistant_off` and holds nothing
+- [test] error after the stream started: plain words, nothing charged, no usage row
+- [test] person leaves mid-answer: usage row with the estimate (19 characters = 7 output tokens), one credit
+- [test] a second (also concurrent) settle of one hold charges nothing (revert-red: without the check it charged twice)
+- [test] 20 turns a minute per person (429 without a model call; another person unaffected); 41 messages, a 4,001
+  character message and 42,900 characters in all answer 422
 - [cmd] lint, typecheck, pos-api tests, build; built CJS `dist/assistant/engine.js` loads Mastra
+
+## Before go-live
+
+- Privacy policy and consent name the AI provider: questions and the names in tool answers (products, customers, staff)
+  leave the POS for the provider.
+- One run with a real Anthropic key and a real router token (tests use a fake OpenAI-compatible router).
 
 ## Not in this unit
 
