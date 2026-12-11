@@ -35,7 +35,7 @@ const TIMEOUT_MS = 3000;
 
 // The method's kind as payment-methods.controller names it (`paymentKind` there; not imported, which would make an
 // import cycle through payments-client).
-const paymentKind = sql<string>`case when ${paymentMethods.isCash} then 'cash' when ${paymentMethods.isDebit} then 'debit' when ${paymentMethods.isCredit} then 'credit' when ${paymentMethods.isOnline} then 'online' else 'wallet' end`;
+const paymentKind = sql<string>`case when ${paymentMethods.isCash} then 'cash' when ${paymentMethods.isDebit} then 'debit' when ${paymentMethods.isCredit} then 'credit' when ${paymentMethods.isOnline} then 'online' when ${paymentMethods.isPlatform} then 'platform' else 'wallet' end`;
 
 @Injectable()
 export class Analytics implements OnApplicationShutdown {

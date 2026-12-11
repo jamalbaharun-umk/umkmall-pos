@@ -46,7 +46,16 @@ import {
   helperSessions,
   tenants,
   isStocked,
+  type OjolApp,
+  type OrderType,
 } from '../db/schema';
+import {
+  offeredOrderTypes,
+  queueLabel,
+  restaurantOf,
+  takeQueueNumber,
+  type RestaurantSettings,
+} from '../restaurant/restaurant';
 import { priceLines, type ProductPricing } from '../catalog/pricing';
 import { loadPricing } from '../catalog/pricing-store';
 import { loadOptionGroups } from '../catalog/options.service';
@@ -181,6 +190,45 @@ const fail = (
     errors: { [field]: message },
     ...extra,
   });
+
+const conflict = (message: string, field: string) =>
+  new ConflictException({ message, errors: { [field]: message } });
+
+/** UMK-2385 RM3: the payment method of ojol orders, the app collects the money. */
+export const PLATFORM_METHOD_NAME = 'Aplikasi ojol';
+
+/**
+ * UMK-2385 RM3, RM5: the sale's order type and its details. The till's answer is kept as sent, also when the owner
+ * turned order types off after a sale was rung up offline (like the buyer source). Without one, a store with order
+ * types on takes its starting type (never ojol, which needs the app named), and any other store none.
+ */
+const orderOf = (
+  resto: RestaurantSettings,
+  input: {
+    orderType?: OrderType;
+    ojolApp?: OjolApp;
+    ojolRef?: string;
+    tableLabel?: string;
+  },
+) => {
+  const offered = offeredOrderTypes(resto);
+  const fallback =
+    resto.defaultOrderType !== 'ojol' &&
+    offered.includes(resto.defaultOrderType)
+      ? resto.defaultOrderType
+      : (offered.find((t) => t !== 'ojol') ?? null);
+  const orderType = input.orderType ?? fallback;
+  if (orderType === 'ojol' && !input.ojolApp)
+    throw fail('Pilih aplikasi ojol', {}, 'ojolApp');
+  if (orderType !== 'ojol' && (input.ojolApp || input.ojolRef))
+    throw fail('Aplikasi ojol hanya untuk pesanan ojol', {}, 'ojolApp');
+  return {
+    orderType,
+    ojolApp: input.ojolApp ?? null,
+    ojolRef: input.ojolRef ?? null,
+    tableLabel: input.tableLabel ?? null,
+  };
+};
 
 type DiscountRequest = { discountPercent?: number; discountAmount?: number };
 const hasDiscount = (l: DiscountRequest) =>
@@ -596,11 +644,14 @@ export class SalesService {
     const shift = await lockDrawerShift(tx, s, 'sale');
     if (!shift) throw fail('Buka kasir dulu sebelum berjualan');
 
+    const resto = await restaurantOf(tx, s.tenantId);
+    const order = orderOf(resto, input);
     const { byId, priced } = await this.price(
       tx,
       s.tenantId,
       input.lines,
       input.memberId,
+      order.orderType === 'ojol',
     );
     const canOverride = hasPermission(s, 'sales.price_override');
     const lines = input.lines.map((l, i) => {
@@ -725,11 +776,26 @@ export class SalesService {
     const memberId = input.memberId
       ? await this.memberOf(tx, s.tenantId, input.memberId)
       : null;
-    const method = await this.methodOf(tx, s.tenantId, input.paymentMethodId);
+    // UMK-2385 RM3 (design 76): an ojol order is paid through the app ("Aplikasi ojol"), never by a method the till
+    // picks; and that method pays ojol orders only.
+    if (order.orderType === 'ojol' && input.paymentMethodId !== undefined)
+      throw fail(
+        'Pesanan ojol dibayar lewat aplikasi, tanpa memilih cara bayar',
+        {},
+        'paymentMethodId',
+      );
+    const method =
+      order.orderType === 'ojol'
+        ? await this.platformMethod(tx, s.tenantId)
+        : await this.methodOf(tx, s.tenantId, input.paymentMethodId);
+    if (method.isPlatform && order.orderType !== 'ojol')
+      throw fail('Metode ini hanya untuk pesanan ojol', {}, 'paymentMethodId');
 
     // UMK-1991: with payment-api on, a sale that takes a payment waits for it (step 2 completes it).
-    // A kasbon sale takes none (its down payment is recorded apart) and completes here.
-    const charged = this.payments.enabled && !method.isCredit;
+    // A kasbon sale takes none (its down payment is recorded apart) and completes here, and so does an ojol
+    // order: the app collected the money, nothing is charged at the till.
+    const charged =
+      this.payments.enabled && !method.isCredit && !method.isPlatform;
     // One row per store: the sale's number and the tax rate, in one statement. A sale that completes in
     // this transaction takes its receipt number now; one that waits for its payment takes a hold number,
     // and its receipt number when it is completed (UMK-2038: a cancelled sale leaves no gap).
@@ -806,7 +872,7 @@ export class SalesService {
         {},
         'paymentMethodId',
       );
-    } else if (input.paid !== total) {
+    } else if (!method.isPlatform && input.paid !== total) {
       throw fail(
         'Pembayaran non-tunai harus sama dengan total',
         { total },
@@ -814,6 +880,10 @@ export class SalesService {
       );
     }
     if (voucher) await consumeVoucher(tx, s.tenantId, voucher.id);
+    // RM5: a sale that completes now takes its queue number now; one that waits takes it when it completes.
+    const queue = charged ? null : await takeQueueNumber(tx, s.tenantId);
+    // The app paid the total; whatever the till sent as paid is not money that came in.
+    const paid = method.isPlatform ? total : input.paid;
 
     const overrideBy =
       discount > 0 || lines.some((l) => l.priceOverriddenBy) ? s.actorId : null;
@@ -847,8 +917,11 @@ export class SalesService {
         tax,
         total,
         rounding,
-        paid: input.paid,
-        change: Math.max(input.paid - amountDue, 0),
+        paid,
+        change: Math.max(paid - amountDue, 0),
+        ...order,
+        queueNumber: queue?.queueNumber ?? null,
+        queueDay: queue?.queueDay ?? null,
         costTotal: 0,
         overrideBy,
         discountApprovedBy: orderApproval?.approverId ?? null,
@@ -1240,6 +1313,7 @@ export class SalesService {
       note?: string;
     }[],
     memberId?: string,
+    ojol = false,
   ) {
     const wholesale = await this.isWholesale(db, tenantId, memberId);
     const ids = [...new Set(lines.map((l) => l.productId))];
@@ -1251,6 +1325,7 @@ export class SalesService {
           type: products.type,
           unit: products.unit,
           sellingPrice: products.sellingPrice,
+          ojolPrice: products.ojolPrice,
         })
         .from(products)
         .where(
@@ -1277,11 +1352,14 @@ export class SalesService {
     const pricingOf = (id: string): ProductPricing => {
       const p = byId.get(id)!;
       const extra = pricing.get(id);
+      // UMK-2385 RM3: an ojol order sells the base unit at the product's ojol price, without wholesale tiers (one
+      // price for every ojol app). Another unit (a dus) keeps its own price.
+      const ojolPrice = ojol ? p.ojolPrice : null;
       return {
         unit: p.unit,
-        sellingPrice: p.sellingPrice,
+        sellingPrice: ojolPrice ?? p.sellingPrice,
         units: extra?.units ?? [],
-        tiers: extra?.tiers ?? [],
+        tiers: ojolPrice !== null ? [] : (extra?.tiers ?? []),
       };
     };
     const priced = priceLines(lines, pricingOf, { wholesale });
@@ -1340,11 +1418,13 @@ export class SalesService {
    */
   async quote(s: PosSession, input: QuoteInput) {
     assertMayDiscount(s, input.lines);
+    const ojol = input.orderType === 'ojol';
     const { byId, priced } = await this.price(
       this.db,
       s.tenantId,
       input.lines,
       input.memberId,
+      ojol,
     );
     // A manual price counts as the sale counts it: with sales.price_override only (ruling 2026-11-26).
     const canOverride = hasPermission(s, 'sales.price_override');
@@ -1443,7 +1523,7 @@ export class SalesService {
       uncoveredListSubtotal: combined.uncoveredListSubtotal,
       totalReduction: combined.reduction,
     };
-    if (!input.voucherCode && !input.paymentMethodId) return head;
+    if (!input.voucherCode && !input.paymentMethodId && !ojol) return head;
     // UMK-1981: the rest of the sale's arithmetic, as `insert` does it, without taking the voucher or a number.
     const voucher = input.voucherCode
       ? await evaluateVoucher(
@@ -1455,9 +1535,11 @@ export class SalesService {
       : null;
     const voucherDiscount = voucher?.discount ?? 0;
     // Only a method that was named is read: the default cash method is not seeded by a quote (it writes nothing).
-    const method = input.paymentMethodId
-      ? await this.methodOf(this.db, s.tenantId, input.paymentMethodId)
-      : null;
+    // An ojol order is paid through the app: no method of the till's, no cash rounding.
+    const method =
+      input.paymentMethodId && !ojol
+        ? await this.methodOf(this.db, s.tenantId, input.paymentMethodId)
+        : null;
     const { taxBps } = await this.settings(s.tenantId);
     return {
       ...head,
@@ -1507,6 +1589,7 @@ export class SalesService {
         isWallet: paymentMethods.isWallet,
         isCredit: paymentMethods.isCredit,
         isOnline: paymentMethods.isOnline,
+        isPlatform: paymentMethods.isPlatform,
         gatewayMethod: paymentMethods.gatewayMethod,
       })
       .from(paymentMethods)
@@ -1520,6 +1603,38 @@ export class SalesService {
     if (!m)
       throw fail('Metode pembayaran tidak ditemukan', {}, 'paymentMethodId');
     return m;
+  }
+
+  /**
+   * UMK-2385 RM3: the store's "Aplikasi ojol" method, made by its first ojol sale. A method of the owner's that already
+   * carries the name blocks it (409): the owner renames that one.
+   */
+  private async platformMethod(tx: Tx, tenantId: string) {
+    const find = () =>
+      tx
+        .select({ id: paymentMethods.id })
+        .from(paymentMethods)
+        .where(
+          and(
+            eq(paymentMethods.tenantId, tenantId),
+            eq(paymentMethods.isPlatform, true),
+            isNull(paymentMethods.deletedAt),
+          ),
+        );
+    let [m] = await find();
+    if (!m) {
+      await tx
+        .insert(paymentMethods)
+        .values({ tenantId, name: PLATFORM_METHOD_NAME, isPlatform: true })
+        .onConflictDoNothing();
+      [m] = await find();
+    }
+    if (!m)
+      throw conflict(
+        `Ganti dulu nama metode bayar "${PLATFORM_METHOD_NAME}" di Pengaturan, nama itu dipakai untuk pesanan ojol`,
+        'orderType',
+      );
+    return this.methodOf(tx, tenantId, m.id);
   }
 
   /** Cashiers see their own sales; `reports.view` sees the store's. */
@@ -1851,6 +1966,12 @@ export class SalesService {
         // Who approved by PIN an order discount above 30% (ruling 2026-11-26); null when none was needed.
         discountApprovedBy: sales.discountApprovedBy,
         note: sales.note,
+        // UMK-2385 RM3, RM5: printed big on the receipt and the kitchen ticket.
+        orderType: sales.orderType,
+        ojolApp: sales.ojolApp,
+        ojolRef: sales.ojolRef,
+        tableLabel: sales.tableLabel,
+        queueNumber: sales.queueNumber,
         // a3-03: shown in the history and on the receipt.
         edcApprovalCode: sales.edcApprovalCode,
         status: sales.status,
@@ -1928,6 +2049,7 @@ export class SalesService {
     return {
       ...rest,
       ...saleNumbers(sale),
+      queueLabel: queueLabel(sale.queueNumber),
       // UMK-1991: paid through a payment gateway: waited for on the payment screen, cancelled by refund.
       onlinePayment: isOnlineMethod(code),
       // UMK-1993: what the customer owes; `rounding` is its own line ("Pembulatan"), 0 unless cash.
@@ -2086,6 +2208,11 @@ export class SalesService {
       cashier,
       paymentMethod: sale.paymentMethod,
       edcApprovalCode: sale.edcApprovalCode,
+      orderType: sale.orderType,
+      ojolApp: sale.ojolApp,
+      ojolRef: sale.ojolRef,
+      tableLabel: sale.tableLabel,
+      queueLabel: sale.queueLabel,
       lines: sale.lines.map((l) => ({
         name: l.name,
         qty: l.qty,

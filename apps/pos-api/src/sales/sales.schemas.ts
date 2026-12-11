@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Uuid } from '../catalog/catalog.schemas';
 import { LineOptions } from '../catalog/options.schemas';
+import { OJOL_APPS, ORDER_TYPES } from '../db/schema/restaurant';
 import { BUYER_SOURCES } from '../db/schema/sales';
 import { VoidPin } from '../void/void.schemas';
 
@@ -51,6 +52,40 @@ const lineFields = {
     .max(100, 'Catatan maksimal 100 karakter')
     .transform((v) => v || undefined)
     .optional(),
+};
+
+const optionalText = (max: number, message: string) =>
+  z
+    .string({ invalid_type_error: message })
+    .trim()
+    .max(max, message)
+    .transform((v) => v || undefined)
+    .optional();
+
+// UMK-2385 RM3, RM5 (design 76): the order type (default: the store's starting type while it has order types on), an
+// ojol order's app and its code or driver name, and the table number or buyer's name. The service checks the pairs.
+const orderFields = {
+  orderType: z
+    .enum(ORDER_TYPES, {
+      errorMap: () => ({ message: 'Jenis pesanan tidak dikenal' }),
+    })
+    .optional(),
+  ojolApp: z
+    .enum(OJOL_APPS, {
+      errorMap: () => ({ message: 'Aplikasi ojol tidak dikenal' }),
+    })
+    .optional(),
+  ojolRef: optionalText(40, 'Kode pesanan ojol maksimal 40 karakter'),
+  tableLabel: optionalText(20, 'Nomor meja atau nama maksimal 20 karakter'),
+};
+// A helper rings up dine-in and takeaway only: an ojol order is paid through the app, which the helper till lacks.
+const helperOrderFields = {
+  orderType: z
+    .enum(['dine_in', 'takeaway'], {
+      errorMap: () => ({ message: 'Jenis pesanan tidak dikenal' }),
+    })
+    .optional(),
+  tableLabel: orderFields.tableLabel,
 };
 
 // UMK-1990: a line discount, as a whole percent (1-99) or in rupiah, never both; only with sales.price_override
@@ -138,6 +173,7 @@ export const SaleInput = z
       .string({ invalid_type_error: 'PIN harus 6 angka' })
       .regex(/^\d{6}$/, 'PIN harus 6 angka')
       .optional(),
+    ...orderFields,
     // V3-08: where the buyer heard of the store, optional; kept only while the store's "Catat asal pembeli" is on.
     buyerSource: z
       .enum(BUYER_SOURCES, {
@@ -172,6 +208,7 @@ export const HelperSaleInput = z
     paymentMethodId: Uuid.optional(),
     paid: rupiah,
     note: z.string().trim().max(200).optional(),
+    ...helperOrderFields,
   })
   .strict();
 
@@ -180,6 +217,7 @@ export const HelperQuoteInput = z
   .object({
     lines: linesOf(z.object(lineFields).strict()),
     paymentMethodId: Uuid.optional(),
+    orderType: helperOrderFields.orderType,
   })
   .strict();
 
@@ -202,6 +240,8 @@ export const QuoteInput = z
     paymentMethodId: Uuid.optional(),
     // a6-18: a wholesale customer's prices.
     memberId: Uuid.optional(),
+    // UMK-2385 RM3: an ojol order prices with the products' ojol price.
+    orderType: orderFields.orderType,
   })
   .strict();
 

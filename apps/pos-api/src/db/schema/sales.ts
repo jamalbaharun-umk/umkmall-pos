@@ -16,6 +16,7 @@ import { createdAt, id, pos, rupiah } from './_base';
 import { products } from './catalog';
 import { members, vouchers } from './members';
 import { tenants } from './tenants';
+import { OJOL_APPS, ORDER_TYPES } from './restaurant';
 import { helperSessions } from './helper';
 
 // U3 shifts and cash sales (ported from Lakasir cash_drawers, sellings, selling_details, payment_methods).
@@ -106,6 +107,9 @@ export const paymentMethods = pos
       // UMK-1991: paid through a payment gateway (dynamic QRIS, VA). `gateway_method` is payment-api's method
       // for it (`xendit_qris`, or a fake gateway method), set exactly when the kind is online.
       isOnline: boolean('is_online').notNull().default(false),
+      // UMK-2385 RM3 (design 76): "Dibayar lewat aplikasi ojol". The app collects the money, so it is not drawer cash
+      // and nothing is charged at payment-api. One per store, made by the first ojol sale; never chosen by hand.
+      isPlatform: boolean('is_platform').notNull().default(false),
       gatewayMethod: text('gateway_method'),
       deletedAt: timestamp('deleted_at', { withTimezone: true }),
       createdAt: createdAt(),
@@ -118,8 +122,11 @@ export const paymentMethods = pos
       unique().on(t.tenantId, t.id),
       check(
         'payment_methods_kind_ck',
-        sql`${t.isCash}::int + ${t.isDebit}::int + ${t.isCredit}::int + ${t.isWallet}::int + ${t.isOnline}::int = 1`,
+        sql`${t.isCash}::int + ${t.isDebit}::int + ${t.isCredit}::int + ${t.isWallet}::int + ${t.isOnline}::int + ${t.isPlatform}::int = 1`,
       ),
+      uniqueIndex('payment_methods_tenant_platform_uq')
+        .on(t.tenantId)
+        .where(sql`${t.isPlatform} and ${t.deletedAt} is null`),
       check(
         'payment_methods_online_ck',
         sql`${t.isOnline} = (${t.gatewayMethod} is not null)`,
@@ -264,6 +271,16 @@ export const sales = pos
       discountApprovedBy: uuid('discount_approved_by'),
       // Lakasir's order note, typed by the cashier; shown on the receipt.
       note: text('note'),
+      // UMK-2385 RM3: the order type while the store's restaurant mode has order types on (null otherwise); an ojol
+      // order names its app and may carry the app's order code or the driver's name as typed.
+      orderType: text('order_type', { enum: ORDER_TYPES }),
+      ojolApp: text('ojol_app', { enum: OJOL_APPS }),
+      ojolRef: text('ojol_ref'),
+      // UMK-2385 RM5: the table number or the buyer's name, as typed; and the daily queue number ("A-014"), taken
+      // when the sale completes while queue numbers are on. `queue_day` is the store day it counts in.
+      tableLabel: text('table_label'),
+      queueNumber: integer('queue_number'),
+      queueDay: date('queue_day'),
       status: text('status', { enum: SALE_STATUSES })
         .notNull()
         .default('completed'),
@@ -323,6 +340,16 @@ export const sales = pos
         'sales_hold_day_ck',
         sql`(${t.holdNumber} is null) = (${t.holdDay} is null)
           and (${t.cancelReason} is null or ${t.status} = 'cancelled')`,
+      ),
+      check(
+        'sales_order_type_ck',
+        sql`(${t.orderType} is null or ${t.orderType} in ('dine_in', 'takeaway', 'ojol'))
+          and coalesce(${t.orderType} = 'ojol', false) = (${t.ojolApp} is not null)
+          and (${t.ojolApp} is null or ${t.ojolApp} in ('gofood', 'grabfood', 'shopeefood'))
+          and (${t.ojolRef} is null or ${t.ojolApp} is not null)
+          and (${t.ojolRef} is null or char_length(${t.ojolRef}) between 1 and 40)
+          and (${t.tableLabel} is null or char_length(${t.tableLabel}) between 1 and 20)
+          and (${t.queueNumber} is null) = (${t.queueDay} is null)`,
       ),
       check(
         'sales_buyer_source_ck',

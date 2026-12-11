@@ -98,6 +98,9 @@ export const products = pos
       // products_cost_set_at (migration 0054) on every write path, so the day-7 activation metric can read it.
       costSetAt: timestamp('cost_set_at', { withTimezone: true }),
       sellingPrice: rupiah('selling_price').notNull(),
+      // UMK-2385 RM3 (design 76): the base unit's price on an ojol order, one price for every ojol app; null sells
+      // at the normal price.
+      ojolPrice: rupiah('ojol_price'),
       // 'product' and 'ingredient' track stock (STOCKED_TYPES); 'service' and 'non_stock' never do.
       type: text('type', { enum: PRODUCT_TYPES }).notNull().default('product'),
       isActive: boolean('is_active').notNull().default(true),
@@ -129,6 +132,10 @@ export const products = pos
       check(
         'products_prices_ck',
         sql`${t.costPrice} >= 0 and ${t.sellingPrice} >= 0`,
+      ),
+      check(
+        'products_ojol_price_ck',
+        sql`${t.ojolPrice} is null or ${t.ojolPrice} > 0`,
       ),
       check(
         'products_type_ck',
