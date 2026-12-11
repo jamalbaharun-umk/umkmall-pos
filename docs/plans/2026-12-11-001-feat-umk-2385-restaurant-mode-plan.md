@@ -254,3 +254,32 @@ Definition of Done:
 - [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): takeaway with a table name, a GoFood order at the ojol
   price with no cash choice, both receipts, the report rows, the shift's `platformSales`.
 - [cmd] lint, typecheck, test, build green.
+
+## Web, design 77 part 1 (seventh PR): kitchen stations and printing tickets
+
+Screens for what RM6 serves (PR 296). The paket builder is the next PR. Rulings:
+
+- **R29 Pengaturan > Tiket dapur.** `/pengaturan/tiket-dapur` (nav, `catalog.manage`): the owner's "Cetak tiket
+  dapur" switch (Mode restoran's `kitchenTickets`; a note and a link while the mode is off), the stations with their
+  categories, "Tambah station", "Ubah" and "Hapus" (a confirm says the categories stop printing until moved). The
+  editor lists every category once; one held by another station shows "(di Bar)" and cannot be ticked. Categories in
+  no station are named in a warning. A printer per station is the Android app's (design 78), not this page's.
+- **R30 Printing.** After payment the success dialog (both tills) offers "Cetak tiket dapur" while the mode and its
+  tickets are on; the receipt offers "Tiket dapur" to reprint. `/kasir/tiket/$id` (bare, open to a helper) prints every
+  ticket of the sale at once, one slip each, no price; then reports each one printed (`order`, or `void` for a voided
+  sale whose ticket went out) and shows "Tercetak" or "Belum tercetak" with "Cetak ulang tiket" and "Lewati". A failed
+  report says so and never touches the sale.
+- **R31 PR 310 follow-ups.** An ojol order asks pos-api for the ojol quote once its app is picked (`priceSignature`
+  reads `isOjol`). An ojol order never waits on the device without signal: pos-api prices it with the ojol price when
+  it arrives, so a temporary receipt could show the wrong total. It stays in the cart with "Pesanan ojol perlu sinyal
+  untuk disimpan".
+
+Definition of Done:
+
+- [test] pos-web unit tests: `-kitchen.test.ts` (category choices, name checks, unrouted words), `-kitchen-ticket.test.ts`
+  (ticket lines without price, which kind prints, printed state), `nav.test.ts` (a helper opens the tickets),
+  `-order-type.test.ts` (ojol quote waits for the app).
+- [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): the owner builds Dapur and Bar, a sale prints both
+  tickets from the success dialog without prices and pos-api records both as printed; an offline ojol order stays in the
+  cart with its message. `screens.spec.ts` opens the ticket page.
+- [cmd] lint, typecheck, test, build green.

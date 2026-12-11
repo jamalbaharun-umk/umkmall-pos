@@ -15,6 +15,7 @@ import { StoreHeader } from './-store-header'
 import { receiptFooterText, receiptPaper } from './-store-header-lines'
 import { receiptDiscounts, soldDiscountLabel } from './-discount'
 import { receiptMessage, receiptShareLink } from '@/lib/whatsapp'
+import { tillFeatures, useTillResto } from './-use-till-resto'
 import { lineExtras, receiptOrderType } from './-receipt-order'
 import { PRINT_NOW_SCRIPT, PRINT_BUTTON_ID, printOnce } from './-receipt-print'
 
@@ -50,6 +51,8 @@ function ReceiptPage() {
     void navigate({ to: '/kasir/struk/$id', params: { id }, search: {}, replace: true })
     printOnce(id)
   }, [print])
+  // UMK-2385 design 77: the receipt reprints the kitchen tickets while Mode restoran prints them.
+  const hasKitchen = tillFeatures(useTillResto()).kitchen
   const shareHref = receiptShareLink(receiptMessage(r, r.store, r.paidAt ?? r.createdAt), r.memberPhone)
   return (
     // print:min-h-0: a full-screen min-height pushed a second, blank page out of the printer (a2-11).
@@ -124,6 +127,13 @@ function ReceiptPage() {
               >
                 Kirim struk WhatsApp
               </a>
+            </Button>
+          )}
+          {r.status !== 'awaiting_payment' && r.status !== 'cancelled' && hasKitchen && (
+            <Button width="auto" size="large" type="outline" color="light" asChild>
+              <Link to="/kasir/tiket/$id" params={{ id }}>
+                Tiket dapur
+              </Link>
             </Button>
           )}
           <Button ref={button} id={PRINT_BUTTON_ID} width="auto" size="large" onClick={() => window.print()}>

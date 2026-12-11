@@ -58,6 +58,7 @@ import { Route as PengaturanModeRestoranRouteImport } from './routes/pengaturan/
 import { Route as PengaturanPanduanRouteImport } from './routes/pengaturan/panduan'
 import { Route as PengaturanPembayaranOnlineRouteImport } from './routes/pengaturan/pembayaran-online'
 import { Route as PengaturanQrisRouteImport } from './routes/pengaturan/qris'
+import { Route as PengaturanTiketDapurRouteImport } from './routes/pengaturan/tiket-dapur'
 import { Route as PengeluaranIndexRouteImport } from './routes/pengeluaran/index'
 import { Route as PengeluaranIdRouteImport } from './routes/pengeluaran/$id'
 import { Route as PengeluaranBaruRouteImport } from './routes/pengeluaran/baru'
@@ -86,6 +87,7 @@ import { Route as KasirRiwayatIdRouteImport } from './routes/kasir/riwayat.$id'
 import { Route as KasirShiftIndexRouteImport } from './routes/kasir/shift/index'
 import { Route as KasirShiftIdRouteImport } from './routes/kasir/shift/$id'
 import { Route as KasirStrukIdRouteImport } from './routes/kasir/struk.$id'
+import { Route as KasirTiketIdRouteImport } from './routes/kasir/tiket.$id'
 import { Route as LaporanCsvJenisRouteImport } from './routes/laporan/csv.$jenis'
 import { Route as LaporanCsvKasbonRouteImport } from './routes/laporan/csv.kasbon'
 import { Route as LaporanKasbonIndexRouteImport } from './routes/laporan/kasbon.index'
@@ -350,6 +352,11 @@ const PengaturanQrisRoute = PengaturanQrisRouteImport.update({
   path: '/pengaturan/qris',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PengaturanTiketDapurRoute = PengaturanTiketDapurRouteImport.update({
+  id: '/pengaturan/tiket-dapur',
+  path: '/pengaturan/tiket-dapur',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PengeluaranIndexRoute = PengeluaranIndexRouteImport.update({
   id: '/pengeluaran/',
   path: '/pengeluaran/',
@@ -490,6 +497,11 @@ const KasirStrukIdRoute = KasirStrukIdRouteImport.update({
   path: '/kasir/struk/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KasirTiketIdRoute = KasirTiketIdRouteImport.update({
+  id: '/kasir/tiket/$id',
+  path: '/kasir/tiket/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LaporanCsvJenisRoute = LaporanCsvJenisRouteImport.update({
   id: '/laporan/csv/$jenis',
   path: '/laporan/csv/$jenis',
@@ -607,6 +619,7 @@ export interface FileRoutesByFullPath {
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
+  '/pengaturan/tiket-dapur': typeof PengaturanTiketDapurRoute
   '/pengeluaran/$id': typeof PengeluaranIdRoute
   '/pengeluaran/baru': typeof PengeluaranBaruRoute
   '/piutang/$id': typeof PiutangIdRoute
@@ -644,6 +657,7 @@ export interface FileRoutesByFullPath {
   '/kasir/riwayat/$id': typeof KasirRiwayatIdRoute
   '/kasir/shift/$id': typeof KasirShiftIdRoute
   '/kasir/struk/$id': typeof KasirStrukIdRoute
+  '/kasir/tiket/$id': typeof KasirTiketIdRoute
   '/laporan/csv/$jenis': typeof LaporanCsvJenisRoute
   '/laporan/csv/kasbon': typeof LaporanCsvKasbonRoute
   '/laporan/kasbon/$memberId': typeof LaporanKasbonMemberIdRoute
@@ -701,6 +715,7 @@ export interface FileRoutesByTo {
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
+  '/pengaturan/tiket-dapur': typeof PengaturanTiketDapurRoute
   '/pengeluaran/$id': typeof PengeluaranIdRoute
   '/pengeluaran/baru': typeof PengeluaranBaruRoute
   '/piutang/$id': typeof PiutangIdRoute
@@ -738,6 +753,7 @@ export interface FileRoutesByTo {
   '/kasir/riwayat/$id': typeof KasirRiwayatIdRoute
   '/kasir/shift/$id': typeof KasirShiftIdRoute
   '/kasir/struk/$id': typeof KasirStrukIdRoute
+  '/kasir/tiket/$id': typeof KasirTiketIdRoute
   '/laporan/csv/$jenis': typeof LaporanCsvJenisRoute
   '/laporan/csv/kasbon': typeof LaporanCsvKasbonRoute
   '/laporan/kasbon/$memberId': typeof LaporanKasbonMemberIdRoute
@@ -796,6 +812,7 @@ export interface FileRoutesById {
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
+  '/pengaturan/tiket-dapur': typeof PengaturanTiketDapurRoute
   '/pengeluaran/$id': typeof PengeluaranIdRoute
   '/pengeluaran/baru': typeof PengeluaranBaruRoute
   '/piutang/$id': typeof PiutangIdRoute
@@ -833,6 +850,7 @@ export interface FileRoutesById {
   '/kasir/riwayat/$id': typeof KasirRiwayatIdRoute
   '/kasir/shift/$id': typeof KasirShiftIdRoute
   '/kasir/struk/$id': typeof KasirStrukIdRoute
+  '/kasir/tiket/$id': typeof KasirTiketIdRoute
   '/laporan/csv/$jenis': typeof LaporanCsvJenisRoute
   '/laporan/csv/kasbon': typeof LaporanCsvKasbonRoute
   '/laporan/kasbon/$memberId': typeof LaporanKasbonMemberIdRoute
@@ -892,6 +910,7 @@ export interface FileRouteTypes {
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
+    | '/pengaturan/tiket-dapur'
     | '/pengeluaran/$id'
     | '/pengeluaran/baru'
     | '/piutang/$id'
@@ -929,6 +948,7 @@ export interface FileRouteTypes {
     | '/kasir/riwayat/$id'
     | '/kasir/shift/$id'
     | '/kasir/struk/$id'
+    | '/kasir/tiket/$id'
     | '/laporan/csv/$jenis'
     | '/laporan/csv/kasbon'
     | '/laporan/kasbon/$memberId'
@@ -986,6 +1006,7 @@ export interface FileRouteTypes {
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
+    | '/pengaturan/tiket-dapur'
     | '/pengeluaran/$id'
     | '/pengeluaran/baru'
     | '/piutang/$id'
@@ -1023,6 +1044,7 @@ export interface FileRouteTypes {
     | '/kasir/riwayat/$id'
     | '/kasir/shift/$id'
     | '/kasir/struk/$id'
+    | '/kasir/tiket/$id'
     | '/laporan/csv/$jenis'
     | '/laporan/csv/kasbon'
     | '/laporan/kasbon/$memberId'
@@ -1080,6 +1102,7 @@ export interface FileRouteTypes {
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
+    | '/pengaturan/tiket-dapur'
     | '/pengeluaran/$id'
     | '/pengeluaran/baru'
     | '/piutang/$id'
@@ -1117,6 +1140,7 @@ export interface FileRouteTypes {
     | '/kasir/riwayat/$id'
     | '/kasir/shift/$id'
     | '/kasir/struk/$id'
+    | '/kasir/tiket/$id'
     | '/laporan/csv/$jenis'
     | '/laporan/csv/kasbon'
     | '/laporan/kasbon/$memberId'
@@ -1175,6 +1199,7 @@ export interface RootRouteChildren {
   PengaturanPanduanRoute: typeof PengaturanPanduanRoute
   PengaturanPembayaranOnlineRoute: typeof PengaturanPembayaranOnlineRoute
   PengaturanQrisRoute: typeof PengaturanQrisRoute
+  PengaturanTiketDapurRoute: typeof PengaturanTiketDapurRoute
   PengeluaranIdRoute: typeof PengeluaranIdRoute
   PengeluaranBaruRoute: typeof PengeluaranBaruRoute
   PiutangIdRoute: typeof PiutangIdRoute
@@ -1212,6 +1237,7 @@ export interface RootRouteChildren {
   KasirRiwayatIdRoute: typeof KasirRiwayatIdRoute
   KasirShiftIdRoute: typeof KasirShiftIdRoute
   KasirStrukIdRoute: typeof KasirStrukIdRoute
+  KasirTiketIdRoute: typeof KasirTiketIdRoute
   LaporanCsvJenisRoute: typeof LaporanCsvJenisRoute
   LaporanCsvKasbonRoute: typeof LaporanCsvKasbonRoute
   LaporanKasbonMemberIdRoute: typeof LaporanKasbonMemberIdRoute
@@ -1577,6 +1603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PengaturanQrisRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pengaturan/tiket-dapur': {
+      id: '/pengaturan/tiket-dapur'
+      path: '/pengaturan/tiket-dapur'
+      fullPath: '/pengaturan/tiket-dapur'
+      preLoaderRoute: typeof PengaturanTiketDapurRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pengeluaran/': {
       id: '/pengeluaran/'
       path: '/pengeluaran'
@@ -1773,6 +1806,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KasirStrukIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kasir/tiket/$id': {
+      id: '/kasir/tiket/$id'
+      path: '/kasir/tiket/$id'
+      fullPath: '/kasir/tiket/$id'
+      preLoaderRoute: typeof KasirTiketIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/laporan/csv/$jenis': {
       id: '/laporan/csv/$jenis'
       path: '/laporan/csv/$jenis'
@@ -1919,6 +1959,7 @@ const rootRouteChildren: RootRouteChildren = {
   PengaturanPanduanRoute: PengaturanPanduanRoute,
   PengaturanPembayaranOnlineRoute: PengaturanPembayaranOnlineRoute,
   PengaturanQrisRoute: PengaturanQrisRoute,
+  PengaturanTiketDapurRoute: PengaturanTiketDapurRoute,
   PengeluaranIdRoute: PengeluaranIdRoute,
   PengeluaranBaruRoute: PengeluaranBaruRoute,
   PiutangIdRoute: PiutangIdRoute,
@@ -1956,6 +1997,7 @@ const rootRouteChildren: RootRouteChildren = {
   KasirRiwayatIdRoute: KasirRiwayatIdRoute,
   KasirShiftIdRoute: KasirShiftIdRoute,
   KasirStrukIdRoute: KasirStrukIdRoute,
+  KasirTiketIdRoute: KasirTiketIdRoute,
   LaporanCsvJenisRoute: LaporanCsvJenisRoute,
   LaporanCsvKasbonRoute: LaporanCsvKasbonRoute,
   LaporanKasbonMemberIdRoute: LaporanKasbonMemberIdRoute,

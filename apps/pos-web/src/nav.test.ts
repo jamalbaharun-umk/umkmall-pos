@@ -131,9 +131,9 @@ describe('Resep entry (UMK-2125)', () => {
     expect(activeNav(NAV, '/resep/abc')).toBe('/resep')
   })
 
-  it('lets a helper session open only the till and a receipt (UMK-2124)', () => {
-    for (const ok of ['/kasir', '/kasir/', '/kasir/struk/abc', '/kasir/struk/abc/']) expect(helperMayOpen(ok)).toBe(true)
-    for (const no of ['/', '/kasir/riwayat', '/kasir/tutup', '/kasir/struk', '/kasir/struk/a/b', '/catalog/products', '/kasirx'])
+  it('lets a helper session open only the till, a receipt and its kitchen tickets (UMK-2124, UMK-2385)', () => {
+    for (const ok of ['/kasir', '/kasir/', '/kasir/struk/abc', '/kasir/struk/abc/', '/kasir/tiket/abc']) expect(helperMayOpen(ok)).toBe(true)
+    for (const no of ['/', '/kasir/riwayat', '/kasir/tutup', '/kasir/struk', '/kasir/tiket', '/kasir/struk/a/b', '/catalog/products', '/kasirx'])
       expect(helperMayOpen(no)).toBe(false)
   })
 })

@@ -41,6 +41,7 @@ function addresses(route: string, ids: Ids): string[] {
     '/kasir/riwayat/$id': [`/kasir/riwayat/${ids.saleId}`],
     '/kasir/shift/$id': [`/kasir/shift/${ids.shiftId}`],
     '/kasir/struk/$id': [`/kasir/struk/${ids.saleId}`],
+    '/kasir/tiket/$id': [`/kasir/tiket/${ids.saleId}`],
     '/laporan/$jenis': Object.keys(REPORTS).map((j) => `/laporan/${j}`),
     '/laporan/kasbon/$memberId': [`/laporan/kasbon/${ids.memberId}`],
     '/pembelian/$id': [`/pembelian/${ids.orderId}`],

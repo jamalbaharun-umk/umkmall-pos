@@ -166,7 +166,7 @@ import { QtyStepper, UnitPicker } from './-line-fields'
 import { OptionsSheet } from './-options-sheet'
 import { groupsOf, noteLine, optionsLine, type ChosenOption } from './-menu-options'
 import { tillFeatures, useTillResto } from './-use-till-resto'
-import { OjolAppSheet, OjolPay, OrderDetails, OrderTypeSegment } from './-order-bar'
+import { OJOL_NEEDS_SIGNAL, OjolAppSheet, OjolPay, OrderDetails, OrderTypeSegment } from './-order-bar'
 import {
   appLabel,
   currentOrder,
@@ -1497,7 +1497,7 @@ function Register({
           }}
         />
       )}
-      <SuccessDialog sale={paid} onClose={() => setPaid(undefined)} />
+      <SuccessDialog sale={paid} kitchen={tillFeatures(resto).kitchen} onClose={() => setPaid(undefined)} />
       <AwaitingList
         durable={pend.durable}
         open={listing}
@@ -1914,6 +1914,9 @@ function PayDialog({
       }
       // co-05: a QR, VA or payment link needs the signal to show the customer a code: say so and offer cash.
       if (res.status === 0 && online) return setError(ONLINE_NEEDS_SIGNAL)
+      // UMK-2385: an ojol order does not wait on the device (pos-api prices it with the ojol price when it arrives,
+      // so a temporary receipt could show the wrong total): the order stays in the cart until the signal is back.
+      if (res.status === 0 && ojolApp) return setError(OJOL_NEEDS_SIGNAL)
       // UMK-2167: past the customer's limit the sheet turns into "Melewati batas utang" (its own screen, no dialog);
       // a wrong or locked owner PIN is said on that screen's PIN field.
       if (res.status === 409 && res.creditLimit) {
@@ -2548,7 +2551,7 @@ function DueDays({
 /** `change` is null when it is not known here (a sale found paid after a reload): the receipt has it. */
 type PaidSale = PaidSaleInfo
 
-function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void }) {
+function SuccessDialog({ sale, kitchen, onClose }: { sale?: PaidSale; kitchen: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   // UMK-1987: the receipt offered on WhatsApp, on top of this dialog (the paid sale stays on screen behind it).
   const [sharing, setSharing] = useState(false)
@@ -2596,6 +2599,16 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
           >
             Cetak struk
           </Button>
+          {kitchen && (
+            <Button
+              width="auto"
+              type="outline"
+              color="light"
+              onClick={() => sale && void navigate({ to: '/kasir/tiket/$id', params: { id: sale.id }, search: { print: 1 } })}
+            >
+              Cetak tiket dapur
+            </Button>
+          )}
           <Button width="auto" onClick={onClose}>
             Transaksi baru
           </Button>

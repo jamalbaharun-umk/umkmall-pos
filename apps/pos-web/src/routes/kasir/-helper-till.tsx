@@ -388,7 +388,7 @@ export function HelperTill({
           }}
         />
       )}
-      <HelperDoneDialog sale={done} onClose={() => setDone(undefined)} />
+      <HelperDoneDialog sale={done} kitchen={feats.kitchen} onClose={() => setDone(undefined)} />
       <ReturnDialog open={returning} onClose={() => setReturning(false)} />
     </main>
   )
@@ -554,7 +554,7 @@ function HelperPayDialog({
   )
 }
 
-function HelperDoneDialog({ sale, onClose }: { sale?: { id: string; change: number }; onClose: () => void }) {
+function HelperDoneDialog({ sale, kitchen, onClose }: { sale?: { id: string; change: number }; kitchen: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   return (
     <Dialog open={!!sale} onOpenChange={(o) => !o && onClose()} centered size="small" label="Pembayaran berhasil">
@@ -566,10 +566,20 @@ function HelperDoneDialog({ sale, onClose }: { sale?: { id: string; change: numb
         <Text variant="h4" weight="bold">
           Kembalian: {rupiah(sale?.change ?? 0)}
         </Text>
-        <ActionRow className="mt-4 w-full">
+        <ActionRow stacked={kitchen} className="mt-4 w-full">
           <Button width="auto" type="outline" color="light" onClick={onClose}>
             Tutup
           </Button>
+          {kitchen && (
+            <Button
+              width="auto"
+              type="outline"
+              color="light"
+              onClick={() => sale && void navigate({ to: '/kasir/tiket/$id', params: { id: sale.id }, search: { print: 1 } })}
+            >
+              Cetak tiket dapur
+            </Button>
+          )}
           <Button width="auto" onClick={() => sale && void navigate({ to: '/kasir/struk/$id', params: { id: sale.id }, search: { print: 1 } })}>
             Cetak struk
           </Button>

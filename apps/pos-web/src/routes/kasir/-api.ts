@@ -1,5 +1,6 @@
 import { isRedirect } from '@tanstack/react-router'
 import type { ReceiptLineExtras, ReceiptOrder } from './-receipt-order'
+import type { KitchenTickets } from './-kitchen-ticket'
 import { createServerFn } from '@tanstack/react-start'
 import { perPageFor } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
@@ -728,3 +729,29 @@ export const takeHold = createServerFn({ method: 'POST' })
 export const deleteHold = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
   .handler(({ data }) => holdCall<undefined>(`/holds/${encodeURIComponent(data)}`, { method: 'DELETE' }))
+
+// UMK-2385 design 77: a sale's kitchen tickets (read like its receipt) and the device's word that it printed one.
+export const loadKitchenTickets = createServerFn()
+  .validator((id: string) => id)
+  .handler(async ({ data }): Promise<Result<KitchenTickets>> => {
+    const res = await api(`/sales/${encodeURIComponent(data)}/kitchen-tickets`).catch((e: unknown) => {
+      if (isRedirect(e)) throw e
+      return null
+    })
+    if (!res) return { ok: false, error: '', status: 0 }
+    if (!res.ok) return { ok: false, ...(await refusalOf(res)), status: res.status }
+    return { ok: true, data: (await res.json()) as KitchenTickets }
+  })
+
+export const markTicketPrinted = createServerFn({ method: 'POST' })
+  .validator((d: { saleId: string; stationId: string; kind: 'order' | 'void' }) => d)
+  .handler(async ({ data }): Promise<boolean> => {
+    const res = await api(
+      `/sales/${encodeURIComponent(data.saleId)}/kitchen-tickets/${encodeURIComponent(data.stationId)}/printed`,
+      { method: 'POST', body: JSON.stringify({ kind: data.kind }) },
+    ).catch((e: unknown) => {
+      if (isRedirect(e)) throw e
+      return null
+    })
+    return !!res?.ok
+  })
