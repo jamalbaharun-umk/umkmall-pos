@@ -12,11 +12,11 @@ import { pinDigits } from './-void-helpers'
 
 // UMK-2124 "Serahkan ke pembantu" (design 42), the owner's side: the owner's PIN parks this device's owner session and
 // the till turns into the helper's sales-only till. A handover whose helper device is gone is ended from a fresh
-// WhatsApp sign-in ("Akhiri lewat WhatsApp"), which lands back here with `?pembantu=akhiri`.
+// fresh sign-in with Google ("Akhiri dengan masuk lagi"), which lands back here with `?pembantu=akhiri`.
 
 type Mode = { kind: 'form' } | { kind: 'busy_elsewhere'; text: string } | { kind: 'sign_in'; text: string }
 
-/** A full-page POST to `/masuk/ulang`: the POS session ends, the owner signs in by WhatsApp and lands on `kembali`. */
+/** A full-page POST to `/masuk/ulang`: the POS session ends, the owner signs in again with Google and lands on `kembali`. */
 function SignInAgain({ kembali, label, onCancel }: { kembali: 'pembantu' | 'kasir'; label: string; onCancel: () => void }) {
   const [busy, setBusy] = useState(false)
   return (
@@ -79,7 +79,7 @@ export function HandoverButton() {
     }
     const code = 'code' in res ? res.code : undefined
     const errs = 'errors' in res ? res.errors : undefined
-    // Handed over on another device that is gone: end it from a fresh WhatsApp sign-in.
+    // Handed over on another device that is gone: end it from a fresh sign-in with Google.
     if (code === 'helper_active') return setMode({ kind: 'busy_elsewhere', text: res.error })
     // This device's owner session cannot be parked (signed in before this version, or another session): sign in again.
     if (code === 'sign_in_again' || errs?.parkedSid) return setMode({ kind: 'sign_in', text: res.error })
@@ -147,12 +147,12 @@ export function HandoverButton() {
             <p className="text-sm text-default-secondary">{mode.text}</p>
             {mode.kind === 'busy_elsewhere' && (
               <p className="text-sm text-default-secondary">
-                Perangkat itu hilang atau tidak bisa dibuka? Masuk lagi lewat WhatsApp untuk mengakhiri mode pembantu.
+                Perangkat itu hilang atau tidak bisa dibuka? Masuk lagi dengan akun Google pemilik untuk mengakhiri mode pembantu.
               </p>
             )}
             <SignInAgain
               kembali={mode.kind === 'busy_elsewhere' ? 'pembantu' : 'kasir'}
-              label={mode.kind === 'busy_elsewhere' ? 'Akhiri lewat WhatsApp' : 'Masuk lewat WhatsApp'}
+              label={mode.kind === 'busy_elsewhere' ? 'Akhiri dengan masuk lagi' : 'Masuk lagi'}
               onCancel={close}
             />
           </div>
@@ -162,7 +162,7 @@ export function HandoverButton() {
   )
 }
 
-/** After "Akhiri lewat WhatsApp" (`?pembantu=akhiri`): the fresh sign-in ends the handover on the lost device. */
+/** After "Akhiri dengan masuk lagi" (`?pembantu=akhiri`): the fresh sign-in ends the handover on the lost device. */
 export function CloseHandoverDialog({ open }: { open: boolean }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)

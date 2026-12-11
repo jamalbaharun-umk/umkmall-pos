@@ -8,7 +8,7 @@ import { allowAgent } from './support/agent-access';
 type Store = Awaited<ReturnType<typeof createStore>>;
 
 // Permission and tenancy sweep of the routes added on 30 Nov 2026 (variants, holds, recipe stock deduction, purchase
-// received at once, the customer's kasbon limit, the agent switch, the owner's step-up). Each feature's own spec tests
+// received at once, the customer's kasbon limit, the agent switch). Each feature's own spec tests
 // its rules; this one checks the same doors from every other side in one place: another store, a cashier, a collector
 // and UMKMall's agent.
 describe('permission and tenancy sweep of the 30 Nov routes', () => {
@@ -234,7 +234,6 @@ describe('permission and tenancy sweep of the 30 Nov routes', () => {
       ['get', '/agent/access'],
       ['post', '/agent/access/revoke', {}],
       ['post', '/agent/access/enable', {}],
-      ['post', '/auth/owner/step-up/request', { phone: '081234567890' }],
       ['get', '/audit-log?days=1'],
       // Supplier phones and addresses are for purchasing (security audit 2026-12-04).
       ['get', '/suppliers'],
@@ -302,7 +301,6 @@ describe('permission and tenancy sweep of the 30 Nov routes', () => {
       ['post', '/agent/access/revoke', {}],
       ['post', '/agent/access/enable', {}],
       ['get', '/agent/access'],
-      ['post', '/auth/owner/step-up/request', { phone: '081234567890' }],
       ['put', '/void-pin', { pin: '135790' }],
     ];
     for (const [method, url, body] of doors) {

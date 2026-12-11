@@ -31,7 +31,7 @@ const root = getRouteApi('__root__')
  * the owner also sees who has one, unlocks a locked admin and removes an admin's forgotten PIN.
  *
  * The owner's own PIN (UMK-2054) is never changed by the session alone: the change form asks the old PIN, and
- * "Lupa PIN" (also the first PIN and the owner's own lock) sends the owner to sign in again with UMKMall
+ * "Lupa PIN" (also the first PIN and the owner's own lock) sends the owner to sign in again with Google
  * (`POST /masuk/ulang`), back to this page with `?lupa=1`, where a new PIN is made within 5 minutes.
  */
 function SecurityPage() {
@@ -75,12 +75,10 @@ function SecurityPage() {
 }
 
 /**
- * UMK-2121: "Kode WhatsApp". The owner gets a fresh code on WhatsApp (never the session alone); a right code makes the
- * session fresh for 5 minutes and this page shows the new-PIN form (`?lupa=1`).
+ * UMK-2121: the owner signs in again with Google (never the session alone, plan 2026-12-11-009); the new sign-in is
+ * fresh for 5 minutes and lands back on this page with the new-PIN form (`?lupa=1`).
  */
 function SignInAgainDialog({ reason, onClose }: { reason: FreshReason | null; onClose: () => void }) {
-  const router = useRouter()
-  const navigate = useNavigate({ from: '/pengaturan/keamanan' })
   // The text stays while the dialog closes.
   const last = useRef<FreshReason>('forgot')
   if (reason) last.current = reason
@@ -91,11 +89,7 @@ function SignInAgainDialog({ reason, onClose }: { reason: FreshReason | null; on
       title={text.title}
       intro={text.body}
       onClose={onClose}
-      onVerified={() => {
-        onClose()
-        void router.invalidate()
-        void navigate({ search: (s) => ({ ...s, lupa: 1 }), replace: true })
-      }}
+      returnTo="keamanan"
     />
   )
 }

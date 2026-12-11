@@ -3,7 +3,7 @@ import { setResponseStatus } from '@tanstack/react-start/server'
 import { clearSessionToken, getSessionToken, posApiUrl, refreshOwner, setReturnTo } from './session.server'
 import { sessionKind } from './sign-in'
 
-export const UMKMALL_DOWN = 'Layanan login UMKMall sedang tidak bisa dihubungi, coba lagi'
+export const AUTH_DOWN = 'Layanan masuk sedang tidak bisa dihubungi, coba lagi'
 export const API_DOWN = 'Tidak bisa terhubung ke server kasir. Periksa koneksi lalu coba lagi.'
 
 /** An answer that takes longer is "no answer" (UMK-2051), same as an unreachable server: the screen shows its retry. */
@@ -27,9 +27,9 @@ export function timeoutMs(env: Record<string, string | undefined> = process.env)
 /**
  * Server-side pos-api client for server functions and loaders. Sends the session cookie as a bearer.
  * On a 401: a cashier session cannot refresh, so it is cleared and sent to `/kasir/masuk` (PIN sign-in); an owner
- * session refreshes once through UMKMall's native session (UMK-2065) and retries. A refused refresh (401: signed out,
- * session revoked, account being deleted) clears the cookies and redirects to the sign-in page; UMKMall being
- * unreachable (503, or pos-api down) keeps the session and throws a retryable message instead of signing out.
+ * session refreshes once through its Clerk session (plan 2026-12-11-009) and retries. A refused refresh (401: signed out,
+ * session revoked, account being deleted) clears the cookies and redirects to the sign-in page; the sign-in service being
+ * unreachable (Clerk or pos-api, 503 or no answer) keeps the session and throws a retryable message instead of signing out.
  * Other statuses are returned for the caller to handle.
  */
 export async function api(path: string, init: RequestInit = {}, opts: { timeoutMs?: number } = {}): Promise<Response> {
@@ -43,7 +43,7 @@ export async function api(path: string, init: RequestInit = {}, opts: { timeoutM
     throw redirect({ to: '/kasir/masuk', search: { berakhir: 1 } })
   }
   // Only an owner session refreshes. UMK-2124: a helper session never does (its 401 means the handover ended or ran
-  // out; the owner's parked native session stays refused by pos-api, so the owner signs in again by WhatsApp), and a
+  // out; the owner's parked Clerk session stays refused by pos-api, so the owner signs in again), and a
   // cookie that is no POS token at all is signed out, never turned into the owner by a stored native session.
   if (sessionKind(token) !== 'owner') {
     clearSessionToken()
@@ -53,10 +53,10 @@ export async function api(path: string, init: RequestInit = {}, opts: { timeoutM
   if (typeof fresh === 'string') return pageStatus(await send(path, init, fresh, opts.timeoutMs), init)
   if (fresh === 0 || fresh >= 500) {
     trySetStatus(503)
-    throw new Error(UMKMALL_DOWN)
+    throw new Error(AUTH_DOWN)
   }
-  // UMK-2124: 403 is the refresh's `session_parked` (a handover parked this native session and the PIN never ended
-  // it): after the WhatsApp sign-in the owner lands where a lost helper device's handover is ended.
+  // UMK-2124: 403 is the refresh's `session_parked` (a handover parked this Clerk session and the PIN never ended
+  // it): after the next sign-in the owner lands where a lost helper device's handover is ended.
   if (fresh === 403) setReturnTo('pembantu')
   clearSessionToken()
   throw redirect({ to: '/' })

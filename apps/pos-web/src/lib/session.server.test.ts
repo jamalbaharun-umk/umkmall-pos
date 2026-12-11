@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The owner's WhatsApp sign-in (UMK-2065): pos-api's answer stores the POS token and UMKMall's native session; the
-// refresh sends that session back; signing out ends it.
+// The owner's sign-in through Clerk (plan 2026-12-11-009): the refresh sends Clerk's current session token; signing
+// out ends the Clerk session.
 const cookies = new Map<string, string>()
 const set: string[] = []
 vi.mock('@tanstack/react-start/server', () => ({
@@ -17,10 +17,13 @@ vi.mock('@tanstack/react-start/server', () => ({
 }))
 const headers = new Map<string, string>()
 process.env.POS_API_URL = 'http://pos-api.test'
+process.env.CLERK_PUBLISHABLE_KEY = 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k'
 
 const {
   endOwnerSession,
   isSameOriginPost,
+  nativeSid,
+  takeClerkSignOut,
   refreshOwner,
   sameOriginRequest,
   setReturnTo,
@@ -30,7 +33,7 @@ const {
 } = await import('./session.server')
 
 const ownerToken = `h.${Buffer.from(JSON.stringify({ kind: 'owner' })).toString('base64url')}.s`
-const NATIVE = JSON.stringify({ sid: 'sid-1', refreshToken: 'r1' })
+const CLERK = `h.${Buffer.from(JSON.stringify({ sid: 'sess_1' })).toString('base64url')}.s`
 
 function posApi(status: number, body: unknown) {
   const calls: { url: string; init: RequestInit }[] = []
@@ -41,37 +44,32 @@ function posApi(status: number, body: unknown) {
   return calls
 }
 
-describe('owner session from a WhatsApp sign-in', () => {
+describe('owner session from a Clerk sign-in', () => {
   beforeEach(() => {
     cookies.clear()
     set.length = 0
+    process.env.CLERK_PUBLISHABLE_KEY = 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k'
   })
 
-  it('stores the POS token and the native session pos-api answers', async () => {
-    posApi(200, { sessionToken: ownerToken, expiresIn: 900, umkmall: { sid: 'sid-1', refreshToken: 'r1' } })
-    expect(await startSession('/auth/otp/verify', {})).toBe(ownerToken)
-    expect(cookies.get('pos_session')).toBe(ownerToken)
-    expect(JSON.parse(cookies.get('pos_umkmall')!)).toEqual({ sid: 'sid-1', refreshToken: 'r1' })
-  })
-
-  it('refreshes with the stored native session, keeping it when UMKMall did not rotate it', async () => {
-    cookies.set('pos_umkmall', NATIVE)
-    const calls = posApi(200, { sessionToken: ownerToken, expiresIn: 900, umkmall: { sid: 'sid-1' } })
+  it("refreshes with Clerk's current session token, never stamped as a sign-in", async () => {
+    cookies.set('__session', CLERK)
+    const calls = posApi(200, { sessionToken: ownerToken, expiresIn: 900 })
     expect(await refreshOwner()).toBe(ownerToken)
-    expect(calls[0].url).toBe('http://pos-api.test/auth/umkmall/refresh')
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ sid: 'sid-1', refreshToken: 'r1' })
-    expect(cookies.get('pos_umkmall')).toBe(NATIVE)
-    // a rotated token replaces it
-    posApi(200, { sessionToken: ownerToken, expiresIn: 900, umkmall: { sid: 'sid-1', refreshToken: 'r2' } })
-    await refreshOwner()
-    expect(JSON.parse(cookies.get('pos_umkmall')!).refreshToken).toBe('r2')
+    expect(calls[0].url).toBe('http://pos-api.test/auth/clerk/refresh')
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ token: CLERK })
+    expect(cookies.get('pos_session')).toBe(ownerToken)
   })
 
-  it('answers 401 without a call when there is no native session, and the refusal status otherwise', async () => {
+  it('answers 401 without a call when there is no Clerk session or Clerk is off, and the refusal status otherwise', async () => {
     const calls = posApi(200, {})
     expect(await refreshOwner()).toBe(401)
+    cookies.set('__session', 'not a token')
+    expect(await refreshOwner()).toBe(401)
+    cookies.set('__session', CLERK)
+    delete process.env.CLERK_PUBLISHABLE_KEY
+    expect(await refreshOwner()).toBe(401)
     expect(calls).toHaveLength(0)
-    cookies.set('pos_umkmall', NATIVE)
+    process.env.CLERK_PUBLISHABLE_KEY = 'pk_test_Y2xlcmsuZXhhbXBsZS5jb20k'
     posApi(401, { message: 'x' })
     expect(await refreshOwner()).toBe(401)
     vi.stubGlobal('fetch', async () => {
@@ -80,19 +78,24 @@ describe('owner session from a WhatsApp sign-in', () => {
     expect(await refreshOwner()).toBe(0)
   })
 
-  it('signing out ends the native session at pos-api and drops every session cookie, even when pos-api is down', async () => {
-    for (const [k, v] of [['pos_session', ownerToken], ['pos_umkmall', NATIVE], ['pos_me', '{}']]) cookies.set(k, v)
+  it('signing out ends the Clerk session at pos-api and drops every session cookie, even when pos-api is down', async () => {
+    for (const [k, v] of [['pos_session', ownerToken], ['__session', CLERK], ['pos_umkmall', '{}'], ['pos_me', '{}']]) cookies.set(k, v)
     const calls = posApi(204, {})
     await endOwnerSession()
-    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/umkmall/sign-out'])
-    expect([...cookies.keys()]).toEqual([])
-    cookies.set('pos_umkmall', NATIVE)
+    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/clerk/sign-out'])
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ token: CLERK })
+    for (const k of ['pos_session', 'pos_umkmall', 'pos_me']) expect(cookies.has(k)).toBe(false)
+    // the sign-in page signs Clerk out in the browser too, once
+    expect(takeClerkSignOut()).toBe(true)
+    expect(takeClerkSignOut()).toBe(false)
+    cookies.set('pos_session', ownerToken)
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')
     })
     await endOwnerSession()
-    expect(cookies.has('pos_umkmall')).toBe(false)
+    expect(cookies.has('pos_session')).toBe(false)
   })
+
   it("a cashier's sign-out ends the cashier session at pos-api with its own token", async () => {
     const cashierToken = `h.${Buffer.from(JSON.stringify({ kind: 'cashier' })).toString('base64url')}.s`
     cookies.set('pos_session', cashierToken)
@@ -101,36 +104,11 @@ describe('owner session from a WhatsApp sign-in', () => {
     expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/pin/sign-out'])
     expect(cookies.has('pos_session')).toBe(false)
   })
-})
 
-describe('a cashier PIN sign-in on a browser the owner used (security audit 2026-12-04)', () => {
-  beforeEach(() => {
-    cookies.clear()
-    set.length = 0
-  })
-
-  it("ends the owner's native session and drops it with the last /tenant/me before storing the cashier token", async () => {
-    for (const [k, v] of [['pos_session', ownerToken], ['pos_umkmall', NATIVE], ['pos_me', '{}'], ['pos_device', 'd']]) cookies.set(k, v)
-    const calls = posApi(204, {})
-    await storeTillSession('cashier-token', 43200)
-    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/umkmall/sign-out'])
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ sid: 'sid-1', refreshToken: 'r1' })
-    expect(cookies.get('pos_session')).toBe('cashier-token')
-    expect(cookies.has('pos_umkmall')).toBe(false)
-    expect(cookies.has('pos_me')).toBe(false)
-    expect(cookies.get('pos_device')).toBe('d')
-  })
-
-  it('still drops the native cookie when pos-api cannot be reached, and calls nothing without one', async () => {
-    cookies.set('pos_umkmall', NATIVE)
-    vi.stubGlobal('fetch', async () => {
-      throw new TypeError('fetch failed')
-    })
-    await storeTillSession('cashier-token', 43200)
-    expect(cookies.has('pos_umkmall')).toBe(false)
-    const calls = posApi(204, {})
-    await storeTillSession('cashier-token', 43200)
-    expect(calls).toHaveLength(0)
+  it('names the Clerk session a handover parks', () => {
+    expect(nativeSid()).toBeUndefined()
+    cookies.set('__session', CLERK)
+    expect(nativeSid()).toBe('sess_1')
   })
 })
 
@@ -140,25 +118,24 @@ describe('a cashier PIN sign-in on a browser the owner used (security audit 2026
     set.length = 0
   })
 
-  it("ends the owner's native session and drops it with the last /tenant/me before storing the cashier token", async () => {
-    for (const [k, v] of [['pos_session', ownerToken], ['pos_umkmall', NATIVE], ['pos_me', '{}'], ['pos_device', 'd']]) cookies.set(k, v)
+  it("ends the owner's Clerk session and drops the last /tenant/me before storing the cashier token", async () => {
+    for (const [k, v] of [['pos_session', ownerToken], ['__session', CLERK], ['pos_me', '{}'], ['pos_device', 'd']]) cookies.set(k, v)
     const calls = posApi(204, {})
     await storeTillSession('cashier-token', 43200)
-    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/umkmall/sign-out'])
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ sid: 'sid-1', refreshToken: 'r1' })
+    expect(calls.map((c) => c.url)).toEqual(['http://pos-api.test/auth/clerk/sign-out'])
     expect(cookies.get('pos_session')).toBe('cashier-token')
-    expect(cookies.has('pos_umkmall')).toBe(false)
     expect(cookies.has('pos_me')).toBe(false)
     expect(cookies.get('pos_device')).toBe('d')
   })
 
-  it('still drops the native cookie when pos-api cannot be reached, and calls nothing without one', async () => {
-    cookies.set('pos_umkmall', NATIVE)
+  it('still stores the cashier token when pos-api cannot be reached, and calls nothing without a Clerk session', async () => {
+    cookies.set('__session', CLERK)
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')
     })
     await storeTillSession('cashier-token', 43200)
-    expect(cookies.has('pos_umkmall')).toBe(false)
+    expect(cookies.get('pos_session')).toBe('cashier-token')
+    cookies.delete('__session')
     const calls = posApi(204, {})
     await storeTillSession('cashier-token', 43200)
     expect(calls).toHaveLength(0)

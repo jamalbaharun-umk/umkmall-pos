@@ -23,22 +23,22 @@ export function freshSignInText(reason: FreshReason): { title: string; body: str
     case 'forgot':
       return {
         title: 'Lupa PIN?',
-        body: 'PIN lama tidak bisa dilihat lagi. Untuk membuat PIN baru tanpa PIN lama, kami kirim kode ke WhatsApp akun UMKMall Anda. Setelah kode benar, Anda punya 5 menit untuk membuat PIN baru.',
+        body: 'PIN lama tidak bisa dilihat lagi. Untuk membuat PIN baru tanpa PIN lama, masuk lagi dengan akun Google pemilik. Setelah itu Anda punya 5 menit untuk membuat PIN baru.',
       }
     case 'first':
       return {
-        title: 'Kode WhatsApp untuk membuat PIN',
-        body: 'PIN pemilik dibuat setelah Anda memasukkan kode yang kami kirim ke WhatsApp akun UMKMall. Kodenya berlaku untuk 5 menit membuat PIN.',
+        title: 'Masuk lagi untuk membuat PIN',
+        body: 'PIN pemilik dibuat setelah Anda masuk lagi dengan akun Google pemilik. Setelah itu Anda punya 5 menit untuk membuat PIN.',
       }
     case 'unlock':
       return {
-        title: 'Kode WhatsApp untuk membuka kunci',
-        body: 'Kunci PIN pemilik dibuka setelah Anda memasukkan kode yang kami kirim ke WhatsApp akun UMKMall. Setelah itu Anda punya 5 menit untuk membuka kuncinya atau membuat PIN baru.',
+        title: 'Masuk lagi untuk membuka kunci',
+        body: 'Kunci PIN pemilik dibuka setelah Anda masuk lagi dengan akun Google pemilik. Setelah itu Anda punya 5 menit untuk membuka kuncinya atau membuat PIN baru.',
       }
     case 'expired':
       return {
         title: 'Waktu 5 menit sudah habis',
-        body: 'PIN belum berubah. Minta kode WhatsApp baru, lalu buat PIN baru dalam 5 menit.',
+        body: 'PIN belum berubah. Masuk lagi dengan akun Google pemilik, lalu buat PIN baru dalam 5 menit.',
       }
   }
 }

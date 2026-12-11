@@ -35,6 +35,7 @@ import { Route as LaporanJenisPesananRouteImport } from './routes/laporan/jenis-
 import { Route as LaporanPenjualanPengeluaranRouteImport } from './routes/laporan/penjualan-pengeluaran'
 import { Route as LaporanUntungRugiRouteImport } from './routes/laporan/untung-rugi'
 import { Route as MasukDevRouteImport } from './routes/masuk/dev'
+import { Route as MasukSsoRouteImport } from './routes/masuk/sso'
 import { Route as MasukUlangRouteImport } from './routes/masuk/ulang'
 import { Route as MetodePembayaranIndexRouteImport } from './routes/metode-pembayaran/index'
 import { Route as MulaiIndexRouteImport } from './routes/mulai/index'
@@ -235,6 +236,11 @@ const LaporanUntungRugiRoute = LaporanUntungRugiRouteImport.update({
 const MasukDevRoute = MasukDevRouteImport.update({
   id: '/masuk/dev',
   path: '/masuk/dev',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MasukSsoRoute = MasukSsoRouteImport.update({
+  id: '/masuk/sso',
+  path: '/masuk/sso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MasukUlangRoute = MasukUlangRouteImport.update({
@@ -614,6 +620,7 @@ export interface FileRoutesByFullPath {
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
+  '/masuk/sso': typeof MasukSsoRoute
   '/masuk/ulang': typeof MasukUlangRoute
   '/mulai/harga': typeof MulaiHargaRoute
   '/mulai/template': typeof MulaiTemplateRoute
@@ -712,6 +719,7 @@ export interface FileRoutesByTo {
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
+  '/masuk/sso': typeof MasukSsoRoute
   '/masuk/ulang': typeof MasukUlangRoute
   '/mulai/harga': typeof MulaiHargaRoute
   '/mulai/template': typeof MulaiTemplateRoute
@@ -811,6 +819,7 @@ export interface FileRoutesById {
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
+  '/masuk/sso': typeof MasukSsoRoute
   '/masuk/ulang': typeof MasukUlangRoute
   '/mulai/harga': typeof MulaiHargaRoute
   '/mulai/template': typeof MulaiTemplateRoute
@@ -911,6 +920,7 @@ export interface FileRouteTypes {
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
+    | '/masuk/sso'
     | '/masuk/ulang'
     | '/mulai/harga'
     | '/mulai/template'
@@ -1009,6 +1019,7 @@ export interface FileRouteTypes {
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
+    | '/masuk/sso'
     | '/masuk/ulang'
     | '/mulai/harga'
     | '/mulai/template'
@@ -1107,6 +1118,7 @@ export interface FileRouteTypes {
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
+    | '/masuk/sso'
     | '/masuk/ulang'
     | '/mulai/harga'
     | '/mulai/template'
@@ -1206,6 +1218,7 @@ export interface RootRouteChildren {
   LaporanPenjualanPengeluaranRoute: typeof LaporanPenjualanPengeluaranRoute
   LaporanUntungRugiRoute: typeof LaporanUntungRugiRoute
   MasukDevRoute: typeof MasukDevRoute
+  MasukSsoRoute: typeof MasukSsoRoute
   MasukUlangRoute: typeof MasukUlangRoute
   MulaiHargaRoute: typeof MulaiHargaRoute
   MulaiTemplateRoute: typeof MulaiTemplateRoute
@@ -1466,6 +1479,13 @@ declare module '@tanstack/react-router' {
       path: '/masuk/dev'
       fullPath: '/masuk/dev'
       preLoaderRoute: typeof MasukDevRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/masuk/sso': {
+      id: '/masuk/sso'
+      path: '/masuk/sso'
+      fullPath: '/masuk/sso'
+      preLoaderRoute: typeof MasukSsoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/masuk/ulang': {
@@ -1982,6 +2002,7 @@ const rootRouteChildren: RootRouteChildren = {
   LaporanPenjualanPengeluaranRoute: LaporanPenjualanPengeluaranRoute,
   LaporanUntungRugiRoute: LaporanUntungRugiRoute,
   MasukDevRoute: MasukDevRoute,
+  MasukSsoRoute: MasukSsoRoute,
   MasukUlangRoute: MasukUlangRoute,
   MulaiHargaRoute: MulaiHargaRoute,
   MulaiTemplateRoute: MulaiTemplateRoute,

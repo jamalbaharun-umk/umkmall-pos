@@ -329,7 +329,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/pengaturan/keamanan': screen(
     'Keamanan',
     'Atur PIN untuk menyetujui pembatalan struk dan diskon besar.',
-    'Mengubah PIN butuh PIN lama; PIN pemilik yang baru atau terlupa butuh kode WhatsApp.',
+    'Mengubah PIN butuh PIN lama; PIN pemilik yang baru atau terlupa butuh masuk lagi dengan akun Google pemilik.',
   ),
 }
 

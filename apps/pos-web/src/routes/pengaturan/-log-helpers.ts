@@ -132,7 +132,7 @@ export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 const HELPER_END: Record<string, string> = {
   owner: 'Dibuka dengan PIN pemilik',
   expired: 'Berakhir setelah 12 jam',
-  signin: 'Diakhiri pemilik lewat WhatsApp',
+  signin: 'Diakhiri pemilik dengan masuk lagi',
 }
 const HELPER_REFUSED: Record<string, string> = {
   wrong_pin: 'PIN salah',

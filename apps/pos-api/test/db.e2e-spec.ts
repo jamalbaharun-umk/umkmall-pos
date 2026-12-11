@@ -64,6 +64,7 @@ describe('pos schema and role', () => {
     const [u] = await admin<
       { id: string }[]
     >`insert into public.users default values returning id`;
+    await app`insert into pos.accounts (id, umkmall_user_id) values (${u.id}, ${u.id})`;
     await app`insert into pos.tenants (user_id) values (${u.id})`;
     await expect(
       admin`delete from public.users where id = ${u.id}`,
@@ -86,6 +87,7 @@ describe('pos schema and role', () => {
     const [u] = await admin<
       { id: string }[]
     >`insert into public.users default values returning id`;
+    await app`insert into pos.accounts (id, umkmall_user_id) values (${u.id}, ${u.id})`;
     await app`insert into pos.tenants (user_id) values (${u.id})`;
 
     const asPostgres = async <T>(query: string): Promise<T[]> =>

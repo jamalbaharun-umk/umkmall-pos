@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import postgres from 'postgres';
 import request from 'supertest';
 import { ADMIN_DATABASE_URL } from './support/env';
+import { useFakeClerk } from './support/clerk';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
 import { hashSecret } from '../src/staff/secrets';
@@ -17,21 +18,26 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
   let app: INestApplication;
   const admin = postgres(ADMIN_DATABASE_URL, { max: 1, onnotice: () => {} });
   const http = () => request(app.getHttpServer());
-  let savedUmkmall: string | undefined;
+  let clerk: Awaited<ReturnType<typeof useFakeClerk>>;
 
   beforeAll(async () => {
-    // The refresh route exists only with UMKMall's native auth configured. Nothing listens here: a refresh that
-    // gets past the parked check answers 503, one refused for being parked answers 403 before any call.
-    savedUmkmall = process.env.UMKMALL_API_URL;
-    process.env.UMKMALL_API_URL = 'http://127.0.0.1:9';
+    // Owners sign in through Clerk (plan 2026-12-11-009): a handover parks the Clerk session. A refresh that gets
+    // past the parked check answers 401 here (no POS account for the token's Clerk user), a parked one 403.
+    clerk = await useFakeClerk();
     app = await createApp();
   });
   afterAll(async () => {
     await app.close();
     await admin.end();
-    if (savedUmkmall === undefined) delete process.env.UMKMALL_API_URL;
-    else process.env.UMKMALL_API_URL = savedUmkmall;
+    clerk.restore();
   });
+  /** A Clerk-shaped session id, unique to this file (the parked lookup names no store). */
+  const newSid = () => `sess_${randomUUID().replace(/-/g, '')}`;
+  const refresh = async (sid: string, status: number) =>
+    http()
+      .post('/auth/clerk/refresh')
+      .send({ token: await clerk.token({ sid, sub: `user_${sid}` }) })
+      .expect(status);
 
   const post = (auth: string, url: string, body: object) =>
     http().post(url).set('Authorization', auth).send(body);
@@ -44,7 +50,7 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
        where tenant_id = ${tenantId} and event = ${event} order by occurred_at, id`;
 
   /**
-   * The owner's session after a WhatsApp sign-in or its refresh: it names the native session it came from (`nsh`),
+   * The owner's session after a Clerk sign-in or its refresh: it names the Clerk session it came from (`nsh`),
    * the one a handover parks. Sids of this file are random (the parked lookup names no store).
    */
   const nativeOwner = async (
@@ -68,7 +74,7 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
   /** A store without staff, with the owner's PIN and Es Teh at Rp5.000. */
   async function shop() {
     const s = await createStore();
-    const sid = randomUUID();
+    const sid = newSid();
     const owner = await nativeOwner(s, sid);
     await http()
       .put('/void-pin')
@@ -339,18 +345,14 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
     // The sid hash is looked up before the store is known (the refresh names no store): sids of this test are
     // its own, so a suite sharing the database never collides with them.
     const parkedSid = s.sid;
-    const [otherSid, laterSid] = [randomUUID(), randomUUID()];
-    const refresh = (sid: string) =>
-      http()
-        .post('/auth/umkmall/refresh')
-        .send({ sid, refreshToken: 'r'.repeat(20) });
+    const [otherSid, laterSid] = [newSid(), newSid()];
     const helper = bearer((await s.start().expect(201)).body.sessionToken);
-    const parked = await refresh(parkedSid).expect(403);
+    const parked = await refresh(parkedSid, 403);
     expect(parked.body.code).toBe('session_parked');
-    // another sid is not parked: it gets past the check (and UMKMall cannot be reached here)
-    await refresh(otherSid).expect(503);
+    // another sid is not parked: it gets past the check (and names no POS account here)
+    await refresh(otherSid, 401);
     await post(helper, '/helper/end', { pin: OWNER_PIN }).expect(200);
-    await refresh(parkedSid).expect(503);
+    await refresh(parkedSid, 401);
 
     // a handover that ran out: its token is refused, its sid stays parked, the next start ends it as expired
     const second = bearer(
@@ -363,13 +365,13 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
     await admin`update pos.helper_sessions set expires_at = now() - interval '1 second'
                 where tenant_id = ${s.tenantId} and ended_at is null`;
     await get(second, '/shifts/current').expect(401);
-    await refresh(laterSid).expect(403);
+    await refresh(laterSid, 403);
     await s.start().expect(201);
     const [expired] = await admin<{ ended_reason: string }[]>`
       select ended_reason from pos.helper_sessions
        where tenant_id = ${s.tenantId} and parked_sid_hash is not null and ended_reason = 'expired'`;
     expect(expired).toBeDefined();
-    await refresh(laterSid).expect(403);
+    await refresh(laterSid, 403);
   });
 
   it('store B can neither use nor end store A’s handover', async () => {
@@ -497,7 +499,7 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
       .expect(200);
   });
 
-  it('the owner ends a handover from a fresh WhatsApp sign-in when the helper device is gone', async () => {
+  it('the owner ends a handover from a fresh sign-in when the helper device is gone', async () => {
     const s = await shop();
     const other = await shop();
     const helper = bearer((await s.start().expect(201)).body.sessionToken);
@@ -510,10 +512,7 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
     await post(s.freshAuth, '/helper/close', {}).expect(200);
     await get(helper, '/shifts/current').expect(401);
     // the parked native session stays asleep: the sign-in made a new one
-    const parked = await http()
-      .post('/auth/umkmall/refresh')
-      .send({ sid: s.sid, refreshToken: 'r'.repeat(20) })
-      .expect(403);
+    const parked = await refresh(s.sid, 403);
     expect(parked.body.code).toBe('session_parked');
     expect(await audits(s.tenantId, 'helper_end')).toEqual([
       {
@@ -526,8 +525,8 @@ describe('Serahkan ke pembantu: a sales-only till behind the owner PIN (UMK-2124
     // another store's handover is untouched
     await get(otherHelper, '/shifts/current').expect(200);
     // and a new handover may start
-    await s.start({}, await nativeOwner(s, randomUUID())).expect(422);
-    const sid = randomUUID();
+    await s.start({}, await nativeOwner(s, newSid())).expect(422);
+    const sid = newSid();
     await s.start({ parkedSid: sid }, await nativeOwner(s, sid)).expect(201);
   });
 });

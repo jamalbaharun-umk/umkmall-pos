@@ -8,7 +8,8 @@ import { failureOf, pinDigits, pinSetErrors } from './-void-helpers'
 
 /**
  * Design 40: "Perlu PIN pemilik". The owner meets this the first time a PIN is needed (a void, a correction), not at
- * sign-in: a WhatsApp code proves it is the owner, then the PIN is made right here and the screen carries on.
+ * sign-in: the PIN form opens right here; a sign-in older than 5 minutes first signs in again with Google (plan
+ * 2026-12-11-009), back on the till, and the owner opens this step again.
  * Only the owner sees the button; anyone else is told the owner has to do it.
  */
 export function OwnerPinStep({ onDone }: { onDone: () => void }) {
@@ -46,7 +47,7 @@ export function OwnerPinStep({ onDone }: { onDone: () => void }) {
       onDone()
       return
     }
-    // The 5 minutes after the WhatsApp code ran out: ask for a new code.
+    // No sign-in in the last 5 minutes: sign in again with Google, back on the till.
     if (r.fresh) return setStep('code')
     setErrors({ pin: r.failure.errors.pin })
     showError(failureOf(r.failure), 'menyimpan PIN')
@@ -57,18 +58,18 @@ export function OwnerPinStep({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col gap-3">
         <Alert variant="warning" size="small" role="alert">
           <strong className="block">Perlu PIN pemilik</strong>
-          PIN ini menjaga pembatalan struk dan koreksi. Anda dapat kode lewat WhatsApp, lalu membuat PIN 6 angka.
+          PIN ini menjaga pembatalan struk dan koreksi. Buat PIN 6 angka. Bila diminta, masuk lagi dengan akun Google pemilik dulu.
         </Alert>
-        <Button type="primary" color="primary" className="min-h-11" onClick={() => setStep('code')}>
+        <Button type="primary" color="primary" className="min-h-11" onClick={() => setStep('pin')}>
           Buat PIN pemilik
         </Button>
       </div>
       <OwnerCodeDialog
         open={step === 'code'}
-        title="Perlu PIN pemilik"
-        intro="Kami kirim kode ke WhatsApp akun UMKMall Anda, supaya hanya pemilik yang bisa membuat PIN."
+        title="Masuk lagi untuk membuat PIN"
+        intro="Supaya hanya pemilik yang bisa membuat PIN, masuk lagi dengan akun Google pemilik. Setelah itu buka langkah ini lagi dan buat PIN dalam 5 menit."
         onClose={close}
-        onVerified={() => setStep('pin')}
+        returnTo="kasir"
       />
       <Dialog open={step === 'pin'} onOpenChange={(o) => !o && !busy && close()} title="Buat PIN pemilik" size="small" centered>
         <form noValidate onSubmit={submit} className="flex flex-col gap-4 px-6 pt-2 pb-6">

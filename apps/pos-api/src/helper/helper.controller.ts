@@ -1,3 +1,4 @@
+import { clerkEnabled } from '../auth/clerk';
 import {
   Body,
   ConflictException,
@@ -65,7 +66,8 @@ const EndInput = z.object({ pin: VoidPin }).strict();
 /**
  * True when `sid` is an owner's native session parked by a handover that the owner has not ended with the PIN:
  * one still running, or one that ran out (design 42: after 12 hours the owner signs in again by WhatsApp). The
- * refresh refuses such a session (`POST /auth/umkmall/refresh`, 403 `session_parked`).
+ * refresh refuses such a session (`POST /auth/umkmall/refresh`, 403 `session_parked`), and so do the Clerk sign-in
+ * and refresh (the Clerk session stays alive in the handed-over browser).
  */
 export async function parkedSidRefused(db: Db, sid: string) {
   const [parked] = await db
@@ -294,8 +296,8 @@ export class HelperService {
   }
 
   /**
-   * The parked native session's hash for a start: the one this owner session came from. A WhatsApp-signed-in owner
-   * must name it (pos-web reads its httpOnly cookie), so a start can never leave the owner's native session awake
+   * The parked native session's hash for a start: the one this owner session came from (UMKMall's native session, or
+   * the Clerk session since plan 2026-12-11-009). A signed-in owner must name it (pos-web reads its cookie), so a start can never leave the owner's native session awake
    * for the helper's device to refresh. A session without `nsh` where native sign-in exists (signed before UMK-2124)
    * signs in again; only without native sign-in (development) is there nothing to park.
    */
@@ -304,13 +306,13 @@ export class HelperService {
       if (!parkedSid || hashSecret(parkedSid) !== s.nativeSidHash)
         throw fieldError(
           'parkedSid',
-          'Sesi pemilik di perangkat ini tidak cocok. Masuk lagi lewat WhatsApp, lalu serahkan kasir.',
+          'Sesi pemilik di perangkat ini tidak cocok. Masuk lagi, lalu serahkan kasir.',
         );
       return s.nativeSidHash;
     }
-    if (this.env.UMKMALL_API_URL)
+    if (clerkEnabled(this.env))
       throw new ForbiddenException({
-        message: 'Masuk lagi lewat WhatsApp, lalu serahkan kasir ke pembantu.',
+        message: 'Masuk lagi, lalu serahkan kasir ke pembantu.',
         code: SIGN_IN_AGAIN,
       });
     return null;

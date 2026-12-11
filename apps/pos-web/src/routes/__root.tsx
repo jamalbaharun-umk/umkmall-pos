@@ -1,13 +1,13 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, redirect, useMatches, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { Toaster } from '@lapak/ui/primitives'
-import { useEffect, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { FeedbackHost } from '@/components/feedback-host'
 import { Empty, Page } from '@/components/page'
 import { usePauseWhenHidden } from '@/components/illustration'
 import { GuideProvider } from '@/components/guide'
 import { Shell, type Me } from '@/components/shell'
-import { API_DOWN, UMKMALL_DOWN, api } from '@/lib/api.server'
+import { API_DOWN, AUTH_DOWN, api } from '@/lib/api.server'
 import { getSessionToken, lastMe, rememberMe } from '@/lib/session.server'
 import { onSessionChange, takeToastAfterReload } from '@/lib/session-signal'
 import { notifySuccess } from '@/lib/feedback'
@@ -16,6 +16,9 @@ import { sessionKind } from '@/lib/sign-in'
 import { THEME_BOOT, applyTheme, followDevice } from '@/lib/theme'
 import { BARE_ROUTES, helperMayOpen } from '@/nav'
 import appCss from '@/styles/app.css?url'
+
+// Plan 2026-12-11-009: loaded only for an owner, so a till never downloads Clerk.
+const ClerkKeepAlive = lazy(() => import('@/components/clerk-keep-alive'))
 
 // Who is signed in, for the shell. Never redirects (the root also renders the sign-in page). When UMKMall or pos-api
 // cannot be reached, the shell keeps rendering from the last known answer, flagged `offline` for a banner.
@@ -28,7 +31,7 @@ const getMe = createServerFn().handler(async (): Promise<Me | null> => {
     rememberMe(me)
     return me
   } catch (e) {
-    const offline = e instanceof Error && (e.message === UMKMALL_DOWN || e.message === API_DOWN) ? e.message : null
+    const offline = e instanceof Error && (e.message === AUTH_DOWN || e.message === API_DOWN) ? e.message : null
     const last = offline ? lastMe<Me>() : null
     return last ? { ...last, offline } : null
   }
@@ -107,6 +110,11 @@ function Root() {
   return (
     <RootDocument>
       {/* UMK-2134: guides for every signed-in screen, the bare till included; a helper's one guide is on the device. */}
+      {me?.actor.kind === 'owner' && !me.offline && (
+        <Suspense fallback={null}>
+          <ClerkKeepAlive />
+        </Suspense>
+      )}
       <GuideProvider enabled={Boolean(me)} helper={helper}>
         {me && !bare && !helper ? (
           <Shell me={me}>

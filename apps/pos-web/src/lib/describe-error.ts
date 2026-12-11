@@ -57,9 +57,9 @@ export function isSafeText(text: unknown): text is string {
  * is never used for these. `primary` is the dialog's main button.
  */
 export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary: PrimaryAction; helpCode?: string }> = {
-  // the owner's WhatsApp sign-in (UMK-2065): UMKMall's login service did not answer
-  umkmall_unavailable: {
-    what: 'Layanan login UMKMall sedang tidak bisa dihubungi, jadi kode belum bisa dikirim atau diperiksa.',
+  // the owner's sign-in through Clerk (plan 2026-12-11-009): Clerk did not answer
+  clerk_unavailable: {
+    what: 'Layanan masuk sedang tidak bisa dihubungi, jadi Anda belum bisa masuk.',
     todo: 'Coba lagi beberapa saat lagi. Kasir tetap bisa masuk dengan PIN.',
     primary: 'retry',
   },
@@ -288,15 +288,6 @@ export function describeError(error: unknown, fallback: string): ErrorDescriptio
   if (paymentCode && status !== 401 && status !== 403 && status !== 404 && status !== 422 && status !== 429) {
     const { helpCode, ...text } = paymentCode
     return { ...text, code: helpCode ?? f.code!.toUpperCase() }
-  }
-  // UMK-2084: WhatsApp accepted the code but this POS has no such UMKMall account (databases set up apart).
-  if (f.code === 'umkmall_account_missing') {
-    return {
-      what: 'Akun UMKMall ini belum terhubung ke POS.',
-      todo: 'Masuk dengan nomor WhatsApp pemilik toko. Jika nomornya sudah benar, sebutkan kode ini ke bantuan UMKMall.',
-      code: 'UMKMALL_ACCOUNT_MISSING',
-      primary: 'none',
-    }
   }
   // Design 60 (UMK-2168): a customer who still owes is not deleted; the dialog's button opens their kasbon.
   if (f.code === 'member_has_debt' && status === 409) {

@@ -1,5 +1,6 @@
 import { deleteCookie, getCookie, getRequestHeader, setCookie } from '@tanstack/react-start/server'
-import { landingPath, parseNativeSession, sessionKind, type NativeSession, type ReturnKey } from './sign-in'
+import { CLERK_SESSION_COOKIE, clerkPublishableKey, clerkSessionIdOf, clerkTokenOf } from './clerk'
+import { landingPath, sessionKind, type ReturnKey } from './sign-in'
 
 // The POS session lives only in this httpOnly cookie; the browser never sees the token in JS or a URL.
 const COOKIE = 'pos_session'
@@ -30,22 +31,11 @@ export function clearSessionToken(): void {
   deleteCookie(NATIVE, { path: '/' })
 }
 
-// UMKMall's native session behind an owner's WhatsApp sign-in (UMK-2065): `{ sid, refreshToken }`, the owner refresh's
-// credential. httpOnly and host-only, so page JS and other umkmall.id hosts never see it; pos-api keeps no copy.
+// The UMKMall native session cookie of the WhatsApp sign-in, removed in plan 2026-12-11-009: still dropped on sign-out
+// so a browser that signed in before keeps no copy.
 const NATIVE = 'pos_umkmall'
-const NATIVE_COOKIE_SECONDS = 30 * 24 * 60 * 60 // UMKMall's native refresh lifetime; UMKMall decides the real end
 
-function storeNative(session: NativeSession): void {
-  setCookie(NATIVE, JSON.stringify(session), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: NATIVE_COOKIE_SECONDS,
-  })
-}
-
-// The last answer of /tenant/me, so the shell can still render (with a banner) while UMKMall or pos-api is
+// The last answer of /tenant/me, so the shell can still render (with a banner) while pos-api is
 // unreachable. Display only: every action is still authorised by pos-api.
 const LAST_ME = 'pos_me'
 
@@ -75,18 +65,12 @@ export function lastMe<T>(): T | null {
 
 const OWNER_COOKIE_SECONDS = 7 * 24 * 60 * 60
 
-type SessionAnswer = { sessionToken: string; expiresIn: number; umkmall?: { sid: string; refreshToken?: string } }
+type SessionAnswer = { sessionToken: string; expiresIn: number }
 
-/**
- * Stores a session pos-api answered: the POS token, and for an owner's WhatsApp sign-in or refresh the UMKMall native
- * session (a refresh without `refreshToken` keeps the stored one: UMKMall did not rotate it).
- */
-export function storeSession({ sessionToken, expiresIn, umkmall }: SessionAnswer): void {
+/** Stores a session pos-api answered. */
+export function storeSession({ sessionToken, expiresIn }: SessionAnswer): void {
   // An owner token lapses in minutes; its cookie outlives it so api() knows to refresh on the first 401.
   setSessionToken(sessionToken, sessionKind(sessionToken) === 'owner' ? OWNER_COOKIE_SECONDS : expiresIn)
-  if (!umkmall) return
-  const refreshToken = umkmall.refreshToken ?? parseNativeSession(getCookie(NATIVE))?.refreshToken
-  if (refreshToken) storeNative({ sid: umkmall.sid, refreshToken })
 }
 
 /**
@@ -107,21 +91,67 @@ export async function startSession(path: string, body: unknown, headers: Record<
   return answer.sessionToken
 }
 
-/** UMK-2124: the owner's native session id on this device, which "Serahkan ke pembantu" asks pos-api to park. */
+/** UMK-2124: the owner's Clerk session id on this device, which "Serahkan ke pembantu" asks pos-api to park. */
 export function nativeSid(): string | undefined {
-  return parseNativeSession(getCookie(NATIVE))?.sid
+  return clerkSessionIdOf(clerkSessionToken())
+}
+
+/** Clerk's current session token on this domain (plan 2026-12-11-009), when Clerk sign-in is on. */
+export function clerkSessionToken(): string | undefined {
+  return clerkPublishableKey() ? clerkTokenOf(getCookie(CLERK_SESSION_COOKIE)) : undefined
+}
+
+// Set when the POS ends the owner's Clerk session, so the sign-in page also signs Clerk out in the browser.
+const CLERK_OUT = 'pos_clerk_keluar'
+
+/** Ends the Clerk session of this browser at Clerk (best effort) and marks it for the sign-in page to sign out. */
+async function endClerkSession(): Promise<void> {
+  const token = clerkSessionToken()
+  if (!clerkPublishableKey()) return
+  if (token)
+    await fetch(`${posApiUrl()}/auth/clerk/sign-out`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null)
+  setCookie(CLERK_OUT, '1', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 10 * 60,
+  })
+}
+
+/** True once after the POS ended the owner's Clerk session: the sign-in page signs Clerk out in the browser too. */
+export function takeClerkSignOut(): boolean {
+  const out = getCookie(CLERK_OUT) !== undefined
+  if (out) deleteCookie(CLERK_OUT, { path: '/' })
+  return out
+}
+
+/** Stores an owner session from a Clerk sign-in; the last /tenant/me of whoever signed in before goes. */
+export function storeClerkSession(answer: SessionAnswer): void {
+  deleteCookie(NATIVE, { path: '/' })
+  deleteCookie(CLERK_OUT, { path: '/' })
+  forgetMe()
+  storeSession(answer)
 }
 
 /**
- * The owner refresh (UMK-2065): UMKMall's native session → a new 15-minute owner session, never a sign-in (UMK-2054).
- * 401 without a call when there is no native session (a dev sign-in, or signed out).
+ * The owner refresh (plan 2026-12-11-009): Clerk's current session token → a new 15-minute owner session, never a
+ * sign-in (UMK-2054). Clerk renews the token in the browser; an expired one is refused and the owner lands on the
+ * sign-in page, where Clerk renews it and the sign-in goes on without a click. 401 without a call when there is none.
  */
 export async function refreshOwner(): Promise<string | number> {
-  const native = parseNativeSession(getCookie(NATIVE))
-  return native ? startSession('/auth/umkmall/refresh', native) : 401
+  const clerk = clerkSessionToken()
+  return clerk ? startSession('/auth/clerk/refresh', { token: clerk }) : 401
 }
 
-/** Signs the owner out of the POS: ends the POS's own UMKMall session (best effort) and drops every session cookie. */
+/**
+ * Signs the owner out of the POS: ends the Clerk session (best effort) and drops every session cookie.
+ */
 export async function endOwnerSession(): Promise<void> {
   // A cashier's session row ends at pos-api too, so a copy of the token stops working now (security audit 2026-12-04).
   const token = getSessionToken()
@@ -131,31 +161,17 @@ export async function endOwnerSession(): Promise<void> {
       headers: { authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(10_000),
     }).catch(() => null)
-  const native = parseNativeSession(getCookie(NATIVE))
-  if (native)
-    await fetch(`${posApiUrl()}/auth/umkmall/sign-out`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(native),
-      signal: AbortSignal.timeout(10_000),
-    }).catch(() => null)
+  await endClerkSession()
   clearSessionToken()
 }
 
 /**
  * A till sign-in (cashier PIN) on this browser. The owner who may have signed in here before loses their POS session
- * with it: their UMKMall native session is ended (best effort) and its cookie and the last /tenant/me are dropped,
+ * with it: their Clerk session is ended (best effort) and its cookie and the last /tenant/me are dropped,
  * so nobody at the till can turn the cashier's browser back into an owner session (security audit 2026-12-04).
  */
 export async function storeTillSession(sessionToken: string, expiresIn: number): Promise<void> {
-  const native = parseNativeSession(getCookie(NATIVE))
-  if (native)
-    await fetch(`${posApiUrl()}/auth/umkmall/sign-out`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(native),
-      signal: AbortSignal.timeout(10_000),
-    }).catch(() => null)
+  await endClerkSession()
   deleteCookie(NATIVE, { path: '/' })
   deleteCookie(LAST_ME, { path: '/' })
   setSessionToken(sessionToken, expiresIn)

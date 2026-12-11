@@ -84,9 +84,9 @@ describe('describeError', () => {
     expect(d.code).toBe('PIN_INVALID')
   })
 
-  it('a WhatsApp sign-in the POS has no account for says so, never "sesi berakhir" (UMK-2084)', () => {
-    const d = describeError({ status: 409, code: 'umkmall_account_missing', error: 'x' }, FALLBACK)
-    expect(d).toMatchObject({ what: 'Akun UMKMall ini belum terhubung ke POS.', code: 'UMKMALL_ACCOUNT_MISSING', primary: 'none' })
+  it('Clerk not answering at sign-in says so and offers a retry (plan 2026-12-11-009)', () => {
+    const d = describeError({ status: 503, code: 'clerk_unavailable', error: 'x' }, FALLBACK)
+    expect(d).toMatchObject({ code: 'CLERK_UNAVAILABLE', primary: 'retry' })
   })
 
   it('401 asks to sign in again', () => {

@@ -19,7 +19,7 @@ let token = 'h.eyJraW5kIjoib3duZXIifQ.s'
 let cleared = 0
 const refreshArgs: unknown[][] = []
 
-const { api, API_DOWN, API_TIMEOUT_MS, UMKMALL_DOWN, timeoutMs } = await import('./api.server')
+const { api, API_DOWN, API_TIMEOUT_MS, AUTH_DOWN, timeoutMs } = await import('./api.server')
 
 describe('api() page status', () => {
   beforeEach(() => {
@@ -71,9 +71,9 @@ describe('api() page status', () => {
     expect(seen?.aborted).toBe(true)
   })
 
-  it('sets 503 when the owner refresh finds UMKMall down', async () => {
+  it('sets 503 when the owner refresh finds the sign-in service down', async () => {
     vi.stubGlobal('fetch', async () => new Response('{}', { status: 401 }))
-    await expect(api('/x')).rejects.toThrow(UMKMALL_DOWN)
+    await expect(api('/x')).rejects.toThrow(AUTH_DOWN)
     expect(statuses).toEqual([503])
   })
 

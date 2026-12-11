@@ -21,31 +21,9 @@ export function devSignInUser(env: Record<string, string | undefined> = process.
 /** Why the last sign-in failed, from the status `/masuk*` put in `?gagal=`. */
 export function failureText(status: number): string {
   if (status === 0 || status >= 500) return 'Server kasir sedang tidak bisa dihubungi. Coba lagi sebentar lagi.'
-  if (status === 401) return 'Sesi Anda sudah berakhir. Masuk lagi dengan nomor WhatsApp.'
+  if (status === 401) return 'Sesi Anda sudah berakhir. Masuk lagi.'
   if (status === 422) return 'Data masuk tidak lengkap. Coba lagi.'
   return 'Gagal masuk. Coba lagi sebentar lagi.'
-}
-
-/** The code the OTP relay sets when pos-api answers 404 on the WhatsApp routes: UMKMALL_API_URL is not set there. */
-export const WHATSAPP_NOT_SET_UP = 'whatsapp_not_set_up'
-export const WHATSAPP_NOT_SET_UP_TEXT = 'Masuk lewat WhatsApp belum diatur di lingkungan ini.'
-
-/** pos-api answers a bare 404 on its WhatsApp routes only when it has no UMKMall login service configured. */
-export const whatsappNotSetUp = (status: number) => status === 404
-
-/** UMKMall's native session behind an owner's WhatsApp sign-in, as the `pos_umkmall` cookie holds it (UMK-2065). */
-export type NativeSession = { sid: string; refreshToken: string }
-
-/** The cookie's value, or undefined for anything else (absent, cut, edited): pos-api validates it again. */
-export function parseNativeSession(raw: string | undefined): NativeSession | undefined {
-  try {
-    const v = JSON.parse(raw ?? '') as Partial<NativeSession>
-    return typeof v.sid === 'string' && typeof v.refreshToken === 'string' && v.sid && v.refreshToken
-      ? { sid: v.sid, refreshToken: v.refreshToken }
-      : undefined
-  } catch {
-    return undefined
-  }
 }
 
 /**
@@ -56,7 +34,7 @@ export const RETURN_PATHS = {
   keamanan: '/pengaturan/keamanan?lupa=1',
   // UMK-2124: the owner ends a handover whose helper device is gone (needs a fresh sign-in), back on the till.
   pembantu: '/kasir?pembantu=akhiri',
-  // UMK-2124: an owner session that cannot park this device's native session signs in again, back on the till.
+  // UMK-2124: an owner session that cannot park this device's Clerk session signs in again, back on the till.
   kasir: '/kasir',
 } as const
 
