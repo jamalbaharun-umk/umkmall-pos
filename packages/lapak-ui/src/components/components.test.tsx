@@ -98,3 +98,17 @@ describe('CartBar', () => {
     expect(html.match(/disabled=""/g)).toHaveLength(1)
   })
 })
+
+describe('Card', () => {
+  it('has the 16 px card corner unless told otherwise', async () => {
+    const { Card } = await import('../card')
+    expect(renderToStaticMarkup(<Card>x</Card>)).toContain('rounded-ds-xl')
+    expect(renderToStaticMarkup(<Card>x</Card>)).not.toContain('rounded-ds-2xl')
+    expect(renderToStaticMarkup(<Card rounded="lg">x</Card>)).toContain('rounded-ds-2xl')
+  })
+  it('is the Card both entry points export', async () => {
+    const [root, compositions, own] = await Promise.all([import('..'), import('../compositions'), import('../card')])
+    expect(root.Card).toBe(own.Card)
+    expect(compositions.Card).toBe(own.Card)
+  }, 30_000) // a cold import of the whole library entry takes seconds when turbo runs every package at once
+})
