@@ -420,7 +420,7 @@ describe('report PDFs and visuals', () => {
         for (const part of [
           'Warung Bu Sari',
           'Dicetak',
-          'oleh Pemilik · UMKMall POS',
+          'oleh Pemilik · Tokolio',
           'Halaman 1 dari',
           ...expected,
         ])

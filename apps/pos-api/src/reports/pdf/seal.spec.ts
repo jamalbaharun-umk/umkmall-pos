@@ -15,7 +15,7 @@ function testP12(passphrase: string): Buffer {
   cert.serialNumber = '01';
   cert.validity.notBefore = new Date(Date.now() - 60_000);
   cert.validity.notAfter = new Date(Date.now() + 86_400_000);
-  const name = [{ name: 'commonName', value: 'UMKMall POS test seal' }];
+  const name = [{ name: 'commonName', value: 'Tokolio test seal' }];
   cert.setSubject(name);
   cert.setIssuer(name);
   cert.sign(keys.privateKey, forge.md.sha256.create());
@@ -43,7 +43,7 @@ describe('PDF seal', () => {
       addSealPlaceholder(doc, {
         reason: 'Rapor usaha uji',
         location: 'Indonesia',
-        name: 'UMKMall POS',
+        name: 'Tokolio',
       }),
     );
     const signed = await signPdf(unsigned, {

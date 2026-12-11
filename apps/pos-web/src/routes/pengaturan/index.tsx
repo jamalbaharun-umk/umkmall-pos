@@ -90,8 +90,8 @@ function SettingsPage() {
           </TabsContent>
           <TabsContent value="tentang">
             <Panel className="mt-4 flex flex-col gap-2 p-6 text-sm text-default-secondary">
-              <p className="font-semibold text-default-primary">UMKMall Kasir</p>
-              <p>Kasir untuk toko UMKMall: penjualan, stok, pembelian, staf dan laporan.</p>
+              <p className="font-semibold text-default-primary">Tokolio</p>
+              <p>Aplikasi kasir untuk usaha kecil: penjualan, stok, pembelian, staf dan laporan. Bagian dari ekosistem UMKMall.</p>
               <p>
                 Dibangun dari Lakasir (lisensi GPL-3.0). Kode sumber dan pemberitahuan lisensinya tersedia bersama
                 aplikasi ini.
