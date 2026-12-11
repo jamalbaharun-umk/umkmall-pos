@@ -362,6 +362,57 @@ describe('restaurant order types and queue numbers (UMK-2385)', () => {
       ).expect(403);
     });
 
+    it('voids an ojol order without drawer cash and drops it from the report', async () => {
+      const s = await shop();
+      const ojol = await sell(s.auth, {
+        lines: [{ productId: s.kopi, qty: 1 }],
+        paid: 0,
+        orderType: 'ojol',
+        ojolApp: 'gofood',
+      }).expect(201);
+      await http()
+        .put('/void-pin')
+        .set('Authorization', s.freshAuth)
+        .send({ pin: '135790' })
+        .expect(200);
+      const voided = await http()
+        .post(`/sales/${ojol.body.id}/void`)
+        .set('Authorization', s.auth)
+        .set('Idempotency-Key', randomUUID())
+        .send({
+          reasonCode: 'customer_cancelled',
+          approverId: s.userId,
+          pin: '135790',
+        })
+        .expect(201);
+      expect(voided.body.cashReturned).toBe(0);
+      const shift = await get(s.auth, '/shifts/current').expect(200);
+      expect(shift.body.shift).toMatchObject({ cashSales: 0, expectedCash: 0 });
+      const day = jakartaToday();
+      const report = await get(
+        s.auth,
+        `/restaurant/order-types/report?from=${day}&to=${day}`,
+      ).expect(200);
+      expect(report.body.totals).toMatchObject({ sales: 0, revenue: 0 });
+    });
+
+    it('keeps an ojol order a till sent with the mode off, at the ojol price', async () => {
+      const s = await shop(false);
+      const sale = await sell(s.auth, {
+        lines: [{ productId: s.kopi, qty: 1 }],
+        paid: 0,
+        orderType: 'ojol',
+        ojolApp: 'shopeefood',
+      }).expect(201);
+      expect(sale.body).toMatchObject({
+        orderType: 'ojol',
+        ojolApp: 'shopeefood',
+        paymentMethod: 'Aplikasi ojol',
+        total: 22_000,
+        queueLabel: null,
+      });
+    });
+
     it('asks the owner to rename a method that already carries the name', async () => {
       const s = await shop();
       await post(s.auth, '/payment-methods', {

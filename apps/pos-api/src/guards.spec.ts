@@ -51,6 +51,8 @@ describe('repo guards', () => {
         'GET /catalog/option-groups',
         'GET /catalog/option-groups/:id',
         'GET /catalog/products/:productId/option-groups',
+        // UMK-2385 RM4: a paket's fixed items.
+        'GET /catalog/products/:productId/bundle-items',
         'GET /catalog/products',
         'GET /catalog/products/:id/images/:imageId',
         'GET /catalog/variant-groups/:id',

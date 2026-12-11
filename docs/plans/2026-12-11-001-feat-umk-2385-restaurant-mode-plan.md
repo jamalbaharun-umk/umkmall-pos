@@ -107,3 +107,31 @@ Each unit is its own plan file when it starts, its own PR, and server work witho
   (queue number on a later completion), `shifts/shifts.service.ts` (`platformSales`), `payment-methods/` and
   `receivables/` (the ojol method is hidden and never pays a kasbon).
 - `apps/pos-api/test/restaurant-orders.e2e-spec.ts`.
+
+## RM4 + RM1b (third PR): pakets and option products
+
+Rulings (design 77, owner-approved):
+
+- **R9 Paket.** A product of type `bundle`: one price, no stock of its own. Its fixed items are `bundle_items`
+  (product, base units per paket, at most 10; never a paket inside a paket). Its choice slots are option groups attached
+  to it whose options name a product; each slot offers at least two choices. A slot choice may add a price.
+- **R10 Option product.** An option may name a product and its base units per unit sold (`options.product_id`,
+  `product_qty`): an ingredient ("Susu oat", 30 ml, RM1b) or the menu item of a paket's slot ("Es teh", 1).
+- **R11 Stock and cost.** A paket's items and every option product are drawn like lines of their own (their deducting
+  recipe, or their stock, or the known cost of a product without stock), in one product-id lock order with the rest
+  of the sale, and costed to the line they belong to. A product sold alone and inside a paket is checked once against
+  its whole need. A void gives everything back (stock moves carry the sale's id).
+- **R12 Snapshot.** `sale_line_items` keeps a paket's fixed items as sold; `sale_line_options` keeps the option's
+  product and its units for the whole line, for the kitchen ticket (RM6) and the receipt.
+
+Definition of Done:
+
+- [test] e2e `test/bundles.e2e-spec.ts`: a paket sells at its price with its items and slot choice on the receipt, draws
+  and costs them, and a void restores the stock (revert-red: without the draw of the items two tests fail); a slot
+  choice adds its price; an empty required slot answers 422; a product sold alone and in a paket is refused together
+  when short; a non-paket, a paket inside a paket, a duplicate item, a one-choice slot and another store's products
+  answer 422, another store's paket 404; an option's ingredient is drawn and costed.
+- [test] e2e (PR 291 review): an ojol order is voided without drawer cash and leaves the report; an ojol order sent
+  with the mode off is kept at the ojol price.
+- [test] the purge seed holds a sold paket; the helper pin lists `GET /catalog/products/:productId/bundle-items`.
+- [cmd] lint, typecheck, test, build green.

@@ -132,6 +132,16 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       .set('Authorization', s.auth)
       .send({ groupIds: [sugar.body.id] })
       .expect(200);
+    // UMK-2385 RM4: a paket holding the product (bundle_items; sale_line_items from the sale below).
+    const paket = await post('/catalog/products', {
+      categoryId: cat.body.id,
+      name: 'Paket Kopi',
+      type: 'bundle',
+      sellingPrice: 10_000,
+    }).expect(201);
+    await put(`/catalog/products/${paket.body.id}/bundle-items`, {
+      items: [{ productId }],
+    }).expect(200);
     // UMK-2125: an ingredient with a manual cost and a recipe using it: ingredient_costs, recipes, recipe_lines.
     const milk = await post('/catalog/products', {
       categoryId: cat.body.id,
@@ -219,9 +229,12 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     await post(
       '/sales',
       {
-        lines: [{ productId, qty: 1, options: [sugar.body.options[1].id] }],
+        lines: [
+          { productId, qty: 1, options: [sugar.body.options[1].id] },
+          { productId: paket.body.id, qty: 1 },
+        ],
         voucherCode: v.body.code,
-        paid: 10_000,
+        paid: 30_000,
       },
       randomUUID(),
     ).expect(201);

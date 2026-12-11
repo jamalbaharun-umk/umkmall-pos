@@ -19,6 +19,15 @@ const OptionInput = z
     name: name('pilihan'),
     price: Rupiah.default(0),
     isActive: z.boolean().default(true),
+    // UMK-2385 RM1b, RM4: the product this option uses, drawn and costed per unit sold (an ingredient such as 30 ml
+    // susu oat, or the menu item a paket's slot offers); null for a choice that uses nothing of its own.
+    productId: Uuid.nullable().default(null),
+    productQty: z
+      .number({ invalid_type_error: 'Jumlah bahan harus berupa angka' })
+      .int('Jumlah bahan harus bilangan bulat')
+      .min(1, 'Jumlah bahan minimal 1')
+      .max(100_000, 'Jumlah bahan maksimal 100.000')
+      .default(1),
   })
   .strict();
 

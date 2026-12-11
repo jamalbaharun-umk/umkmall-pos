@@ -21,6 +21,11 @@ export type MenuOption = {
   name: string;
   price: number;
   isActive: boolean;
+  productId: string | null;
+  productQty: number;
+  // The product's own name and type, read with it (the receipt names the option; the stock draw needs the type).
+  productName: string | null;
+  productType: string | null;
 };
 export type MenuOptionGroup = {
   id: string;
@@ -85,8 +90,13 @@ async function optionsOfGroups(
       name: options.name,
       price: options.price,
       isActive: options.isActive,
+      productId: options.productId,
+      productQty: options.productQty,
+      productName: products.name,
+      productType: products.type,
     })
     .from(options)
+    .leftJoin(products, eq(products.id, options.productId))
     .where(
       and(eq(options.tenantId, tenantId), inArray(options.groupId, groupIds)),
     )
@@ -168,6 +178,7 @@ export class OptionsService {
       throw fieldError('options', 'Pilihan baru tidak boleh membawa id');
     try {
       const id = await this.db.transaction(async (tx) => {
+        await this.checkProducts(tx, tenantId, input);
         const [g] = await tx
           .insert(optionGroups)
           .values({
@@ -184,6 +195,8 @@ export class OptionsService {
             name: o.name,
             price: o.price,
             isActive: o.isActive,
+            productId: o.productId,
+            productQty: o.productQty,
             position,
           })),
         );
@@ -209,6 +222,7 @@ export class OptionsService {
           )
           .for('update');
         if (!g) throw new NotFoundException(NOT_FOUND);
+        await this.checkProducts(tx, tenantId, input);
         const current = await tx
           .select({ id: options.id })
           .from(options)
@@ -238,6 +252,8 @@ export class OptionsService {
             name: o.name,
             price: o.price,
             isActive: o.isActive,
+            productId: o.productId,
+            productQty: o.productQty,
             position,
             updatedAt: new Date(),
           };
@@ -297,7 +313,7 @@ export class OptionsService {
     input: ProductOptionGroupsInput,
   ) {
     await this.db.transaction(async (tx) => {
-      await this.liveProduct(tx, tenantId, productId, true);
+      const product = await this.liveProduct(tx, tenantId, productId, true);
       if (input.groupIds.length) {
         const found = await tx
           .select({ id: optionGroups.id })
@@ -312,6 +328,18 @@ export class OptionsService {
         const bad = input.groupIds.findIndex((g) => !ok.has(g));
         if (bad >= 0)
           throw fieldError(`groupIds.${bad}`, 'Grup pilihan tidak ditemukan');
+        // Design 77: a paket's slot offers at least two choices (one choice is a fixed item).
+        if (product.type === 'bundle') {
+          const opts = await optionsOfGroups(tx, tenantId, input.groupIds);
+          const thin = input.groupIds.findIndex(
+            (g) => (opts.get(g)?.length ?? 0) < 2,
+          );
+          if (thin >= 0)
+            throw fieldError(
+              `groupIds.${thin}`,
+              'Isi minimal dua pilihan di tiap slot paket',
+            );
+        }
       }
       await tx
         .delete(productOptionGroups)
@@ -347,6 +375,42 @@ export class OptionsService {
     opts: MenuOption[],
   ) {
     return shapeGroup(g, opts);
+  }
+
+  /** An option's product is a live product of this store, never a paket (a paket is not inside another). */
+  private async checkProducts(
+    tx: Tx,
+    tenantId: string,
+    input: OptionGroupInput,
+  ) {
+    const ids = [
+      ...new Set(
+        input.options.flatMap((o) => (o.productId ? [o.productId] : [])),
+      ),
+    ];
+    if (!ids.length) return;
+    const found = await tx
+      .select({ id: products.id, type: products.type })
+      .from(products)
+      .where(
+        and(
+          eq(products.tenantId, tenantId),
+          inArray(products.id, ids),
+          isNull(products.deletedAt),
+        ),
+      );
+    const types = new Map(found.map((p) => [p.id, p.type]));
+    for (const [i, o] of input.options.entries()) {
+      if (!o.productId) continue;
+      const type = types.get(o.productId);
+      if (!type)
+        throw fieldError(`options.${i}.productId`, 'Produk tidak ditemukan');
+      if (type === 'bundle')
+        throw fieldError(
+          `options.${i}.productId`,
+          'Paket tidak bisa menjadi isi paket lain',
+        );
+    }
   }
 
   private async liveProduct(

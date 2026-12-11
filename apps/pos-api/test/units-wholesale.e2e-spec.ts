@@ -473,8 +473,9 @@ describe('units and wholesale pricing (UMK-1985)', () => {
           discountPercent: null,
           netTotal: 39_600,
           approvedBy: null,
-          // UMK-2385: no menu options, no note.
+          // UMK-2385: no menu options, no paket items, no note.
           options: [],
+          items: [],
           note: null,
         },
         {
@@ -493,8 +494,9 @@ describe('units and wholesale pricing (UMK-1985)', () => {
           discountPercent: null,
           netTotal: 78_000,
           approvedBy: null,
-          // UMK-2385: no menu options, no note.
+          // UMK-2385: no menu options, no paket items, no note.
           options: [],
+          items: [],
           note: null,
         },
       ]);
