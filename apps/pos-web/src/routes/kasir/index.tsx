@@ -208,7 +208,7 @@ import { DailyTargetCard } from '../ringkasan/-panels'
 // success modal (change, Print).
 export const Route = createFileRoute('/kasir/')({
   // `?menunggu=daftar` opens the waiting list, `?menunggu=<sale id>` that sale's waiting screen (the shift close links here).
-  // `?pembantu=akhiri`: back from the WhatsApp sign-in that ends a handover on a lost device (UMK-2124).
+  // `?pembantu=akhiri`: back from the sign-in that ends a handover on a lost device (UMK-2124).
   validateSearch: (s: Record<string, unknown>): { menunggu?: string; pembantu?: 'akhiri' } => ({
     menunggu: typeof s.menunggu === 'string' && /^(daftar|[0-9a-f-]{36})$/i.test(s.menunggu) ? s.menunggu : undefined,
     pembantu: s.pembantu === 'akhiri' ? 'akhiri' : undefined,

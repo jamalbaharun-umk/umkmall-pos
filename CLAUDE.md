@@ -90,23 +90,29 @@ silent, follow the monorepo's principles.
 - **Validate at the boundary with zod;** a bad input answers 422 (never 500). Errors never echo internals.
 - **POS tokens are signed and verified only in `src/tenancy/session.ts`** (guard test). The POS never holds
   UMKMall's `auth_token` HS256 key, and reads no UMKMall cookie (the shared-cookie sign-in of UMK-1945 is gone).
-- **Owner sign-in by WhatsApp OTP** (UMK-2065, plan 2026-11-26-005): pos-api calls UMKMall apps/api's native auth
-  (`${UMKMALL_API_URL}/mobile/v1/auth/**`, `src/auth/umkmall-native.ts`, bodies only, never cookies) at
-  `POST /auth/otp/request`, `/auth/otp/verify`, `/auth/umkmall/refresh`, `/auth/umkmall/sign-out`. The user id comes
-  only from UMKMall's answer. Verify is a sign-in (fresh); the refresh never is. pos-api stores no UMKMall token: the
-  native `{ sid, refreshToken }` goes back to pos-web, which keeps it in the httpOnly `pos_umkmall` cookie
-  (`storeSession`, `refreshOwner`, `endOwnerSession` in `lib/session.server.ts`; screen `routes/-owner-sign-in.tsx`).
-  Sign-out and "Masuk lagi" end that native session; the owner's web and app sessions stay. Consent UMKMall asks for (409 `consent_required`) is recorded
-  before a session is handed out. Never log a phone number, an OTP or a token. Until UMK-2066, UMKMall's per-IP OTP caps
-  see only pos-api, so pos-api limits per address first. `UMKMALL_API_URL` unset → those routes answer 404.
+- **Owner sign-in is Google through Clerk** (owner decision 2026-12-11, plan 2026-12-11-009; the WhatsApp OTP sign-in
+  through UMKMall, UMK-2065, is gone). pos-web runs Clerk in the browser (`@clerk/react`, `routes/-clerk-sign-in.tsx`,
+  callback `routes/masuk/sso.tsx`) and hands Clerk's session token to pos-api `POST /auth/clerk/sign-in`; pos-api
+  checks it in `src/auth/clerk.ts`, the one file besides `config.ts` that reads `CLERK_SECRET_KEY`/`CLERK_JWT_KEY`
+  (guard test), and answers the POS session. A new Clerk user gets an account (`pos.accounts`) and a store. Accounts
+  are the POS's own: `tenants.user_id` → `pos.accounts.id`, the owner's actor id; a store made through UMKMall keeps
+  its id (`accounts.umkmall_user_id` = `id`). Sign-in stamps `auth_time` from Clerk's `fva` (`iat - fva[0]*60`);
+  `POST /auth/clerk/refresh` (pos-web's `api()` after a 401, with the `__session` cookie Clerk keeps current) never
+  does. `POST /auth/clerk/sign-out` revokes the Clerk session (expired token allowed, signature never skipped) on
+  Keluar, "Masuk lagi" and a cashier's PIN sign-in on the owner's browser. A handover parks the Clerk `sid`; sign-in
+  and refresh refuse a parked one (403 `session_parked`). Linking an existing store to a Clerk account:
+  `ops/link-clerk-account.sql`. `CLERK_SECRET_KEY` unset → those routes answer 404; pos-web needs
+  `CLERK_PUBLISHABLE_KEY` (read at run time). Never log a token.
 - **No `console`** in `src/` (lint + guard). Never log tokens, PINs, phone numbers or customer names.
 - **PostHog server events** (UMK-1960, `src/analytics/analytics.ts`): sent after the commit, once per action, keyed by
   the tenant id only. A new event adds its typed property set to `EventProperties`: kinds and counts, never a name,
   phone, note, user id or money amount. `POSTHOG_KEY` unset = nothing sent.
-- **Erasure:** the tenant FK to `public.users` is `ON DELETE RESTRICT`; a store is erased by the U8 purge,
+- **Erasure:** the tenant FK to `pos.accounts` (and an account's FK to `public.users` for a store made through UMKMall)
+  is `ON DELETE RESTRICT`; the purge removes the account with its store, and still asks UMKMall whether the account
+  may go, so a Clerk-only store cannot be purged yet (plan 2026-12-11-009); a store is erased by the U8 purge,
   which must cover every new table and every stored image. `POST /internal/tenants/purge` (`src/purge/`)
   deletes every `pos` table with a `tenant_id` column, discovered at runtime, so a new table needs `tenant_id`
-  (guard in `test/purge.e2e-spec.ts`; only `tenants` is exempt) and its images under
+  (guard in `test/purge.e2e-spec.ts`; only `tenants` and `accounts` are exempt) and its images under
   `tenants/<tenantId>/`. UMKMall's archival (role `postgres`) reads `pos.tenants (id, user_id)` to wait for the
   purge (migration `0012`); grant it nothing more. pos_app reads nothing in `public.users`
   (deny-all RLS); the purge asks UMKMall's SECURITY DEFINER `public.pos_account_erasable(uuid)` (UMKMall migration
@@ -460,12 +466,10 @@ Plan: [docs/plans/2026-11-24-007-feat-umk-1991-pos-payment-integration-plan.md](
   the old PIN; making the first one, removing it and clearing its lock need a fresh sign-in (`freshSignIn` in
   `src/tenancy/session.ts`: the token's `auth_time` is at most `FRESH_SIGN_IN_SECONDS` old), else 403
   `fresh_sign_in_required`. "Lupa PIN" is one call, `PUT /void-pin/forgotten` `{ pin }` (owner, fresh): the PIN is
-  replaced and its lock cleared in one statement. Only a WhatsApp code stamps `auth_time`: the sign-in (`POST /auth/otp/verify`, the
-  dev sign-in) or the owner's step-up (UMK-2121: `POST /auth/owner/step-up/request` sends a code through UMKMall,
-  `POST /auth/owner/step-up/verify` checks it, requires the code's account to be the session's owner, ends the native
-  session it opened and answers a fresh owner session; owner sessions only, limited per address and per store, number
-  and code never logged). **A refresh never stamps it** (`POST /auth/umkmall/refresh`, pos-web's `api()` after a 401).
-  A till (cashier or helper) never sends a code: a void approved by an owner with no PIN answers 422
+  replaced and its lock cleared in one statement. Only a sign-in stamps `auth_time`: the Clerk sign-in (`POST
+  /auth/clerk/sign-in`, at the time Clerk last checked the person) or the dev sign-in. The owner's step-up (UMK-2121) is
+  "Masuk lagi" (`POST /masuk/ulang`: sign out, sign in with Google again, land back). **A refresh never stamps it**
+  (`POST /auth/clerk/refresh`, pos-web's `api()` after a 401). A till (cashier or helper) never signs the owner in: a void approved by an owner with no PIN answers 422
   `owner_pin_missing` ("Pemilik belum punya PIN. Minta pemilik membuka Riwayat penjualan."). A new route
   that touches the owner's `void_pins` row keeps both rules. Admin PINs are not gated. In tests `createStore`'s
   `auth` is a refreshed session and `freshAuth` a just-signed-in one.
@@ -539,14 +543,13 @@ npm run db:generate -w pos-api  # new migration from schema changes
 npm run dev -w pos-web          # http://localhost:3101
 ```
 
-`pos-api` needs `DATABASE_URL` (the `pos_app` role), `POS_SESSION_SECRET` (≥ 32 chars), `UMKMALL_API_URL` (apps/api's
-origin, owner WhatsApp sign-in), `UMKMALL_WEB_URL` (UMKMall's web origin, the agent session's `/api/auth/me`) and `POS_SERVICE_KEY` (same value as UMKMall's, for the purge) in its environment.
-`pos-web` needs `POS_API_URL`, and `UMKMALL_WEB_URL` for the policy links of the consent dialog (default
-`https://umkmall.id`). Names in `.env.example`.
+`pos-api` needs `DATABASE_URL` (the `pos_app` role), `POS_SESSION_SECRET` (≥ 32 chars), `CLERK_SECRET_KEY` and
+`CLERK_AUTHORIZED_PARTIES` (owner sign-in), `UMKMALL_WEB_URL` (UMKMall's web origin, the agent session's `/api/auth/me`) and `POS_SERVICE_KEY` (same value as UMKMall's, for the purge) in its environment.
+`pos-web` needs `POS_API_URL` and `CLERK_PUBLISHABLE_KEY` (owner sign-in). Names in `.env.example`.
 
-**Signing in locally without UMKMall** (only with `NODE_ENV` set to `development` or `test`, on pos-api and pos-web alike; unset refuses): create a stub UMKMall user in your
+**Signing in locally without Clerk** (only with `NODE_ENV` set to `development` or `test`, on pos-api and pos-web alike; unset refuses): create a stub UMKMall user in your
 database, then start `pos-web` with `POS_DEV_USER_ID` set to it and press "Masuk (pengembangan)" on `/`
-(`POST /masuk/dev` → pos-api `POST /auth/dev/sign-in`). The dev session has no UMKMall native session, so it cannot refresh:
+(`POST /masuk/dev` → pos-api `POST /auth/dev/sign-in`). The dev session has no Clerk session, so it cannot refresh:
 sign in again after 15 minutes. Screens call pos-api through `api()` in `apps/pos-web/src/lib/api.server.ts`.
 
 ```bash

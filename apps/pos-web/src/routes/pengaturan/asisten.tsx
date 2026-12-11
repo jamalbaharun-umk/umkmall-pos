@@ -354,7 +354,7 @@ function WritePinDialog({ open, onClose, onDone }: { open: boolean; onClose: () 
         {block && block !== 'no_pin' && (
           <Alert variant="warning" size="small" role="alert">
             {/* g67-07: the owner's own lock says how to unlock, like the refund retry. */}
-            PIN pemilik sedang dikunci. {block}. Buka kuncinya dengan kode WhatsApp di{' '}
+            PIN pemilik sedang dikunci. {block}. Buka kuncinya dengan masuk lagi di{' '}
             <Link to="/pengaturan/keamanan" search={{ kembali: 'asisten' }} className="underline">
               Pengaturan, Keamanan
             </Link>

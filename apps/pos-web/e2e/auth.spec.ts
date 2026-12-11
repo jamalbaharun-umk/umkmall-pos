@@ -4,8 +4,9 @@ test('signed out: the sign-in page, and a screen sends you back to it', async ({
   await page.goto('/kasir/riwayat')
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('heading', { name: 'Masuk ke Tokolio' })).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'Nomor WhatsApp' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Kirim kode' })).toBeDisabled()
+  // No Clerk key in this suite: the owner's Google sign-in says it is not set up; the cashier PIN still works.
+  await expect(page.getByText('Masuk pemilik toko belum diatur di lingkungan ini.')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Nomor WhatsApp' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Masuk sebagai kasir (PIN)' })).toBeVisible()
 })
 

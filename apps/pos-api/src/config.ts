@@ -42,9 +42,27 @@ const EnvSchema = z
     // UMKMall's web origin: owner sign-in asks its `/api/auth/me` with the shared login cookie (UMK-1945).
     // The POS holds no UMKMall key or proxy secret.
     UMKMALL_WEB_URL: z.string().url(),
-    // UMKMall apps/api's origin: owner sign-in by WhatsApp OTP through its native `/mobile/v1/auth` routes (UMK-2065),
-    // credentials in JSON bodies, never cookies. Unset = OTP sign-in is off (its routes answer 404).
-    UMKMALL_API_URL: z.preprocess(blankIsUnset, z.string().url().optional()),
+    // Owner sign-in through Clerk (plan 2026-12-11-009). Set = POST /auth/clerk/** is on; unset = those routes answer
+    // 404. Read only here and in src/auth/clerk.ts (guard test). CLERK_JWT_KEY (the instance's PEM public key) makes
+    // the token check networkless; without it the key set is fetched from Clerk with the secret key.
+    CLERK_SECRET_KEY: z.preprocess(blankIsUnset, z.string().min(16).optional()),
+    CLERK_JWT_KEY: z.preprocess(blankIsUnset, z.string().min(32).optional()),
+    // Comma-separated origins a Clerk token may come from (its `azp`): pos-web's own, e.g. https://app.tokolio.com.
+    // Required in production when Clerk is on.
+    CLERK_AUTHORIZED_PARTIES: z.preprocess(
+      blankIsUnset,
+      z
+        .string()
+        .optional()
+        .transform((v) =>
+          (v ?? '')
+            .split(',')
+            .map((o) => o.trim())
+            .filter(Boolean),
+        ),
+    ),
+    // Clerk's Backend API. Replaced only with NODE_ENV explicitly development or test (the tests' fake Clerk).
+    CLERK_API_URL: z.preprocess(blankIsUnset, z.string().url().optional()),
     // Shared with UMKMall: authenticates its call to POST /internal/tenants/purge (U8).
     POS_SERVICE_KEY: z.string().min(16),
     // UMKMall's agent backend only: authenticates POST /auth/agent/session (UMK-1978). Its own key, never the purge
@@ -201,10 +219,10 @@ const EnvSchema = z
   })
   .refine(
     (env) =>
-      !env.UMKMALL_API_URL ||
+      !env.CLERK_SECRET_KEY ||
       env.NODE_ENV !== 'production' ||
-      env.UMKMALL_API_URL.startsWith('https://'),
-    { path: ['UMKMALL_API_URL'] },
+      env.CLERK_AUTHORIZED_PARTIES.length > 0,
+    { path: ['CLERK_AUTHORIZED_PARTIES'] },
   )
   .refine(
     (env) =>
@@ -294,5 +312,8 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     !onlinePaymentsAllowed
   )
     throw new Error('Invalid environment: AI_CREDIT_PAYMENT_METHOD');
+  // Clerk's address is replaced only where NODE_ENV is explicitly development or test (an unset one refuses).
+  if (parsed.data.CLERK_API_URL && !onlinePaymentsAllowed)
+    throw new Error('Invalid environment: CLERK_API_URL');
   return { ...parsed.data, onlinePaymentsAllowed };
 }

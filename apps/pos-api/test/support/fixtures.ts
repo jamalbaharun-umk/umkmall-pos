@@ -31,6 +31,8 @@ export async function createStore() {
     const [user] = await admin<
       { id: string }[]
     >`insert into public.users default values returning id`;
+    await appDb`
+      insert into pos.accounts (id, umkmall_user_id) values (${user.id}, ${user.id})`;
     const [tenant] = await appDb<{ id: string }[]>`
       insert into pos.tenants (user_id) values (${user.id}) returning id`;
     const token = await signSession(

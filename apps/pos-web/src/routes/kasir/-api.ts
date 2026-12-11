@@ -413,7 +413,7 @@ export const endHelper = createServerFn({ method: 'POST' })
     return { ok: true as const, data: undefined }
   })
 
-/** The owner ends a handover from a fresh WhatsApp sign-in, when the helper's device cannot be reached. */
+/** The owner ends a handover from a fresh sign-in, when the helper's device cannot be reached. */
 export const closeHelper = createServerFn({ method: 'POST' }).handler(() =>
   sameOriginRequest() ? send<{ ended: true }>('/helper/close', {}) : crossSite(),
 )

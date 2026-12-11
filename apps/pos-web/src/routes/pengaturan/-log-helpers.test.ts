@@ -58,7 +58,7 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(actionLabel('production_run')).toBe('Produksi dicatat')
     expect(actionLabel('shift_opening_correct')).toBe('Modal awal dibetulkan')
     expect(actionLabel('helper_start')).toBe('Serahkan ke pembantu')
-    expect(detailText(row({ event: 'helper_end', details: { reason: 'signin' } }))).toContain('Diakhiri pemilik lewat WhatsApp')
+    expect(detailText(row({ event: 'helper_end', details: { reason: 'signin' } }))).toContain('Diakhiri pemilik dengan masuk lagi')
     expect(actionLabel('kasbon_limit_approval')).toBe('Kasbon melewati batas disetujui')
     expect(actionLabel('agent_sale')).toBe('Catat penjualan')
     expect(detailText(row({ event: 'agent_sale', details: { total: 28000 } }))).toBe('Rp28.000')

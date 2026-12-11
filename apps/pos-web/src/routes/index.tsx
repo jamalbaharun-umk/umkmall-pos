@@ -6,7 +6,8 @@ import { ActionRow } from '@/components/action-row'
 import { notifySuccess } from '@/lib/feedback'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { api } from '@/lib/api.server'
-import { getSessionToken } from '@/lib/session.server'
+import { getSessionToken, takeClerkSignOut } from '@/lib/session.server'
+import { clerkPublishableKey } from '@/lib/clerk'
 import { devSignInUser } from '@/lib/sign-in'
 import { OwnerSignIn } from './-owner-sign-in'
 import { HomeShortcuts, useCan } from '@/components/shell'
@@ -16,8 +17,14 @@ import { AutoHomeCards } from './asisten/-auto-cards'
 
 const getHome = createServerFn().handler(async () => {
   const devSignIn = Boolean(devSignInUser())
-  // Signed out: the WhatsApp sign-in card (UMK-2065). There is no UMKMall cookie to sign in from any more.
-  if (!getSessionToken()) return { signedIn: false as const, devSignIn }
+  // Signed out: the sign-in card. Google through Clerk (plan 2026-12-11-009).
+  if (!getSessionToken())
+    return {
+      signedIn: false as const,
+      devSignIn,
+      clerkKey: clerkPublishableKey() ?? null,
+      clerkSignOut: takeClerkSignOut(),
+    }
   const res = await api('/catalog/products?perPage=1')
   if (!res.ok) throw new Error('Gagal memuat toko')
   const { total } = (await res.json()) as { total: number }
@@ -62,7 +69,7 @@ function Home() {
   return home.signedIn ? (
     <Dashboard products={home.products} unpriced={home.unpriced} />
   ) : (
-    <OwnerSignIn failed={gagal} devSignIn={home.devSignIn} />
+    <OwnerSignIn failed={gagal} devSignIn={home.devSignIn} clerkKey={home.clerkKey} clerkSignOut={home.clerkSignOut} />
   )
 }
 

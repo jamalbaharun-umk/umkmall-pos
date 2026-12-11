@@ -45,7 +45,7 @@ export function refreshTillCopyOnOpen(): void {
 }
 
 /**
- * Called after a sign-in or a session swap done by a server function (PIN, WhatsApp code, helper start and end): the
+ * Called after a sign-in or a session swap done by a server function (PIN, Google sign-in, helper start and end): the
  * worker deletes the previous person's /kasir copy. Resolves once it did, or after `waitMs` when no worker answers,
  * so a sign-in never hangs on it.
  */

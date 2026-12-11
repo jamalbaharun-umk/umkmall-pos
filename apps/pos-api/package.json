@@ -19,6 +19,7 @@
     "@ai-sdk/openai-compatible": "^3.0.104",
     "@ai-sdk/provider": "^4.0.40",
     "@aws-sdk/client-s3": "^3.1179.0",
+    "@clerk/backend": "^3.38.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/noto-sans": "^5.3.0",
     "@fontsource/noto-sans-arabic": "^5.3.0",

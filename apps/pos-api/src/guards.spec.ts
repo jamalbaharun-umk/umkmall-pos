@@ -159,6 +159,15 @@ describe('repo guards', () => {
     expect(model.text).toMatch(/env\.AI_ROUTER_TOKEN/);
   });
 
+  it('reads the Clerk keys only in config.ts and auth/clerk.ts (plan 2026-12-11-009)', () => {
+    const allowed = ['config.ts', path.join('auth', 'clerk.ts')];
+    const offenders = files
+      .filter(({ f }) => !allowed.includes(f))
+      .filter(({ text }) => /\b(CLERK_SECRET_KEY|CLERK_JWT_KEY)\b/.test(text))
+      .map(({ f }) => f);
+    expect(offenders).toEqual([]);
+  });
+
   it('reads the Composio key only in config.ts and its client, the one file that calls Composio (A6)', () => {
     const client = path.join('assistant', 'connectors', 'composio.client.ts');
     const offenders = files

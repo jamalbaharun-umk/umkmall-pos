@@ -5,7 +5,7 @@ import type { ObjectStorage } from '../catalog/storage';
 import { OBJECT_STORAGE } from '../catalog/storage';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
-import { tenants } from '../db/schema';
+import { accounts, tenants } from '../db/schema';
 import { ConnectionsService } from '../assistant/connectors/connections.service';
 import { PaymentsClient } from '../payments-client/payments.client';
 
@@ -96,6 +96,8 @@ export class PurgeService {
         );
       }
       await tx.delete(tenants).where(eq(tenants.id, tenant.id));
+      // The account goes with its store (plan 2026-12-11-009), so UMKMall can then delete its users row.
+      await tx.delete(accounts).where(eq(accounts.id, userId));
       // UMK-1991: the store's rows in payment-api go LAST, once every pos delete has succeeded and just
       // before the commit, still under the "being deleted" lock. So a pos delete that fails never leaves a
       // living store without its payments. A failure here (unreachable, or 409 payments_in_flight) rolls
