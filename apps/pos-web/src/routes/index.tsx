@@ -9,7 +9,7 @@ import { api } from '@/lib/api.server'
 import { getSessionToken } from '@/lib/session.server'
 import { devSignInUser } from '@/lib/sign-in'
 import { OwnerSignIn } from './-owner-sign-in'
-import { useCan } from '@/components/shell'
+import { HomeShortcuts, useCan } from '@/components/shell'
 import { DashboardWidgets } from './-dashboard'
 import { QueuedSalesBadge } from './kasir/-sale-outbox-panel'
 
@@ -83,6 +83,8 @@ function Dashboard({ products, unpriced }: { products: number; unpriced: number 
         </Alert>
       )}
       {/* A store without products starts here first (UMK-2128); the charts would be empty anyway. */}
+      {/* Design 80: without the report widgets (a cashier) the shortcuts lead the page; with them they sit under the hero. */}
+      {!canReport && <HomeShortcuts />}
       {products === 0 && <QuickStartPanel products={products} />}
       {canReport && <DashboardWidgets />}
       {!canReport && products > 0 && <QuickStartPanel products={products} />}

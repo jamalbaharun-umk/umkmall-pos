@@ -16,6 +16,9 @@ describe('Hero', () => {
     expect(html).toContain('aria-hidden="true"')
     expect(html).toContain('rounded-b-ds-2xl')
   })
+  it('adds the detail line only when given', () => {
+    expect(renderToStaticMarkup(<Hero label="a" value="b" detail="Kemarin: Rp0" />)).toContain('Kemarin: Rp0')
+  })
 })
 
 describe('Highlight', () => {

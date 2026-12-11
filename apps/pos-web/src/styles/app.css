@@ -420,3 +420,14 @@ button[role='switch'][aria-checked='false']:not(:disabled) {
 [role='menu'] [role='menuitem'] {
   min-height: 44px;
 }
+
+/*
+ * Design 80 (Lapak): the sidebar's current screen is a filled purple row with white text (6.25:1), the one strong
+ * mark in the menu. Keyed on the row's own aria-current, so the look and the announcement cannot drift apart.
+ */
+[data-sidebar-item][aria-current='page'] {
+  background: rgb(var(--surface-default-brand));
+  color: rgb(var(--lapak-on-brand));
+  font-weight: 700;
+  border-radius: 12px;
+}

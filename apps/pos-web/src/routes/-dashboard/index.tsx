@@ -8,6 +8,7 @@ import { SCROLL_ROW } from '@/lib/scroll-row'
 import {
   AgingCard,
   CostRiseCard,
+  DashboardHighlight,
   ExpensesCard,
   ExpiringCard,
   Headline,
@@ -17,9 +18,12 @@ import {
   PaymentCard,
   TopProductsCard,
   TrendCard,
+  useAging,
+  useLowStock,
   useOverview,
 } from './cards'
 import { HealthCard } from './health-card'
+import { HomeShortcuts } from '@/components/shell'
 import type { WidgetContext } from './use-widget'
 import { PERIODS, type Period } from './wording'
 
@@ -68,6 +72,8 @@ export function DashboardWidgets() {
   )
   const ctx: WidgetContext = { version, fail }
   const overview = useOverview(ctx, period)
+  const lowStock = useLowStock(ctx)
+  const aging = useAging(ctx)
   // Nothing to show yet and no signal: the same screen as every page that needs signal.
   if (offline && overview[0].status !== 'ready') return <OfflineNotice onRetry={reloadAll} />
   return (
@@ -84,17 +90,27 @@ export function DashboardWidgets() {
           <SegmentedControl aria-label="Periode" className={SCROLL_ROW} options={PERIODS} value={period} onChange={setPeriod} />
         </ScrollCue>
       </div>
-      <Headline overview={overview} period={period} ctx={ctx} />
+      <Headline
+        overview={overview}
+        period={period}
+        ctx={ctx}
+        afterHero={
+          <>
+            <HomeShortcuts />
+            <DashboardHighlight aging={aging} lowStock={lowStock} />
+          </>
+        }
+      />
       <HealthCard ctx={ctx} />
       <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
         <TrendCard overview={overview} period={period} />
         <HourlyCard ctx={ctx} />
         <PaymentCard ctx={ctx} />
         <TopProductsCard ctx={ctx} />
-        <LowStockCard ctx={ctx} />
+        <LowStockCard widget={lowStock} />
         <ExpiringCard ctx={ctx} />
         <UnsoldCard ctx={ctx} />
-        <AgingCard ctx={ctx} />
+        <AgingCard widget={aging} />
         <ExpensesCard ctx={ctx} />
         <CostRiseCard ctx={ctx} />
       </div>

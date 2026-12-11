@@ -23,9 +23,11 @@ import {
   MonitorSmartphone,
   PackagePlus,
   PiggyBank,
+  Plus,
   Receipt,
   Settings,
   ScrollText,
+  ShoppingCart,
   ShieldCheck,
   TicketPercent,
   Users,
@@ -168,4 +170,56 @@ export function activeNav(nav: NavGroup[], pathname: string): string | undefined
     .flatMap((g) => g.items.map((i) => i.to))
     .filter((to) => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)))
     .sort((a, b) => b.length - a.length)[0]
+}
+
+/**
+ * Design 80 (Lapak): the phone's bottom tabs. At most four screens plus "Menu", which opens the full navigation. Those
+ * who read reports get the store's view (Dasbor, Kasir, Produk, Laporan); everyone else gets the till's (Dasbor,
+ * Kasir, Kasbon, Riwayat). Each tab is an entry of NAV, shown only when the actor sees that entry, so a tab never
+ * opens a screen the sidebar hides.
+ */
+export type PhoneTab = { to: string; label: string; icon: IconKey }
+/** Glyph names of the library's Icon (the tab bar draws only those). */
+export type IconKey = 'home' | 'bag' | 'grid' | 'file-text' | 'tile-wallet' | 'clock'
+
+const STORE_TABS: PhoneTab[] = [
+  { to: '/', label: 'Dasbor', icon: 'home' },
+  { to: '/kasir', label: 'Kasir', icon: 'bag' },
+  { to: '/catalog/products', label: 'Produk', icon: 'grid' },
+  { to: '/laporan', label: 'Laporan', icon: 'file-text' },
+]
+const TILL_TABS: PhoneTab[] = [
+  { to: '/', label: 'Dasbor', icon: 'home' },
+  { to: '/kasir', label: 'Kasir', icon: 'bag' },
+  { to: '/piutang', label: 'Kasbon', icon: 'tile-wallet' },
+  { to: '/kasir/riwayat', label: 'Riwayat', icon: 'clock' },
+]
+export const MAX_PHONE_TABS = 4
+
+/** The tabs for the groups the actor sees (`visibleNav`'s answer), without "Menu". */
+export function phoneTabs(visible: NavGroup[], permissions: readonly string[]): PhoneTab[] {
+  const shown = new Set(visible.flatMap((g) => g.items.map((i) => i.to)))
+  const list = permissions.includes('reports.view') ? STORE_TABS : TILL_TABS
+  return list.filter((t) => shown.has(t.to)).slice(0, MAX_PHONE_TABS)
+}
+
+/**
+ * Design 80: the round shortcuts under the dashboard's purple field, on a phone. Four at most, in this order, each
+ * shown only when its route exists and the actor holds its permission (the same test as the navigation).
+ */
+export type Shortcut = { to: string; label: string; icon: LucideIcon; permission?: string }
+export const SHORTCUTS: Shortcut[] = [
+  { to: '/kasir', label: 'Jual', icon: ShoppingCart, permission: 'sales.create' },
+  { to: '/catalog/products/baru', label: 'Tambah produk', icon: Plus, permission: 'catalog.manage' },
+  { to: '/piutang', label: 'Kasbon', icon: CalendarDays, permission: 'receivables.manage' },
+  { to: '/pengeluaran', label: 'Pengeluaran', icon: Receipt, permission: 'expenses.manage' },
+  { to: '/kasir/riwayat', label: 'Riwayat', icon: Banknote },
+]
+export const MAX_SHORTCUTS = 4
+
+export function shortcuts(routeExists: (to: string) => boolean, permissions: readonly string[]): Shortcut[] {
+  return SHORTCUTS.filter((s) => routeExists(s.to) && (!s.permission || permissions.includes(s.permission))).slice(
+    0,
+    MAX_SHORTCUTS,
+  )
 }

@@ -6,6 +6,8 @@ import {
   Button,
   ChartFrame,
   HeatStrip,
+  Hero,
+  Highlight,
   MeterList,
   SegmentedBar,
   Skeleton,
@@ -28,6 +30,8 @@ import {
   loadPaymentMix,
   loadTopProducts,
   loadUnsold,
+  type Aging,
+  type LowStock,
   type Overview,
 } from './api'
 import { useWidget, type WidgetContext, type WidgetState } from './use-widget'
@@ -35,11 +39,13 @@ import {
   CARD_ROWS,
   agingFooter,
   deltaOf,
+  deltaWords,
   expensesFooter,
   lowStockFooter,
   mixParts,
   money,
   noComparison,
+  pickHighlight,
   countDeltaOf,
   noCountComparison,
   peakText,
@@ -65,6 +71,37 @@ const TILE = '[&_.ds-chart-tile-row]:flex-wrap [&_.ds-chart-tile-row]:items-end'
 export type OverviewState = [WidgetState<Overview>, () => void]
 export const useOverview = (ctx: WidgetContext, period: Period): OverviewState =>
   useWidget(ctx, 'memuat ringkasan penjualan', () => loadOverview({ data: period }), [period])
+
+/** Low stock and kasbon aging feed their cards AND the highlight, so the page loads each once and hands it down. */
+export type LowStockState = [WidgetState<LowStock>, () => void]
+export type AgingState = [WidgetState<Aging>, () => void]
+export const useLowStock = (ctx: WidgetContext): LowStockState => useWidget(ctx, 'memuat stok menipis', () => loadLowStock())
+export const useAging = (ctx: WidgetContext): AgingState => useWidget(ctx, 'memuat umur kasbon', () => loadAging())
+
+/** Design 80: the yellow highlight, the one thing to act on, or nothing while there is none (or its data is loading). */
+export function DashboardHighlight({ aging: [aging], lowStock: [stock] }: { aging: AgingState; lowStock: LowStockState }) {
+  const pick = pickHighlight(
+    aging.status === 'ready' ? aging.data : null,
+    stock.status === 'ready' ? stock.data : null,
+  )
+  if (!pick) return null
+  return (
+    <Highlight
+      title={pick.title}
+      action={
+        <Link
+          to={pick.link.to}
+          search={pick.link.search}
+          className="inline-flex min-h-11 items-center font-semibold underline"
+        >
+          {pick.link.label}
+        </Link>
+      }
+    >
+      {pick.body}
+    </Highlight>
+  )
+}
 
 const FAILED = 'Kartu ini gagal dimuat. Kartu lain tetap tampil.'
 
@@ -97,7 +134,18 @@ const OpenCashier = (
 )
 
 /** Hero (sales of the period with its trend and change) and the three tiles: one request, one error. */
-export function Headline({ overview: [state, reload], period, ctx }: { overview: OverviewState; period: Period; ctx: WidgetContext }) {
+export function Headline({
+  overview: [state, reload],
+  period,
+  ctx,
+  afterHero,
+}: {
+  overview: OverviewState
+  period: Period
+  ctx: WidgetContext
+  /** Design 80: what sits right under the purple field on a phone (shortcuts, the highlight). */
+  afterHero?: ReactNode
+}) {
   if (state.status === 'hidden') return null
   const info = periodInfo(period)
   if (state.status === 'loading')
@@ -105,6 +153,7 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
       <div className="grid gap-3" role="status">
         <LoadingNote label="Menyiapkan ringkasan" />
         <Skeleton className="h-28 w-full" />
+        {afterHero}
         <div className="grid gap-3 @2xl:grid-cols-3">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-24 w-full" />
@@ -114,25 +163,29 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
     )
   if (state.status === 'error')
     return (
-      <ChartFrame
-        title={info.heading}
-        state="error"
-        errorText="Ringkasan penjualan gagal dimuat."
-        onRetry={reload}
-        height={96}
-        boxed
-      />
+      <div className="grid gap-3">
+        <ChartFrame
+          title={info.heading}
+          state="error"
+          errorText="Ringkasan penjualan gagal dimuat."
+          onRetry={reload}
+          height={96}
+          boxed
+        />
+        {afterHero}
+      </div>
     )
   const o = state.data
   const trend = (pick: (b: (typeof o.trend)[number]) => number) => o.trend.map(pick)
   const hint = (c: number | null) => (c === null ? noComparison(period) : undefined)
   return (
     <section aria-label="Ringkasan penjualan" className="grid gap-3">
-      <StatTile
+      {/* Design 80: the period's sales are the screen's one focal point, on the purple field. */}
+      <Hero
         label={info.heading}
         value={money(o.current.sales)}
-        delta={deltaOf(period, o.delta.sales)}
-        hint={
+        note={deltaWords(deltaOf(period, o.delta.sales))}
+        detail={
           // Design 59: yesterday as a number, not only a percent; in full (F8-01), next to the same-time figure.
           [
             o.current.salesCount === 0 ? 'Belum ada penjualan' : undefined,
@@ -142,8 +195,8 @@ export function Headline({ overview: [state, reload], period, ctx }: { overview:
             .filter(Boolean)
             .join(' · ')
         }
-        values={trend((b) => b.sales)}
       />
+      {afterHero}
       <div className="grid gap-3 @2xl:grid-cols-3">
         <StatTile
           className={TILE}
@@ -336,8 +389,7 @@ export function TopProductsCard({ ctx }: { ctx: WidgetContext }) {
   )
 }
 
-export function LowStockCard({ ctx }: { ctx: WidgetContext }) {
-  const [state, reload] = useWidget(ctx, 'memuat stok menipis', () => loadLowStock())
+export function LowStockCard({ widget: [state, reload] }: { widget: LowStockState }) {
   if (state.status === 'hidden') return null
   const d = state.status === 'ready' ? state.data : null
   const empty = d !== null && d.rows.length === 0
@@ -460,8 +512,7 @@ export function UnsoldCard({ ctx }: { ctx: WidgetContext }) {
   )
 }
 
-export function AgingCard({ ctx }: { ctx: WidgetContext }) {
-  const [state, reload] = useWidget(ctx, 'memuat umur kasbon', () => loadAging())
+export function AgingCard({ widget: [state, reload] }: { widget: AgingState }) {
   if (state.status === 'hidden') return null
   const d = state.status === 'ready' ? state.data : null
   const empty = d !== null && d.total === 0
