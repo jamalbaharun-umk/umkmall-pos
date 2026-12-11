@@ -112,3 +112,28 @@ test('the owner adds a required group to a menu item and can take it off again @
   await expect(page.getByText('Belum ada grup pilihan. Menu ini langsung masuk keranjang.')).toBeVisible()
   expect((await store.api('GET', '/catalog/option-groups')).products[kopi.id] ?? []).toEqual([])
 })
+
+// Design 75 screen 3: a sold-out choice is named as such and cannot be picked.
+test('a sold-out choice shows as Habis and is not offered @phone', async ({ ownerPage: page, store }) => {
+  const kopi = await store.product({ name: 'Es Kopi Susu', sellingPrice: 18000, type: 'non_stock', stock: 0 })
+  const tambahan = await store.api('POST', '/catalog/option-groups', {
+    name: 'Tambahan',
+    minSelect: 0,
+    maxSelect: 2,
+    options: [
+      { name: 'Extra shot', price: 4000 },
+      { name: 'Susu oat', price: 5000, isActive: false },
+    ],
+  })
+  await store.api('PUT', `/catalog/products/${kopi.id}/option-groups`, { groupIds: [tambahan.id] })
+  await store.api('PUT', '/restaurant/settings', { enabled: true })
+  await store.openShift()
+  await page.goto('/kasir')
+
+  await page.getByRole('button', { name: 'Tambah Es Kopi Susu' }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Es Kopi Susu' })
+  await expect(sheet.getByText('Habis: Susu oat')).toBeVisible()
+  await expect(sheet.getByRole('checkbox', { name: /Extra shot/ })).toHaveCount(1)
+  await expect(sheet.getByRole('checkbox', { name: /Susu oat/ })).toHaveCount(0)
+  await expect(sheet.getByRole('radio', { name: /Susu oat/ })).toHaveCount(0)
+})
