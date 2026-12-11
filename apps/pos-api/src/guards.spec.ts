@@ -472,11 +472,20 @@ describe('repo guards', () => {
       );
     }
     // The cashier's routes (status, cash, cancel) open no transaction at all: they only call PaymentSync.
+    // The payment of a credit purchase (A4) opens none either: it asks payment-api, then hands the answer to
+    // assistant/purchases.service.ts and the quota service, which never call payment-api.
     for (const name of [
       'sale-payment.service.ts',
       'sale-payment.controller.ts',
+      'credit-payments.service.ts',
     ])
       expect(inClient(name)).not.toMatch(/\.transaction\(|\.for\('update'\)/);
+    for (const name of ['purchases.service.ts', 'quota.service.ts'])
+      expect(
+        files.find(({ f }) => f === path.join('assistant', name))!.text,
+      ).not.toMatch(
+        /from '\.\.\/payments-client|\bCreditPayments\b|\bPaymentSync\b/,
+      );
     // Sales, receivables and void call payment-api only through PaymentSync, after their own commit.
     const direct = files
       .filter(
@@ -485,6 +494,26 @@ describe('repo guards', () => {
       .filter(({ text: t }) => /\bPaymentsClient\b/.test(t))
       .map(({ f }) => f);
     expect(direct).toEqual([]);
+  });
+
+  it('bills UMKMall’s own gateway account only for a credit purchase: no other file names the platform payee (A4)', () => {
+    const naming = files
+      .filter(({ text: t }) => /payee:\s*'platform'/.test(t))
+      .map(({ f }) => f)
+      .sort();
+    expect(naming).toEqual([
+      path.join('payments-client', 'credit-payments.service.ts'),
+    ]);
+    // The client only passes it on, typed so that nothing else can be sent.
+    expect(
+      files.find(
+        ({ f }) => f === path.join('payments-client', 'payments.client.ts'),
+      )!.text,
+    ).toMatch(/payee\?: 'platform';/);
+    // A purchase's order reference can never be a sale's (a sale's is its bare id).
+    expect(
+      files.find(({ f }) => f === path.join('assistant', 'packages.ts'))!.text,
+    ).toMatch(/purchaseOrderRef = \(id: string\) => `aicredit:\$\{id\}`/);
   });
 
   it('counts only receipts: every aggregate over pos.sales filters FINAL_SALE_STATUSES, never its own list', () => {

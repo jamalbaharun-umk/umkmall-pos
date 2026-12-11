@@ -54,6 +54,7 @@ function view(p: PaymentRow, adapter: PaymentAdapter | undefined) {
     kind: adapter?.kind ?? null,
     amount: p.amount,
     bank: p.bank,
+    payee: p.payee,
     feeAmount: p.feeAmount,
     status: p.status,
     needsReview: p.needsReview,
@@ -107,6 +108,8 @@ const hashOf = (input: ChargeInput) =>
         input.actorRef,
         // Only when a bank was sent, so a key made before UMK-2037 still replays.
         ...(input.bank === undefined ? [] : [input.bank]),
+        // Only for a platform charge, so every key made before payees existed still replays.
+        ...(input.payee === 'platform' ? ['payee:platform'] : []),
       ]),
     )
     .digest('hex');
@@ -142,13 +145,29 @@ export class PaymentsService {
           ? 'Kasbon is a receivable at the caller, not a payment method'
           : 'Unknown payment method',
       );
+    // UMKMall's own account exists only at a PG: money taken at the till is always the store's.
+    if (input.payee === 'platform' && adapter.kind !== 'online')
+      throw new HttpException(
+        {
+          message: 'Only a gateway method can be paid to the platform',
+          code: 'payee_not_supported',
+          errors: {
+            payee: 'Only a gateway method can be paid to the platform',
+          },
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
     const requestHash = hashOf(input);
     // Before anything is written or asked: a bill is never made at the wrong bank, or at none.
     const wrongBank = bankRefusal(adapter, input.bank);
 
     // A PG charge needs the store's gateway account to be active with this method on (UMK-2019). Only a NEW
     // charge is refused: a key that already has a payment still answers it, whatever the account is now.
-    const gate = await this.merchants.chargeRefusal(tenantId, adapter);
+    const gate = await this.merchants.chargeRefusal(
+      tenantId,
+      adapter,
+      input.payee,
+    );
     if (gate) {
       const [known] = await this.db
         .select({ id: payments.id })
@@ -191,6 +210,7 @@ export class PaymentsService {
           method: input.method,
           amount: input.amount,
           bank: input.bank ?? null,
+          payee: input.payee,
           status: 'created',
           idempotencyKey: key,
           requestHash,
@@ -259,6 +279,7 @@ export class PaymentsService {
           method: input.method,
           amount: input.amount,
           bank: input.bank ?? null,
+          payee: input.payee,
           status: 'created',
           idempotencyKey: key,
           requestHash,

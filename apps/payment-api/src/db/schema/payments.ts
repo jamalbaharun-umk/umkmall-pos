@@ -26,6 +26,14 @@ export const PAYMENT_STATUSES = [
   'refund_failed',
 ] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/**
+ * Whose account at the PG receives the money of a payment. `merchant`: the store's own gateway account, the
+ * rule for everything a store sells. `platform`: UMKMall's own account, for what a store buys from UMKMall
+ * (AI credits); such a charge needs no gateway account of the store.
+ */
+export const PAYEES = ['merchant', 'platform'] as const;
+export type Payee = (typeof PAYEES)[number];
 export const paymentStatus = payment.enum('payment_status', PAYMENT_STATUSES);
 
 /** What the payer is shown for an online payment (a QR string, a VA number). Opaque to payment-api. */
@@ -48,6 +56,8 @@ export const payments = payment
       // UMK-2037: the bank the payer chose, for a method whose adapter declares banks (a virtual account).
       // One of that adapter's codes; null for every other method. Not a bank account.
       bank: text('bank'),
+      // Whose gateway account is charged; fixed when the row is written, read by every later call about it.
+      payee: text('payee', { enum: PAYEES }).notNull().default('merchant'),
       status: paymentStatus('status').notNull(),
       // Needs the owner's attention (refund refused, bill missing at the PG). A flag, not a status.
       needsReview: boolean('needs_review').notNull().default(false),
@@ -100,6 +110,7 @@ export const payments = payment
         .where(sql`${t.status} in ('created', 'pending', 'refund_pending')`),
       check('payments_amount_non_negative', sql`${t.amount} >= 0`),
       check('payments_attempt_positive', sql`${t.attempt} >= 1`),
+      check('payments_payee_ck', sql`${t.payee} in ('merchant', 'platform')`),
     ],
   )
   .enableRLS();

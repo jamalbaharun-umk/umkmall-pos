@@ -1,0 +1,2 @@
+ALTER TABLE "payment"."payments" ADD COLUMN "payee" text DEFAULT 'merchant' NOT NULL;--> statement-breakpoint
+ALTER TABLE "payment"."payments" ADD CONSTRAINT "payments_payee_ck" CHECK ("payment"."payments"."payee" in ('merchant', 'platform'));

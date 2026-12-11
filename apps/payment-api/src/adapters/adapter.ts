@@ -24,6 +24,11 @@ export interface PaymentRef {
   providerRef: string | null;
   /** The bank the payer chose: one of the adapter's `banks` codes, null for a method that declares none. */
   bank: string | null;
+  /**
+   * Whose account at the PG the bill is made on: the store's (`merchant`) or UMKMall's own (`platform`). An
+   * adapter that bills per store account must make a `platform` bill on its own account instead.
+   */
+  payee: 'merchant' | 'platform';
   /** When the bill should stop accepting payment (the configured validity of the method). */
   expiresAt: Date | null;
 }

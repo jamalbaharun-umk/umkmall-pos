@@ -141,9 +141,13 @@ export class XenditGateway {
   // ---- payments -------------------------------------------------------------------------------------------
 
   async charge(payment: PaymentRef): Promise<ChargeResult> {
-    const forUserId = await this.accounts.accountOf(payment.tenantId);
+    // A platform bill is made on our own account: no sub-account is read and no `for-user-id` is sent.
+    const forUserId =
+      payment.payee === 'platform'
+        ? undefined
+        : ((await this.accounts.accountOf(payment.tenantId)) ?? null);
     // payment-api charges only a store with an active account; one without a sub-account cannot be billed.
-    if (!forUserId) return { status: 'failed' };
+    if (forUserId === null) return { status: 'failed' };
     let bill: PaymentRequest;
     try {
       bill = await this.client.call<PaymentRequest>(
@@ -254,7 +258,7 @@ export class XenditGateway {
    */
   private async receipts(
     bill: PaymentRequest,
-    forUserId: string,
+    forUserId: string | undefined,
   ): Promise<Receipt[]> {
     // No payment id, no receipt: the same money must always be reported under the same id, and the bill's
     // own id would later be followed by the payment's (read as a second payment and refunded). payment-api
@@ -283,7 +287,7 @@ export class XenditGateway {
   /** Every refund of a payment, by the reference we gave it: the `key` of its RefundRequest. */
   private async refundsOf(
     paymentId: string,
-    forUserId: string,
+    forUserId: string | undefined,
   ): Promise<Record<string, RefundResult['status']>> {
     if (!paymentId.startsWith('py-')) return {};
     const answer = await this.client.call<Refund[] | { data?: Refund[] }>(
@@ -468,7 +472,12 @@ export class XenditGateway {
 
   // ---------------------------------------------------------------------------------------------------------
 
-  private async forUser(payment: PaymentRef): Promise<string> {
+  /**
+   * The sub-account every call about a payment is made for. Undefined for a platform payment: the call then
+   * carries no `for-user-id` and Xendit reads it on our own account, where the bill was made.
+   */
+  private async forUser(payment: PaymentRef): Promise<string | undefined> {
+    if (payment.payee === 'platform') return undefined;
     const forUserId = await this.accounts.accountOf(payment.tenantId);
     if (!forUserId) throw new Error('xendit: the store has no sub-account');
     return forUserId;

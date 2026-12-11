@@ -1,5 +1,7 @@
 import { Global, Module } from '@nestjs/common';
+import { CreditPurchaseStoreModule } from '../assistant/purchases.controller';
 import { StockModule } from '../stock/stock.module';
+import { CreditPayments } from './credit-payments.service';
 import { OnlinePaymentsController } from './online-payments.controller';
 import { PaymentReviewController } from './payment-review.controller';
 import { PaymentReview } from './payment-review.service';
@@ -16,7 +18,7 @@ import {
 /** pos-api's side of payment-api (UMK-1991). Global: sales, receivables, void and purge all use it. */
 @Global()
 @Module({
-  imports: [StockModule],
+  imports: [StockModule, CreditPurchaseStoreModule],
   controllers: [
     PaymentSyncController,
     OnlinePaymentsController,
@@ -32,7 +34,8 @@ import {
     PaymentSync,
     SalePayments,
     PaymentReview,
+    CreditPayments,
   ],
-  exports: [PaymentsClient, PaymentSync, SalePayments],
+  exports: [PaymentsClient, PaymentSync, SalePayments, CreditPayments],
 })
 export class PaymentsModule {}

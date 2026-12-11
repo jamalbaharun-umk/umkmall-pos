@@ -98,6 +98,7 @@ const ACTIONS: Record<string, string> = {
   device_revoke: 'Cabut perangkat',
   session_revoke: 'Akhiri sesi staf',
   production_run: 'Produksi dicatat',
+  ai_credit_purchase: 'Beli kuota Asisten POS',
   payment_method_update: 'Ubah metode pembayaran',
   payment_method_delete: 'Hapus metode pembayaran',
   kasbon_limit_approval: 'Kasbon melewati batas disetujui',
@@ -254,6 +255,13 @@ export function detailText(row: Pick<LogRow, 'event' | 'details'>, permissionLab
       break
     case 'purchase_return_undo':
       parts.push(num(d.total) === null ? null : rupiah(num(d.total)!), num(d.units) === null ? null : `${num(d.units)} unit kembali ke stok`)
+      break
+    // A4: a credit package bought from UMKMall: what was paid and the credits it added.
+    case 'ai_credit_purchase':
+      parts.push(
+        num(d.amount) === null ? null : rupiah(num(d.amount)!),
+        num(d.credits) === null ? null : `${num(d.credits)!.toLocaleString('id-ID')} kredit`,
+      )
       break
     // UMK-2132: a production run: the yield against the plan, and the cost of one portion.
     case 'production_run':

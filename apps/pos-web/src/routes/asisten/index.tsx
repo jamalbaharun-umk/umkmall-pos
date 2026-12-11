@@ -1,5 +1,5 @@
 import { useChat } from '@ai-sdk/react'
-import { createFileRoute, getRouteApi } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi, Link } from '@tanstack/react-router'
 import {
   Alert,
   Button,
@@ -320,6 +320,8 @@ function placeholderOf(state: ReturnType<typeof quotaState>, online: boolean, bu
 
 /** Sisa kuota, always above the conversation; the warning from 20 credits; the empty and off states (screens 10, 11, 17). */
 function QuotaLine({ quota, owner, offline }: { quota: Quota | null; owner: boolean; offline: boolean }) {
+  // Buying is the owner's (`payments.manage`); pos-api refuses anyone else whatever this screen shows.
+  const canBuy = useCan('payments.manage')
   if (!quota) {
     return (
       <p className="text-sm text-default-secondary">
@@ -335,13 +337,22 @@ function QuotaLine({ quota, owner, offline }: { quota: Quota | null; owner: bool
     <div className="flex flex-col gap-2" data-guide="asisten-quota">
       <div className="flex min-h-8 items-center justify-between text-sm">
         <span className="text-default-secondary">Sisa kuota</span>
-        <strong className="text-default-primary">{creditsText(quota.availableCredits)}</strong>
+        <span className="flex items-center gap-3">
+          <strong className="text-default-primary">{creditsText(quota.availableCredits)}</strong>
+          {canBuy && (
+            <Link to="/asisten/kuota" className="inline-flex min-h-11 items-center font-medium text-default-brand hover:underline">
+              Beli kuota
+            </Link>
+          )}
+        </span>
       </div>
       {state === 'empty' && (
         <Alert variant="danger">
-          {owner
-            ? `Kuota asisten habis. Pembelian kuota sedang kami siapkan. ${fresh}`
-            : `Kuota asisten habis. Minta pemilik toko membeli kuota. ${fresh}`}
+          {canBuy
+            ? `Kuota asisten habis. Tekan Beli kuota untuk menambahnya. ${fresh}`
+            : owner
+              ? `Kuota asisten habis. ${fresh}`
+              : `Kuota asisten habis. Minta pemilik toko membeli kuota. ${fresh}`}
         </Alert>
       )}
       {state === 'low' && (

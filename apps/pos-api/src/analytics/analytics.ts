@@ -28,6 +28,8 @@ export type EventProperties = {
     completion: 'at_once' | 'on_payment';
   };
   pos_shift_closed: { actor_kind: ActorKind; sales_count: number };
+  /** A4: a credit package was paid. The package's code only: never the price. */
+  pos_ai_credits_purchased: { package: string };
 };
 export type PosEvent = keyof EventProperties;
 
@@ -90,6 +92,13 @@ export class Analytics implements OnApplicationShutdown {
     this.capture('pos_shift_closed', tenantId, {
       actor_kind: actorKind,
       sales_count: salesCount,
+    });
+  }
+
+  /** A store's credit purchase was paid (call after the grant commits, only from the write that granted). */
+  creditsPurchased(tenantId: string, packageCode: string): void {
+    this.capture('pos_ai_credits_purchased', tenantId, {
+      package: packageCode,
     });
   }
 
