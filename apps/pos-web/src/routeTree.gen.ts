@@ -48,6 +48,7 @@ import { Route as PengaturanAsistenPosRouteImport } from './routes/pengaturan/as
 import { Route as PengaturanKeamananRouteImport } from './routes/pengaturan/keamanan'
 import { Route as PengaturanLogAktivitasRouteImport } from './routes/pengaturan/log-aktivitas'
 import { Route as PengaturanLogoRouteImport } from './routes/pengaturan/logo'
+import { Route as PengaturanModeRestoranRouteImport } from './routes/pengaturan/mode-restoran'
 import { Route as PengaturanPanduanRouteImport } from './routes/pengaturan/panduan'
 import { Route as PengaturanPembayaranOnlineRouteImport } from './routes/pengaturan/pembayaran-online'
 import { Route as PengaturanQrisRouteImport } from './routes/pengaturan/qris'
@@ -289,6 +290,11 @@ const PengaturanLogAktivitasRoute = PengaturanLogAktivitasRouteImport.update({
 const PengaturanLogoRoute = PengaturanLogoRouteImport.update({
   id: '/pengaturan/logo',
   path: '/pengaturan/logo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanModeRestoranRoute = PengaturanModeRestoranRouteImport.update({
+  id: '/pengaturan/mode-restoran',
+  path: '/pengaturan/mode-restoran',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PengaturanPanduanRoute = PengaturanPanduanRouteImport.update({
@@ -554,6 +560,7 @@ export interface FileRoutesByFullPath {
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
+  '/pengaturan/mode-restoran': typeof PengaturanModeRestoranRoute
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
@@ -641,6 +648,7 @@ export interface FileRoutesByTo {
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
+  '/pengaturan/mode-restoran': typeof PengaturanModeRestoranRoute
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
@@ -729,6 +737,7 @@ export interface FileRoutesById {
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
+  '/pengaturan/mode-restoran': typeof PengaturanModeRestoranRoute
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
   '/pengaturan/pembayaran-online': typeof PengaturanPembayaranOnlineRoute
   '/pengaturan/qris': typeof PengaturanQrisRoute
@@ -818,6 +827,7 @@ export interface FileRouteTypes {
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
     | '/pengaturan/logo'
+    | '/pengaturan/mode-restoran'
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
@@ -905,6 +915,7 @@ export interface FileRouteTypes {
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
     | '/pengaturan/logo'
+    | '/pengaturan/mode-restoran'
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
@@ -992,6 +1003,7 @@ export interface FileRouteTypes {
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
     | '/pengaturan/logo'
+    | '/pengaturan/mode-restoran'
     | '/pengaturan/panduan'
     | '/pengaturan/pembayaran-online'
     | '/pengaturan/qris'
@@ -1080,6 +1092,7 @@ export interface RootRouteChildren {
   PengaturanKeamananRoute: typeof PengaturanKeamananRoute
   PengaturanLogAktivitasRoute: typeof PengaturanLogAktivitasRoute
   PengaturanLogoRoute: typeof PengaturanLogoRoute
+  PengaturanModeRestoranRoute: typeof PengaturanModeRestoranRoute
   PengaturanPanduanRoute: typeof PengaturanPanduanRoute
   PengaturanPembayaranOnlineRoute: typeof PengaturanPembayaranOnlineRoute
   PengaturanQrisRoute: typeof PengaturanQrisRoute
@@ -1413,6 +1426,13 @@ declare module '@tanstack/react-router' {
       path: '/pengaturan/logo'
       fullPath: '/pengaturan/logo'
       preLoaderRoute: typeof PengaturanLogoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan/mode-restoran': {
+      id: '/pengaturan/mode-restoran'
+      path: '/pengaturan/mode-restoran'
+      fullPath: '/pengaturan/mode-restoran'
+      preLoaderRoute: typeof PengaturanModeRestoranRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pengaturan/panduan': {
@@ -1768,6 +1788,7 @@ const rootRouteChildren: RootRouteChildren = {
   PengaturanKeamananRoute: PengaturanKeamananRoute,
   PengaturanLogAktivitasRoute: PengaturanLogAktivitasRoute,
   PengaturanLogoRoute: PengaturanLogoRoute,
+  PengaturanModeRestoranRoute: PengaturanModeRestoranRoute,
   PengaturanPanduanRoute: PengaturanPanduanRoute,
   PengaturanPembayaranOnlineRoute: PengaturanPembayaranOnlineRoute,
   PengaturanQrisRoute: PengaturanQrisRoute,

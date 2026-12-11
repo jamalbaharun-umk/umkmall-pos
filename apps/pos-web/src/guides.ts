@@ -276,6 +276,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Semua panduan layar ada di sini, dengan tanda sudah atau belum dilihat.',
     'Ketuk Ulangi untuk memutar lagi panduan sebuah layar.',
   ),
+  '/pengaturan/mode-restoran': screen(
+    'Mode restoran',
+    'Nyalakan untuk usaha makan dan minum: pilihan menu, catatan, jenis pesanan, paket, tiket dapur dan nomor antrean.',
+    'Fitur yang dimatikan hanya hilang dari kasir; datanya tetap tersimpan.',
+  ),
   '/pengaturan/asisten': screen(
     'Asisten UMKMall',
     'Membaca untuk laporan dan stok, Mencatat untuk penjualan dan data baru.',

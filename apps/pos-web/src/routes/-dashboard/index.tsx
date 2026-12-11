@@ -20,6 +20,7 @@ import {
   useOverview,
 } from './cards'
 import { HealthCard } from './health-card'
+import { RestaurantSetupCard } from './restaurant-card'
 import type { WidgetContext } from './use-widget'
 import { PERIODS, type Period } from './wording'
 
@@ -85,6 +86,7 @@ export function DashboardWidgets() {
         </ScrollCue>
       </div>
       <Headline overview={overview} period={period} ctx={ctx} />
+      <RestaurantSetupCard ctx={ctx} />
       <HealthCard ctx={ctx} />
       <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
         <TrendCard overview={overview} period={period} />
