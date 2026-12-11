@@ -60,4 +60,6 @@ export function useTillResto(): TillResto {
 export const tillFeatures = (r: TillResto) => ({
   options: r.settings.enabled && r.settings.menuOptions,
   notes: r.settings.enabled && r.settings.lineNotes,
+  // UMK-2385 design 77: the success dialog offers "Cetak tiket dapur".
+  kitchen: r.settings.enabled && r.settings.kitchenTickets,
 })

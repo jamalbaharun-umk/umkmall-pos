@@ -286,6 +286,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Nyalakan untuk usaha makan dan minum: pilihan menu, catatan, jenis pesanan, paket, tiket dapur dan nomor antrean.',
     'Fitur yang dimatikan hanya hilang dari kasir; datanya tetap tersimpan.',
   ),
+  '/pengaturan/tiket-dapur': screen(
+    'Tiket dapur',
+    'Buat station seperti Dapur atau Bar dan pilih kategori menu yang dibuat di sana.',
+    'Setelah bayar, kasir mencetak satu tiket per station, tanpa harga.',
+  ),
   '/pengaturan/asisten': screen(
     'Asisten UMKMall',
     'Membaca untuk laporan dan stok, Mencatat untuk penjualan dan data baru.',

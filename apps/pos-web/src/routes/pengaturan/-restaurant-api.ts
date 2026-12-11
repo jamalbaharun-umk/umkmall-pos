@@ -53,3 +53,42 @@ export const loadBusinessType = createServerFn().handler(async (): Promise<strin
   const body = (await res.json().catch(() => null)) as { businessType?: unknown } | null
   return typeof body?.businessType === 'string' ? body.businessType : ''
 })
+
+// UMK-2385 design 77: Pengaturan > Tiket dapur. Stations route categories to a ticket; `catalog.manage` changes them.
+export type StationCategory = { id: string; name: string }
+export type KitchenStation = { id: string; name: string; categories: StationCategory[] }
+export type KitchenStations = { stations: KitchenStation[]; unroutedCategories: StationCategory[] }
+export type StationInput = { name: string; categoryIds: string[] }
+
+export const loadStations = createServerFn().handler(async () =>
+  answer<KitchenStations>(await call('/kitchen/stations')),
+)
+
+/** A station change answers the whole list again; a refusal keeps pos-api's field messages for the form. */
+export type StationAnswer =
+  | { ok: true; data: KitchenStations }
+  | { ok: false; error: string; status: number; errors?: Record<string, string> }
+
+async function stationAnswer(res: Response | null): Promise<StationAnswer> {
+  if (!res) return { ok: false, error: '', status: 0 }
+  if (!res.ok) {
+    const r = await refusalOf(res)
+    return { ok: false, status: res.status, error: r.error, errors: r.errors }
+  }
+  return { ok: true, data: (await res.json()) as KitchenStations }
+}
+
+export const saveStation = createServerFn({ method: 'POST' })
+  .validator((d: { id?: string; input: StationInput }) => d)
+  .handler(async ({ data }) =>
+    stationAnswer(
+      await call(data.id ? `/kitchen/stations/${encodeURIComponent(data.id)}` : '/kitchen/stations', {
+        method: data.id ? 'PATCH' : 'POST',
+        body: JSON.stringify(data.input),
+      }),
+    ),
+  )
+
+export const deleteStation = createServerFn({ method: 'POST' })
+  .validator((id: string) => id)
+  .handler(async ({ data }) => stationAnswer(await call(`/kitchen/stations/${encodeURIComponent(data)}`, { method: 'DELETE' })))

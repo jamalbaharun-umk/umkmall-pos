@@ -119,6 +119,8 @@ export const NAV: NavGroup[] = [
       { to: '/pengaturan', label: 'Pengaturan', icon: Settings, permission: 'catalog.manage' },
       // UMK-2385 (design 74): the owner changes it; an admin sees it read-only.
       { to: '/pengaturan/mode-restoran', label: 'Mode restoran', icon: UtensilsCrossed, permission: 'catalog.manage' },
+      // UMK-2385 design 77: stations and the categories each one makes.
+      { to: '/pengaturan/tiket-dapur', label: 'Tiket dapur', icon: UtensilsCrossed, permission: 'catalog.manage' },
       // UMK-2152 (design 53): under Pengaturan and not a team screen; a solo owner pairs a cashier's phone here, and
       // the phone's instruction names this entry.
       { to: '/staf/perangkat', label: PAIR_MENU_LABEL, icon: MonitorSmartphone, permission: 'staff.manage' },
@@ -144,12 +146,13 @@ export const NAV: NavGroup[] = [
 ]
 
 /** Route ids that render full-screen, without the shell (Lakasir's POS page uses the bare layout too). */
-export const BARE_ROUTES = ['/kasir/', '/kasir/masuk', '/kasir/struk/$id']
+export const BARE_ROUTES = ['/kasir/', '/kasir/masuk', '/kasir/struk/$id', '/kasir/tiket/$id']
 /**
  * UMK-2124: the only screens of a helper session ("Mode pembantu"), by path, for the root's redirect before anything
- * loads: the sales-only till (`/kasir`) and a receipt (`/kasir/struk/<id>`).
+ * loads: the sales-only till (`/kasir`), a receipt (`/kasir/struk/<id>`) and its kitchen tickets (`/kasir/tiket/<id>`).
  */
-export const helperMayOpen = (pathname: string) => /^\/kasir\/?$/.test(pathname) || /^\/kasir\/struk\/[^/]+\/?$/.test(pathname)
+export const helperMayOpen = (pathname: string) =>
+  /^\/kasir\/?$/.test(pathname) || /^\/kasir\/(struk|tiket)\/[^/]+\/?$/.test(pathname)
 
 /** Solo-owner mode as the owner's `/tenant/me` tells it; absent (a cashier, or offline) means "show the team". */
 export type SoloNav = { active: boolean; storeCash: boolean }

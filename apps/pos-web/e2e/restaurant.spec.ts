@@ -182,6 +182,11 @@ test('the cashier rings up a takeaway with a table name, then a GoFood order at 
   const ojol = page.getByRole('dialog', { name: 'Pembayaran' })
   await expect(ojol.getByText('Dibayar lewat GoFood')).toBeVisible()
   await expect(ojol.getByRole('radio', { name: 'Tunai' })).toHaveCount(0)
+  // Without signal an ojol order does not wait on the device: it stays in the cart, said in words.
+  await page.context().setOffline(true)
+  await ojol.getByRole('button', { name: 'Simpan pesanan' }).click()
+  await expect(ojol.getByText(/Pesanan ojol perlu sinyal untuk disimpan/)).toBeVisible()
+  await page.context().setOffline(false)
   await ojol.getByRole('button', { name: 'Simpan pesanan' }).click()
   await expect(page.getByRole('dialog', { name: 'Pembayaran berhasil' })).toBeVisible()
 
@@ -205,4 +210,61 @@ test('the cashier rings up a takeaway with a table name, then a GoFood order at 
   await expect(page.getByText('Bungkus', { exact: true })).toBeVisible()
   const { shift } = await store.api('GET', '/shifts/current')
   expect(shift.platformSales).toBe(18000)
+})
+
+// Design 77 screens 3 to 6: stations route categories; after payment the till prints one ticket per station, no prices.
+test('the owner sets up Dapur and Bar, and a sale prints one ticket for each @phone', async ({ ownerPage: page, store }) => {
+  const makanan = await store.api('POST', '/catalog/categories', { name: 'Makanan' })
+  await store.product({ name: 'Mie Ayam', sellingPrice: 15000, categoryId: makanan.id, type: 'non_stock', stock: 0 })
+  await store.product({ name: 'Es Jeruk', sellingPrice: 7000, type: 'non_stock', stock: 0 })
+  await store.api('PUT', '/restaurant/settings', { enabled: true, orderTypes: false })
+  await page.addInitScript(() => {
+    ;(window as unknown as { printed: number }).printed = 0
+    window.print = () => {
+      ;(window as unknown as { printed: number }).printed += 1
+    }
+  })
+
+  await page.goto('/pengaturan/tiket-dapur')
+  await expect(page.getByText('Belum ada station')).toBeVisible()
+  await page.getByRole('button', { name: 'Tambah station' }).click()
+  let editor = page.getByRole('dialog', { name: 'Station baru' })
+  await editor.getByRole('button', { name: 'Simpan station' }).click()
+  await expect(editor.getByText('Nama station wajib diisi')).toBeVisible()
+  await editor.getByRole('textbox', { name: 'Nama station' }).fill('Dapur')
+  await editor.getByText('Makanan', { exact: true }).click()
+  await editor.getByRole('button', { name: 'Simpan station' }).click()
+  await expectToast(page, 'Station ditambahkan')
+  await expect(page.getByText('Kategori Minuman belum masuk station, jadi tidak tercetak di tiket mana pun.')).toBeVisible()
+  await page.getByRole('button', { name: 'Tambah station' }).click()
+  editor = page.getByRole('dialog', { name: 'Station baru' })
+  await expect(editor.getByText('Makanan (di Dapur)')).toBeVisible()
+  await editor.getByRole('textbox', { name: 'Nama station' }).fill('Bar')
+  await editor.getByText('Minuman', { exact: true }).click()
+  await editor.getByRole('button', { name: 'Simpan station' }).click()
+  await expectToast(page, 'Station ditambahkan')
+  await expect(page.getByText(/belum masuk station/)).toHaveCount(0)
+
+  await store.openShift()
+  await page.goto('/kasir')
+  await page.getByRole('button', { name: 'Tambah Mie Ayam' }).first().click()
+  await page.getByRole('button', { name: 'Tambah Es Jeruk' }).first().click()
+  await page.getByRole('button', { name: 'Lanjut ke pembayaran' }).click()
+  const pay = page.getByRole('dialog', { name: 'Pembayaran' })
+  await pay.getByRole('button', { name: 'Uang pas', exact: true }).click()
+  await pay.getByRole('button', { name: /^Bayar/ }).click()
+  await page.getByRole('dialog', { name: 'Pembayaran berhasil' }).getByRole('button', { name: 'Cetak tiket dapur' }).click()
+
+  const dapur = page.getByRole('article', { name: 'Tiket Dapur' })
+  const bar = page.getByRole('article', { name: 'Tiket Bar' })
+  await expect(dapur.getByText('1x Mie Ayam')).toBeVisible()
+  await expect(bar.getByText('1x Es Jeruk')).toBeVisible()
+  await expect(dapur.getByText(/Rp/)).toHaveCount(0)
+  const status = page.getByRole('list', { name: 'Status tiket' })
+  await expect(status.getByText('Tercetak')).toHaveCount(2)
+  expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1)
+  const sale = (await store.api('GET', '/sales')).data[0]
+  const { tickets } = await store.api('GET', `/sales/${sale.id}/kitchen-tickets`)
+  expect(tickets.map((t: { printedAt: string | null }) => t.printedAt !== null)).toEqual([true, true])
+  await expect(page.getByRole('button', { name: 'Cetak ulang tiket' })).toBeVisible()
 })

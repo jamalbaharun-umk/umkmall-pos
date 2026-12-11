@@ -16,6 +16,9 @@ import {
  * UMK-2385 design 76, screen 1: the order type above the menu. Shown only when more than one type is on. Choosing
  * Ojol asks for the app first ("Pesanan dari mana?"); the order keeps its type until the app is picked.
  */
+export const OJOL_NEEDS_SIGNAL =
+  'Pesanan ojol perlu sinyal untuk disimpan. Pesanan tetap di keranjang; simpan lagi saat sinyal kembali.'
+
 export function OrderTypeSegment({
   types,
   order,

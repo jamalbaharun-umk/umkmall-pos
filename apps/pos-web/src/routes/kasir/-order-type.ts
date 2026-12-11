@@ -70,4 +70,4 @@ export function orderFields(o: OrderChoice): OrderFields {
 }
 
 /** What the quote depends on: only ojol changes prices, so typing a table number never asks pos-api again. */
-export const priceSignature = (o: OrderChoice) => (o.type === 'ojol' ? 'ojol' : 'normal')
+export const priceSignature = (o: OrderChoice) => (isOjol(o) ? 'ojol' : 'normal')

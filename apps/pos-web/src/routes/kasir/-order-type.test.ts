@@ -75,6 +75,8 @@ describe('order type at the till (design 76)', () => {
 
   it('asks pos-api for a new price only when ojol is chosen or left', () => {
     expect(priceSignature({ ...NO_ORDER, type: 'dine_in', tableLabel: '5' })).toBe(priceSignature({ ...NO_ORDER, type: 'takeaway' }))
-    expect(priceSignature({ ...NO_ORDER, type: 'ojol' })).not.toBe(priceSignature({ ...NO_ORDER, type: 'takeaway' }))
+    expect(priceSignature({ ...NO_ORDER, type: 'ojol', app: 'gofood' })).not.toBe(priceSignature({ ...NO_ORDER, type: 'takeaway' }))
+    // Ojol without its app yet prices as normal; picking the app asks for the ojol quote.
+    expect(priceSignature({ ...NO_ORDER, type: 'ojol' })).toBe(priceSignature({ ...NO_ORDER, type: 'takeaway' }))
   })
 })
