@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   creditsText,
   dayLabel,
+  draftOfPart,
+  parseDraft,
+  recordedAs,
   failureOf,
   MAX_CHATS,
   MAX_CONVERSATION_CHARS,
@@ -38,7 +41,7 @@ describe('Asisten POS screen logic (design 73)', () => {
   })
 
   it('reads the quota: off, empty, low at 20 credits and below, ok', () => {
-    const q = (availableCredits: number, enabled = true) => ({ enabled, availableCredits, freeCreditsMonthly: 30 })
+    const q = (availableCredits: number, enabled = true) => ({ enabled, writeEnabled: false, availableCredits, freeCreditsMonthly: 30 })
     expect(quotaState(q(100, false))).toBe('off')
     expect(quotaState(q(0))).toBe('empty')
     expect(quotaState(q(20))).toBe('low')
@@ -99,5 +102,32 @@ describe('Asisten POS screen logic (design 73)', () => {
     expect(dayLabel(now - 3_600_000, now)).toBe('Hari ini')
     expect(dayLabel(now - 86_400_000, now)).toBe('Kemarin')
     expect(dayLabel(Date.parse('2026-12-07T05:00:00Z'), now)).toMatch(/7/)
+  })
+})
+
+describe('drafts (A3)', () => {
+  const raw = {
+    id: '11111111-1111-4111-8111-111111111111',
+    tool: 'record_expense',
+    title: 'Catat pengeluaran ini?',
+    rows: [{ label: 'Jumlah', value: 'Rp25.000' }, { label: 1, value: 'x' }],
+    status: 'pending',
+    message: null,
+  }
+  it('reads a draft from a finished tool step only, dropping malformed rows', () => {
+    expect(draftOfPart({ state: 'input-available', output: { draft: raw } })).toBeNull()
+    expect(draftOfPart({ state: 'output-available', output: { error: 'x' } })).toBeNull()
+    const d = draftOfPart({ state: 'output-available', output: { draft: raw } })
+    expect(d?.rows).toEqual([{ label: 'Jumlah', value: 'Rp25.000' }])
+    expect(parseDraft({ ...raw, status: 'weird' })?.status).toBe('pending')
+    expect(parseDraft({ id: 1 })).toBeNull()
+  })
+  it('names who records it: the assistant and the person', () => {
+    expect(recordedAs('Rina', false)).toBe('Asisten POS (Rina)')
+    expect(recordedAs(null, true)).toBe('Asisten POS (Pemilik)')
+    expect(recordedAs('  ', false)).toBe('Asisten POS (Staf)')
+  })
+  it('labels the drafting steps in everyday words', () => {
+    expect(stepLabel('record_expense')).toBe('Menyusun draf pengeluaran')
   })
 })

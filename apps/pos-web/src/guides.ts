@@ -281,6 +281,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Membaca untuk laporan dan stok, Mencatat untuk penjualan dan data baru.',
     'Menyalakan Mencatat butuh PIN pemilik setiap kali.',
   ),
+  '/pengaturan/asisten-pos': screen(
+    'Asisten POS',
+    'Nyalakan Mencatat agar asisten bisa menyiapkan pengeluaran, produk, voucher dan pelanggan baru.',
+    'Catatan baru tersimpan setelah orang yang bertanya menekan Simpan.',
+  ),
   '/pengaturan/keamanan': screen(
     'Keamanan',
     'Atur PIN untuk menyetujui pembatalan struk dan diskon besar.',

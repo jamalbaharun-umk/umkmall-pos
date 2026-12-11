@@ -1,9 +1,11 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
+  jsonb,
   text,
   timestamp,
   uniqueIndex,
@@ -103,5 +105,54 @@ export const aiCreditLedger = pos
         .on(t.tenantId, t.ref)
         .where(sql`${t.kind} = 'usage'`),
     ],
+  )
+  .enableRLS();
+
+// The owner's "Mencatat" switch for Asisten POS (A3, design 73 rule): off (no row) means the assistant only reads.
+// On lets any staff member make drafts with the tools their own permissions allow; nothing is saved without their tap.
+export const assistantSettings = pos
+  .table('assistant_settings', {
+    tenantId: uuid('tenant_id')
+      .primaryKey()
+      .references(() => tenants.id, { onDelete: 'restrict' }),
+    writeEnabled: boolean('write_enabled').notNull().default(false),
+    updatedAt: updatedAt(),
+  })
+  .enableRLS();
+
+export const ASSISTANT_DRAFT_STATUSES = [
+  'pending', // shown as a card, waiting for Simpan or Batal
+  'saving', // Simpan was tapped and the route is being called
+  'saved',
+  'cancelled',
+  'failed', // the route refused it (nothing was written)
+] as const;
+
+// A write the assistant prepared (A3). Only the person who asked can save it, by tapping Simpan: the model never
+// saves. `input` is what will be sent to the route; `view` is the card the screen shows (labels and values).
+export const assistantDrafts = pos
+  .table(
+    'assistant_drafts',
+    {
+      id: id(),
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      actorKind: text('actor_kind', { enum: ['owner', 'cashier'] }).notNull(),
+      actorId: text('actor_id').notNull(),
+      tool: text('tool').notNull(),
+      input: jsonb('input').notNull(),
+      view: jsonb('view').notNull(),
+      status: text('status', { enum: ASSISTANT_DRAFT_STATUSES })
+        .notNull()
+        .default('pending'),
+      // The created row's id once saved; the route's refusal, in its own words, once failed.
+      resultRef: text('result_ref'),
+      message: text('message'),
+      savingAt: timestamp('saving_at', { withTimezone: true }),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [index('assistant_drafts_tenant_idx').on(t.tenantId, t.createdAt)],
   )
   .enableRLS();

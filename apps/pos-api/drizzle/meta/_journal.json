@@ -638,6 +638,13 @@
       "when": 1796963162981,
       "tag": "0090_menu_options",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796964482503,
+      "tag": "0091_assistant_drafts",
+      "breakpoints": true
     }
   ]
 }

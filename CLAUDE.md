@@ -209,6 +209,12 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   server error) is free (design 73); a finished turn pays the tokens the provider reported; a turn the person stops
   pays its finished steps plus an estimate of the cut-off one (prompt and words so far, 3 characters a token). A hold
   is charged once: the usage row's `ref` is the hold id, unique per store.
+- **Writes are drafts** (A3, plan [2026-12-11-004](docs/plans/2026-12-11-004-feat-umk-1924-assistant-drafts-plan.md),
+  `src/assistant/writes.ts`, `drafts.service.ts`): offered only with the owner's switch on (`assistant_settings`) and
+  the asker's permission; a write tool stores a draft and never writes. Only the asker's Simpan saves it, by claiming
+  it (`pending` -> `saving`) and then calling the route over loopback outside any transaction, with an
+  `assistant_saved` audit row. A new write tool is one entry in `WRITE_TOOLS` (permission, preview, save,
+  `idempotent` only when its route dedupes by key) plus its line in pos-web's `STEP_LABELS` and `DRAFT_PLACES`.
 - **Before go-live:** the privacy policy and consent must say that questions, and the store's product, customer and
   staff names in tool answers, are sent to the AI provider (Anthropic or the router's model host).
 
