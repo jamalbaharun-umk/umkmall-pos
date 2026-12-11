@@ -15,6 +15,7 @@ import { Route as PanduanRouteImport } from './routes/panduan'
 import { Route as AsistenIndexRouteImport } from './routes/asisten/index'
 import { Route as AsistenChatRouteImport } from './routes/asisten/chat'
 import { Route as AsistenKuotaRouteImport } from './routes/asisten/kuota'
+import { Route as AsistenOtomatisRouteImport } from './routes/asisten/otomatis'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogCategoriesRouteImport } from './routes/catalog/categories'
 import { Route as KasTokoIndexRouteImport } from './routes/kas-toko/index'
@@ -45,6 +46,7 @@ import { Route as PembelianIdRouteImport } from './routes/pembelian/$id'
 import { Route as PembelianBaruRouteImport } from './routes/pembelian/baru'
 import { Route as PengaturanIndexRouteImport } from './routes/pengaturan/index'
 import { Route as PengaturanAsistenRouteImport } from './routes/pengaturan/asisten'
+import { Route as PengaturanAsistenOtomatisRouteImport } from './routes/pengaturan/asisten-otomatis'
 import { Route as PengaturanAsistenPosRouteImport } from './routes/pengaturan/asisten-pos'
 import { Route as PengaturanKeamananRouteImport } from './routes/pengaturan/keamanan'
 import { Route as PengaturanLogAktivitasRouteImport } from './routes/pengaturan/log-aktivitas'
@@ -124,6 +126,11 @@ const AsistenChatRoute = AsistenChatRouteImport.update({
 const AsistenKuotaRoute = AsistenKuotaRouteImport.update({
   id: '/asisten/kuota',
   path: '/asisten/kuota',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AsistenOtomatisRoute = AsistenOtomatisRouteImport.update({
+  id: '/asisten/otomatis',
+  path: '/asisten/otomatis',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogIndexRoute = CatalogIndexRouteImport.update({
@@ -277,6 +284,12 @@ const PengaturanAsistenRoute = PengaturanAsistenRouteImport.update({
   path: '/pengaturan/asisten',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PengaturanAsistenOtomatisRoute =
+  PengaturanAsistenOtomatisRouteImport.update({
+    id: '/pengaturan/asisten-otomatis',
+    path: '/pengaturan/asisten-otomatis',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PengaturanAsistenPosRoute = PengaturanAsistenPosRouteImport.update({
   id: '/pengaturan/asisten-pos',
   path: '/pengaturan/asisten-pos',
@@ -538,6 +551,7 @@ export interface FileRoutesByFullPath {
   '/panduan': typeof PanduanRoute
   '/asisten/chat': typeof AsistenChatRoute
   '/asisten/kuota': typeof AsistenKuotaRoute
+  '/asisten/otomatis': typeof AsistenOtomatisRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -557,6 +571,7 @@ export interface FileRoutesByFullPath {
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
+  '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
@@ -626,6 +641,7 @@ export interface FileRoutesByTo {
   '/panduan': typeof PanduanRoute
   '/asisten/chat': typeof AsistenChatRoute
   '/asisten/kuota': typeof AsistenKuotaRoute
+  '/asisten/otomatis': typeof AsistenOtomatisRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -645,6 +661,7 @@ export interface FileRoutesByTo {
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
+  '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
@@ -715,6 +732,7 @@ export interface FileRoutesById {
   '/panduan': typeof PanduanRoute
   '/asisten/chat': typeof AsistenChatRoute
   '/asisten/kuota': typeof AsistenKuotaRoute
+  '/asisten/otomatis': typeof AsistenOtomatisRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -734,6 +752,7 @@ export interface FileRoutesById {
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
+  '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
@@ -805,6 +824,7 @@ export interface FileRouteTypes {
     | '/panduan'
     | '/asisten/chat'
     | '/asisten/kuota'
+    | '/asisten/otomatis'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -824,6 +844,7 @@ export interface FileRouteTypes {
     | '/pembelian/$id'
     | '/pembelian/baru'
     | '/pengaturan/asisten'
+    | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
@@ -893,6 +914,7 @@ export interface FileRouteTypes {
     | '/panduan'
     | '/asisten/chat'
     | '/asisten/kuota'
+    | '/asisten/otomatis'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -912,6 +934,7 @@ export interface FileRouteTypes {
     | '/pembelian/$id'
     | '/pembelian/baru'
     | '/pengaturan/asisten'
+    | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
@@ -981,6 +1004,7 @@ export interface FileRouteTypes {
     | '/panduan'
     | '/asisten/chat'
     | '/asisten/kuota'
+    | '/asisten/otomatis'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -1000,6 +1024,7 @@ export interface FileRouteTypes {
     | '/pembelian/$id'
     | '/pembelian/baru'
     | '/pengaturan/asisten'
+    | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
     | '/pengaturan/keamanan'
     | '/pengaturan/log-aktivitas'
@@ -1070,6 +1095,7 @@ export interface RootRouteChildren {
   PanduanRoute: typeof PanduanRoute
   AsistenChatRoute: typeof AsistenChatRoute
   AsistenKuotaRoute: typeof AsistenKuotaRoute
+  AsistenOtomatisRoute: typeof AsistenOtomatisRoute
   CatalogCategoriesRoute: typeof CatalogCategoriesRoute
   KasTokoSetoranRoute: typeof KasTokoSetoranRoute
   KasirKasLaciRoute: typeof KasirKasLaciRoute
@@ -1089,6 +1115,7 @@ export interface RootRouteChildren {
   PembelianIdRoute: typeof PembelianIdRoute
   PembelianBaruRoute: typeof PembelianBaruRoute
   PengaturanAsistenRoute: typeof PengaturanAsistenRoute
+  PengaturanAsistenOtomatisRoute: typeof PengaturanAsistenOtomatisRoute
   PengaturanAsistenPosRoute: typeof PengaturanAsistenPosRoute
   PengaturanKeamananRoute: typeof PengaturanKeamananRoute
   PengaturanLogAktivitasRoute: typeof PengaturanLogAktivitasRoute
@@ -1195,6 +1222,13 @@ declare module '@tanstack/react-router' {
       path: '/asisten/kuota'
       fullPath: '/asisten/kuota'
       preLoaderRoute: typeof AsistenKuotaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/asisten/otomatis': {
+      id: '/asisten/otomatis'
+      path: '/asisten/otomatis'
+      fullPath: '/asisten/otomatis'
+      preLoaderRoute: typeof AsistenOtomatisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalog/': {
@@ -1405,6 +1439,13 @@ declare module '@tanstack/react-router' {
       path: '/pengaturan/asisten'
       fullPath: '/pengaturan/asisten'
       preLoaderRoute: typeof PengaturanAsistenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan/asisten-otomatis': {
+      id: '/pengaturan/asisten-otomatis'
+      path: '/pengaturan/asisten-otomatis'
+      fullPath: '/pengaturan/asisten-otomatis'
+      preLoaderRoute: typeof PengaturanAsistenOtomatisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pengaturan/asisten-pos': {
@@ -1766,6 +1807,7 @@ const rootRouteChildren: RootRouteChildren = {
   PanduanRoute: PanduanRoute,
   AsistenChatRoute: AsistenChatRoute,
   AsistenKuotaRoute: AsistenKuotaRoute,
+  AsistenOtomatisRoute: AsistenOtomatisRoute,
   CatalogCategoriesRoute: CatalogCategoriesRoute,
   KasTokoSetoranRoute: KasTokoSetoranRoute,
   KasirKasLaciRoute: KasirKasLaciRoute,
@@ -1785,6 +1827,7 @@ const rootRouteChildren: RootRouteChildren = {
   PembelianIdRoute: PembelianIdRoute,
   PembelianBaruRoute: PembelianBaruRoute,
   PengaturanAsistenRoute: PengaturanAsistenRoute,
+  PengaturanAsistenOtomatisRoute: PengaturanAsistenOtomatisRoute,
   PengaturanAsistenPosRoute: PengaturanAsistenPosRoute,
   PengaturanKeamananRoute: PengaturanKeamananRoute,
   PengaturanLogAktivitasRoute: PengaturanLogAktivitasRoute,

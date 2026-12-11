@@ -286,6 +286,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Nyalakan Mencatat agar asisten bisa menyiapkan pengeluaran, produk, voucher dan pelanggan baru.',
     'Catatan baru tersimpan setelah orang yang bertanya menekan Simpan.',
   ),
+  '/pengaturan/asisten-otomatis': screen(
+    'Asisten otomatis',
+    'Nyalakan ringkasan pagi, peringatan usaha dan ide promo; awalnya semua mati.',
+    'Batas kredit per bulan menghentikan asisten otomatis; 20 kredit selalu disisakan untuk tanya jawab.',
+  ),
   '/pengaturan/keamanan': screen(
     'Keamanan',
     'Atur PIN untuk menyetujui pembatalan struk dan diskon besar.',
