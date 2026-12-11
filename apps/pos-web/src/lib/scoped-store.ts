@@ -4,7 +4,13 @@ import type { Store } from './outbox'
 // signal keeps its form (R9 a7-05). They are kept per signed-in
 // actor (a phone shared by two logins never shows one login's customers to the other) and wiped at sign-out.
 
-const SCOPED_PREFIXES = ['pos.member-picker.v1', 'pos.member-credit.v1', 'pos.till-warm.v1', 'pos.recipe-draft.v1']
+const SCOPED_PREFIXES = [
+  'pos.member-picker.v1',
+  'pos.member-credit.v1',
+  'pos.till-warm.v1',
+  'pos.recipe-draft.v1',
+  'pos.assistant-chats.v1',
+]
 const SEP = '::'
 
 /** `store` with every key tied to `actorId`; nothing (no cache at all) for a blank actor or no storage. */

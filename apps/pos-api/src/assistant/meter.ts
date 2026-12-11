@@ -93,7 +93,18 @@ export function metered(
     get supportedUrls() {
       return model.supportedUrls;
     },
-    doGenerate: (options) => model.doGenerate(options),
+    // Not used by the chat (it streams), but metered all the same so no call can spend tokens that are not charged.
+    async doGenerate(options) {
+      const step = meter.open(JSON.stringify(options.prompt).length);
+      try {
+        const result = await model.doGenerate(options);
+        meter.finish(step, result.usage);
+        return result;
+      } catch (err) {
+        step.failed = true;
+        throw err;
+      }
+    },
     async doStream(options) {
       const step = meter.open(JSON.stringify(options.prompt).length);
       let result: Awaited<ReturnType<LanguageModelV4['doStream']>>;

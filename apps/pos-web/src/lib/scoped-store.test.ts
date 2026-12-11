@@ -29,6 +29,7 @@ describe('scopedStore', () => {
     m.set('pos.member-picker.v1', 'old')
     m.set('pos.member-credit.v1::a', 'x')
     m.set('pos.till-warm.v1::b', '1')
+    m.set('pos.assistant-chats.v1::a', '[]')
     m.set('pos.sale-outbox.v1', 'queue')
     clearOfflineCaches(s)
     expect([...m.keys()]).toEqual(['pos.sale-outbox.v1'])

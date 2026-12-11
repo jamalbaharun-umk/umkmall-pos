@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as KeluarRouteImport } from './routes/keluar'
 import { Route as PanduanRouteImport } from './routes/panduan'
+import { Route as AsistenIndexRouteImport } from './routes/asisten/index'
+import { Route as AsistenChatRouteImport } from './routes/asisten/chat'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogCategoriesRouteImport } from './routes/catalog/categories'
 import { Route as KasTokoIndexRouteImport } from './routes/kas-toko/index'
@@ -105,6 +107,16 @@ const KeluarRoute = KeluarRouteImport.update({
 const PanduanRoute = PanduanRouteImport.update({
   id: '/panduan',
   path: '/panduan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AsistenIndexRoute = AsistenIndexRouteImport.update({
+  id: '/asisten/',
+  path: '/asisten/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AsistenChatRoute = AsistenChatRouteImport.update({
+  id: '/asisten/chat',
+  path: '/asisten/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogIndexRoute = CatalogIndexRouteImport.update({
@@ -512,6 +524,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/keluar': typeof KeluarRoute
   '/panduan': typeof PanduanRoute
+  '/asisten/chat': typeof AsistenChatRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -549,6 +562,7 @@ export interface FileRoutesByFullPath {
   '/staf/perangkat': typeof StafPerangkatRoute
   '/stok-opname/$id': typeof StokOpnameIdRoute
   '/stok-opname/baru': typeof StokOpnameBaruRoute
+  '/asisten/': typeof AsistenIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/kas-toko/': typeof KasTokoIndexRoute
   '/kasir/': typeof KasirIndexRoute
@@ -596,6 +610,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/keluar': typeof KeluarRoute
   '/panduan': typeof PanduanRoute
+  '/asisten/chat': typeof AsistenChatRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -633,6 +648,7 @@ export interface FileRoutesByTo {
   '/staf/perangkat': typeof StafPerangkatRoute
   '/stok-opname/$id': typeof StokOpnameIdRoute
   '/stok-opname/baru': typeof StokOpnameBaruRoute
+  '/asisten': typeof AsistenIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/kas-toko': typeof KasTokoIndexRoute
   '/kasir': typeof KasirIndexRoute
@@ -681,6 +697,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/keluar': typeof KeluarRoute
   '/panduan': typeof PanduanRoute
+  '/asisten/chat': typeof AsistenChatRoute
   '/catalog/categories': typeof CatalogCategoriesRoute
   '/kas-toko/setoran': typeof KasTokoSetoranRoute
   '/kasir/kas-laci': typeof KasirKasLaciRoute
@@ -718,6 +735,7 @@ export interface FileRoutesById {
   '/staf/perangkat': typeof StafPerangkatRoute
   '/stok-opname/$id': typeof StokOpnameIdRoute
   '/stok-opname/baru': typeof StokOpnameBaruRoute
+  '/asisten/': typeof AsistenIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/kas-toko/': typeof KasTokoIndexRoute
   '/kasir/': typeof KasirIndexRoute
@@ -767,6 +785,7 @@ export interface FileRouteTypes {
     | '/'
     | '/keluar'
     | '/panduan'
+    | '/asisten/chat'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -804,6 +823,7 @@ export interface FileRouteTypes {
     | '/staf/perangkat'
     | '/stok-opname/$id'
     | '/stok-opname/baru'
+    | '/asisten/'
     | '/catalog/'
     | '/kas-toko/'
     | '/kasir/'
@@ -851,6 +871,7 @@ export interface FileRouteTypes {
     | '/'
     | '/keluar'
     | '/panduan'
+    | '/asisten/chat'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -888,6 +909,7 @@ export interface FileRouteTypes {
     | '/staf/perangkat'
     | '/stok-opname/$id'
     | '/stok-opname/baru'
+    | '/asisten'
     | '/catalog'
     | '/kas-toko'
     | '/kasir'
@@ -935,6 +957,7 @@ export interface FileRouteTypes {
     | '/'
     | '/keluar'
     | '/panduan'
+    | '/asisten/chat'
     | '/catalog/categories'
     | '/kas-toko/setoran'
     | '/kasir/kas-laci'
@@ -972,6 +995,7 @@ export interface FileRouteTypes {
     | '/staf/perangkat'
     | '/stok-opname/$id'
     | '/stok-opname/baru'
+    | '/asisten/'
     | '/catalog/'
     | '/kas-toko/'
     | '/kasir/'
@@ -1020,6 +1044,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   KeluarRoute: typeof KeluarRoute
   PanduanRoute: typeof PanduanRoute
+  AsistenChatRoute: typeof AsistenChatRoute
   CatalogCategoriesRoute: typeof CatalogCategoriesRoute
   KasTokoSetoranRoute: typeof KasTokoSetoranRoute
   KasirKasLaciRoute: typeof KasirKasLaciRoute
@@ -1057,6 +1082,7 @@ export interface RootRouteChildren {
   StafPerangkatRoute: typeof StafPerangkatRoute
   StokOpnameIdRoute: typeof StokOpnameIdRoute
   StokOpnameBaruRoute: typeof StokOpnameBaruRoute
+  AsistenIndexRoute: typeof AsistenIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   KasTokoIndexRoute: typeof KasTokoIndexRoute
   KasirIndexRoute: typeof KasirIndexRoute
@@ -1122,6 +1148,20 @@ declare module '@tanstack/react-router' {
       path: '/panduan'
       fullPath: '/panduan'
       preLoaderRoute: typeof PanduanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/asisten/': {
+      id: '/asisten/'
+      path: '/asisten'
+      fullPath: '/asisten/'
+      preLoaderRoute: typeof AsistenIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/asisten/chat': {
+      id: '/asisten/chat'
+      path: '/asisten/chat'
+      fullPath: '/asisten/chat'
+      preLoaderRoute: typeof AsistenChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalog/': {
@@ -1684,6 +1724,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   KeluarRoute: KeluarRoute,
   PanduanRoute: PanduanRoute,
+  AsistenChatRoute: AsistenChatRoute,
   CatalogCategoriesRoute: CatalogCategoriesRoute,
   KasTokoSetoranRoute: KasTokoSetoranRoute,
   KasirKasLaciRoute: KasirKasLaciRoute,
@@ -1721,6 +1762,7 @@ const rootRouteChildren: RootRouteChildren = {
   StafPerangkatRoute: StafPerangkatRoute,
   StokOpnameIdRoute: StokOpnameIdRoute,
   StokOpnameBaruRoute: StokOpnameBaruRoute,
+  AsistenIndexRoute: AsistenIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   KasTokoIndexRoute: KasTokoIndexRoute,
   KasirIndexRoute: KasirIndexRoute,

@@ -13,9 +13,11 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.200",
     "@tanstack/react-router": "^1.168.0",
     "@tanstack/react-start": "^1.167.0",
     "@umkmall/ui": "*",
+    "ai": "^7.1.4",
     "barcode-detector": "3.2.3",
     "lucide-react": "^0.446.0",
     "qrcode-generator": "^2.0.4",
