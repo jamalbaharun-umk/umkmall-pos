@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { BarChart, Button, DonutChart, StatTile, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
+import { BarChart, Button, DonutChart, StatTile, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@lapak/ui'
 import { Panel } from '@/components/page'
 import { LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadRun } from './-api'

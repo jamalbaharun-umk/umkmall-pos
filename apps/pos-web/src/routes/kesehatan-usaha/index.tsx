@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Card } from '@umkmall/ui/compositions'
+import { Card } from '@lapak/ui/compositions'
 import {
   Alert,
   Badge,
@@ -14,7 +14,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { useRef, useState, type ReactNode } from 'react'
 import { useIsOwner } from '@/components/shell'
 import { Empty, Panel } from '@/components/page'

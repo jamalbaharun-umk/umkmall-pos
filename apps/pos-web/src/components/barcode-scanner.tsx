@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, Icon, Spinner, Switch, TextField } from '@umkmall/ui'
+import { Alert, Button, Dialog, Icon, Spinner, Switch, TextField } from '@lapak/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { notifySuccess, showError } from '@/lib/feedback'

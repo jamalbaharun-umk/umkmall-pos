@@ -1,4 +1,4 @@
-import { Alert, Button } from '@umkmall/ui'
+import { Alert, Button } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { rupiah } from '@/components/pos-page'
 import { ActionRow } from '@/components/action-row'

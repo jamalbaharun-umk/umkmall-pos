@@ -1,4 +1,4 @@
-import { Alert, Button, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, TextField } from '@lapak/ui/primitives'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'

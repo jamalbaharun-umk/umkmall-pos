@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@lapak/ui/primitives'
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { notifySuccess } from '@/lib/feedback'

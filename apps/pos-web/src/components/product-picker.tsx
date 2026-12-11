@@ -1,5 +1,5 @@
-import { Select } from '@umkmall/ui'
-import { Button } from '@umkmall/ui/primitives'
+import { Select } from '@lapak/ui'
+import { Button } from '@lapak/ui/primitives'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { searchStockProducts } from '../routes/pembelian/-api'
 import { latestOnly, PICKER_DEBOUNCE_MS, pickerOptions, remember, type PickerProduct, type PickerUse } from '../lib/product-search'

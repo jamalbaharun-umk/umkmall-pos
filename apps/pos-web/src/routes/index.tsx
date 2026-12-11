@@ -1,4 +1,4 @@
-import { Alert, Button } from '@umkmall/ui/primitives'
+import { Alert, Button } from '@lapak/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { useEffect, useRef, type ReactNode } from 'react'

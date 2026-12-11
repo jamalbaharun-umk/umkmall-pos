@@ -1,4 +1,4 @@
-import { Badge } from '@umkmall/ui'
+import { Badge } from '@lapak/ui'
 
 const STATUS = {
   draft: ['Belum datang', 'warning'],

@@ -1,4 +1,4 @@
-import { Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui/primitives'
+import { Button, Icon, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@lapak/ui/primitives'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'

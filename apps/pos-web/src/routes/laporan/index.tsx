@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Card } from '@umkmall/ui/compositions'
+import { Card } from '@lapak/ui/compositions'
 import { useCan } from '@/components/shell'
 import { loadSettings, REPORT_FORBIDDEN } from './-api'
 import { REPORTS } from './-reports'

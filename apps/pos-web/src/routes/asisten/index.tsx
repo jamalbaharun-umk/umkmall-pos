@@ -10,7 +10,7 @@ import {
   ChatSendButton,
   ChatThread,
   Icon,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'

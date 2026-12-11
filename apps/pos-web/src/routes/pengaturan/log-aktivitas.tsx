@@ -1,4 +1,4 @@
-import { Badge, Button, Icon, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
+import { Badge, Button, Icon, Select, Skeleton, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@lapak/ui'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useState } from 'react'
 import { ListPager } from '@/components/list-pager'

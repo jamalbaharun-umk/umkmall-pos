@@ -1,6 +1,6 @@
 import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note'
 import { MoneyPreview } from '@/components/money-shortcuts'
-import { Alert, Button, CheckBox, Icon, Select, Switch, TextField, Upload, toast } from '@umkmall/ui/primitives'
+import { Alert, Button, CheckBox, Icon, Select, Switch, TextField, Upload, toast } from '@lapak/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'

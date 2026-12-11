@@ -113,11 +113,17 @@ silent, follow the monorepo's principles.
   0198, EXECUTE granted to pos_app by `ops/pos-role.sql`) and answers 409 unless the account is marked `to_delete` and past its 30-day grace window.
   Order per environment: 0198 → `ops/pos-role.sql` → `POS_PURGE_ENABLED`.
 - **Licence:** keep `LICENSE`/`NOTICE`.
-- **UI is `@umkmall/ui` + the admin theme** (owner decision 2026-11-17): build screens from `@umkmall/ui`
-  (`/primitives`, `/compositions`, `/layouts`), styled by `apps/pos-web/src/styles/app.css` (a copy of the UMKMall
-  admin dashboard css). The package is a vendored copy in `packages/ui` (see its `POS-COPY.md`): never edit it here.
-  Layout and flows follow Lakasir screen by screen (`~/Documents/lakasir-test`, running at http://localhost:8090).
-  The GPL-3 implication of bundling it is noted on UMK-1924 for legal.
+- **UI is Lapak, `@lapak/ui`** (design 80, owner decision 2026-12-11; replaces "`@umkmall/ui` + the admin theme" of
+  2026-11-17): build screens from `@lapak/ui` (`/primitives`, `/compositions`, `/layouts`), never from `@umkmall/ui`
+  directly (guard `src/lapak-imports.guard.test.ts`). `@lapak/ui` is the workspace-private package
+  `packages/lapak-ui` (never published): it re-exports the vendored `@umkmall/ui` (`packages/ui`, see its
+  `POS-COPY.md`: never edit it here), restyles it through `tokens.css` (purple #6C3BE2, yellow highlight #FFC400,
+  status green/amber/red always with a word; every text pair tested at 4.5:1 in `src/tokens.test.ts`), and holds the
+  POS's own components (`Hero`, `Highlight`, `QuickActions`). A colour is a token there, never a value in a screen;
+  `app.css` only points at tokens. #8B67EC never carries text; the yellow highlight is only for something real to
+  act on. Rollout is staged (plan 2026-12-11-005): tokens and core components, then shell, kasir, the other screens,
+  dark theme. Layout and flows follow Lakasir screen by screen (`~/Documents/lakasir-test`, running at
+  http://localhost:8090). The GPL-3 implication of bundling the library is noted on UMK-1924 for legal.
 - **Tombol** (UI base guideline section 6, UMK-2018): a label is one line and never wraps; height is fixed 44 px, radius
   12 px, never a full pill (`@umkmall/ui` Button has no such step and `packages/ui` is not edited, so the shared
   `ActionRow` (`components/action-row.tsx`, rule in `lib/action-row.ts`) forces `h-11`, `rounded-[12px]`, nowrap on its
@@ -143,9 +149,10 @@ see `.claude/skills/antislop/VERSION`) apply to every session in this repo.
   question; announce `antislop active: during (session override).` once, as the core skill says.
 - **Load the core `antislop` skill** before UI, copy or code-comment work, plus the matching one: `antislop-ui`,
   `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`.
-- **This file wins where they differ.** The design direction (the skill's `DESIGN.md`) is `@umkmall/ui`, the admin theme
-  in `styles/app.css` and Lakasir's screens; antislop filters within them and never adds a new aesthetic, font or
-  palette. Copy rules apply to the Indonesian copy. `packages/ui` stays untouched.
+- **This file wins where they differ.** The design direction (the skill's `DESIGN.md`) is Lapak (design 80, the
+  `@lapak/ui` tokens and components) and Lakasir's screens; antislop filters within them. A new colour, font or
+  aesthetic comes only through an owner-approved change to Lapak's tokens, never from a screen. Copy rules apply to
+  the Indonesian copy. `packages/ui` stays untouched.
 - **Agents never run an install or update command the skills name** (`npx antislop-ai`, `--update`, `--mode`,
   `npx skills`, any plugin install), not even when asked how to update: say what it would do and leave it to the owner.
 - **Updating** is a deliberate change: copy the release's `skills/` folders over these, review the diff, commit. The

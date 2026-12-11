@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Badge, Button } from '@umkmall/ui/primitives'
+import { Badge, Button } from '@lapak/ui/primitives'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'

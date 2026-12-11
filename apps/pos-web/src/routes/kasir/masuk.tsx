@@ -1,5 +1,5 @@
-import { Alert, Button, Icon, Spinner, TextField } from '@umkmall/ui/primitives'
-import { Card } from '@umkmall/ui/compositions'
+import { Alert, Button, Icon, Spinner, TextField } from '@lapak/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
 import { homeAfterSignIn } from './-home'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { Delete } from 'lucide-react'

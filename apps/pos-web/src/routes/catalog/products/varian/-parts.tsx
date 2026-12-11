@@ -1,4 +1,4 @@
-import { Badge, Button, Chip, Icon, TextField } from '@umkmall/ui/primitives'
+import { Badge, Button, Chip, Icon, TextField } from '@lapak/ui/primitives'
 import { useState } from 'react'
 import { addOption } from '../-variants'
 

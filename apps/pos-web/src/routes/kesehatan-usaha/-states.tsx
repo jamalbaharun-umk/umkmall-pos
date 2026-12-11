@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { Button, Skeleton } from '@umkmall/ui/primitives'
+import { Button, Skeleton } from '@lapak/ui/primitives'
 import { Empty, Panel } from '@/components/page'
 import { looksOffline } from '@/lib/offline-error'
 import { REPORT_FORBIDDEN } from '../laporan/-api'

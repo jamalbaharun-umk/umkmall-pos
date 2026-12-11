@@ -1,4 +1,4 @@
-import { Icon, SelectionCard } from '@umkmall/ui/primitives'
+import { Icon, SelectionCard } from '@lapak/ui/primitives'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { LayoutTemplate, Calculator } from 'lucide-react'
 import { NoAccess, Page, Panel } from '@/components/page'

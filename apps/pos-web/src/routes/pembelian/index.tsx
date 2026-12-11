@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
 import { type DebtSummary, loadOrders, type OrderSearch, type OrderSummary } from './-api'

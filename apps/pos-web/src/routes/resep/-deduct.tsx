@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { Alert, Button, SegmentedControl } from '@umkmall/ui'
+import { Alert, Button, SegmentedControl } from '@lapak/ui'
 import { useRef, useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import { useConfirm } from '@/components/pos-page'

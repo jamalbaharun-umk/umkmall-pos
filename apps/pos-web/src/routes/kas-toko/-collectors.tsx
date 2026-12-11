@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocalPager } from '@/components/list-pager'
 import { Empty, rupiah } from '@/components/pos-page'

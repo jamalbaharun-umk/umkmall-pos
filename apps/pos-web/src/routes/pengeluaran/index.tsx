@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Badge, Button, SegmentedControl } from '@umkmall/ui/primitives'
-import { Card } from '@umkmall/ui/compositions'
+import { Badge, Button, SegmentedControl } from '@lapak/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
 import { Empty, Page, PageError, PageLoading, Panel } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { ListPager } from '@/components/list-pager'

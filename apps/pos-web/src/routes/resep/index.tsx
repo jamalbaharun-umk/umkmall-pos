@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Badge, BarChart, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui'
+import { Badge, BarChart, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@lapak/ui'
 import { useEffect, useState } from 'react'
 import { ListPager } from '@/components/list-pager'
 import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'

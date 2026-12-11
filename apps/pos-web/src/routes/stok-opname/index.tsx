@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { Empty, formatDate, LoadError, Page, Pending } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
 import { loadOpnames, type OpnameSearch } from '../pembelian/-api'

@@ -1,4 +1,4 @@
-import { Alert, Skeleton, Switch } from '@umkmall/ui/primitives'
+import { Alert, Skeleton, Switch } from '@lapak/ui/primitives'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Page, Panel } from '@/components/page'

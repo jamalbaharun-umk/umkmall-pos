@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, CheckBox, Icon, Select, Stepper, Switch, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, CheckBox, Icon, Select, Stepper, Switch, TextField } from '@lapak/ui/primitives'
 import { createFileRoute, isRedirect, useRouter } from '@tanstack/react-router'
 import { listResource, saveResource, type PaymentMethod } from '../pelanggan/-api'
 import { useEffect, useRef, useState } from 'react'

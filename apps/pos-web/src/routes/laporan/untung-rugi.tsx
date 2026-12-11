@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Alert, ProgressBar, SegmentedControl } from '@umkmall/ui/primitives'
-import { Card } from '@umkmall/ui/compositions'
+import { Alert, ProgressBar, SegmentedControl } from '@lapak/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
 import { Empty, Panel } from '@/components/page'
 import { ReportVisuals } from '@/components/report-visual'
 import { CsvButton } from './-csv-button'

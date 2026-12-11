@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, OtpInput, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Dialog, OtpInput, TextField } from '@lapak/ui/primitives'
 import { useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'

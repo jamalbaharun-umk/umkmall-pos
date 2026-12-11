@@ -1,4 +1,4 @@
-import { Alert, Button } from '@umkmall/ui'
+import { Alert, Button } from '@lapak/ui'
 import { useEffect, useState } from 'react'
 import { tabStore } from '../../lib/outbox'
 import { dismissOtherDevice, keptOtherDevice, otherDeviceBanner } from './-other-device'

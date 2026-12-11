@@ -1,5 +1,5 @@
-import { Alert, Badge, Button, Select, Switch, TextField, Upload } from '@umkmall/ui/primitives'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@umkmall/ui/compositions'
+import { Alert, Badge, Button, Select, Switch, TextField, Upload } from '@lapak/ui/primitives'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@lapak/ui/compositions'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { SCROLL_TABS } from '@/lib/scroll-row'
