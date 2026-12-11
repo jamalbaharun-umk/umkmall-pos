@@ -1428,14 +1428,11 @@ export class SalesService {
       restaurantOf(db, tenantId),
     ]);
     const byId = new Map(rows.map((r) => [r.id, r]));
-    // Design 74: with "Pilihan menu" off (or the mode off) the till does not ask, so a menu item's groups neither
-    // apply nor are required; its data stays. A paket's slots always apply: they say what the paket holds.
+    // Design 74: with "Pilihan menu" off (or the mode off) the till does not ask, so a menu item's groups are not
+    // required; options sent anyway (a sale rung up offline while it was on) are still taken and priced, never refused.
+    // A paket's slots are always required: they say what the paket holds.
     const menuOn = resto.enabled && resto.menuOptions;
-    const optionGroups = new Map(
-      [...allGroups].filter(
-        ([pid]) => menuOn || byId.get(pid)?.type === 'bundle',
-      ),
-    );
+    const optionGroups = allGroups;
     const missing = ids.filter((pid) => !byId.has(pid));
     if (missing.length)
       throw fail(
@@ -1477,6 +1474,7 @@ export class SalesService {
         lines[i].options ?? [],
         q.unitQty,
         `lines.${i}.options`,
+        menuOn || byId.get(lines[i].productId)?.type === 'bundle',
       );
       return {
         ...q,

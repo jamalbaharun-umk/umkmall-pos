@@ -314,7 +314,7 @@ describe('menu options and line notes (UMK-2385)', () => {
       expect(lines.find((l) => l.name === 'Es Teh')!.options).toEqual([]);
     });
 
-    it('neither asks nor takes choices while Pilihan menu is off (design 74), and keeps them for later', async () => {
+    it('does not ask for choices while Pilihan menu is off (design 74), still takes ones sent, and keeps them for later', async () => {
       const s = await shop();
       await put(s.auth, '/restaurant/settings', { menuOptions: false }).expect(
         200,
@@ -324,13 +324,14 @@ describe('menu options and line notes (UMK-2385)', () => {
         lines: [{ productId: s.mie, qty: 1 }],
         paid: 50_000,
       }).expect(201);
+      // A sale rung up offline while the switch was on keeps its choice and its price, never refused from the outbox.
       const sent = await sell(s.auth, {
         lines: [
-          { productId: s.mie, qty: 1, options: [s.opt(s.level, 'Level 0')] },
+          { productId: s.mie, qty: 1, options: [s.opt(s.level, 'Level 5')] },
         ],
         paid: 50_000,
-      }).expect(422);
-      expect(sent.body.errors['lines.0.options']).toBeDefined();
+      }).expect(201);
+      expect(sent.body.total).toBe(16_000);
       // The groups are kept: on again, the choice is required again.
       await put(s.auth, '/restaurant/settings', { menuOptions: true }).expect(
         200,

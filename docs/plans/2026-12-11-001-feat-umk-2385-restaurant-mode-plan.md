@@ -200,8 +200,9 @@ Screens for what RM1, RM2 and RM7 serve. Rulings:
   mana?". The dashboard shows "Siapkan toko makan minum" from `GET /restaurant/setup`, linking only to screens that
   exist.
 - **R21 A switched-off feature asks nothing.** With the mode or Pilihan menu off, the till does not ask a product's
-  groups and the sale ignores them (a paket still asks for its slots): `SalesService.price` reads the settings. Data is
-  kept. `GET /catalog/option-groups` also answers `products` (each product's group ids, in order) so the till needs one
+  groups and the sale requires none (a paket still requires its slots): `SalesService.price` reads the settings. Options
+  sent anyway are still taken and priced, like an order type (PR 291), so a sale rung up offline while the switch was on
+  is never refused from the outbox. Data is kept. `GET /catalog/option-groups` also answers `products` (each product's group ids, in order) so the till needs one
   call.
 - **R22 Choices at the till.** Both tills open the same sheet for a product with groups; a required group is filled
   before the line is added; sold-out choices are listed, not offered. A line's key holds its choices and note, so the
@@ -216,8 +217,8 @@ Definition of Done:
 
 - [test] pos-web unit tests for `-restaurant.ts`, `-menu-options.ts` (cart keys, sheet rules, both tills render the
   sheet, revert-red: the helper till without it fails) and `-menu-groups.ts` (wording, round trip, field errors).
-- [test] pos-api: `menu-options.e2e-spec.ts` "neither asks nor takes choices while Pilihan menu is off" (revert-red:
-  without the settings check the sale asks for the group).
+- [test] pos-api: `menu-options.e2e-spec.ts` "does not ask for choices while Pilihan menu is off, still takes ones sent"
+  (revert-red: without the settings check the sale asks for the group).
 - [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): settings and the dashboard card, the till's sheet
   with a required choice, a priced choice and a note, the product page's group editor; the onboarding spec picks a
   business type first.
