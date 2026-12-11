@@ -1,4 +1,4 @@
-import { Button } from '@umkmall/ui/primitives'
+import { Button } from '@lapak/ui/primitives'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { notifySuccess } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'

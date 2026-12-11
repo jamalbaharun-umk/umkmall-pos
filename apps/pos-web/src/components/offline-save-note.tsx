@@ -1,4 +1,4 @@
-import { Alert } from '@umkmall/ui/primitives'
+import { Alert } from '@lapak/ui/primitives'
 import { useEffect, useState } from 'react'
 
 /** True while the browser says there is a network. Starts true on the server and until mounted. */

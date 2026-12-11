@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
   Text,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { loadShift } from '../-shift-api'
 import { directionLabel, drawerRowText, drawerRows, entryKindLabel, signedAmount, type LedgerEntry } from '../-shift-helpers'

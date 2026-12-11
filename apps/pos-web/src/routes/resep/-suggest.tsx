@@ -1,4 +1,4 @@
-import { Alert, BarChart, Button, Skeleton, TextField } from '@umkmall/ui'
+import { Alert, BarChart, Button, Skeleton, TextField } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'

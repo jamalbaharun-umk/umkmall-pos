@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Badge, BarChart, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@umkmall/ui'
+import { Badge, BarChart, Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TextField } from '@lapak/ui'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'

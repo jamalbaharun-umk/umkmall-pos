@@ -1,4 +1,4 @@
-import { Button, TextField } from '@umkmall/ui/primitives'
+import { Button, TextField } from '@lapak/ui/primitives'
 import { createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'

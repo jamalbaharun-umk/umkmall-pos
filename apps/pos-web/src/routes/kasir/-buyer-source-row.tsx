@@ -1,4 +1,4 @@
-import { Button, Dialog, Icon } from '@umkmall/ui/primitives'
+import { Button, Dialog, Icon } from '@lapak/ui/primitives'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { BUYER_SOURCE_LABEL, BUYER_SOURCES, rowChosen, ROW_EMPTY, toggleSource, type BuyerSource } from './-buyer-source'
 

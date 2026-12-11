@@ -1,4 +1,4 @@
-import { Button, Dialog } from '@umkmall/ui/primitives'
+import { Button, Dialog } from '@lapak/ui/primitives'
 import { useRef, useState, type ReactNode } from 'react'
 import { showError, type FailureLike } from '@/lib/feedback'
 import { ActionRow } from '@/components/action-row'

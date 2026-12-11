@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, Select, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Dialog, Select, TextField } from '@lapak/ui/primitives'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { rupiah } from '@/components/page'
 import { notifySuccess, showError } from '@/lib/feedback'

@@ -1,4 +1,4 @@
-import { Select, TextField } from '@umkmall/ui'
+import { Select, TextField } from '@lapak/ui'
 import type { FieldErrors } from '@/components/pos-page'
 import { formatMoneyInput } from '@/lib/money-input'
 import { type PackUnit, perBaseText } from './-pack'

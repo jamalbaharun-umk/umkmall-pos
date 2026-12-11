@@ -1,4 +1,4 @@
-import { Badge, Button, SelectionCard } from '@umkmall/ui/primitives'
+import { Badge, Button, SelectionCard } from '@lapak/ui/primitives'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'

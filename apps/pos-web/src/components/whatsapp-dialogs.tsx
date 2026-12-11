@@ -1,5 +1,5 @@
 import { useNavigate, getRouteApi } from '@tanstack/react-router'
-import { Alert, Button, Dialog, Skeleton, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Dialog, Skeleton, TextField } from '@lapak/ui/primitives'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import type { Me } from '@/components/shell'

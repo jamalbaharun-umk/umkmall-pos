@@ -1,4 +1,4 @@
-import { Chip } from '@umkmall/ui/primitives'
+import { Chip } from '@lapak/ui/primitives'
 import { MONEY_HINT, appendUnit, readMoney } from '@/lib/money-input'
 import { rupiah } from '@/components/pos-page'
 

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { Card } from '@umkmall/ui'
-import { Badge, Icon } from '@umkmall/ui/primitives'
+import { Card } from '@lapak/ui'
+import { Badge, Icon } from '@lapak/ui/primitives'
 import type { ReceivableSummary } from '../pelanggan/-api'
 import { Empty, formatDay, Page, rupiah } from '../pelanggan/-ui'
 import { collectorRows } from './-collector-rows'

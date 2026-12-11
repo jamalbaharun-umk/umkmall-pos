@@ -1,4 +1,4 @@
-import { Alert } from '@umkmall/ui'
+import { Alert } from '@lapak/ui'
 import type { ReactNode } from 'react'
 import { notifySuccess, showError, type ErrorContext } from '../lib/feedback'
 import type { IllustrationKind, IllustrationSize } from './illustration'

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Button } from '@umkmall/ui'
+import { Button } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'

@@ -1,4 +1,4 @@
-import { Button, Dialog, Icon } from '@umkmall/ui/primitives'
+import { Button, Dialog, Icon } from '@lapak/ui/primitives'
 import { useSyncExternalStore } from 'react'
 import { dismissError, errorDialogState, subscribeErrorDialog } from '@/lib/feedback'
 import { ActionRow } from '@/components/action-row'

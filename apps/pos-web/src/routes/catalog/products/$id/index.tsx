@@ -1,5 +1,5 @@
-import { Badge, Button, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui/primitives'
-import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from '@umkmall/ui/compositions'
+import { Badge, Button, Icon, Menu, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@lapak/ui/primitives'
+import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from '@lapak/ui/compositions'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import { REASON } from '../-stock-reasons'

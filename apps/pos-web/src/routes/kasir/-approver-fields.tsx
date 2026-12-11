@@ -1,4 +1,4 @@
-import { Alert, Button, Select, Spinner, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Select, Spinner, TextField } from '@lapak/ui/primitives'
 import { Link } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useCan, useIsOwner } from '@/components/shell'

@@ -1,4 +1,4 @@
-import { Chip, TextField } from '@umkmall/ui/primitives'
+import { Chip, TextField } from '@lapak/ui/primitives'
 import type { Category } from './-api'
 import { categoryHint } from './-category-hint'
 

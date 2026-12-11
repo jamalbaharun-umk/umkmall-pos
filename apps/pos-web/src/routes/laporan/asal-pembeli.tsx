@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Button, SegmentedControl } from '@umkmall/ui/primitives'
-import { Card } from '@umkmall/ui/compositions'
+import { Button, SegmentedControl } from '@lapak/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
 import { Empty, Panel } from '@/components/page'
 import { useCan } from '@/components/shell'
 import { PdfButton } from './-pdf-button'

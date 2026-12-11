@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
-import { Card } from '@umkmall/ui/compositions'
+import { Card } from '@lapak/ui/compositions'
 import {
   Button,
   CheckBox,
@@ -15,7 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { ActionRow } from '@/components/action-row'
 import { useLocalPager } from '@/components/list-pager'
 import { Empty, Panel } from '@/components/page'

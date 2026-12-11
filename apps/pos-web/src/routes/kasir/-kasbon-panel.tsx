@@ -1,4 +1,4 @@
-import { Alert, Button, Spinner, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Spinner, TextField } from '@lapak/ui/primitives'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'

@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { Alert, Button, Dialog, TextField } from '@umkmall/ui'
+import { Alert, Button, Dialog, TextField } from '@lapak/ui'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { useSoloStatus } from '@/components/shell'

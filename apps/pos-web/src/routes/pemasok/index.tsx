@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useEffect, useState, type FormEvent, useRef } from 'react'
 import {
   act,
