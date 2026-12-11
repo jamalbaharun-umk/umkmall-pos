@@ -350,3 +350,29 @@ Definition of Done:
 - [cmd] lint, typecheck, test, build green.
 - [manual] on a real Sunmi V2/V3 once the app is built: receipt, ticket, drawer, Bluetooth and LAN printers.
 
+## RM8 (tenth PR): the Android app
+
+`apps/pos-android`, native Kotlin (owner: a WebView shell like Servana's Kasir Android, not Expo). Rulings:
+
+- **R41 One origin.** The app loads the POS address fixed at build time (`-PposUrl`, https for a release). Only that
+  origin stays in the WebView and only it may call `window.TokolioPrinter`; every other link opens outside. The bridge
+  checks the origin on every call, so a page the WebView was sent to cannot print or read the printers.
+- **R42 The app prints what it is given.** It encodes pos-web's lines as ESC/POS (alignment, bold, double size, feed,
+  cut), one queue per printer. Sunmi's built-in printer goes through Sunmi's printer service (paper state read first,
+  `no_paper` reported), Bluetooth through paired devices (SPP, Android 12's BLUETOOTH_CONNECT asked when needed), USB
+  through the first bulk OUT endpoint (Android asks the person once), network printers by raw TCP (9100 by default).
+  Each print records whether the printer answered, which the page shows as Terhubung or Terputus.
+- **R43 Printers stay on the device.** Kept in the app's own storage, never sent to pos-api; deleting the app forgets
+  them. No PIN, card or session is stored by the app; the session is pos-web's cookie in the WebView.
+- **R44 Distribution.** A signed APK from a direct link first (design 78's proposal), Play Store later. The CI job
+  `android` builds and tests the app only when it changes.
+
+Definition of Done:
+
+- [test] JVM unit tests `EscPosTest` (line styling and cut, drawer only when asked, ASCII, printer and job parsing, LAN
+  address).
+- [cmd] `./gradlew testDebugUnitTest lintDebug assembleDebug` green (lint: 0 errors).
+- [manual] on a Sunmi V2 or V3: install the debug APK pointed at pos-web, add the built-in printer, test print, a cash
+  sale prints the receipt and opens the drawer (T-series), kitchen tickets print; a Bluetooth printer and a network
+  printer on a tablet. Not done in this PR: no device in the build container.
+
