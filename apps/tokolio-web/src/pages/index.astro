@@ -1,0 +1,390 @@
+---
+import Base from '../layouts/Base.astro'
+import { APP_URL } from '../lib/site'
+
+// Every figure on this page is from the demo shop (Toko Sari Makmur) and is labelled "Contoh".
+// Connector status: say "Segera" until the connector has run with real keys (plan section 8).
+const connectors = [
+  { name: 'UMKMall Teman AI', note: 'Asisten UMKMall membaca dan mencatat lewat koneksi MCP', ready: true },
+  { name: 'WhatsApp', note: 'Struk dan pengingat kasbon lewat tautan WhatsApp', ready: true },
+  { name: 'QRIS toko', note: 'QRIS statis milik toko di layar kasir', ready: true },
+  { name: 'Mesin EDC', note: 'Bayar debit dicatat per transaksi', ready: true },
+  { name: 'CSV dan PDF', note: 'Laporan untuk Excel, akuntan, atau bank', ready: true },
+  { name: 'QRIS dinamis', note: 'QR baru tiap transaksi, lunas tercatat sendiri', ready: false },
+  { name: 'Google Sheets', note: 'Laporan terkirim ke lembar kerja', ready: false },
+  { name: 'Gmail', note: 'Draf email ke pemasok, kamu yang kirim', ready: false },
+  { name: 'Google Drive', note: 'Simpan PDF laporan', ready: false },
+  { name: 'Google Kalender', note: 'Jatuh tempo kasbon dan pemasok', ready: false },
+  { name: 'Instagram dan Facebook', note: 'Draf posting promo, kamu yang terbitkan', ready: false },
+  { name: 'Canva', note: 'Desain promo dari data jualan', ready: false },
+]
+
+const health = [
+  { label: 'Hasil jualan', status: 'Sehat' },
+  { label: 'Untung per Rp100 jualan', status: 'Sehat' },
+  { label: 'Untung setelah biaya toko', status: 'Sehat' },
+  { label: 'Kasbon macet', status: 'Perlu perhatian' },
+  { label: 'Stok lama tidak laku', status: 'Sehat' },
+  { label: 'Hari mencatat jualan', status: 'Sehat' },
+  { label: 'Harga modal terisi', status: 'Sehat' },
+]
+
+const till = [
+  { title: 'Tetap jualan tanpa sinyal', body: 'Penjualan tunai, debit, dan kasbon disimpan di HP lalu terkirim sendiri saat sinyal kembali.' },
+  { title: 'Kasbon tercatat rapi', body: 'Nama, sisa utang, jatuh tempo, cicilan, dan pengingat sopan lewat WhatsApp.' },
+  { title: 'Pembatalan pakai PIN', body: 'Kasir tidak bisa membatalkan struk sendiri. Admin atau pemilik menyetujui dengan PIN dan alasan.' },
+  { title: 'Staf tanpa akun pemilik', body: 'Tiap orang punya PIN dan peran. HP kasir dipasangkan dengan kode 6 angka.' },
+  { title: 'Scan barcode', body: 'Pakai kamera HP atau scanner USB. Harga grosir dan dus terhitung sendiri.' },
+  { title: 'Teks besar', body: 'Bahasa sehari-hari dan ketik 20rb atau 1,5jt. Ramah untuk pemilik yang lebih senior.' },
+]
+
+const stories = [
+  {
+    kind: 'Warung makan',
+    q: 'Kenapa untung minggu ini lebih tipis?',
+    a: 'Harga telur naik dari Rp2.000 ke Rp2.600. Dasbor langsung menandai Nasi Goreng: modal per porsi naik 16,6%, dari Rp6.315 ke Rp7.365. Untuk tetap untung 60%, harga usulannya Rp18.500. Harga jual tetap kamu yang putuskan.',
+  },
+  {
+    kind: 'Kedai kopi',
+    q: 'Minuman mana yang untungnya paling kecil?',
+    a: 'Daftar resep membandingkan modal per gelas. Kopi Susu Gula Aren butuh Rp7.543 untuk kopi, susu, gula aren, gelas, dan sedotan. Dijual Rp15.000, untungnya di bawah 50%.',
+  },
+  {
+    kind: 'Bakery',
+    q: 'Sanggup terima pesanan besar besok?',
+    a: 'Pesanan 400 roti mentega. Rencana produksi 20 batch langsung menunjukkan tepung kurang 17.450 gram dan mentega 3.400 gram, lalu menawarkan 2 batch yang cukup dari stok sekarang.',
+  },
+]
+
+const statusClass: Record<string, string> = {
+  Sehat: 'bg-ok-soft text-ok',
+  'Perlu perhatian': 'bg-warn-soft text-warn',
+}
+---
+<Base
+  title="Tokolio"
+  description="Aplikasi kasir dengan hitung HPP, laporan keuangan, kesehatan usaha, dan asisten AI yang membaca data tokomu. Tetap jalan tanpa sinyal."
+>
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-16 sm:px-6 md:grid-cols-[1.05fr_1fr] md:pt-16 md:pb-24">
+      <div>
+        <p class="eyebrow">Kasir, HPP, keuangan, dan asisten AI</p>
+        <h1 class="mt-3 text-[38px] leading-[1.08] font-extrabold sm:text-[52px]">
+          Jualan, hitung modal, dan baca kondisi usaha dari satu aplikasi
+        </h1>
+        <p class="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-2 sm:text-[18px]">
+          Tokolio mencatat penjualan di kasir, menghitung modal per porsi dari resep, menyusun untung rugi, dan
+          punya asisten yang menjawab pertanyaan dari data tokomu sendiri. Bisa di HP, tablet, atau laptop.
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a href={`${APP_URL}/`} class="btn-primary h-12 px-6 text-[16px]">Coba gratis</a>
+          <a href="/kalkulator-hpp" class="btn-ghost h-12 px-6 text-[16px]">Hitung HPP sekarang</a>
+        </div>
+        <p class="mt-4 text-[14px] text-ink-2">Daftar dengan nomor WhatsApp.</p>
+      </div>
+      <div class="relative">
+        <div class="absolute inset-6 -z-10 rounded-[40px] bg-brand-tint"></div>
+        <img src="/brand/tokolio-scene.svg" alt="Ilustrasi toko dengan rak barang dan HP berisi aplikasi Tokolio" width="1360" height="1000" class="w-full" />
+        <div class="mt-3 grid grid-cols-2 gap-3 md:contents">
+        <div class="card p-3 shadow-xl shadow-brand/10 md:float md:absolute md:top-2 md:left-[-8px] md:w-[188px]">
+          <p class="text-[12px] text-ink-2">Modal 1 porsi · Contoh</p>
+          <p class="text-[20px] font-extrabold">Rp7.967</p>
+          <p class="text-[12px] text-ink-2">Harga usulan <span class="font-bold text-brand-deep">Rp20.000</span></p>
+        </div>
+        <div class="card p-3 shadow-xl shadow-brand/10 md:float md:absolute md:right-0 md:bottom-4 md:w-[200px] md:[animation-delay:-3s]">
+          <p class="text-[12px] text-ink-2">Kesehatan usaha · Contoh</p>
+          <p class="mt-1"><span class="rounded-full bg-ok-soft px-2 py-0.5 text-[13px] font-bold text-ok">Sehat</span></p>
+          <p class="mt-1 text-[12px] text-ink-2">6 dari 7 ukuran sehat</p>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Assistant -->
+  <section id="asisten" class="scroll-mt-20 bg-brand text-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-6 md:grid-cols-2">
+      <div class="reveal">
+        <p class="text-[13px] font-bold tracking-wide text-accent uppercase">Asisten AI</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Tanya asisten, jawabannya dari data tokomu</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-white/85">
+          Asisten Tokolio membaca penjualan, stok, resep, dan kasbon tokomu. Ada asisten khusus Kasir, Stok, Keuangan,
+          dan Promo yang saling berbagi konteks. Asisten UMKMall (Teman AI) juga bisa tersambung lewat koneksi MCP.
+        </p>
+        <ul class="mt-6 space-y-3 text-[16px]">
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent"></span><span><b>Tanya.</b> Menu paling laku, untung kemarin, stok yang hampir habis.</span></li>
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-white/70"></span><span><b>Catat.</b> Asisten menyiapkan draf pengeluaran, produk, atau voucher. Tersimpan hanya setelah kamu tekan Simpan.</span></li>
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-white/70"></span><span><b>Ingatkan.</b> Ringkasan pagi, peringatan stok dan kasbon, dan ide promo tiap Senin.</span></li>
+        </ul>
+        <p class="mt-6 text-[14px] text-white/75">Pemilik yang mengatur apa yang boleh dibaca dan dicatat asisten. Kasir hanya melihat yang boleh ia lihat.</p>
+      </div>
+      <div class="reveal" data-chat>
+        <div class="rounded-[24px] bg-white p-4 text-ink shadow-2xl shadow-black/20 sm:p-5">
+          <div class="flex items-center gap-2 border-b border-line pb-3">
+            <img src="/brand/tokolio-mark.svg" alt="" width="28" height="28" class="h-7 w-7" />
+            <p class="font-bold">Asisten Keuangan</p>
+            <span class="ml-auto text-[12px] text-ink-2">Contoh percakapan</span>
+          </div>
+          <div class="space-y-3 pt-4 text-[15px]">
+            <p class="chat-msg ml-auto max-w-[85%] rounded-[16px] rounded-br-[4px] bg-brand px-4 py-2.5 text-white">Menu apa yang untungnya paling tipis bulan ini?</p>
+            <div class="chat-msg max-w-[92%] rounded-[16px] rounded-bl-[4px] bg-paper px-4 py-3">
+              <p>Nasi Goreng. Modalnya naik jadi <b>Rp7.365</b> per porsi karena harga telur naik. Dengan harga Rp18.000, untungnya 59%.</p>
+              <p class="mt-2">Supaya kembali 60%, harga usulannya <b>Rp18.500</b>.</p>
+            </div>
+            <div class="chat-msg max-w-[92%] rounded-[16px] border border-brand-soft bg-brand-tint px-4 py-3">
+              <p class="text-[13px] font-bold text-brand-deep">Draf voucher</p>
+              <p class="mt-1">Diskon Rp2.000 untuk Es Teh, berlaku Sabtu dan Minggu.</p>
+              <div class="mt-3 flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
+                <span class="btn-primary h-11 text-[14px]">Simpan</span>
+                <span class="btn-ghost h-11 text-[14px]">Ubah dulu</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Connectors -->
+  <section id="koneksi" class="scroll-mt-20">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal max-w-2xl">
+        <p class="eyebrow">Koneksi</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Tersambung ke aplikasi yang sudah kamu pakai</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">
+          Data toko tidak berhenti di kasir. Sambungkan yang kamu perlu dan putuskan kapan saja dari halaman Koneksi.
+          Yang bertanda Segera sedang kami uji.
+        </p>
+      </div>
+      <ul class="reveal mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {connectors.map((c) => (
+          <li class="card flex items-start gap-3 p-4">
+            <span class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-tint text-[15px] font-extrabold text-brand-deep" aria-hidden="true">{c.name.slice(0, 1)}</span>
+            <div class="min-w-0">
+              <p class="flex flex-wrap items-center gap-2 font-bold">{c.name}<span class={c.ready ? 'tag-ready' : 'tag-soon'}>{c.ready ? 'Tersedia' : 'Segera'}</span></p>
+              <p class="mt-0.5 text-[14px] text-ink-2">{c.note}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- HPP -->
+  <section id="hpp" class="scroll-mt-20 border-y border-line bg-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2">
+      <div class="reveal order-2 md:order-1">
+        <div class="card overflow-hidden shadow-xl shadow-brand/5">
+          <div class="flex items-center justify-between bg-brand-deep px-5 py-4 text-white">
+            <p class="font-bold">Resep Nasi Goreng</p>
+            <p class="text-[13px] text-white/75">Contoh · 1 porsi</p>
+          </div>
+          <table class="w-full text-[15px]">
+            <tbody class="divide-y divide-line">
+              <tr><td class="px-5 py-2.5">Beras 150 gram</td><td class="px-5 py-2.5 text-right tabular-nums">Rp2.100</td></tr>
+              <tr><td class="px-5 py-2.5">Telur 1 butir</td><td class="px-5 py-2.5 text-right tabular-nums">Rp2.000</td></tr>
+              <tr><td class="px-5 py-2.5">Bumbu dan minyak, terbuang 10%</td><td class="px-5 py-2.5 text-right tabular-nums">Rp1.200</td></tr>
+              <tr><td class="px-5 py-2.5">Kotak dan sendok</td><td class="px-5 py-2.5 text-right tabular-nums">Rp1.000</td></tr>
+              <tr><td class="px-5 py-2.5">Tenaga kerja Rp50.000 per 30 porsi</td><td class="px-5 py-2.5 text-right tabular-nums">Rp1.667</td></tr>
+              <tr class="bg-paper font-bold"><td class="px-5 py-3">Modal 1 porsi</td><td class="px-5 py-3 text-right tabular-nums">Rp7.967</td></tr>
+            </tbody>
+          </table>
+          <div class="flex items-center justify-between gap-3 border-t border-line bg-accent-soft px-5 py-4">
+            <p class="text-[14px]">Harga usulan untuk untung 60%</p>
+            <p class="text-[20px] font-extrabold tabular-nums">Rp20.000</p>
+          </div>
+        </div>
+      </div>
+      <div class="reveal order-1 md:order-2">
+        <p class="eyebrow">Hitung HPP</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Tahu modal tiap porsi, sampai bumbu yang terbuang</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">
+          Susun resep dari bahan baku yang kamu beli per kg, liter, atau dus. Tokolio menghitung modal per porsi
+          dengan bahan terbuang, kemasan, dan tenaga kerja, lalu memberi harga usulan untuk untung yang kamu mau.
+        </p>
+        <ul class="mt-6 space-y-2 text-[16px]">
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand"></span>Sub-resep untuk sambal atau saus yang dipakai banyak menu</li>
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand"></span>Peringatan di dasbor saat harga bahan naik dan menu jadi kurang untung</li>
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand"></span>Catat produksi: bahan keluar dari stok, barang jadi masuk dengan modal sebenarnya</li>
+          <li class="flex gap-3"><span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand"></span>Menu yang terjual langsung mengurangi stok bahannya</li>
+        </ul>
+        <a href="/kalkulator-hpp" class="btn-primary mt-8">Coba Kalkulator HPP gratis</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Finance -->
+  <section id="keuangan" class="scroll-mt-20">
+    <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2">
+      <div class="reveal">
+        <p class="eyebrow">Biaya dan laporan keuangan</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Untung rugi tersusun sendiri dari catatan harian</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">
+          Penjualan, modal barang, pengeluaran toko, dan stok yang rusak atau hilang masuk ke satu laporan. Kamu
+          melihat untung sebenarnya, bukan hanya omzet.
+        </p>
+        <ul class="mt-6 grid gap-3 text-[15px] sm:grid-cols-2">
+          <li class="card p-4"><b class="block">Pengeluaran dan kas toko</b><span class="text-ink-2">Uang laci, setoran, dan biaya toko tercatat dengan alasan.</span></li>
+          <li class="card p-4"><b class="block">Susut stok</b><span class="text-ink-2">Barang rusak atau hilang tampil sebagai baris sendiri di untung rugi.</span></li>
+          <li class="card p-4"><b class="block">Kasbon per umur</b><span class="text-ink-2">Siapa yang telat bayar, berapa lama, dan berapa totalnya.</span></li>
+          <li class="card p-4"><b class="block">PDF, CSV, dan UMKMall</b><span class="text-ink-2">Unduh laporan, atau kirim ke Catatan Keuangan UMKMall.</span></li>
+        </ul>
+      </div>
+      <div class="reveal">
+        <div class="card p-5 shadow-xl shadow-brand/5 sm:p-6">
+          <div class="flex items-baseline justify-between">
+            <p class="font-bold">Untung rugi November</p>
+            <p class="text-[13px] text-ink-2">Contoh</p>
+          </div>
+          <dl class="mt-5 space-y-3 text-[15px]">
+            <div>
+              <div class="flex justify-between"><dt>Hasil jualan</dt><dd class="tabular-nums">Rp18.400.000</dd></div>
+              <div class="mt-1.5 h-2.5 rounded-full bg-brand"></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><dt>Modal barang terjual</dt><dd class="tabular-nums">Rp9.200.000</dd></div>
+              <div class="mt-1.5 h-2.5 w-1/2 rounded-full bg-brand-bright"></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><dt>Biaya toko</dt><dd class="tabular-nums">Rp4.100.000</dd></div>
+              <div class="mt-1.5 h-2.5 w-[22%] rounded-full bg-brand-soft"></div>
+            </div>
+            <div>
+              <div class="flex justify-between"><dt>Susut stok</dt><dd class="tabular-nums">Rp150.000</dd></div>
+              <div class="mt-1.5 h-2.5 w-[2%] min-w-2 rounded-full bg-bad"></div>
+            </div>
+          </dl>
+          <div class="mt-5 flex items-center justify-between rounded-[14px] bg-ok-soft px-4 py-3">
+            <p class="font-bold text-ok">Untung bersih</p>
+            <p class="text-[20px] font-extrabold text-ok tabular-nums">Rp4.950.000</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Business health -->
+  <section id="kesehatan" class="scroll-mt-20 border-y border-line bg-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 md:grid-cols-2">
+      <div class="reveal order-2 md:order-1">
+        <div class="card p-5 shadow-xl shadow-brand/5 sm:p-6">
+          <div class="flex items-baseline justify-between">
+            <p class="font-bold">Kesehatan usaha</p>
+            <p class="text-[13px] text-ink-2">Contoh · 12 bulan</p>
+          </div>
+          <ul class="mt-4 divide-y divide-line text-[15px]">
+            {health.map((h) => (
+              <li class="flex items-center justify-between gap-3 py-2.5">
+                <span>{h.label}</span>
+                <span class={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-bold ${statusClass[h.status]}`}>{h.status}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div class="reveal order-1 md:order-2">
+        <p class="eyebrow">Kesehatan usaha</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Cek kesehatan tokomu seperti cek tensi</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">
+          Tujuh ukuran dengan batas tertulis: jualan, untung, kasbon macet, stok lama, sampai seberapa rajin toko
+          mencatat. Tiap ukuran diberi status Sehat, Perlu perhatian, atau Perlu diperbaiki, dengan kata sehari-hari.
+        </p>
+        <div class="mt-6 rounded-[16px] border border-brand-soft bg-brand-tint p-4">
+          <p class="font-bold text-brand-deep">Rapor usaha dalam PDF</p>
+          <p class="mt-1 text-[15px]">Ringkasan 12 bulan dari catatan Tokolio, disusun agar mudah dibaca bank atau lembaga keuangan saat kamu mengajukan modal. Ini bukan skor kredit.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Till -->
+  <section id="kasir" class="scroll-mt-20">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal max-w-2xl">
+        <p class="eyebrow">Kasir</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Kasir yang kuat di toko sungguhan</h2>
+        <p class="mt-4 text-[17px] leading-relaxed text-ink-2">Dibuat untuk antrean ramai, sinyal yang putus, dan staf yang bergantian.</p>
+      </div>
+      <ul class="reveal mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {till.map((t, i) => (
+          <li class={`card p-5 ${i === 0 ? 'border-brand-soft bg-brand-tint' : ''}`}>
+            <p class="text-[17px] font-bold">{t.title}</p>
+            <p class="mt-2 text-[15px] leading-relaxed text-ink-2">{t.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Stories -->
+  <section class="border-t border-line bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <div class="reveal max-w-2xl">
+        <p class="eyebrow">Untuk usaha seperti apa</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Pertanyaan pemilik usaha, dijawab dengan angka</h2>
+        <p class="mt-4 text-[15px] text-ink-2">Contoh pemakaian dengan data toko demo.</p>
+      </div>
+      <div class="reveal mt-10 grid gap-4 md:grid-cols-3">
+        {stories.map((s) => (
+          <article class="card flex flex-col p-6">
+            <p class="eyebrow">{s.kind}</p>
+            <h3 class="mt-2 text-[20px] leading-snug font-extrabold">{s.q}</h3>
+            <p class="mt-3 text-[15px] leading-relaxed text-ink-2">{s.a}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="tanya" class="scroll-mt-20">
+    <div class="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+      <h2 class="reveal text-center text-[32px] leading-tight font-extrabold sm:text-[40px]">Pertanyaan yang sering ditanya</h2>
+      <div class="reveal mt-10 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white">
+        <details class="group p-5">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Apakah bisa dipakai tanpa internet?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Bisa untuk tunai, debit, dan kasbon. Penjualan disimpan di perangkat dan terkirim sendiri saat sinyal kembali. QRIS dinamis butuh sinyal.</p>
+        </details>
+        <details class="group p-5">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Perangkat apa yang dibutuhkan?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">HP Android, iPhone, tablet, atau laptop dengan browser. Tidak perlu memasang aplikasi dari toko aplikasi.</p>
+        </details>
+        <details class="group p-5">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Siapa yang bisa melihat data tokoku?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Kamu dan staf yang kamu beri akses, sesuai perannya. Asisten AI dan aplikasi lain hanya membaca data setelah kamu menyalakan koneksinya, dan bisa kamu putuskan kapan saja.</p>
+        </details>
+        <details class="group p-5">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Apa hubungan Tokolio dengan UMKMall?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Tokolio bagian dari ekosistem UMKMall. Masuknya dengan akun UMKMall lewat kode WhatsApp, dan angka tokomu bisa dipakai Teman AI serta Catatan Keuangan UMKMall bila kamu izinkan.</p>
+        </details>
+        <details class="group p-5">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Bagaimana kalau sudah punya daftar produk di Excel?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Simpan sebagai CSV lalu impor. Kamu juga bisa mulai dari template jenis usaha dan mengisi harga per kategori sekaligus.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Closing -->
+  <section class="px-4 pb-20 sm:px-6">
+    <div class="reveal mx-auto max-w-6xl overflow-hidden rounded-[32px] bg-brand-deep px-6 py-14 text-center text-white sm:px-12">
+      <img src="/brand/tokolio-mark.svg" alt="" width="56" height="56" class="mx-auto h-14 w-14" />
+      <h2 class="mx-auto mt-5 max-w-2xl text-[30px] leading-tight font-extrabold sm:text-[40px]">Mulai catat hari ini, lihat untungmu malam ini</h2>
+      <p class="mx-auto mt-4 max-w-xl text-[17px] text-white/85">Siapkan toko dari template jenis usaha dalam beberapa menit.</p>
+      <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <a href={`${APP_URL}/`} class="btn-accent h-12 w-full px-7 text-[16px] sm:w-auto">Coba gratis</a>
+        <a href="/harga" class="btn-on-brand h-12 w-full px-7 text-[16px] sm:w-auto">Lihat harga</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    [data-chat] .chat-msg { opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease, transform 0.5s ease; }
+    [data-chat].is-in .chat-msg { opacity: 1; transform: none; }
+    [data-chat].is-in .chat-msg:nth-child(2) { transition-delay: 0.7s; }
+    [data-chat].is-in .chat-msg:nth-child(3) { transition-delay: 1.5s; }
+  }
+</style>

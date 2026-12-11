@@ -1,0 +1,55 @@
+---
+import '../styles/site.css'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+
+interface Props {
+  title: string
+  description: string
+  /** Draft pages (privacy, terms) stay out of search engines until the real text is in. */
+  noindex?: boolean
+}
+const { title, description, noindex = false } = Astro.props
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const fullTitle = title === 'Tokolio' ? title : `${title} | Tokolio`
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#6C3BE2" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Tokolio" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/og-image.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a href="#isi" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn-primary">Lewati ke isi</a>
+    <Header />
+    <main id="isi"><slot /></main>
+    <Footer />
+    <script>
+      const els = document.querySelectorAll('.reveal')
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) }
+        }, { rootMargin: '0px 0px -10% 0px' })
+        els.forEach((el) => io.observe(el))
+      } else els.forEach((el) => el.classList.add('is-in'))
+    </script>
+  </body>
+</html>

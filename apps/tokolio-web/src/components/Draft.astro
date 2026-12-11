@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro'
+import { whatsappLink } from '../lib/site'
+interface Props { title: string; description: string }
+const { title, description } = Astro.props
+const wa = whatsappLink(`Halo Tokolio, saya mau tanya soal ${title.toLowerCase()}.`)
+---
+<Base title={title} description={description} noindex>
+  <section class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+    <h1 class="text-[34px] leading-tight font-extrabold sm:text-[42px]">{title}</h1>
+    <p class="mt-6 rounded-[16px] border border-line bg-white p-5 text-[16px] leading-relaxed">
+      Halaman ini sedang disusun bersama penasihat hukum kami dan terbit sebelum Tokolio dibuka untuk umum.
+      {wa ? <> Ada pertanyaan sekarang? <a class="font-bold text-brand underline" href={wa}>Tanya lewat WhatsApp</a>.</> : null}
+    </p>
+  </section>
+</Base>

@@ -20,9 +20,9 @@ the workspace-private package `@lapak/ui` (`packages/lapak-ui`, never published)
 
 | Stage | What | State |
 |---|---|---|
-| S1 | Tokens, the package, `Hero`, `Highlight`, `QuickActions`, every import moved to `@lapak/ui`, CLAUDE.md rule | this PR |
-| S2 | Shell: phone tab bar (at most five tabs) and home shortcuts built from `nav.ts` filtered by permission; sidebar active item filled purple; dashboard hero and highlight | next |
-| S3 | Kasir: rounded menu tiles with purple prices, the full-width purple cart bar | |
+| S1 | Tokens, the package, `Hero`, `Highlight`, `QuickActions`, every import moved to `@lapak/ui`, CLAUDE.md rule | merged (PR 294) |
+| S2 | Shell: phone tab bar (at most five tabs) and home shortcuts built from `nav.ts` filtered by permission; sidebar active item filled purple; dashboard hero and highlight | merged (PR 297) |
+| S3 | Kasir: rounded menu tiles with purple prices, the full-width purple cart bar | this PR |
 | S4 | Every other screen, Asisten POS (purple thinking dots, answers without bubbles) and Kesehatan usaha included | |
 | S5 | Dark theme (its own values, not inverted) and the per-device "Tampilan" picker: Terang, Gelap, Ikuti perangkat | |
 
@@ -44,6 +44,45 @@ both themes land together (antislop R-34). Until then the POS is light only, as 
   badges keep 4.5:1, now read through the Lapak tokens.
 - [cmd] `npm run lint && npm run typecheck && npm test && npm run build`.
 - [qa] Screens rendered from the build at 375 and 1280 px show the purple theme, illustrations in the new colours.
+
+## S2 Definition of Done
+
+- [test] `nav.test.ts`: a reader of reports gets the tabs Dasbor, Kasir, Produk, Laporan; a cashier Dasbor, Kasir,
+  Kasbon, Riwayat; a tab shows only when its NAV entry is visible; never more than four plus "Menu"; shortcuts follow
+  permission and route, four at most.
+- [test] `-dashboard/wording.test.ts`: the hero's change in words; the highlight picks overdue kasbon, then products
+  out, then products low, else nothing.
+- [test] `components.test.tsx`: the hero's detail line.
+- [cmd] lint, typecheck, tests and build of pos-web and @lapak/ui; browser e2e (75 tests, phone and desktop).
+- [qa] Dashboard at 375 px: purple field, shortcuts, yellow highlight, bottom tabs; at 1280 px the sidebar's current
+  screen is a filled purple row.
+
+Tab label: the first tab is "Dasbor", the screen's own title, where the design drew "Beranda", so the tab, the sidebar
+and the page heading say one word.
+
+## S3 Definition of Done
+
+- [test] `components.test.tsx`: `MenuTile` puts the name before the bold purple price, shows the cart count only
+  above zero, dims a sold-out tile and marks a blocked one `aria-disabled`; `CartBar` is one purple bar, count left and
+  amount right, and a disabled pay dims only its own half.
+- [test] e2e `till.spec.ts` (phone): two taps give "Lihat pesanan, 2 item" on the bar and "Bayar Rp10.000" opens the
+  payment sheet.
+- [cmd] lint, typecheck, tests and build of pos-web and @lapak/ui; browser e2e (phone and desktop).
+- [qa] Till at a phone width: 16 px rounded tiles with a soft shadow, name then purple price, purple bar at the bottom;
+  at 1280 px the same tiles beside the cart.
+
+Notes: the tiles and the bar are `@lapak/ui` components (`MenuTile`, `CartBar`), so the variant tile and the product
+tile are one card. The bar is two buttons in one bar (count shows the order, which sits below the products on a phone;
+the amount opens payment), not an action pair. `--lapak-shadow-tap` is the one tap shadow. `packages/ui/tokens.css`
+defines `--radius-2xl: 24` without a unit, which makes Tailwind's `rounded-2xl` draw square corners wherever it is
+used in pos-web (also the library Dialog's default `rounded-t-2xl`, so every sheet had square corners); app.css now
+sets `--radius-xs`, `--radius-2xl` and `--radius-3xl` inline with a unit (guard `styles/radius.guard.test.ts`).
+
+Payment method picker (owner 2026-12-11: "contek" the web-ordering checkout's payment options): the segmented control
+of the pay sheet becomes `MethodCards` (`routes/kasir/-method-cards.tsx`): a card per method with a purple glyph tile,
+the name and, from `sm`, one line on what the method does; the chosen card is tinted with a purple ring; native radios
+named by the method. Two to a row at every width, so the keypad keeps its place at 360x640; more than four methods on a
+phone keep the one-row dropdown (g68f-01).
 
 ## Files
 

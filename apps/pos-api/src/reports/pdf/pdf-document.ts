@@ -103,8 +103,8 @@ export class PdfBuilder {
       },
       info: {
         Title: meta.title,
-        Author: 'UMKMall POS',
-        Creator: 'UMKMall POS',
+        Author: 'Tokolio',
+        Creator: 'Tokolio',
       },
       compress: true,
     });
@@ -522,7 +522,7 @@ export class PdfBuilder {
         .stroke(LINE);
       d.font('Body').fontSize(7.5).fillColor(MUTED);
       this.fonts.text(
-        `Dicetak ${this.meta.generatedAt} oleh ${this.meta.actorName} · UMKMall POS`,
+        `Dicetak ${this.meta.generatedAt} oleh ${this.meta.actorName} · Tokolio`,
         this.left,
         py,
         { width: this.width * 0.75, lineBreak: false, ellipsis: true },

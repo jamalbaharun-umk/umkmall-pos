@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Hero, Highlight, QuickActions } from '.'
+import { CartBar, Hero, Highlight, MenuTile, QuickActions } from '.'
 
 describe('Hero', () => {
   it('names its region by the label and shows the value', () => {
@@ -15,6 +15,9 @@ describe('Hero', () => {
     expect(html).toContain('lapak-pill')
     expect(html).toContain('aria-hidden="true"')
     expect(html).toContain('rounded-b-ds-2xl')
+  })
+  it('adds the detail line only when given', () => {
+    expect(renderToStaticMarkup(<Hero label="a" value="b" detail="Kemarin: Rp0" />)).toContain('Kemarin: Rp0')
   })
 })
 
@@ -51,5 +54,47 @@ describe('QuickActions', () => {
     const Link = ({ href, children }: { href: string; children: React.ReactNode }) => <b data-to={href}>{children}</b>
     const html = renderToStaticMarkup(<QuickActions label="x" items={items} linkComponent={Link} />)
     expect(html).toContain('data-to="/piutang"')
+  })
+})
+
+describe('MenuTile', () => {
+  const base = { name: 'Es Kopi Susu', price: 'Rp18.000', label: 'Tambah Es Kopi Susu', onClick: () => {} }
+  it('puts the name before the bold purple price and names the button', () => {
+    const html = renderToStaticMarkup(<MenuTile {...base} priceNote="/ gelas" />)
+    expect(html.indexOf('Es Kopi Susu</span>')).toBeLessThan(html.indexOf('Rp18.000'))
+    expect(html).toContain('aria-label="Tambah Es Kopi Susu"')
+    expect(html).toContain('font-bold text-[rgb(var(--text-default-brand))]')
+    expect(html).toContain('/ gelas')
+    expect(html).toContain('rounded-[16px]')
+    expect(html).toContain('lapak-shadow-tap')
+  })
+  it('shows the cart count only above zero, through the given badge', () => {
+    const badge = (n: number) => <b>{`x${n}`}</b>
+    expect(renderToStaticMarkup(<MenuTile {...base} count={0} countBadge={badge} />)).not.toContain('x0')
+    expect(renderToStaticMarkup(<MenuTile {...base} count={2} countBadge={badge} />)).toContain('x2')
+  })
+  it('dims a sold out tile and marks a blocked one unavailable', () => {
+    expect(renderToStaticMarkup(<MenuTile {...base} dimmed />)).toContain('opacity-55')
+    const blocked = renderToStaticMarkup(<MenuTile {...base} blocked />)
+    expect(blocked).toContain('aria-disabled="true"')
+    expect(blocked).toContain('surface-default-secondary')
+    expect(renderToStaticMarkup(<MenuTile {...base} />)).not.toContain('aria-disabled')
+  })
+})
+
+describe('CartBar', () => {
+  it('is one purple bar with the count on the left and the pay amount on the right', () => {
+    const html = renderToStaticMarkup(
+      <CartBar items="2 item" itemsLabel="Lihat pesanan, 2 item" onItems={() => {}} pay="Bayar Rp38.000" onPay={() => {}} />,
+    )
+    expect(html).toContain('surface-default-brand')
+    expect(html).toContain('lapak-on-brand')
+    expect(html.indexOf('2 item')).toBeLessThan(html.indexOf('Bayar Rp38.000'))
+    expect(html).toContain('aria-label="Lihat pesanan, 2 item"')
+    expect(html).toContain('min-h-13')
+  })
+  it('disables only the pay half', () => {
+    const html = renderToStaticMarkup(<CartBar items="1 item" onItems={() => {}} pay="Bayar Rp5.000" onPay={() => {}} payDisabled />)
+    expect(html.match(/disabled=""/g)).toHaveLength(1)
   })
 })

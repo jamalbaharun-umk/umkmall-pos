@@ -517,7 +517,7 @@ export function buildHealthPdf(
     `Versi definisi / Definitions version: ${r.definitionsVersion}.`,
     'File terlampir / Attached files: rapor-usaha.json (semua angka) dan laba-rugi.csv (laba rugi per bulan), dengan angka yang sama dengan halaman ini.',
     sealed
-      ? 'Segel digital UMKMall POS: bila isi file ini diubah setelah dibuat, segelnya tidak berlaku lagi. Segel menunjukkan asal file, bukan audit angka. / Digital seal: any change after creation breaks it. It shows origin, not an audit.'
+      ? 'Segel digital Tokolio: bila isi file ini diubah setelah dibuat, segelnya tidak berlaku lagi. Segel menunjukkan asal file, bukan audit angka. / Digital seal: any change after creation breaks it. It shows origin, not an audit.'
       : 'File ini tanpa segel digital. / This file carries no digital seal.',
   ])
     b.note(line);

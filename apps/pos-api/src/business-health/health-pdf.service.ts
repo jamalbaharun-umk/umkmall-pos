@@ -110,7 +110,7 @@ export class HealthPdfService {
                 addSealPlaceholder(doc, {
                   reason: `Rapor usaha ${docId} dari catatan POS`,
                   location: 'Indonesia',
-                  name: 'UMKMall POS',
+                  name: 'Tokolio',
                 })
             : undefined,
         );
