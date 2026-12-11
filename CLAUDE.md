@@ -186,6 +186,20 @@ usage record and provenance on every tool.
   Catatan Keuangan: receipts only, stable entry ids.
 - **HPP import sends `cogs`, never UMKMall's `hpp`** (which adds allocated fixed costs, booked as expenses here).
 
+## Asisten POS (in-POS AI assistant)
+
+Plan [2026-12-11-001](docs/plans/2026-12-11-001-feat-umk-1924-assistant-provider-quota-plan.md). Mastra, self-hosted
+inside pos-api (`src/assistant/`); chat UI with AI SDK `useChat`, rendered with `@umkmall/ui` (no AI Elements, no
+other screen moves to AI SDK). Teman AI's MCP stays as it is.
+
+- **Provider switch:** `AI_PROVIDER` (`off` default, `anthropic`, `router`: any OpenAI-compatible router, OpenRouter by
+  default). Each provider has its own model and price variables, so a switch is one variable and a restart. Keys
+  (`ANTHROPIC_API_KEY`, `AI_ROUTER_TOKEN`) are read only in `config.ts` and `src/assistant/model.ts` (guard test).
+- **Quota is credits** (`pos.ai_credit_*`): counted from the real tokens times the model's list price, rounded up;
+  free monthly credits first, then paid; every change locks the store's `ai_credit_accounts` row and writes its
+  ledger row in the same transaction; never below zero. A model call holds credits first (`QuotaService.hold`, 402
+  `quota_exhausted`) and is charged after (`settle`), or released when it fails.
+
 ## payment-api (UMK-1991)
 
 `apps/payment-api` is the one service that records payments and, later, talks to a payment gateway (PG). Plan:

@@ -387,6 +387,13 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     // ...and a helper's sale under it (sales.helper_session_id references it: the purge orders the deletes).
     await admin`update pos.sales set actor_kind = 'helper', helper_session_id = ${handover.id}
                 where id = (select id from pos.sales where tenant_id = ${s.tenantId} order by created_at limit 1)`;
+    // Asisten POS (plan 2026-12-11-001): the quota account with its grant row, and a running call's hold.
+    await http()
+      .get('/assistant/quota')
+      .set('Authorization', s.auth)
+      .expect(200);
+    await admin`insert into pos.ai_credit_holds (tenant_id, actor_kind, actor_id, credits, expires_at)
+      values (${s.tenantId}, 'owner', ${s.userId}, 3, now() + interval '10 minutes')`;
     // UMK-2132: a production run of the recipe above (production_runs, production_run_lines, a production batch).
     await post('/stock/opening', {
       productId: milk.body.id,

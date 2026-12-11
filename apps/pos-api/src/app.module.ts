@@ -1,5 +1,6 @@
 import { AgentModule } from './agent/agent.module';
 import { AnalyticsModule } from './analytics/analytics';
+import { AssistantModule } from './assistant/assistant.controller';
 import { AuditModule } from './audit/audit.controller';
 import { Module } from '@nestjs/common';
 import { VoidPins } from './void/void-pin';
@@ -83,6 +84,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     GuidesModule,
     ProductionModule,
     HelperModule,
+    AssistantModule,
   ],
   controllers: [HealthController, TenancyController, AuthController],
   providers: [

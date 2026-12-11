@@ -8,6 +8,10 @@ const flag = z
   .default('false')
   .transform((v) => v === 'true' || v === '1');
 
+// "input/output" USD per million tokens, for example "2/10" or "0.1/0.5" (parsed by src/assistant/credits.ts).
+const PRICE = /^\d{1,4}(\.\d{1,6})?\/\d{1,4}(\.\d{1,6})?$/;
+const isPrice = (v: string | undefined) => v !== undefined && PRICE.test(v);
+
 const EnvSchema = z
   .object({
     DATABASE_URL: z.string().url(),
@@ -90,6 +94,55 @@ const EnvSchema = z
     // certificate), base64, and its passphrase. Unset = the PDF says it carries no seal. Never logged.
     POS_PDF_SEAL_P12: z.preprocess(blankIsUnset, z.string().min(1).optional()),
     POS_PDF_SEAL_PASSPHRASE: z.string().default(''),
+    // Asisten POS (plan 2026-12-11-001): which model provider answers the in-POS assistant. `off` (default) = the
+    // assistant is off. `anthropic` = Claude through Anthropic's API (ANTHROPIC_API_KEY). `router` = any model router
+    // with an OpenAI-compatible API (OpenRouter by default, AI_ROUTER_URL + AI_ROUTER_TOKEN). Both sets may be filled at
+    // once, so switching back and forth is one variable and a restart. Keys are read only here and in
+    // src/assistant/model.ts (guard test), and never logged.
+    AI_PROVIDER: z.preprocess(
+      blankIsUnset,
+      z.enum(['off', 'anthropic', 'router']).default('off'),
+    ),
+    ANTHROPIC_API_KEY: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    ANTHROPIC_MODEL_CHAT: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).default('claude-sonnet-5-5'),
+    ),
+    ANTHROPIC_MODEL_LIGHT: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).default('claude-haiku-5-5'),
+    ),
+    // USD per million tokens, "input/output", the list prices of the two models above (credits are counted from them).
+    ANTHROPIC_PRICE_CHAT: z.preprocess(
+      blankIsUnset,
+      z.string().default('2/10'),
+    ),
+    ANTHROPIC_PRICE_LIGHT: z.preprocess(
+      blankIsUnset,
+      z.string().default('0.1/0.5'),
+    ),
+    AI_ROUTER_URL: z.preprocess(
+      blankIsUnset,
+      z.string().url().default('https://openrouter.ai/api/v1'),
+    ),
+    AI_ROUTER_TOKEN: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    // A router names models its own way ("anthropic/…", "google/…"), and its prices depend on the model it routes to:
+    // no default is guessed, so all four are required when AI_PROVIDER=router.
+    AI_ROUTER_MODEL_CHAT: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).optional(),
+    ),
+    AI_ROUTER_MODEL_LIGHT: z.preprocess(
+      blankIsUnset,
+      z.string().min(1).optional(),
+    ),
+    AI_ROUTER_PRICE_CHAT: z.preprocess(blankIsUnset, z.string().optional()),
+    AI_ROUTER_PRICE_LIGHT: z.preprocess(blankIsUnset, z.string().optional()),
+    // What one credit of a store's quota covers in model cost, in micro-USD (10000 = USD 0.01). A package's rupiah
+    // price must stay above this cost (owner decision K2, set after measuring real conversations).
+    AI_CREDIT_COST_MICRO_USD: z.coerce.number().int().positive().default(10000),
+    // Free credits every store gets each store month (Asia/Jakarta); they do not carry over (owner decision K3).
+    AI_FREE_CREDITS_MONTHLY: z.coerce.number().int().nonnegative().default(30),
     PORT: z.coerce.number().int().positive().default(3000),
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
@@ -110,6 +163,38 @@ const EnvSchema = z
       !env.POS_S3_BUCKET ||
       (!!env.POS_S3_ACCESS_KEY_ID && !!env.POS_S3_SECRET_ACCESS_KEY),
     { path: ['POS_S3_ACCESS_KEY_ID'] },
+  )
+  .refine((env) => env.AI_PROVIDER !== 'anthropic' || !!env.ANTHROPIC_API_KEY, {
+    path: ['ANTHROPIC_API_KEY'],
+  })
+  .refine((env) => env.AI_PROVIDER !== 'router' || !!env.AI_ROUTER_TOKEN, {
+    path: ['AI_ROUTER_TOKEN'],
+  })
+  .refine(
+    (env) =>
+      env.AI_PROVIDER !== 'router' ||
+      (!!env.AI_ROUTER_MODEL_CHAT && !!env.AI_ROUTER_MODEL_LIGHT),
+    { path: ['AI_ROUTER_MODEL_CHAT'] },
+  )
+  .refine(
+    (env) =>
+      env.AI_PROVIDER !== 'router' ||
+      (isPrice(env.AI_ROUTER_PRICE_CHAT) && isPrice(env.AI_ROUTER_PRICE_LIGHT)),
+    { path: ['AI_ROUTER_PRICE_CHAT'] },
+  )
+  .refine(
+    (env) =>
+      isPrice(env.ANTHROPIC_PRICE_CHAT) && isPrice(env.ANTHROPIC_PRICE_LIGHT),
+    { path: ['ANTHROPIC_PRICE_CHAT'] },
+  )
+  .refine(
+    (env) =>
+      env.AI_PROVIDER === 'off' ||
+      env.NODE_ENV !== 'production' ||
+      (env.AI_PROVIDER === 'anthropic'
+        ? true
+        : env.AI_ROUTER_URL.startsWith('https://')),
+    { path: ['AI_ROUTER_URL'] },
   )
   .refine((env) => !env.PAYMENT_API_URL || !!env.PAYMENT_SERVICE_KEY, {
     path: ['PAYMENT_SERVICE_KEY'],

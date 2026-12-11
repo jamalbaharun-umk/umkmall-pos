@@ -24,3 +24,4 @@ export * from './guides';
 export * from './production';
 export * from './helper';
 export * from './cash-corrections';
+export * from './assistant';

@@ -15,6 +15,9 @@
     "metrics:activation": "node dist/onboarding/activation.js"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/openai-compatible": "^3.0.104",
+    "@ai-sdk/provider": "^4.0.40",
     "@aws-sdk/client-s3": "^3.1179.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/noto-sans": "^5.3.0",
