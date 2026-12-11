@@ -1,4 +1,4 @@
-import { Button, TextField } from '@umkmall/ui/primitives'
+import { Button, TextField } from '@lapak/ui/primitives'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { formatMoneyInput, moneyValue } from '@/lib/money-input'

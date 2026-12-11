@@ -1,4 +1,4 @@
-import { Button, Icon } from '@umkmall/ui/primitives'
+import { Button, Icon } from '@lapak/ui/primitives'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 /**

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Card } from '@umkmall/ui/compositions'
+import { Card } from '@lapak/ui/compositions'
 import {
   BarChart,
   Badge,
@@ -11,7 +11,7 @@ import {
   Skeleton,
   StatTile,
   type ChartState,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import type { ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { expiringFooter, expiryText, formatDay } from '@/lib/expiry'

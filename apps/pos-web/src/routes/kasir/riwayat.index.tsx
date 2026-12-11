@@ -12,7 +12,7 @@ import {
   TableRow,
   Text,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useState } from 'react'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { SALE_STATE_TONE, saleState, saleStateLabel } from '@/lib/sale-status'

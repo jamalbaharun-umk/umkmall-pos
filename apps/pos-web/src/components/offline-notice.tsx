@@ -1,5 +1,5 @@
 import { useRouter, useRouterState } from '@tanstack/react-router'
-import { Button } from '@umkmall/ui/primitives'
+import { Button } from '@lapak/ui/primitives'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Illustration } from '@/components/illustration'

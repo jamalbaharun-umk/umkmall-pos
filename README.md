@@ -1223,8 +1223,9 @@ flowchart LR
 
 ## 🎨 UI
 
-- Built **only** with `@umkmall/ui` (primitives, compositions, layouts) and the **UMKMall admin theme**
-  (`apps/pos-web/src/styles/app.css`).
+- Built **only** with **Lapak** (`@lapak/ui`, [packages/lapak-ui](packages/lapak-ui/README.md)), the POS design
+  system of design 80: UMKMall's `@umkmall/ui` components in Lapak's purple-and-yellow tokens, plus the POS's own
+  components.
 - Every action answers with a **success toast**, or a **clear error dialog** saying what happened
   (**Apa yang terjadi**), what to do (**Yang bisa dilakukan**) and the error code.
 - Screens have loading, empty and error states, with **desktop and phone** layouts.

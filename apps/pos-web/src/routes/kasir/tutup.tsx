@@ -1,7 +1,7 @@
 import { QueuedSalesGuard, useSaleOutbox } from './-sale-outbox-panel'
 import { DifferenceReason, NO_REASON, reasonPayload, reasonProblem, type Why } from './-difference-reason'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { Alert, Button, Card, Chip, Switch, Text, TextField } from '@umkmall/ui'
+import { Alert, Button, Card, Chip, Switch, Text, TextField } from '@lapak/ui'
 import { useRef, useState } from 'react'
 import { act, Empty, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
 import { refreshTillCopy } from '@/lib/offline-shell'

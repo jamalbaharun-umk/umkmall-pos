@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-  } from '@umkmall/ui/primitives'
+  } from '@lapak/ui/primitives'
 import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState, type FormEvent } from 'react'
 import { notifySuccess } from '@/lib/feedback'

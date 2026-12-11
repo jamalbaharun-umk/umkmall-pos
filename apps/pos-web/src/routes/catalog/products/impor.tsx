@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
   Upload,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'

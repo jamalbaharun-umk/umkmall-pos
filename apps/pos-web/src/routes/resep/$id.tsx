@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { act, ErrorText, type FieldErrors, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'

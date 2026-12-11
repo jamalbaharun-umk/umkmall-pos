@@ -1,4 +1,4 @@
-import { Upload } from '@umkmall/ui/primitives'
+import { Upload } from '@lapak/ui/primitives'
 import { useEffect, useState } from 'react'
 import { shrinkImage } from '@/lib/shrink-image'
 import { splitImages } from '@/lib/validate'

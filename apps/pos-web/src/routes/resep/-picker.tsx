@@ -1,4 +1,4 @@
-import { Select } from '@umkmall/ui'
+import { Select } from '@lapak/ui'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { latestOnly, PICKER_DEBOUNCE_MS } from '@/lib/product-search'
 import { pickerOptions } from './-recipe'

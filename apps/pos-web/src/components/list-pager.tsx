@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
-import { Button, Pagination, Select } from '@umkmall/ui'
+import { Button, Pagination, Select } from '@lapak/ui'
 import { footerOf, PER_PAGE, PER_PAGE_OPTIONS, PHONE_PER_PAGE, rangeText, slicePage } from '@/lib/paging'
 
 /**

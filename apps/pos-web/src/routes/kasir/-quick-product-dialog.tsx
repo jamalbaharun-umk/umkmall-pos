@@ -1,6 +1,6 @@
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { formatMoneyInput, moneyTextError } from '@/lib/money-input'
-import { Button, Dialog, TextField } from '@umkmall/ui'
+import { Button, Dialog, TextField } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { notifySuccess, showError } from '@/lib/feedback'

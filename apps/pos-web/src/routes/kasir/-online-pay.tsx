@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { Alert, Badge, Button, Dialog, Icon, Spinner, Text, TextField } from '@umkmall/ui'
+import { Alert, Badge, Button, Dialog, Icon, Spinner, Text, TextField } from '@lapak/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useConfirm } from '@/components/confirm'
 import { rupiah } from '@/components/pos-page'

@@ -1,7 +1,7 @@
 import { QueuedSalesBadge } from '../kasir/-sale-outbox-panel'
 import { Link, useRouter, useRouterState } from '@tanstack/react-router'
 import { type ReactNode } from 'react'
-import { Alert, Button, Select } from '@umkmall/ui/primitives'
+import { Alert, Button, Select } from '@lapak/ui/primitives'
 import { Forbidden, Page, PageLoading } from '@/components/page'
 import { OfflineNotice } from '@/components/offline-notice'
 import { looksOffline } from '@/lib/offline-error'

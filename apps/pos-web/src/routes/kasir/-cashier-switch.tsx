@@ -1,4 +1,4 @@
-import { Button, Dialog } from '@umkmall/ui'
+import { Button, Dialog } from '@lapak/ui'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { clearOfflineCaches } from '@/lib/scoped-store'

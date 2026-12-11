@@ -1,4 +1,4 @@
-import { Button, Dialog, Select, TextField } from '@umkmall/ui'
+import { Button, Dialog, Select, TextField } from '@lapak/ui'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { act, ErrorText, type FieldErrors, req } from '@/components/pos-page'

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BarChart, ChartFrame, SegmentedBar } from '@umkmall/ui/primitives'
+import { BarChart, ChartFrame, SegmentedBar } from '@lapak/ui/primitives'
 import { ChartNames } from '@/components/chart-names'
 import { CHART_LABEL_TWO_LINES, rankedNames } from '@/lib/chart-names'
 import { loadVisuals } from '@/routes/laporan/-visuals-api'

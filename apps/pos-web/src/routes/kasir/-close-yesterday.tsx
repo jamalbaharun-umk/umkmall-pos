@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Alert, Button } from '@umkmall/ui'
+import { Alert, Button } from '@lapak/ui'
 import { useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '../../lib/rupiah'

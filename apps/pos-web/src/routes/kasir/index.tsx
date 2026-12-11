@@ -15,7 +15,7 @@ import {
   TabsTrigger,
   Text,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { saveProduct, type ProductInput } from '../catalog/-api'

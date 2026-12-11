@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import { ListPager } from '@/components/list-pager'
 import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
-import { Card } from '@umkmall/ui/compositions'
+import { Card } from '@lapak/ui/compositions'
 import {
   Badge,
   Button,
@@ -17,7 +17,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { ActionRow } from '@/components/action-row'
 import { Empty, Panel } from '@/components/page'
 import { ReportVisuals } from '@/components/report-visual'

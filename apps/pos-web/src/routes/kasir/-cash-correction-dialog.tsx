@@ -1,4 +1,4 @@
-import { Alert, Button, Chip, Dialog, TextField } from '@umkmall/ui'
+import { Alert, Button, Chip, Dialog, TextField } from '@lapak/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { MoneyShortcuts } from '@/components/money-shortcuts'

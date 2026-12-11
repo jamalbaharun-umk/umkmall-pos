@@ -1,4 +1,4 @@
-import { Alert, Button, CheckBox, Select, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, CheckBox, Select, TextField } from '@lapak/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'

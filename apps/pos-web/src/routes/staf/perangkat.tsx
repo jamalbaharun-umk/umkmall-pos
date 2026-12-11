@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { useLocalPager } from '@/components/list-pager'

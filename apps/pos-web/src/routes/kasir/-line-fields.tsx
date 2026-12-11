@@ -1,4 +1,4 @@
-import { Button, Dialog, Icon, SelectionCard, TextField } from '@umkmall/ui'
+import { Button, Dialog, Icon, SelectionCard, TextField } from '@lapak/ui'
 import { useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'

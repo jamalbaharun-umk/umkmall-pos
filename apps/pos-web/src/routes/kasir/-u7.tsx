@@ -1,4 +1,4 @@
-import { Button, Dialog, TextField } from '@umkmall/ui'
+import { Button, Dialog, TextField } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { ErrorText, rupiah } from '@/components/pos-page'

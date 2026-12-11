@@ -1,4 +1,4 @@
-import { Alert, Button, CheckBox } from '@umkmall/ui/primitives'
+import { Alert, Button, CheckBox } from '@lapak/ui/primitives'
 import { useState, type ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/lib/rupiah'

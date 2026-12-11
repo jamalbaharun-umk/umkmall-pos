@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { notifySuccess, showError } from '@/lib/feedback'

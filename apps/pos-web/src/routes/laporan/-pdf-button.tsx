@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Button } from '@umkmall/ui/primitives'
+import { Button } from '@lapak/ui/primitives'
 import { downloadPdf } from './-pdf-download'
 
 /**

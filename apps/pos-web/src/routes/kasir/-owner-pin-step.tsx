@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Dialog, TextField } from '@lapak/ui/primitives'
 import { useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { OwnerCodeDialog } from '@/components/owner-code-dialog'

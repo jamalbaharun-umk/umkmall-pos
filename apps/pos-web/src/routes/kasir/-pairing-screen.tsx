@@ -1,4 +1,4 @@
-import { Alert, Button, Icon } from '@umkmall/ui/primitives'
+import { Alert, Button, Icon } from '@lapak/ui/primitives'
 import { useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'

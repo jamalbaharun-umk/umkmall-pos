@@ -1,4 +1,4 @@
-import { Button } from '@umkmall/ui/primitives'
+import { Button } from '@lapak/ui/primitives'
 
 // Plan 2026-12-04-001: the line under the till grid (how many of how many) and "Muat lagi" while more exist.
 

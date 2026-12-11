@@ -1,5 +1,5 @@
-import { Button, Icon, Skeleton } from '@umkmall/ui/primitives'
-import { Card } from '@umkmall/ui/compositions'
+import { Button, Icon, Skeleton } from '@lapak/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
 import { Link, useRouter, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 import { actionRowClass } from '@/lib/action-row'

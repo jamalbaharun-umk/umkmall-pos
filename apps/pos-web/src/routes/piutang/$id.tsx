@@ -14,7 +14,7 @@ import {
   TableRow,
   Text,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useRef, useState, type FormEvent } from 'react'
 import { loadReceivable, payReceivable } from '../pelanggan/-api'
 import { MoneyShortcuts } from '@/components/money-shortcuts'
