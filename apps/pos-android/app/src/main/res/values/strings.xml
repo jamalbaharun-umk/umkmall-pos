@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tokolio POS</string>
+    <string name="offline">Tidak ada sinyal. Halaman kasir dibuka lagi saat sinyal kembali.</string>
+    <string name="retry">Coba lagi</string>
+</resources>
