@@ -475,6 +475,7 @@ export class XenditGateway {
   /**
    * The sub-account every call about a payment is made for. Undefined for a platform payment: the call then
    * carries no `for-user-id` and Xendit reads it on our own account, where the bill was made.
+   * UNVERIFIED: from Xendit's reference only; no call on the platform account was made with test keys.
    */
   private async forUser(payment: PaymentRef): Promise<string | undefined> {
     if (payment.payee === 'platform') return undefined;
