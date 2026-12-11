@@ -13,6 +13,10 @@ export const STEP_LABELS: Record<string, string> = {
   list_categories: 'Membaca kategori produk',
   current_shift: 'Mengecek sesi kasir',
   list_receivables: 'Membaca daftar kasbon',
+  record_expense: 'Menyusun draf pengeluaran',
+  create_product: 'Menyusun draf produk',
+  create_voucher: 'Menyusun draf voucher',
+  add_customer: 'Menyusun draf pelanggan',
 }
 
 export function stepLabel(tool: string): string {
@@ -40,6 +44,8 @@ export const LOW_QUOTA_CREDITS = 20
 
 export type Quota = {
   enabled: boolean
+  /** The owner's "Mencatat" switch for Asisten POS: off means the assistant only reads (design 73, screen 6). */
+  writeEnabled: boolean
   availableCredits: number
   freeCreditsMonthly: number
 }
@@ -167,4 +173,55 @@ export function dayLabel(at: number, now: number = Date.now()): string {
   if (day(at) === day(now)) return 'Hari ini'
   if (day(at) === day(now - 86_400_000)) return 'Kemarin'
   return new Date(at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })
+}
+
+// A3 (design 73, screens 5 and 5b): a write the assistant prepared. Nothing is saved until the asker taps Simpan.
+export type DraftStatus = 'pending' | 'saving' | 'saved' | 'cancelled' | 'failed'
+export type Draft = {
+  id: string
+  tool: string
+  title: string
+  rows: { label: string; value: string }[]
+  status: DraftStatus
+  message: string | null
+}
+
+const STATUSES: DraftStatus[] = ['pending', 'saving', 'saved', 'cancelled', 'failed']
+
+/** A draft as pos-api answers it (a tool's output or Simpan's answer), or null for anything else. */
+export function parseDraft(value: unknown): Draft | null {
+  const d = (value && typeof value === 'object' ? value : null) as Record<string, unknown> | null
+  if (!d || typeof d.id !== 'string' || typeof d.title !== 'string' || !Array.isArray(d.rows)) return null
+  const status = STATUSES.includes(d.status as DraftStatus) ? (d.status as DraftStatus) : 'pending'
+  const rows = d.rows
+    .filter((r): r is { label: string; value: string } => !!r && typeof r.label === 'string' && typeof r.value === 'string')
+    .slice(0, 12)
+  return {
+    id: d.id,
+    tool: typeof d.tool === 'string' ? d.tool : '',
+    title: d.title,
+    rows,
+    status,
+    message: typeof d.message === 'string' ? d.message : null,
+  }
+}
+
+/** The draft a tool step answered, from its UI message part. */
+export function draftOfPart(part: { state?: string; output?: unknown }): Draft | null {
+  if (part.state !== 'output-available') return null
+  const out = part.output as { draft?: unknown } | null
+  return out && typeof out === 'object' ? parseDraft(out.draft) : null
+}
+
+/** "Dicatat sebagai" on the card: the assistant and the person who taps Simpan. */
+export function recordedAs(name: string | null, owner: boolean): string {
+  return `Asisten POS (${name?.trim() || (owner ? 'Pemilik' : 'Staf')})`
+}
+
+/** Where a saved draft can be seen. */
+export const DRAFT_PLACES: Record<string, { to: string; label: string }> = {
+  record_expense: { to: '/pengeluaran', label: 'Lihat pengeluaran' },
+  create_product: { to: '/catalog/products', label: 'Lihat produk' },
+  create_voucher: { to: '/voucher', label: 'Lihat voucher' },
+  add_customer: { to: '/pelanggan', label: 'Lihat pelanggan' },
 }
