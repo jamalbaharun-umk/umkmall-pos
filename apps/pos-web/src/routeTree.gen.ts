@@ -49,7 +49,9 @@ import { Route as PengaturanAsistenRouteImport } from './routes/pengaturan/asist
 import { Route as PengaturanAsistenOtomatisRouteImport } from './routes/pengaturan/asisten-otomatis'
 import { Route as PengaturanAsistenPosRouteImport } from './routes/pengaturan/asisten-pos'
 import { Route as PengaturanKeamananRouteImport } from './routes/pengaturan/keamanan'
+import { Route as PengaturanKoneksiRouteImport } from './routes/pengaturan/koneksi'
 import { Route as PengaturanLogAktivitasRouteImport } from './routes/pengaturan/log-aktivitas'
+import { Route as PengaturanLogAsistenRouteImport } from './routes/pengaturan/log-asisten'
 import { Route as PengaturanLogoRouteImport } from './routes/pengaturan/logo'
 import { Route as PengaturanModeRestoranRouteImport } from './routes/pengaturan/mode-restoran'
 import { Route as PengaturanPanduanRouteImport } from './routes/pengaturan/panduan'
@@ -301,9 +303,19 @@ const PengaturanKeamananRoute = PengaturanKeamananRouteImport.update({
   path: '/pengaturan/keamanan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PengaturanKoneksiRoute = PengaturanKoneksiRouteImport.update({
+  id: '/pengaturan/koneksi',
+  path: '/pengaturan/koneksi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PengaturanLogAktivitasRoute = PengaturanLogAktivitasRouteImport.update({
   id: '/pengaturan/log-aktivitas',
   path: '/pengaturan/log-aktivitas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanLogAsistenRoute = PengaturanLogAsistenRouteImport.update({
+  id: '/pengaturan/log-asisten',
+  path: '/pengaturan/log-asisten',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PengaturanLogoRoute = PengaturanLogoRouteImport.update({
@@ -580,7 +592,9 @@ export interface FileRoutesByFullPath {
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
+  '/pengaturan/koneksi': typeof PengaturanKoneksiRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
+  '/pengaturan/log-asisten': typeof PengaturanLogAsistenRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
   '/pengaturan/mode-restoran': typeof PengaturanModeRestoranRoute
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
@@ -671,7 +685,9 @@ export interface FileRoutesByTo {
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
+  '/pengaturan/koneksi': typeof PengaturanKoneksiRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
+  '/pengaturan/log-asisten': typeof PengaturanLogAsistenRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
   '/pengaturan/mode-restoran': typeof PengaturanModeRestoranRoute
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
@@ -763,7 +779,9 @@ export interface FileRoutesById {
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
+  '/pengaturan/koneksi': typeof PengaturanKoneksiRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
+  '/pengaturan/log-asisten': typeof PengaturanLogAsistenRoute
   '/pengaturan/logo': typeof PengaturanLogoRoute
   '/pengaturan/mode-restoran': typeof PengaturanModeRestoranRoute
   '/pengaturan/panduan': typeof PengaturanPanduanRoute
@@ -856,7 +874,9 @@ export interface FileRouteTypes {
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
     | '/pengaturan/keamanan'
+    | '/pengaturan/koneksi'
     | '/pengaturan/log-aktivitas'
+    | '/pengaturan/log-asisten'
     | '/pengaturan/logo'
     | '/pengaturan/mode-restoran'
     | '/pengaturan/panduan'
@@ -947,7 +967,9 @@ export interface FileRouteTypes {
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
     | '/pengaturan/keamanan'
+    | '/pengaturan/koneksi'
     | '/pengaturan/log-aktivitas'
+    | '/pengaturan/log-asisten'
     | '/pengaturan/logo'
     | '/pengaturan/mode-restoran'
     | '/pengaturan/panduan'
@@ -1038,7 +1060,9 @@ export interface FileRouteTypes {
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
     | '/pengaturan/keamanan'
+    | '/pengaturan/koneksi'
     | '/pengaturan/log-aktivitas'
+    | '/pengaturan/log-asisten'
     | '/pengaturan/logo'
     | '/pengaturan/mode-restoran'
     | '/pengaturan/panduan'
@@ -1130,7 +1154,9 @@ export interface RootRouteChildren {
   PengaturanAsistenOtomatisRoute: typeof PengaturanAsistenOtomatisRoute
   PengaturanAsistenPosRoute: typeof PengaturanAsistenPosRoute
   PengaturanKeamananRoute: typeof PengaturanKeamananRoute
+  PengaturanKoneksiRoute: typeof PengaturanKoneksiRoute
   PengaturanLogAktivitasRoute: typeof PengaturanLogAktivitasRoute
+  PengaturanLogAsistenRoute: typeof PengaturanLogAsistenRoute
   PengaturanLogoRoute: typeof PengaturanLogoRoute
   PengaturanModeRestoranRoute: typeof PengaturanModeRestoranRoute
   PengaturanPanduanRoute: typeof PengaturanPanduanRoute
@@ -1475,11 +1501,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PengaturanKeamananRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pengaturan/koneksi': {
+      id: '/pengaturan/koneksi'
+      path: '/pengaturan/koneksi'
+      fullPath: '/pengaturan/koneksi'
+      preLoaderRoute: typeof PengaturanKoneksiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pengaturan/log-aktivitas': {
       id: '/pengaturan/log-aktivitas'
       path: '/pengaturan/log-aktivitas'
       fullPath: '/pengaturan/log-aktivitas'
       preLoaderRoute: typeof PengaturanLogAktivitasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan/log-asisten': {
+      id: '/pengaturan/log-asisten'
+      path: '/pengaturan/log-asisten'
+      fullPath: '/pengaturan/log-asisten'
+      preLoaderRoute: typeof PengaturanLogAsistenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pengaturan/logo': {
@@ -1850,7 +1890,9 @@ const rootRouteChildren: RootRouteChildren = {
   PengaturanAsistenOtomatisRoute: PengaturanAsistenOtomatisRoute,
   PengaturanAsistenPosRoute: PengaturanAsistenPosRoute,
   PengaturanKeamananRoute: PengaturanKeamananRoute,
+  PengaturanKoneksiRoute: PengaturanKoneksiRoute,
   PengaturanLogAktivitasRoute: PengaturanLogAktivitasRoute,
+  PengaturanLogAsistenRoute: PengaturanLogAsistenRoute,
   PengaturanLogoRoute: PengaturanLogoRoute,
   PengaturanModeRestoranRoute: PengaturanModeRestoranRoute,
   PengaturanPanduanRoute: PengaturanPanduanRoute,

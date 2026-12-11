@@ -111,7 +111,9 @@ describe('assistant personas (A6)', () => {
     const [row] =
       await admin`select personas from pos.assistant_settings where tenant_id = ${s.tenantId}`;
     expect(row.personas).toEqual(['stok']);
-    const audit = await admin`select event, details from pos.audit_log
+    const audit = await admin<
+      { event: string }[]
+    >`select event, details from pos.audit_log
       where tenant_id = ${s.tenantId} and event like 'assistant_persona_%' order by seq`;
     expect(audit.map((a) => a.event)).toEqual([
       'assistant_persona_on',

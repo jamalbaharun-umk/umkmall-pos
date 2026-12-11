@@ -488,14 +488,13 @@ export class ConnectionsService {
         desc(assistantOutboundLog.createdAt),
         desc(assistantOutboundLog.id),
       )
-      .limit(perPage + 1)
+      .limit(perPage)
       .offset((page - 1) * perPage);
-    return {
-      data: rows.slice(0, perPage),
-      page,
-      perPage,
-      hasMore: rows.length > perPage,
-    };
+    const [{ total }] = await this.db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(assistantOutboundLog)
+      .where(eq(assistantOutboundLog.tenantId, tenantId));
+    return { data: rows, total, page, perPage };
   }
 
   private rows(tenantId: string, c: ConnectorId) {

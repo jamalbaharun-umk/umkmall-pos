@@ -20,6 +20,18 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { scopedStore } from '@/lib/scoped-store'
 import { loadQuota, type QuotaResult } from './-api'
 import { DraftCard } from './-draft-card'
+import { HandoffBanner, HandoverCard, PersonaPicker, WaCard } from './-persona-cards'
+import { loadPersonas, type PersonasResult } from './-personas-api'
+import {
+  answererOf,
+  answererText,
+  firstChoice,
+  handoverOfPart,
+  waMessageOfPart,
+  type Handover,
+  type PersonaId,
+  type WaMessage,
+} from './-personas'
 import {
   CHATS_KEY,
   creditsText,
@@ -45,7 +57,13 @@ import {
 // @umkmall/ui. Writes (A3) come as drafts the asker saves with Simpan; buying credits comes with A4.
 
 export const Route = createFileRoute('/asisten/')({
-  loader: () => loadQuota(),
+  loader: async () => {
+    const [quota, personas] = await Promise.all([
+      loadQuota(),
+      loadPersonas().catch((): PersonasResult => ({ ok: false, status: 0 })),
+    ])
+    return { quota, personas }
+  },
   component: AssistantPage,
   pendingComponent: PageLoading,
   errorComponent: PageError,
@@ -83,7 +101,9 @@ function useOnline(): boolean {
 }
 
 function AssistantPage() {
-  const first = Route.useLoaderData() as QuotaResult
+  const loaded = Route.useLoaderData() as { quota: QuotaResult; personas: PersonasResult }
+  const first = loaded.quota
+  const personas = loaded.personas.ok ? loaded.personas.personas : []
   const me = root.useLoaderData() as { tenant: { id: string }; actor?: { name: string | null } } | null
   const actorId = useActorId()
   const isOwner = useIsOwner()
@@ -102,6 +122,11 @@ function AssistantPage() {
   const [draft, setDraft] = useState('')
   const [stopped, setStopped] = useState<Set<string>>(new Set())
   const timings = useRef<Record<string, Timing>>({})
+  // Design 82: who answers. Null = no preset assistant for this person: the general assistant answers as before.
+  const [choice, setChoice] = useState<'auto' | PersonaId | null>(() => firstChoice(personas))
+  const [handoff, setHandoff] = useState<{ from: PersonaId; fromName: string; summary: string } | null>(null)
+  const turn = useRef<{ choice: typeof choice; handoff: typeof handoff }>({ choice, handoff })
+  turn.current = { choice, handoff }
   const [, tick] = useState(0)
 
   const refreshQuota = useCallback(async () => {
@@ -114,7 +139,13 @@ function AssistantPage() {
       new DefaultChatTransport({
         api: '/asisten/chat',
         prepareSendMessagesRequest: ({ messages }) => ({
-          body: { messages: requestMessages(messages as unknown as ChatMessageLike[]) },
+          body: {
+            messages: requestMessages(messages as unknown as ChatMessageLike[]),
+            ...(turn.current.choice ? { persona: turn.current.choice } : {}),
+            ...(turn.current.handoff
+              ? { handoff: { from: turn.current.handoff.from, summary: turn.current.handoff.summary } }
+              : {}),
+          },
         }),
       }),
     [],
@@ -194,6 +225,17 @@ function AssistantPage() {
     if (busy) void stop()
     setChatId(chat?.id ?? newId())
     setMessages((chat?.messages ?? []) as unknown as UIMessage[])
+    setHandoff(null)
+    setShowHistory(false)
+  }
+  /** "Lanjutkan di Asisten X": a new chat with that assistant, seeded with the summary only. */
+  const continueWith = (h: Handover) => {
+    if (busy) void stop()
+    const from = personas.find((p) => p.id === h.from)
+    setChatId(newId())
+    setMessages([])
+    setChoice(h.to)
+    setHandoff({ from: h.from, fromName: from?.name ?? 'asisten lain', summary: h.summary })
     setShowHistory(false)
   }
 
@@ -247,6 +289,7 @@ function AssistantPage() {
         ) : (
           <section aria-label="Percakapan" className="mx-auto flex w-full max-w-[640px] min-w-0 flex-col gap-3">
             <QuotaLine quota={quota} owner={isOwner} offline={!first.ok} />
+            {handoff && <HandoffBanner fromName={handoff.fromName} summary={handoff.summary} />}
             {messages.length === 0 ? (
               <EmptyChat
                 suggestions={suggestionsFor((p) =>
@@ -275,6 +318,7 @@ function AssistantPage() {
                       stopped={stopped.has(m.id)}
                       onRetry={() => void regenerate()}
                       as={recordedAs(me?.actor?.name ?? null, isOwner)}
+                      onContinue={continueWith}
                     />
                   ),
                 )}
@@ -289,6 +333,7 @@ function AssistantPage() {
                 Asisten butuh sinyal. Percakapan Anda tetap tersimpan dan bisa dilanjutkan saat sinyal kembali.
               </p>
             )}
+            <PersonaPicker personas={personas} value={choice} disabled={busy} onChange={setChoice} />
             <div data-guide="asisten-composer">
             <ChatComposer
               value={draft}
@@ -482,6 +527,7 @@ function AssistantTurn({
   stopped,
   onRetry,
   as,
+  onContinue,
 }: {
   message: UIMessage
   timing: Timing | undefined
@@ -489,6 +535,7 @@ function AssistantTurn({
   stopped: boolean
   onRetry: () => void
   as: string
+  onContinue: (h: Handover) => void
 }) {
   const [open, setOpen] = useState(false)
   const text = textOf(message)
@@ -500,10 +547,19 @@ function AssistantTurn({
   const drafts = message.parts
     .map((p) => draftOfPart(p as { state?: string; output?: unknown }))
     .filter((d): d is Draft => d !== null)
+  const parts = message.parts as { type: string; data?: unknown; state?: string; output?: unknown }[]
+  const answerer = answererOf(parts)
+  const handovers = parts.map(handoverOfPart).filter((h): h is Handover => h !== null)
+  const waCards = parts.map(waMessageOfPart).filter((w): w is WaMessage => w !== null)
   const thinkingMs = timing ? (timing.firstTextAt ?? Date.now()) - timing.sentAt : null
   const thinking = live && !text
   return (
-    <article aria-label="Jawaban asisten" className="flex flex-col gap-1">
+    <article aria-label={answerer?.name ?? 'Jawaban asisten'} className="flex flex-col gap-1">
+      {answerer && (
+        <p className="text-xs font-semibold text-default-secondary">
+          {answererText(answerer)} · {creditsText(answerer.price)}
+        </p>
+      )}
       <ThinkingRow
         seconds={thinkingMs === null ? null : thinkingMs}
         live={thinking}
@@ -547,6 +603,12 @@ function AssistantTurn({
       )}
       {drafts.map((d) => (
         <DraftCard key={d.id} draft={d} as={as} />
+      ))}
+      {waCards.map((w, i) => (
+        <WaCard key={`wa-${i}`} message={w} />
+      ))}
+      {handovers.map((h, i) => (
+        <HandoverCard key={`ho-${i}`} handover={h} onContinue={onContinue} />
       ))}
       {stopped && !live && (
         <div className="flex flex-col items-start gap-2">

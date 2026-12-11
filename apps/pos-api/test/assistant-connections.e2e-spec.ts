@@ -287,7 +287,7 @@ describe('assistant connections (A6)', () => {
       .set('Authorization', s.auth)
       .expect(200);
     expect(log.body.data).toHaveLength(1);
-    expect(log.body.hasMore).toBe(false);
+    expect(log.body.total).toBe(1);
   });
 
   it('the action route checks the assistant, its connector and the owner-only post', async () => {
@@ -411,7 +411,7 @@ describe('assistant connections (A6)', () => {
       {
         persona: 'stok',
         connector: 'whatsapp',
-        action: 'open_whatsapp',
+        action: 'Buka pesan WhatsApp',
         target: 'CV Kopi Jaya [nomor]',
       },
     ]);

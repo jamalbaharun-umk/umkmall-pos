@@ -120,7 +120,10 @@ export class ConnectionsController {
         .strict(),
       body,
     );
-    await this.connections.logOutbound(s, v);
+    await this.connections.logOutbound(s, {
+      ...v,
+      action: 'Buka pesan WhatsApp',
+    });
   }
 
   @Get('outbound')
