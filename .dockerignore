@@ -1,0 +1,12 @@
+node_modules
+.git
+.turbo
+**/node_modules
+**/dist
+**/.output
+**/.tanstack
+**/coverage
+**/test-results
+**/playwright-report
+**/*.log
+.storage
