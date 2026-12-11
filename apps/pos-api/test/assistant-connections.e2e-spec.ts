@@ -348,6 +348,45 @@ describe('assistant connections (A6)', () => {
     ).toEqual({ creation_id: 'media_1' });
   });
 
+  it('refuses a switched-off assistant; Sheets cells never become formulas; a half-done action is logged', async () => {
+    const s = await createStore();
+    await setUp(s, ['keuangan']);
+    await connected(s, 'googlesheets');
+    const run = (persona: string) =>
+      http()
+        .post('/assistant/connections/actions/sheets_export')
+        .set('Authorization', s.auth)
+        .send({
+          persona,
+          input: {
+            title: 'Laba',
+            rows: [
+              ['Produk', 'Jumlah'],
+              ['=HYPERLINK("x")', 2],
+            ],
+          },
+        });
+    // Stok uses Sheets too, but the owner never turned it on.
+    expect((await run('stok').expect(422)).body.code).toBe('persona_off');
+
+    await run('keuangan').expect(200);
+    const write = composio.calls(
+      'POST',
+      '/api/v3/tools/execute/GOOGLESHEETS_BATCH_UPDATE',
+    )[0];
+    expect(
+      (write.body?.arguments as { values: unknown[][] }).values[1][0],
+    ).toBe('\'=HYPERLINK("x")');
+
+    composio.requests = [];
+    composio.failOnSlug = 'GOOGLESHEETS_BATCH_UPDATE';
+    await run('keuangan').expect(503);
+    expect((await outbound(s)).map((r) => r.action)).toEqual([
+      'Tulis ke Google Sheets',
+      'Tulis ke Google Sheets (sebagian, 1 dari 2 langkah)',
+    ]);
+  });
+
   it('a sign-in that ended marks the connection "Perlu masuk lagi"; a refusal or outage writes no log row', async () => {
     const s = await createStore();
     await setUp(s, ['stok']);

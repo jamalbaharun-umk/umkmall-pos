@@ -20,6 +20,8 @@ export type ActionId = (typeof ACTION_IDS)[number];
 
 const PHONE_RE = /(?:\+?62|0)[\d\s.-]{7,15}\d/g;
 export const scrub = (t: string) => t.replace(PHONE_RE, '[nomor]');
+/** A Sheets cell is never a formula: a leading = + - @ is kept as text. */
+export const asText = (t: string) => (/^[=+\-@]/.test(t) ? `'${t}` : t);
 
 const cell = z.union([z.string().max(200), z.number()]);
 
@@ -132,7 +134,7 @@ export function stepsOf(
     case 'sheets_export': {
       const v = ACTION_INPUTS.sheets_export.parse(input);
       const values = v.rows.map((r) =>
-        r.map((c) => (typeof c === 'string' ? scrub(c) : c)),
+        r.map((c) => (typeof c === 'string' ? asText(scrub(c)) : c)),
       );
       return [
         () => ({

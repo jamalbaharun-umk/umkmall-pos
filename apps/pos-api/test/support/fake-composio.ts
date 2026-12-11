@@ -25,6 +25,8 @@ export class FakeComposio {
   failStatus: number | null = null;
   /** Answer tool calls with successful: false. */
   refuseTools = false;
+  /** Answer this tool slug with HTTP 500. */
+  failOnSlug: string | null = null;
   private n = 0;
   private server!: Server;
 
@@ -43,6 +45,7 @@ export class FakeComposio {
     this.accountStatus = 'ACTIVE';
     this.failStatus = null;
     this.refuseTools = false;
+    this.failOnSlug = null;
   }
 
   calls(method: string, prefix: string) {
@@ -83,6 +86,7 @@ export class FakeComposio {
       if (this.refuseTools)
         return send(200, { successful: false, data: {}, error: 'no' });
       const slug = path.split('/').pop();
+      if (slug === this.failOnSlug) return send(500, { error: 'down' });
       const data =
         slug === 'GOOGLESHEETS_CREATE_GOOGLE_SHEET1'
           ? { spreadsheetId: 'sheet_1' }

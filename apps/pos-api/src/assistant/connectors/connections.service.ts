@@ -14,10 +14,15 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { recordAudit } from '../../audit/record';
 import type { Db } from '../../db/db.module';
 import { InjectDb } from '../../db/db.module';
-import { assistantConnections, assistantOutboundLog } from '../../db/schema';
+import {
+  assistantConnections,
+  assistantOutboundLog,
+  assistantSettings,
+} from '../../db/schema';
 import type { PosSession } from '../../tenancy/session';
 import {
   CONNECTOR_IDS,
+  DEFAULT_PERSONAS,
   PERSONA_IDS,
   PERSONAS,
   type ConnectorId,
@@ -417,29 +422,62 @@ export class ConnectionsService {
       throw new ForbiddenException({
         message: `${persona.name} tidak memakai ${CONNECTORS[c].name}.`,
       });
+    const [settings] = await this.db
+      .select({ on: assistantSettings.personas })
+      .from(assistantSettings)
+      .where(eq(assistantSettings.tenantId, s.tenantId));
+    if (!(settings?.on ?? [...DEFAULT_PERSONAS]).includes(personaId))
+      throw new UnprocessableEntityException({
+        message: `${persona.name} sedang mati. Pemilik bisa menyalakannya di menu Asisten.`,
+        code: 'persona_off',
+      });
     if (OWNER_ONLY_ACTIONS.includes(action) && s.kind !== 'owner')
       throw new ForbiddenException({
         message: 'Hanya pemilik yang bisa menerbitkan.',
       });
     let prev: unknown = null;
-    for (const step of stepsOf(action, v)) {
-      let call: { slug: string; args: Record<string, unknown> };
-      try {
-        call = step(prev);
-      } catch {
-        throw new HttpException(
-          {
-            message: `${CONNECTORS[c].name} menjawab tidak lengkap. Coba lagi.`,
-            code: 'provider_refused',
-          },
-          HttpStatus.BAD_GATEWAY,
-        );
-      }
-      prev = await this.execute(s.tenantId, c, call.slug, call.args);
-    }
+    const steps = stepsOf(action, v);
     const entry = logOf(action, v);
+    let done = 0;
+    try {
+      for (const step of steps) {
+        prev = await this.step(s.tenantId, c, step, prev);
+        done += 1;
+      }
+    } catch (e) {
+      // A later step failed after an earlier one acted (a Sheets file made, nothing written in it): log what happened.
+      if (done > 0)
+        await this.logOutbound(s, {
+          persona: personaId,
+          connector: c,
+          action: `${entry.action} (sebagian, ${done} dari ${steps.length} langkah)`,
+          target: entry.target,
+        });
+      throw e;
+    }
     await this.logOutbound(s, { persona: personaId, connector: c, ...entry });
     return { done: true, ...entry };
+  }
+
+  private async step(
+    tenantId: string,
+    c: ConnectorId,
+    step: (prev: unknown) => { slug: string; args: Record<string, unknown> },
+    prev: unknown,
+  ): Promise<unknown> {
+    let call: { slug: string; args: Record<string, unknown> };
+    try {
+      call = step(prev);
+    } catch {
+      throw new HttpException(
+        {
+          message: `${CONNECTORS[c].name} menjawab tidak lengkap. Coba lagi.`,
+          code: 'provider_refused',
+        },
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+    return this.execute(tenantId, c, call.slug, call.args);
   }
 
   /** One row of "Log aktivitas asisten": who, what, where to; never the message. */

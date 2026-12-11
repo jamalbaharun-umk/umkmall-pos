@@ -134,8 +134,8 @@ export class PersonaChat {
         ? await this.route(team, messages[messages.length - 1].content)
         : this.pick(options.persona, team, s, has);
 
-    const main = await this.hold(actor, persona.price);
-    const charges: Charge[] = [main];
+    // Everything that can throw is set up before the hold, so a failed setup never strands held credits.
+    const charges: Charge[] = [];
     const abort = new AbortController();
     res.on('close', () => abort.abort());
     const get = loopbackGet(opts.loopback);
@@ -197,6 +197,8 @@ export class PersonaChat {
       dateLine(await this.quota.today(actor.tenantId)),
     ].join('\n');
 
+    const main = await this.hold(actor, persona.price);
+    charges.unshift(main);
     let failed = false;
     try {
       const { assistantModel, runAssistant } = engine();
