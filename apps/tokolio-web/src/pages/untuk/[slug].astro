@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro'
+import BlockGrid from '../../components/BlockGrid.astro'
+import CtaBand from '../../components/CtaBand.astro'
+import { BUSINESSES, type Business } from '../../lib/content'
+
+export function getStaticPaths() {
+  return BUSINESSES.map((b) => ({ params: { slug: b.slug }, props: { b } }))
+}
+const { b } = Astro.props as { b: Business }
+const others = BUSINESSES.filter((o) => o.slug !== b.slug)
+---
+<Base title={b.title} description={b.description}>
+  <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-12 sm:px-6 md:grid-cols-[1.2fr_1fr] md:pt-14">
+    <div>
+      <nav aria-label="Lokasi" class="text-[14px] text-ink-2"><a class="inline-flex h-11 items-center hover:text-brand" href="/untuk">Untuk usaha</a> <span aria-hidden="true">/</span> {b.name}</nav>
+      <h1 class="mt-2 text-[34px] leading-tight font-extrabold sm:text-[44px]">{b.title}</h1>
+      <p class="mt-4 text-[17px] leading-relaxed text-ink-2 sm:text-[18px]">{b.lead}</p>
+    </div>
+    {b.story && (
+      <figure class="card border-brand-soft bg-brand-tint p-6">
+        <p class="text-[13px] font-bold text-brand-deep">Contoh dengan data toko demo</p>
+        <p class="mt-2 text-[20px] leading-snug font-extrabold">{b.story.q}</p>
+        <p class="mt-3 text-[15px] leading-relaxed">{b.story.a}</p>
+      </figure>
+    )}
+  </section>
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6"><BlockGrid blocks={b.blocks} /></section>
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <h2 class="text-[20px] font-extrabold">Jenis usaha lain</h2>
+    <ul class="mt-3 flex flex-wrap gap-2">
+      {others.map((o) => <li><a href={`/untuk/${o.slug}`} class="btn-ghost">{o.name}</a></li>)}
+    </ul>
+  </section>
+  <CtaBand />
+</Base>

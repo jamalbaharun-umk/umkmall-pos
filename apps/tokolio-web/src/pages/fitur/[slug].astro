@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro'
+import BlockGrid from '../../components/BlockGrid.astro'
+import CtaBand from '../../components/CtaBand.astro'
+import { FEATURES, type Feature } from '../../lib/content'
+
+export function getStaticPaths() {
+  return FEATURES.map((f) => ({ params: { slug: f.slug }, props: { f } }))
+}
+const { f } = Astro.props as { f: Feature }
+const others = FEATURES.filter((o) => o.slug !== f.slug)
+---
+<Base title={f.title} description={f.description}>
+  <section class="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 md:pt-14">
+    <nav aria-label="Lokasi" class="text-[14px] text-ink-2"><a class="inline-flex h-11 items-center hover:text-brand" href="/fitur">Fitur</a> <span aria-hidden="true">/</span> {f.nav}</nav>
+    <p class="eyebrow mt-2">{f.eyebrow}</p>
+    <h1 class="mt-3 max-w-3xl text-[34px] leading-tight font-extrabold sm:text-[46px]">{f.title}</h1>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-2 sm:text-[18px]">{f.lead}</p>
+    {f.next && <a href={f.next.href} class="btn-ghost mt-7 w-full sm:w-auto">{f.next.label}</a>}
+  </section>
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6"><BlockGrid blocks={f.blocks} /></section>
+  <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+    <h2 class="text-[20px] font-extrabold">Fitur lain</h2>
+    <ul class="mt-3 flex flex-wrap gap-2">
+      {others.map((o) => <li><a href={`/fitur/${o.slug}`} class="btn-ghost">{o.nav}</a></li>)}
+    </ul>
+  </section>
+  <CtaBand />
+</Base>

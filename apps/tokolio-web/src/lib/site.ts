@@ -12,9 +12,9 @@ export const whatsappLink = (text: string): string | null =>
   HELP_WHATSAPP ? `https://wa.me/${HELP_WHATSAPP}?text=${encodeURIComponent(text)}` : null
 
 export const NAV = [
-  { href: '/#asisten', label: 'Asisten AI' },
-  { href: '/#hpp', label: 'HPP dan resep' },
-  { href: '/#keuangan', label: 'Keuangan' },
+  { href: '/fitur', label: 'Fitur' },
+  { href: '/untuk', label: 'Untuk usaha' },
   { href: '/kalkulator-hpp', label: 'Kalkulator HPP' },
+  { href: '/cek-kesehatan-usaha', label: 'Cek kesehatan' },
   { href: '/harga', label: 'Harga' },
 ] as const
