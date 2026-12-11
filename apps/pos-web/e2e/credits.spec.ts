@@ -30,9 +30,11 @@ test('the owner buys credits with QRIS: QR, paid, receipt without PPN @phone', a
 
   await expect(page.getByRole('heading', { level: 1, name: 'Struk pembelian kuota' })).toBeVisible()
   const main = page.getByRole('main')
-  await expect(main).toContainText('Rp9.009')
-  await expect(main).toContainText('Rp991')
+  await expect(main).toContainText('Total dibayar')
   await expect(main).toContainText('Rp10.000')
+  // UMKMall is not a PKP (owner, 2026-12-11): no tax lines on the receipt.
+  await expect(main).not.toContainText('PPN')
+  await expect(main).not.toContainText('DPP')
   expect((await store.api('GET', '/assistant/quota')).paidCredits).toBe(100)
   expect(errors).toEqual([])
 })
