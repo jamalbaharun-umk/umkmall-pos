@@ -32,10 +32,10 @@ export function timeoutMs(env: Record<string, string | undefined> = process.env)
  * unreachable (503, or pos-api down) keeps the session and throws a retryable message instead of signing out.
  * Other statuses are returned for the caller to handle.
  */
-export async function api(path: string, init: RequestInit = {}): Promise<Response> {
+export async function api(path: string, init: RequestInit = {}, opts: { timeoutMs?: number } = {}): Promise<Response> {
   const token = getSessionToken()
   if (!token) throw redirect({ to: '/' })
-  const res = await send(path, init, token)
+  const res = await send(path, init, token, opts.timeoutMs)
   if (res.status !== 401) return pageStatus(res, init)
 
   if (sessionKind(token) === 'cashier') {
@@ -50,7 +50,7 @@ export async function api(path: string, init: RequestInit = {}): Promise<Respons
     throw redirect({ to: '/' })
   }
   const fresh = await refreshOwner()
-  if (typeof fresh === 'string') return pageStatus(await send(path, init, fresh), init)
+  if (typeof fresh === 'string') return pageStatus(await send(path, init, fresh, opts.timeoutMs), init)
   if (fresh === 0 || fresh >= 500) {
     trySetStatus(503)
     throw new Error(UMKMALL_DOWN)
@@ -81,14 +81,15 @@ export function trySetStatus(status: number): void {
   }
 }
 
-function send(path: string, init: RequestInit, token: string): Promise<Response> {
+function send(path: string, init: RequestInit, token: string, waitMs?: number): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set('authorization', `Bearer ${token}`)
   // FormData sets its own multipart boundary; everything else this client sends is JSON.
   if (init.body && !(init.body instanceof FormData) && !headers.has('content-type'))
     headers.set('content-type', 'application/json')
   // A refused or dropped connection must not reach a page as the runtime's English "fetch failed".
-  const timeout = AbortSignal.timeout(timeoutMs())
+  // A streamed answer (Asisten POS) passes its own, longer wait: the timer runs until the body ends.
+  const timeout = AbortSignal.timeout(waitMs ?? timeoutMs())
   const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
   // A timeout or an abort ends in the same catch as a refused connection: the caller sees "no answer" (status 0 on
   // the screen), never a hanging request that keeps a sale's check disabled until a reload.

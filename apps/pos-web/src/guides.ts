@@ -190,6 +190,24 @@ const STEPS: Record<string, GuideStep[]> = {
     'Bandingkan omzet dan pesanan selama promo dengan hari sebelum promo.',
     'Pilih promosi atau ubah tanggal; kedua rentang selalu sama panjang.',
   ),
+  '/asisten': [
+    {
+      target: 'page-title',
+      title: 'Asisten POS',
+      text: 'Tanya soal jualan, stok, kasbon, atau sesi kasir, dan asisten menjawab dari data toko Anda.',
+    },
+    {
+      target: 'asisten-quota',
+      title: 'Sisa kuota',
+      text: 'Tiap pertanyaan memakai kredit, kuota gratis datang tiap bulan, dan jawaban gagal tidak memakai kredit.',
+    },
+    {
+      target: 'asisten-composer',
+      title: 'Tulis pertanyaan',
+      text: 'Ketik pertanyaan lalu tekan Kirim, atau tekan Hentikan bila jawaban tidak perlu diteruskan.',
+    },
+    replay,
+  ],
   '/kesehatan-usaha': screen(
     'Kesehatan usaha',
     'Lihat seberapa sehat usaha Anda menurut tujuh ukuran dengan batas tertulis.',

@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   ListChecks,
   ListOrdered,
+  MessageCircleQuestion,
   MessagesSquare,
   MonitorSmartphone,
   PackagePlus,
@@ -56,6 +57,7 @@ export const NAV: NavGroup[] = [
   {
     items: [
       { to: '/', label: 'Dasbor', icon: LayoutDashboard },
+      { to: '/asisten', label: 'Asisten POS', icon: MessageCircleQuestion },
       { to: '/kasir', label: 'Kasir', icon: Zap, permission: 'sales.create' },
       { to: '/kasir/riwayat', label: 'Riwayat penjualan', icon: Banknote },
       // UMK-1963: the shift cash ledger and the store's cash outside every drawer.
