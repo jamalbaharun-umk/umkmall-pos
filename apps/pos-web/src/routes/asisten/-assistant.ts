@@ -17,6 +17,15 @@ export const STEP_LABELS: Record<string, string> = {
   create_product: 'Menyusun draf produk',
   create_voucher: 'Menyusun draf voucher',
   add_customer: 'Menyusun draf pelanggan',
+  // A6 (design 82): preset assistants and their connectors.
+  list_suppliers: 'Membaca daftar pemasok',
+  gmail_draft: 'Menyusun draf email',
+  sheets_export: 'Menyusun file Google Sheets',
+  calendar_event: 'Menyusun jadwal kalender',
+  social_post: 'Menyusun posting',
+  prepare_whatsapp: 'Menyusun pesan WhatsApp',
+  hand_over: 'Menyiapkan serah terima',
+  ask_assistant: 'Bertanya ke asisten lain',
 }
 
 export function stepLabel(tool: string): string {
@@ -224,4 +233,10 @@ export const DRAFT_PLACES: Record<string, { to: string; label: string }> = {
   create_product: { to: '/catalog/products', label: 'Lihat produk' },
   create_voucher: { to: '/voucher', label: 'Lihat voucher' },
   add_customer: { to: '/pelanggan', label: 'Lihat pelanggan' },
+  // Connector cards (gmail_draft, sheets_export, calendar_event, social_post) end in the outside service: no POS page.
+}
+
+/** The button of a draft card: a post is published, everything else saved. */
+export function saveLabelOf(tool: string): string {
+  return tool === 'social_post' ? 'Terbitkan' : 'Simpan'
 }

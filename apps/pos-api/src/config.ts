@@ -9,6 +9,9 @@ const flag = z
   .transform((v) => v === 'true' || v === '1');
 
 // "input/output" USD per million tokens, for example "2/10" or "0.1/0.5" (parsed by src/assistant/credits.ts).
+/** Model and connector cost one credit covers by default, in micro-USD (USD 0.003). */
+export const AI_CREDIT_COST_MICRO_USD_DEFAULT = 3000;
+
 const PRICE = /^\d{1,4}(\.\d{1,6})?\/\d{1,4}(\.\d{1,6})?$/;
 const isPrice = (v: string | undefined) => v !== undefined && PRICE.test(v);
 
@@ -126,6 +129,30 @@ const EnvSchema = z
       z.string().url().default('https://openrouter.ai/api/v1'),
     ),
     AI_ROUTER_TOKEN: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    // Assistant connectors (A6, design 82): Composio runs Google, Meta and Canva sign-ins for each store (Composio user
+    // id = the store's id). Cloud first (owner, 2026-12-11); a self-hosted Composio is a change of COMPOSIO_BASE_URL.
+    // The key is read only here and in src/assistant/connectors/composio.client.ts (guard test), and never logged.
+    // COMPOSIO_AUTH_CONFIGS maps each connector to its Composio auth config: "gmail:ac_1,googlesheets:ac_2". A
+    // connector without one shows "Belum tersedia".
+    COMPOSIO_API_KEY: z.preprocess(blankIsUnset, z.string().min(1).optional()),
+    COMPOSIO_BASE_URL: z.preprocess(
+      blankIsUnset,
+      z.string().url().default('https://backend.composio.dev'),
+    ),
+    COMPOSIO_AUTH_CONFIGS: z.preprocess(blankIsUnset, z.string().default('')),
+    COMPOSIO_TIMEOUT_MS: z.preprocess(
+      blankIsUnset,
+      z.coerce.number().int().min(1000).max(60000).default(15000),
+    ),
+    // What one Composio tool call costs UMKMall, in micro-USD; each call the person approved is charged its credits
+    // (owner, 2026-12-11: "tiap call kita harus hargain"). Default: Composio's dearest case (Pro, read 2026-12-11): a
+    // Composio-managed app call, up to USD 0.01, plus USD 0.0003 a call over the plan. With our own OAuth clients a
+    // call costs USD 0.0003: set 300.
+    COMPOSIO_CALL_COST_MICRO_USD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(10300),
     // A router names models its own way ("anthropic/…", "google/…"), and its prices depend on the model it routes to:
     // no default is guessed, so all four are required when AI_PROVIDER=router.
     AI_ROUTER_MODEL_CHAT: z.preprocess(
@@ -138,9 +165,14 @@ const EnvSchema = z
     ),
     AI_ROUTER_PRICE_CHAT: z.preprocess(blankIsUnset, z.string().optional()),
     AI_ROUTER_PRICE_LIGHT: z.preprocess(blankIsUnset, z.string().optional()),
-    // What one credit of a store's quota covers in model cost, in micro-USD (10000 = USD 0.01). A package's rupiah
-    // price must stay above this cost (owner decision K2, set after measuring real conversations).
-    AI_CREDIT_COST_MICRO_USD: z.coerce.number().int().positive().default(10000),
+    // What one credit of a store's quota covers in model and connector cost, in micro-USD (3000 = USD 0.003, about
+    // Rp51 at Rp17.000 a dollar). A package's rupiah price per credit must stay above it (owner 2026-12-11: never sell
+    // at a loss); the cheapest credit today is Rp71 (k700). A guard test in packages.spec.ts checks the defaults.
+    AI_CREDIT_COST_MICRO_USD: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(AI_CREDIT_COST_MICRO_USD_DEFAULT),
     // Free credits every store gets each store month (Asia/Jakarta); they do not carry over (owner decision K3).
     AI_FREE_CREDITS_MONTHLY: z.coerce.number().int().nonnegative().default(30),
     // Asisten otomatis (A5): how often the job looks for messages that are due. 0 = no timer (tests call `tick`).
@@ -210,6 +242,13 @@ const EnvSchema = z
         ? true
         : env.AI_ROUTER_URL.startsWith('https://')),
     { path: ['AI_ROUTER_URL'] },
+  )
+  .refine(
+    (env) =>
+      !env.COMPOSIO_API_KEY ||
+      env.NODE_ENV !== 'production' ||
+      env.COMPOSIO_BASE_URL.startsWith('https://'),
+    { path: ['COMPOSIO_BASE_URL'] },
   )
   .refine((env) => !env.PAYMENT_API_URL || !!env.PAYMENT_SERVICE_KEY, {
     path: ['PAYMENT_SERVICE_KEY'],

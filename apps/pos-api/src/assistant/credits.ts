@@ -54,3 +54,6 @@ export function creditsFor(costMicro: number, creditCostMicro: number): number {
   if (costMicro <= 0) return 0;
   return Math.ceil(costMicro / creditCostMicro);
 }
+
+/** Credits set aside for one model call of a turn: about what a long turn with tools costs on the chat model. */
+export const TURN_HOLD_CREDITS = 10;

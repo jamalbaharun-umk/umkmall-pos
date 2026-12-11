@@ -7,6 +7,7 @@ import request from 'supertest';
 import { createApp, createStore } from './support/fixtures';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createCashier } from './support/staff';
+import { COMPOSIO_ENV, FakeComposio } from './support/fake-composio';
 
 type Store = Awaited<ReturnType<typeof createStore>>;
 
@@ -29,12 +30,26 @@ describe('store purge on UMKMall account erasure (U8)', () => {
   const http = () => request(app.getHttpServer());
   const KEY = process.env.POS_SERVICE_KEY!;
 
+  // A6: the store's Composio connections are deleted (and their grants revoked) at Composio by the purge.
+  const composio = new FakeComposio();
+  const savedEnv: Record<string, string | undefined> = {};
+
   beforeAll(async () => {
+    for (const k of COMPOSIO_ENV) savedEnv[k] = process.env[k];
+    Object.assign(process.env, {
+      COMPOSIO_API_KEY: 'composio-test-key',
+      COMPOSIO_BASE_URL: await composio.start(),
+      COMPOSIO_AUTH_CONFIGS: 'gmail:ac_gmail',
+    });
     app = await createApp();
   });
   afterAll(async () => {
     await app.close();
     await admin.end();
+    await composio.stop();
+    for (const k of COMPOSIO_ENV)
+      if (savedEnv[k] === undefined) delete process.env[k];
+      else process.env[k] = savedEnv[k];
   });
 
   const purge = (body: unknown, key: string | null = KEY) => {
@@ -455,6 +470,11 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       values (${s.tenantId}, 'summary', current_date, 'ready', ${admin.json({ sales: 0 })})`;
     await admin`insert into pos.assistant_auto_seen (tenant_id, actor_kind, actor_id, seen_at)
       values (${s.tenantId}, 'owner', ${s.userId}, now())`;
+    // A6: a connection to an outside service and one approved outbound action.
+    await admin`insert into pos.assistant_connections (tenant_id, connector, account_ref, status)
+      values (${s.tenantId}, 'gmail', ${`ca_${s.tenantId}`}, 'connected')`;
+    await admin`insert into pos.assistant_outbound_log (tenant_id, persona, connector, action, target, actor_kind, actor_id)
+      values (${s.tenantId}, 'stok', 'gmail', 'Buat draf Gmail', 'a@example.com', 'owner', ${s.userId})`;
     // UMK-2132: a production run of the recipe above (production_runs, production_run_lines, a production batch).
     await post('/stock/opening', {
       productId: milk.body.id,
@@ -497,7 +517,15 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     const bBefore = await rowCounts(b.tenantId);
 
     await markForDeletion(a.userId);
+    composio.reset();
     await purge({ userId: a.userId }).expect(200, { purged: true });
+    expect(
+      composio
+        .calls('DELETE', '/api/v3/connected_accounts/')
+        .map((r) => r.path),
+    ).toEqual([
+      `/api/v3/connected_accounts/ca_${a.tenantId}?revoke_on_delete=true`,
+    ]);
 
     const after = await rowCounts(a.tenantId);
     expect(Object.entries(after).filter(([, n]) => n > 0)).toEqual([]);
@@ -554,6 +582,23 @@ describe('store purge on UMKMall account erasure (U8)', () => {
 
     await purge({ userId: s.userId }).expect(200, { purged: true });
     expect(existsSync(dir)).toBe(false);
+  });
+
+  it('answers 503 and keeps every row while Composio cannot revoke a connection; a retry completes it', async () => {
+    const s = await createStore();
+    await admin`insert into pos.assistant_connections (tenant_id, connector, account_ref, status)
+      values (${s.tenantId}, 'gmail', 'ca_purge_down', 'connected')`;
+    await markForDeletion(s.userId);
+    composio.reset();
+    composio.failStatus = 500;
+    await purge({ userId: s.userId }).expect(503);
+    const [{ n }] = await admin<{ n: number }[]>`
+      select count(*)::int as n from pos.assistant_connections where tenant_id = ${s.tenantId}`;
+    expect(n).toBe(1);
+    await http().get('/tenant/me').set('Authorization', s.auth).expect(200);
+
+    composio.failStatus = null;
+    await purge({ userId: s.userId }).expect(200, { purged: true });
   });
 
   it.each([
