@@ -187,3 +187,38 @@ Definition of Done:
   cashier cannot read it (revert-red: without the order-type stamp the card test fails).
 - [test] the helper pin lists `POST /restaurant/setup/printer`.
 - [cmd] lint, typecheck, test, build green.
+
+## Web, designs 74 and 75 (fifth PR)
+
+Screens for what RM1, RM2 and RM7 serve. Rulings:
+
+- **R19 Mode restoran page.** `/pengaturan/mode-restoran` (nav, `catalog.manage`): the mode switch, one switch per
+  feature and order type, and the starting type. Only the owner changes them (an admin reads the page with a note); a
+  failed save puts the switch back and opens the error dialog. The last offered order type cannot be turned off.
+- **R20 Mulai.** The first question is the business type (six choices). A food kind takes the owner to "Mode restoran
+  kami nyalakan" ("Lanjut" turns it on, "Nanti saja" leaves it off); other kinds and staff go straight to "Mulai dari
+  mana?". The dashboard shows "Siapkan toko makan minum" from `GET /restaurant/setup`, linking only to screens that
+  exist.
+- **R21 A switched-off feature asks nothing.** With the mode or Pilihan menu off, the till does not ask a product's
+  groups and the sale ignores them (a paket still asks for its slots): `SalesService.price` reads the settings. Data is
+  kept. `GET /catalog/option-groups` also answers `products` (each product's group ids, in order) so the till needs one
+  call.
+- **R22 Choices at the till.** Both tills open the same sheet for a product with groups; a required group is filled
+  before the line is added; sold-out choices are listed, not offered. A line's key holds its choices and note, so the
+  same choices add up to x2 and different ones make two lines. The till keeps the switches and groups on the device
+  (`pos.kasir.resto`, no sale data) so it asks the same without signal.
+- **R23 Product page.** A product (not an ingredient) lists its groups while the feature is on, or while it still has
+  groups. The owner attaches a group the store has, builds one (name, "Wajib dipilih" = at least one, a limit,
+  choices with an extra price and a sold-out switch) or takes one off; editing a shared group says how many other
+  menu items use it. Ingredient amounts per choice are kept on save but not edited here yet.
+
+Definition of Done:
+
+- [test] pos-web unit tests for `-restaurant.ts`, `-menu-options.ts` (cart keys, sheet rules, both tills render the
+  sheet, revert-red: the helper till without it fails) and `-menu-groups.ts` (wording, round trip, field errors).
+- [test] pos-api: `menu-options.e2e-spec.ts` "neither asks nor takes choices while Pilihan menu is off" (revert-red:
+  without the settings check the sale asks for the group).
+- [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): settings and the dashboard card, the till's sheet
+  with a required choice, a priced choice and a note, the product page's group editor; the onboarding spec picks a
+  business type first.
+- [cmd] lint, typecheck, test, build green.
