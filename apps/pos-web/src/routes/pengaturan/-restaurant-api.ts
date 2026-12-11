@@ -92,3 +92,19 @@ export const saveStation = createServerFn({ method: 'POST' })
 export const deleteStation = createServerFn({ method: 'POST' })
   .validator((id: string) => id)
   .handler(async ({ data }) => stationAnswer(await call(`/kitchen/stations/${encodeURIComponent(data)}`, { method: 'DELETE' })))
+
+/** Design 78: a test print succeeded on this device; the dashboard's "Hubungkan printer" step is done. */
+export const markPrinterReady = createServerFn({ method: 'POST' }).handler(async () => {
+  const res = await call('/restaurant/setup/printer', { method: 'POST' })
+  return !!res?.ok
+})
+
+/**
+ * Design 78 screen 1: where the Android app is downloaded and its newest version. Both come from pos-web's
+ * environment (`POS_ANDROID_APP_URL`, `POS_ANDROID_APP_VERSION`); without a URL the page says the app is not out yet.
+ */
+export const loadAppDownload = createServerFn().handler(async (): Promise<{ url: string | null; version: string | null }> => {
+  const url = process.env.POS_ANDROID_APP_URL?.trim()
+  const version = process.env.POS_ANDROID_APP_VERSION?.trim()
+  return { url: url && /^https?:\/\//.test(url) ? url : null, version: version || null }
+})

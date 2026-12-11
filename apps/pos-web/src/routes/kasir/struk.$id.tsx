@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Button } from '@lapak/ui'
+import { Alert, Button } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { useHydrated } from '@/lib/use-hydrated'
 import { WhatsappReceiptDialog } from '@/components/whatsapp-dialogs'
@@ -18,6 +18,9 @@ import { receiptMessage, receiptShareLink } from '@/lib/whatsapp'
 import { tillFeatures, useTillResto } from './-use-till-resto'
 import { lineExtras, receiptOrderType } from './-receipt-order'
 import { PRINT_NOW_SCRIPT, PRINT_BUTTON_ID, printOnce } from './-receipt-print'
+import { printReceipt, showPrintProblems } from './-native-print'
+import { notifySuccess } from '@/lib/feedback'
+import { inApp } from '@/lib/native-printer'
 
 // Printable receipt (Lakasir's browser printer): the browser's print dialog, sized for 58/80 mm paper.
 export const Route = createFileRoute('/kasir/struk/$id')({
@@ -49,8 +52,20 @@ function ReceiptPage() {
     if (!print) return
     // Dropped from the address first, so a reload or Back does not print again.
     void navigate({ to: '/kasir/struk/$id', params: { id }, search: {}, replace: true })
-    printOnce(id)
+    if (inApp()) void printHere()
+    else printOnce(id)
   }, [print])
+  // Design 78: inside the Android app the receipt goes to the receipt printers (a reprint never opens the drawer);
+  // a device with no printer set up, and every other browser, use the print dialog.
+  const printHere = async () => {
+    const problems = await printReceipt(r, { drawer: false })
+    if (problems === null) return window.print()
+    if (problems.length) showPrintProblems('Struk belum tercetak', problems, () => void printHere())
+    else notifySuccess('Struk tercetak')
+  }
+  // Screen 7: on an Android phone's browser the receipt still prints through the dialog; the app is offered beside it.
+  const [offerApp, setOfferApp] = useState(false)
+  useEffect(() => setOfferApp(!inApp() && /Android/i.test(navigator.userAgent)), [])
   // UMK-2385 design 77: the receipt reprints the kitchen tickets while Mode restoran prints them.
   const hasKitchen = tillFeatures(useTillResto()).kitchen
   const shareHref = receiptShareLink(receiptMessage(r, r.store, r.paidAt ?? r.createdAt), r.memberPhone)
@@ -108,6 +123,14 @@ function ReceiptPage() {
           <hr className="my-2 border-dashed border-black/40" />
           <p className="whitespace-pre-line text-center">{receiptFooterText(r.store)}</p>
         </article>
+        {offerApp && (
+          <div className="flex max-w-[320px] flex-col gap-2 print:hidden">
+            <Alert variant="info">Aplikasi POS belum dipasang, struk dicetak lewat jendela cetak browser.</Alert>
+            <Link to="/pengaturan/printer" className="inline-flex min-h-11 items-center font-semibold text-default-brand underline">
+              Pasang aplikasi
+            </Link>
+          </div>
+        )}
         <ActionRow stacked className="max-w-[320px] print:hidden">
           <Button width="auto" asChild size="large" type="outline" color="light">
             <Link to="/kasir">Transaksi baru</Link>
@@ -136,7 +159,7 @@ function ReceiptPage() {
               </Link>
             </Button>
           )}
-          <Button ref={button} id={PRINT_BUTTON_ID} width="auto" size="large" onClick={() => window.print()}>
+          <Button ref={button} id={PRINT_BUTTON_ID} width="auto" size="large" onClick={() => void printHere()}>
             Cetak struk
           </Button>
         </ActionRow>

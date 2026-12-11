@@ -329,3 +329,66 @@ test('the owner builds a paket with fixed items and a drink slot, and the till s
   const detail = await store.api('GET', `/sales/${sale.id}`)
   expect(JSON.stringify(detail.lines[0])).toContain('Es Jeruk')
 })
+
+// Design 78: the Android app's bridge, faked in the page. Printers outlive a page load (the app keeps them on the
+// device); every print is answered as printed.
+function fakeApp() {
+  type Job = { printerId: string; lines: { t: string }[]; drawer?: boolean }
+  const w = window as unknown as { printers: unknown[]; jobs: Job[]; TokolioPrinter: unknown }
+  const keep = () => localStorage.setItem('fake-printers', JSON.stringify(w.printers))
+  w.printers = JSON.parse(localStorage.getItem('fake-printers') ?? '[]')
+  w.jobs = []
+  w.TokolioPrinter = {
+    info: () => JSON.stringify({ version: '1.0.0', printers: w.printers }),
+    discover: (kind: string) => JSON.stringify({ found: kind === 'sunmi' ? [{ kind: 'sunmi', address: 'builtin', name: 'Sunmi' }] : [] }),
+    save: (json: string) => {
+      const p = { ...JSON.parse(json), connected: null }
+      p.id = p.id || `p${w.printers.length + 1}`
+      w.printers = [...w.printers.filter((x) => (x as { id: string }).id !== p.id), p]
+      keep()
+      return JSON.stringify(p)
+    },
+    remove: (id: string) => {
+      w.printers = w.printers.filter((x) => (x as { id: string }).id !== id)
+      keep()
+    },
+    print: (json: string) => {
+      const id = `job${w.jobs.length + 1}`
+      w.jobs.push(JSON.parse(json))
+      setTimeout(() => window.dispatchEvent(new CustomEvent('tokolio-print', { detail: { jobId: id, ok: true } })), 10)
+      return id
+    },
+  }
+}
+
+test('in the Android app the owner adds the Sunmi printer, and a cash sale prints by itself and opens the drawer @phone', async ({
+  ownerPage: page,
+  store,
+}) => {
+  await store.product({ name: 'Mie Ayam', sellingPrice: 15000, type: 'non_stock', stock: 0 })
+  await page.addInitScript(fakeApp)
+  await page.goto('/pengaturan/printer')
+  await expect(page.getByText('Belum ada printer')).toBeVisible()
+  await page.getByRole('button', { name: 'Tambah printer' }).click()
+  const editor = page.getByRole('dialog', { name: 'Printer baru' })
+  await editor.getByText('Printer bawaan Sunmi', { exact: true }).click()
+  await expect(editor.getByRole('textbox', { name: 'Nama printer' })).toHaveValue('Printer Kasir')
+  await editor.getByRole('switch', { name: /Buka laci kas/ }).click()
+  await editor.getByRole('button', { name: 'Simpan' }).click()
+  await expectToast(page, 'Cetak uji berhasil. Laci kas juga terbuka.')
+  await expect(page.getByRole('list', { name: 'Daftar printer' })).toContainText('Struk, laci kas')
+  await expect.poll(async () => (await store.api('GET', '/restaurant/setup')).steps.find((s: { key: string }) => s.key === 'printer')?.done).toBe(true)
+
+  await store.openShift()
+  await page.goto('/kasir')
+  await page.getByRole('button', { name: 'Tambah Mie Ayam' }).first().click()
+  await page.getByRole('button', { name: 'Lanjut ke pembayaran' }).click()
+  const pay = page.getByRole('dialog', { name: 'Pembayaran' })
+  await pay.getByRole('button', { name: 'Uang pas', exact: true }).click()
+  await pay.getByRole('button', { name: /^Bayar/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Pembayaran berhasil' }).getByText('Struk tercetak')).toBeVisible()
+  const jobs = await page.evaluate(() => (window as unknown as { jobs: { drawer?: boolean; lines: { t: string }[] }[] }).jobs)
+  const receipt = jobs.at(-1)!
+  expect(receipt.drawer).toBe(true)
+  expect(receipt.lines.map((l) => l.t)).toContain('Total                   Rp15.000')
+})

@@ -19,6 +19,7 @@ import {
 } from '@lapak/ui'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
+import { AppPrintStatus } from './-app-print-status'
 import { saveProduct, type ProductInput } from '../catalog/-api'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
 import { Illustration, StateView } from '@/components/illustration'
@@ -2586,6 +2587,7 @@ function SuccessDialog({ sale, kitchen, onClose }: { sale?: PaidSale; kitchen: b
             {sale.receiptNumber != null && <Row label="Struk" value={`#${sale.receiptNumber}`} />}
           </dl>
         )}
+        <AppPrintStatus saleId={sale?.id} cash={sale?.received != null} kitchen={kitchen} />
         {/* Three buttons do not fit this small dialog in one row: a column at every width. Secondary first, the
             next sale (the usual step) last. */}
         <ActionRow stacked className="mt-4">

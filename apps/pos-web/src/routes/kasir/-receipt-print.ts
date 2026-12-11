@@ -16,7 +16,9 @@ export function printOnce(id: string, w: Window & { [PRINTED_FLAG]?: string } = 
 }
 
 /**
+ * Inside the Android app (design 78) the script stands back: the page prints to the app's printers once React runs.
+ *
  * The inline script, run where it sits (after the button). It holds no data from the page: the receipt id comes from
  * the address, and only a `print=1` search parameter triggers printing.
  */
-export const PRINT_NOW_SCRIPT = `(function(){var b=document.getElementById('${PRINT_BUTTON_ID}');if(b)b.onclick=function(){window.print()};var u=new URL(location.href);if(u.searchParams.get('print')!=='1')return;var id=u.pathname.split('/').pop();u.searchParams.delete('print');history.replaceState(history.state,'',u.pathname+u.search+u.hash);if(window.${PRINTED_FLAG}===id)return;window.${PRINTED_FLAG}=id;window.print()})()`
+export const PRINT_NOW_SCRIPT = `(function(){var b=document.getElementById('${PRINT_BUTTON_ID}');if(b)b.onclick=function(){window.print()};if(window.TokolioPrinter)return;var u=new URL(location.href);if(u.searchParams.get('print')!=='1')return;var id=u.pathname.split('/').pop();u.searchParams.delete('print');history.replaceState(history.state,'',u.pathname+u.search+u.hash);if(window.${PRINTED_FLAG}===id)return;window.${PRINTED_FLAG}=id;window.print()})()`
