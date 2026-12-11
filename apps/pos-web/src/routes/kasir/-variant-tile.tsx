@@ -1,4 +1,4 @@
-import { Badge, Icon } from '@lapak/ui'
+import { Badge, MenuTile } from '@lapak/ui'
 import { rupiah } from '@/components/pos-page'
 import type { Tile } from './-variant-tiles'
 
@@ -7,33 +7,23 @@ export function VariantTile({ tile, count, onOpen }: { tile: Extract<Tile, { kin
   const out = tile.stock === 0
   return (
     <li>
-      <button
-        type="button"
+      <MenuTile
+        name={tile.name}
+        price={tile.minPrice === tile.maxPrice ? rupiah(tile.minPrice) : `Mulai ${rupiah(tile.minPrice)}`}
+        label={`Pilih varian ${tile.name}`}
         onClick={onOpen}
-        aria-label={`Pilih varian ${tile.name}`}
-        className={`flex h-full min-h-32 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${out ? ' opacity-55' : ''}`}
-      >
-        <span className="text-sm text-default-brand">
-          {tile.minPrice === tile.maxPrice ? rupiah(tile.minPrice) : `Mulai ${rupiah(tile.minPrice)}`}
-        </span>
-        <span className="line-clamp-2 font-semibold text-default-primary">{tile.name}</span>
-        <span className="text-xs text-default-secondary">{tile.category.name}</span>
-        <span className="text-xs text-default-secondary">
-          {out ? (
-            <Badge color="danger">
-              Habis
-            </Badge>
-          ) : (
-            `${tile.variants.length} varian${tile.stock !== null ? ` · Stok ${tile.stock}` : ''}`
-          )}
-        </span>
-        <span className="mt-auto flex items-center justify-between pt-2">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-default-brand text-default-invert">
-            <Icon name="plus" size="sm" />
-          </span>
-          {count > 0 && <Badge>{count}</Badge>}
-        </span>
-      </button>
+        dimmed={out}
+        count={count}
+        countBadge={(n) => <Badge>{n}</Badge>}
+        details={
+          <>
+            <span className="text-xs text-default-secondary">{tile.category.name}</span>
+            <span className="text-xs text-default-secondary">
+              {out ? <Badge color="danger">Habis</Badge> : `${tile.variants.length} varian${tile.stock !== null ? ` · Stok ${tile.stock}` : ''}`}
+            </span>
+          </>
+        }
+      />
     </li>
   )
 }

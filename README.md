@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🏪 UMKMall POS
+# 🏪 Tokolio
 
 ### UMKMall's cashier, and the data behind everything else UMKMall does for your shop
 
-**UMKMall POS exists to support UMKMall. It is one of UMKMall's tools, and the main source of data for all its other features: the store's database, ledger and figures that the HPP calculator, UMKMall's agent (over MCP) and the reports read from. For the shop it is a cashier, a stock book and a cash notebook that run on a phone, tablet or computer.**
+**Tokolio exists to support UMKMall. It is one of UMKMall's tools, and the main source of data for all its other features: the store's database, ledger and figures that the HPP calculator, UMKMall's agent (over MCP) and the reports read from. For the shop it is a cashier, a stock book and a cash notebook that run on a phone, tablet or computer.**
 
 [![CI](https://github.com/jamalbaharun-umk/umkmall-pos/actions/workflows/ci.yml/badge.svg)](https://github.com/jamalbaharun-umk/umkmall-pos/actions/workflows/ci.yml)
 ![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
@@ -20,7 +20,7 @@
 
 ---
 
-## 💡 Why UMKMall POS
+## 💡 Why Tokolio
 
 UMKMall can only help a shop with the facts the shop has. The POS records them where they happen, at the counter,
 and hands them to the rest of UMKMall. For the owner, that starts with questions like these:
@@ -30,7 +30,7 @@ and hands them to the rest of UMKMall. For the owner, that starts with questions
 - You learn the cooking oil is gone when a customer asks for it.
 - You know your sales, but not your **profit**.
 
-UMKMall POS answers each of them from a phone, tablet or computer:
+Tokolio answers each of them from a phone, tablet or computer:
 
 | Your question | The answer |
 |---|---|
@@ -62,11 +62,11 @@ UMKMall POS answers each of them from a phone, tablet or computer:
 
 ## 🧩 A tool of the UMKMall ecosystem
 
-UMKMall POS is not a separate product. It is **one of UMKMall's tools**, like the HPP calculator or the finance
+Tokolio is not a separate product. It is **one of UMKMall's tools**, like the HPP calculator or the finance
 notebook in the UMKMall app and web, and **the main source of data** for all of UMKMall's features. It holds what the
 rest of UMKMall needs from a shop:
 
-| UMKMall needs… | UMKMall POS is… |
+| UMKMall needs… | Tokolio is… |
 |---|---|
 | Real sales, stock and customers | **The store's database**: products, units and prices, stock batches at cost, customers, suppliers |
 | Money it can trust | **The store's ledger**: every sale, cashier session, drawer movement, kasbon, expense and refund, in integer rupiah, append-only where money moves |

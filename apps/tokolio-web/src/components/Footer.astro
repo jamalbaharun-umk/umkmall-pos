@@ -1,0 +1,40 @@
+---
+import { whatsappLink } from '../lib/site'
+const wa = whatsappLink('Halo Tokolio, saya mau tanya.')
+const year = new Date().getFullYear()
+---
+<footer class="bg-ink text-white/80">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <div class="max-w-xs">
+      <img src="/brand/tokolio-logo-white.svg" alt="Tokolio" width="150" height="28" class="h-7 w-auto" />
+      <p class="mt-4 text-[15px] leading-relaxed">Aplikasi kasir, HPP, dan laporan keuangan untuk toko, warung, dan usaha makanan. Bagian dari ekosistem UMKMall.</p>
+    </div>
+    <div>
+      <h2 class="text-[13px] font-bold tracking-wide text-white uppercase">Produk</h2>
+      <ul class="mt-3 space-y-1 text-[15px]">
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/#asisten">Asisten AI</a></li>
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/#hpp">HPP dan resep</a></li>
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/#keuangan">Laporan keuangan</a></li>
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/harga">Harga</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-[13px] font-bold tracking-wide text-white uppercase">Alat gratis</h2>
+      <ul class="mt-3 space-y-1 text-[15px]">
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/kalkulator-hpp">Kalkulator HPP</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2 class="text-[13px] font-bold tracking-wide text-white uppercase">Bantuan</h2>
+      <ul class="mt-3 space-y-1 text-[15px]">
+        {wa && <li><a class="inline-flex h-11 items-center hover:text-white" href={wa} rel="noopener">WhatsApp</a></li>}
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/kontak">Kontak</a></li>
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/privasi">Kebijakan privasi</a></li>
+        <li><a class="inline-flex h-11 items-center hover:text-white" href="/syarat">Syarat dan ketentuan</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10">
+    <p class="mx-auto max-w-6xl px-4 py-5 text-[13px] text-white/60 sm:px-6">© {year} Tokolio. Kode aplikasi berlisensi GPL-3.0.</p>
+  </div>
+</footer>

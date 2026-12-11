@@ -93,3 +93,17 @@ test('receipt page and void with the owner PIN put the stock back', async ({ own
   await expect(page.getByText(/dibatalkan/i).first()).toBeVisible()
   await expect.poll(async () => (await store.api('GET', `/stock/products/${p.id}`)).onHand).toBe(10)
 })
+
+test.describe('till cart bar @phone', () => {
+  test('phone: the purple bar counts the items and its pay half opens payment', async ({ ownerPage: page, store }, info) => {
+    test.skip(info.project.name !== 'phone', 'the bar is for a phone')
+    await store.product({ name: 'Es Teh', sellingPrice: 5000, stock: 10 })
+    await store.openShift()
+    await page.goto('/kasir')
+    await page.getByRole('button', { name: 'Tambah Es Teh' }).first().click()
+    await page.getByRole('button', { name: 'Tambah Es Teh' }).first().click()
+    await expect(page.getByRole('button', { name: 'Lihat pesanan, 2 item' })).toBeVisible()
+    await page.getByRole('button', { name: 'Bayar Rp10.000' }).click()
+    await expect(page.getByRole('dialog', { name: 'Pembayaran' })).toBeVisible()
+  })
+})

@@ -306,6 +306,16 @@ const STEPS: Record<string, GuideStep[]> = {
     'Setiap email, file, posting dan pesan WhatsApp yang Anda setujui tercatat di sini.',
     'Isi pesan tidak disimpan, hanya apa, ke mana, dan kapan.',
   ),
+  '/pengaturan/koneksi': screen(
+    'Koneksi asisten',
+    'Hubungkan layanan yang boleh dipakai asisten; Anda masuk di halaman penyedia.',
+    'Putuskan mencabut akses POS di penyedia; yang sudah terkirim tetap di sana.',
+  ),
+  '/pengaturan/log-asisten': screen(
+    'Log asisten',
+    'Setiap email, file, posting dan pesan WhatsApp yang Anda setujui tercatat di sini.',
+    'Isi pesan tidak disimpan, hanya apa, ke mana, dan kapan.',
+  ),
   '/pengaturan/keamanan': screen(
     'Keamanan',
     'Atur PIN untuk menyetujui pembatalan struk dan diskon besar.',

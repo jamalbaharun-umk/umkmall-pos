@@ -13,11 +13,13 @@ export type HeroProps = {
   note?: ReactNode
   /** A glyph before the note, drawn in the note's colour. */
   noteIcon?: ReactNode
+  /** One more quiet line under the note, such as yesterday's figure. */
+  detail?: ReactNode
   bleed?: boolean
   className?: string
 }
 
-export function Hero({ label, value, note, noteIcon, bleed = false, className }: HeroProps) {
+export function Hero({ label, value, note, noteIcon, detail, bleed = false, className }: HeroProps) {
   return (
     <section
       aria-label={label}
@@ -41,6 +43,7 @@ export function Hero({ label, value, note, noteIcon, bleed = false, className }:
           {note}
         </p>
       ) : null}
+      {detail ? <p className="m-0 mt-ds-4xs text-ds-body-lg-mobile">{detail}</p> : null}
     </section>
   )
 }

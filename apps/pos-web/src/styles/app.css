@@ -185,6 +185,12 @@ html, body {
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* @umkmall/ui's tokens.css sets --radius-xs/2xl/3xl as unitless numbers for its own calc(); a utility reading the
+     variable (Tailwind's rounded-2xl, the library Dialog's rounded-t-2xl) then drew square corners. Inline values
+     keep those utilities off the variable. 16 px is Lapak's card corner (design 80). */
+  --radius-xs: 0.125rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -419,4 +425,15 @@ button[role='switch'][aria-checked='false']:not(:disabled) {
 /* g69d-02: a menu's items (the report "Unduh" menu: CSV, PDF, Cetak) are 40 px in the library; 44 px like every tap target. */
 [role='menu'] [role='menuitem'] {
   min-height: 44px;
+}
+
+/*
+ * Design 80 (Lapak): the sidebar's current screen is a filled purple row with white text (6.25:1), the one strong
+ * mark in the menu. Keyed on the row's own aria-current, so the look and the announcement cannot drift apart.
+ */
+[data-sidebar-item][aria-current='page'] {
+  background: rgb(var(--surface-default-brand));
+  color: rgb(var(--lapak-on-brand));
+  font-weight: 700;
+  border-radius: 12px;
 }

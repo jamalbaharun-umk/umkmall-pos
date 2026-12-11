@@ -1,0 +1,36 @@
+---
+import { APP_URL, NAV } from '../lib/site'
+---
+<header class="sticky top-0 z-40 border-b border-line/70 bg-paper/90 backdrop-blur">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <a href="/" class="flex h-11 items-center" aria-label="Tokolio, ke beranda">
+      <img src="/brand/tokolio-logo.svg" alt="Tokolio" width="160" height="29" class="h-7 w-auto" />
+    </a>
+    <nav aria-label="Menu utama" class="hidden items-center gap-1 lg:flex">
+      {NAV.map((n) => (
+        <a href={n.href} class="flex h-11 items-center rounded-[12px] px-3 text-[15px] font-medium text-ink-2 hover:bg-brand-tint hover:text-brand-deep">{n.label}</a>
+      ))}
+    </nav>
+    <div class="hidden items-center gap-2 lg:flex">
+      <a href={`${APP_URL}/`} class="btn-ghost">Masuk</a>
+      <a href={`${APP_URL}/`} class="btn-primary">Coba gratis</a>
+    </div>
+    <details class="group lg:hidden">
+      <summary class="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-[12px] border border-line bg-white" aria-label="Buka menu">
+        <svg class="h-5 w-5 group-open:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
+        <svg class="hidden h-5 w-5 group-open:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </summary>
+      <div class="absolute inset-x-0 top-16 border-b border-line bg-paper px-4 pb-4 shadow-lg">
+        <nav aria-label="Menu utama" class="flex flex-col py-2">
+          {NAV.map((n) => (
+            <a href={n.href} class="flex h-12 items-center border-b border-line/60 text-[16px] font-medium">{n.label}</a>
+          ))}
+        </nav>
+        <div class="flex flex-col gap-2 pt-2">
+          <a href={`${APP_URL}/`} class="btn-primary w-full">Coba gratis</a>
+          <a href={`${APP_URL}/`} class="btn-ghost w-full">Masuk</a>
+        </div>
+      </div>
+    </details>
+  </div>
+</header>

@@ -5,6 +5,8 @@ import {
   CARD_ROWS,
   agingFooter,
   deltaOf,
+  deltaWords,
+  pickHighlight,
   expensesFooter,
   lowStockFooter,
   mixParts,
@@ -105,5 +107,35 @@ describe('R8-02: transaction count against an empty stretch', () => {
   it('keeps the change when the stretch before had transactions', () => {
     expect(countDeltaOf('today', 4, 10)).toEqual({ value: 4, unit: 'count', label: 'dari kemarin sampai jam ini' })
     expect(noCountComparison(10)).toBeUndefined()
+  })
+})
+
+describe('design 80: hero note and the one highlight', () => {
+  it('writes the change in words with its comparison', () => {
+    expect(deltaWords(deltaOf('today', 12))).toBe('naik 12% dari kemarin sampai jam ini')
+    expect(deltaWords(deltaOf('today', -5))).toMatch(/^turun 5% /)
+    expect(deltaWords(deltaOf('today', 0))).toMatch(/^tetap /)
+    expect(deltaWords(undefined)).toBeUndefined()
+    expect(deltaWords({ value: 3, unit: 'count' })).toBe('naik 3')
+  })
+
+  const aging = (late: number) => ({
+    buckets: [
+      { key: 'not_due', amount: 900_000 },
+      { key: 'late_1_7', amount: late },
+      { key: 'late_over_30', amount: 0 },
+    ],
+  })
+
+  it('overdue kasbon comes first, counted without the not-yet-due part', () => {
+    expect(pickHighlight(aging(450_000), { out: 3, low: 2 })?.title).toBe('Kasbon lewat jatuh tempo Rp450.000')
+  })
+  it('then products that ran out, then products running low', () => {
+    expect(pickHighlight(aging(0), { out: 3, low: 2 })?.title).toBe('3 produk habis')
+    expect(pickHighlight(null, { out: 0, low: 2 })?.title).toBe('2 produk hampir habis')
+  })
+  it('nothing to act on shows nothing', () => {
+    expect(pickHighlight(aging(0), { out: 0, low: 0 })).toBeNull()
+    expect(pickHighlight(null, null)).toBeNull()
   })
 })

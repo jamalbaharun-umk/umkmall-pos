@@ -78,6 +78,8 @@
   --lapak-field: var(--brand-b300);
   --lapak-pill: var(--brand-b600);
   --lapak-page: var(--neutral-n20);
+  /* The one shadow: a card that can be tapped (design 80, "Bayangan lembut hanya pada kartu yang bisa diketuk") */
+  --lapak-shadow-tap: 0 1px 2px rgb(var(--neutral-n400) / 0.06), 0 8px 24px rgb(var(--neutral-n400) / 0.1);
 
   /* roles of @umkmall/ui, each pointing at a palette step */
   --text-default-primary: var(--neutral-n400);
