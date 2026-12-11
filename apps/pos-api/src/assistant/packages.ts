@@ -1,9 +1,9 @@
-// Buying credits (plan 2026-12-11-006, unit A4): what the owner can buy, and the tax lines of its receipt. Integers
-// only: prices are whole rupiah, PPN included.
+// Buying credits (plan 2026-12-11-006, unit A4): what the owner can buy. Prices are whole rupiah. UMKMall is not a
+// PKP (owner, 2026-12-11), so a purchase carries no PPN and its receipt shows the total only.
 
 export type CreditPackage = {
   code: string;
-  /** Integer rupiah, PPN included: what the QRIS bill is for. */
+  /** Integer rupiah: what the QRIS bill is for. */
   price: number;
   credits: number;
 };
@@ -20,22 +20,6 @@ export const packageOf = (code: string): CreditPackage | undefined =>
 
 /** Paid credits are usable for this long after the payment (owner decision K4). */
 export const PAID_CREDIT_MONTHS = 12;
-
-/** PPN in per cent. The price includes it. */
-export const PPN_PER_CENT = 11;
-
-/**
- * The tax lines of a total that includes PPN: DPP = total / 1.11, rounded to the nearest rupiah (half up), and
- * PPN = total - DPP, so the two always add up to what was paid. Integer math only.
- */
-export function taxOf(total: number): { dpp: number; ppn: number } {
-  if (!Number.isSafeInteger(total) || total < 0)
-    throw new Error('A total is a whole number of rupiah');
-  const divisor = 100 + PPN_PER_CENT;
-  // round(total * 100 / divisor), half up, without leaving the integers.
-  const dpp = Math.floor((total * 200 + divisor) / (2 * divisor));
-  return { dpp, ppn: total - dpp };
-}
 
 /** The receipt's number: the payment day (Asia/Jakarta) and the start of the purchase id. Stable for a purchase. */
 export function receiptNumberOf(id: string, paidAt: Date): string {

@@ -1,8 +1,8 @@
 // Buying assistant credits (design 73 v5, plan 2026-12-11-006): the screen's pure logic, kept apart from React so it
 // is tested on its own. pos-api owns every status and every amount; nothing here computes money.
 
-export type CreditPackage = { code: string; price: number; credits: number; dpp: number; ppn: number }
-export type Packages = { enabled: boolean; taxPerCent: number; validMonths: number; packages: CreditPackage[] }
+export type CreditPackage = { code: string; price: number; credits: number }
+export type Packages = { enabled: boolean; validMonths: number; packages: CreditPackage[] }
 
 export type PurchaseStatus = 'awaiting_payment' | 'paid' | 'expired' | 'failed' | 'cancelled'
 const STATUSES: readonly PurchaseStatus[] = ['awaiting_payment', 'paid', 'expired', 'failed', 'cancelled']
@@ -30,9 +30,6 @@ export type Receipt = {
   credits: number
   creditsExpireAt: string | null
   total: number
-  dpp: number
-  ppn: number
-  taxPerCent: number
 }
 
 export type PurchasePage = { items: Purchase[]; page: number; perPage: number; total: number }
@@ -47,11 +44,10 @@ export function parsePackages(raw: unknown): Packages | null {
   const r = raw as Record<string, unknown> | null
   if (!r || !Array.isArray(r.packages)) return null
   const packages = (r.packages as Record<string, unknown>[])
-    .map((p) => ({ code: text(p?.code), price: whole(p?.price), credits: whole(p?.credits), dpp: whole(p?.dpp), ppn: whole(p?.ppn) }))
-    .filter((p): p is CreditPackage => p.code !== null && p.price !== null && p.credits !== null && p.dpp !== null && p.ppn !== null)
+    .map((p) => ({ code: text(p?.code), price: whole(p?.price), credits: whole(p?.credits) }))
+    .filter((p): p is CreditPackage => p.code !== null && p.price !== null && p.credits !== null)
   return {
     enabled: r.enabled === true,
-    taxPerCent: whole(r.taxPerCent) ?? 0,
     validMonths: whole(r.validMonths) ?? 0,
     packages,
   }
@@ -95,12 +91,8 @@ export function parseReceipt(raw: unknown): Receipt | null {
   const number = text(r?.number)
   const paidAt = text(r?.paidAt)
   const total = whole(r?.total)
-  const dpp = whole(r?.dpp)
-  const ppn = whole(r?.ppn)
   const credits = whole(r?.credits)
-  if (!r || !id || !number || !paidAt || total === null || dpp === null || ppn === null || credits === null) return null
-  // A receipt whose lines do not add up is not shown as one.
-  if (dpp + ppn !== total) return null
+  if (!r || !id || !number || !paidAt || total === null || credits === null) return null
   return {
     id,
     number,
@@ -110,9 +102,6 @@ export function parseReceipt(raw: unknown): Receipt | null {
     credits,
     creditsExpireAt: text(r.creditsExpireAt),
     total,
-    dpp,
-    ppn,
-    taxPerCent: whole(r.taxPerCent) ?? 0,
   }
 }
 
@@ -216,8 +205,6 @@ export function receiptLines(r: Receipt, rupiah: (n: number) => string): { label
     ...(r.buyer ? [{ label: 'Pembeli', value: r.buyer }] : []),
     { label: 'Barang', value: `Kuota Asisten POS ${creditsLabel(r.credits)}` },
     ...(until ? [{ label: 'Berlaku sampai', value: until }] : []),
-    { label: 'Dasar pengenaan pajak (DPP)', value: rupiah(r.dpp) },
-    { label: `PPN ${r.taxPerCent}%`, value: rupiah(r.ppn) },
     { label: 'Total dibayar', value: rupiah(r.total), strong: true },
     { label: 'Cara bayar', value: 'QRIS' },
   ]

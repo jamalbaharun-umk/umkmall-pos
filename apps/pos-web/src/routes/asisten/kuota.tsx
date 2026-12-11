@@ -186,7 +186,7 @@ function ChooseView({ packages, onBought }: { packages: Answer<Packages>; onBoug
         onValueChange={(v) => setPicked(v[0] ?? chosen.code)}
       />
       <p className="text-sm text-default-secondary">
-        Harga sudah termasuk PPN {packages.data.taxPerCent}%. Kredit berlaku {packages.data.validMonths} bulan sejak dibayar
+        Kredit berlaku {packages.data.validMonths} bulan sejak dibayar
         dan baru dipakai setelah kuota gratis bulan itu habis.
       </p>
       <ActionRow>

@@ -3,7 +3,7 @@ import { onBill, tenantOf } from './support/payments'
 
 // Plan 2026-12-11-006: the owner buys assistant credits with QRIS. The bill is UMKMall's own (payee `platform`), so
 // this store has no account at the gateway and still gets its QR.
-test('the owner buys credits with QRIS: QR, paid, receipt with PPN @phone', async ({ ownerPage: page, store }) => {
+test('the owner buys credits with QRIS: QR, paid, receipt without PPN @phone', async ({ ownerPage: page, store }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const tenantId = await tenantOf(store.userId)

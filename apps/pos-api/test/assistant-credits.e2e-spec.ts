@@ -220,29 +220,16 @@ describe('buying assistant credits (A4)', () => {
   };
 
   describe('packages', () => {
-    it('offers the three packages with their tax lines to the owner', async () => {
+    it('offers the three packages to the owner, without tax lines', async () => {
       const s = await store();
       const res = await get(s.auth, '/assistant/credits/packages').expect(200);
       expect(res.body).toEqual({
         enabled: true,
-        taxPerCent: 11,
         validMonths: 12,
         packages: [
-          { code: 'k100', price: 10_000, credits: 100, dpp: 9_009, ppn: 991 },
-          {
-            code: 'k300',
-            price: 25_000,
-            credits: 300,
-            dpp: 22_523,
-            ppn: 2_477,
-          },
-          {
-            code: 'k700',
-            price: 50_000,
-            credits: 700,
-            dpp: 45_045,
-            ppn: 4_955,
-          },
+          { code: 'k100', price: 10_000, credits: 100 },
+          { code: 'k300', price: 25_000, credits: 300 },
+          { code: 'k700', price: 50_000, credits: 700 },
         ],
       });
     });
@@ -377,7 +364,7 @@ describe('buying assistant credits (A4)', () => {
       expect((await balance(s)).paidCredits).toBe(800);
     });
 
-    it('shows the receipt of a paid purchase: UMKMall sells, the store buys, DPP and PPN add up to the total', async () => {
+    it('shows the receipt of a paid purchase: UMKMall sells, the store buys, no PPN (not a PKP)', async () => {
       const s = await store();
       const p = await paid(s, 'k300');
       const res = await get(
@@ -392,11 +379,9 @@ describe('buying assistant credits (A4)', () => {
         package: 'k300',
         credits: 300,
         total: 25_000,
-        taxPerCent: 11,
-        dpp: 22_523,
-        ppn: 2_477,
       });
-      expect(res.body.dpp + res.body.ppn).toBe(res.body.total);
+      for (const key of ['dpp', 'ppn', 'taxPerCent'])
+        expect(res.body).not.toHaveProperty(key);
       // A purchase that is not paid has no receipt.
       const waiting = await bought(s, 'k100');
       const none = await get(

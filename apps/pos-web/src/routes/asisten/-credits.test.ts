@@ -34,18 +34,16 @@ describe('buying credits: what pos-api answers', () => {
   it('reads the packages and drops one that is not whole numbers', () => {
     const p = parsePackages({
       enabled: true,
-      taxPerCent: 11,
       validMonths: 12,
       packages: [
-        { code: 'k100', price: 10_000, credits: 100, dpp: 9_009, ppn: 991 },
-        { code: 'bad', price: 10.5, credits: 100, dpp: 9, ppn: 1 },
+        { code: 'k100', price: 10_000, credits: 100 },
+        { code: 'bad', price: 10.5, credits: 100 },
       ],
     })
     expect(p).toEqual({
       enabled: true,
-      taxPerCent: 11,
       validMonths: 12,
-      packages: [{ code: 'k100', price: 10_000, credits: 100, dpp: 9_009, ppn: 991 }],
+      packages: [{ code: 'k100', price: 10_000, credits: 100 }],
     })
     expect(parsePackages(null)).toBeNull()
     expect(parsePackages({ enabled: 'yes', packages: [] })?.enabled).toBe(false)
@@ -119,12 +117,9 @@ describe('buying credits: the receipt', () => {
     credits: 300,
     creditsExpireAt: '2027-12-11T07:05:00Z',
     total: 25_000,
-    dpp: 22_523,
-    ppn: 2_477,
-    taxPerCent: 11,
   }
 
-  it('lists seller, buyer, DPP, PPN and the total', () => {
+  it('lists seller, buyer and the total, with no PPN (UMKMall is not a PKP)', () => {
     const r = parseReceipt(raw)!
     expect(receiptLines(r, rupiah)).toEqual([
       { label: 'Nomor', value: 'KA-20261211-0B0F6A52' },
@@ -133,8 +128,6 @@ describe('buying credits: the receipt', () => {
       { label: 'Pembeli', value: 'Toko Berkah' },
       { label: 'Barang', value: 'Kuota Asisten POS 300 kredit' },
       { label: 'Berlaku sampai', value: '11 Desember 2027' },
-      { label: 'Dasar pengenaan pajak (DPP)', value: 'Rp22.523' },
-      { label: 'PPN 11%', value: 'Rp2.477' },
       { label: 'Total dibayar', value: 'Rp25.000', strong: true },
       { label: 'Cara bayar', value: 'QRIS' },
     ])
@@ -142,8 +135,8 @@ describe('buying credits: the receipt', () => {
     expect(receiptLines(parseReceipt({ ...raw, buyer: null })!, rupiah).map((l) => l.label)).not.toContain('Pembeli')
   })
 
-  it('is not a receipt when its tax lines do not add up to the total', () => {
-    expect(parseReceipt({ ...raw, ppn: 2_478 })).toBeNull()
+  it('is not a receipt without a number or a whole total', () => {
+    expect(parseReceipt({ ...raw, total: 10.5 })).toBeNull()
     expect(parseReceipt({ ...raw, number: '' })).toBeNull()
     expect(parseReceipt(null)).toBeNull()
   })

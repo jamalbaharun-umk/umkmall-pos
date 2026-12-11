@@ -15,7 +15,7 @@ The money goes to UMKMall's own Xendit account, not to the store's sub-account.
 - payment-api gets a payee. `merchant` (the default, everything a store sells) bills the store's own gateway account;
   `platform` bills UMKMall's own account: no `for-user-id` at Xendit, and no check of the store's `merchant_accounts`
   row (the store need not be onboarded). Only a gateway method takes it. The live switch still applies.
-- The receipt shows PPN: DPP = total / 1,11 rounded to the rupiah, PPN = total - DPP. UMKMall sells, the store buys.
+- The receipt shows the total only, no DPP or PPN: UMKMall is not a PKP (owner, 2026-12-11). UMKMall sells, the store buys.
 
 ## How it works
 
@@ -62,8 +62,7 @@ The money goes to UMKMall's own Xendit account, not to the store's sub-account.
 - [test] Xendit adapter: charge, status, refund and cancel of a platform payment send no `for-user-id` and never
   read the store's sub-account; a merchant payment of a store without a sub-account is still not sent. Proven red
   once by removing the rule.
-- [test] pos-api: the three packages with their DPP and PPN; DPP + PPN equals the total for every amount tried, in
-  integers (`packages.spec.ts`).
+- [test] pos-api: the three packages, in whole rupiah (`packages.spec.ts`).
 - [test] pos-api: a purchase makes a `platform` bill (`aicredit:<id>`, key `aicredit:<id>:1`) for a store without a
   gateway account, shows only the QR and its times, and grants the credits when payment-api says paid, with the ledger
   row, the audit row and an expiry 12 months after the payment.
@@ -78,7 +77,7 @@ The money goes to UMKMall's own Xendit account, not to the store's sub-account.
   cashier without `payments.manage` and UMKMall's agent get 403 on every route; bad input answers 422.
 - [test] pos-api: free credits are spent first, then the purchase that expires first; what is left of a purchase
   expires 12 months after payment and not a day earlier, once (proven red once by removing the expiry).
-- [test] pos-api: the receipt shows seller, buyer, DPP and PPN; an unpaid purchase answers 409 `not_a_receipt`;
+- [test] pos-api: the receipt shows seller, buyer and the total, without PPN; an unpaid purchase answers 409 `not_a_receipt`;
   without payment-api buying is off (409 `credit_purchase_unavailable`).
 - [test] Guards: the platform payee is named only in `credit-payments.service.ts`; that file opens no transaction
   (proven red once); the purge test seeds `ai_credit_purchases`.
@@ -115,6 +114,15 @@ The money goes to UMKMall's own Xendit account, not to the store's sub-account.
 
 ## Open questions for the owner
 
-- Is UMKMall a PKP? If not, the receipt must not show PPN. The receipt also needs UMKMall's legal name and NPWP.
+- Answered 2026-12-11: UMKMall is not a PKP, so no PPN on the receipt.
 - Buying is off outside development and test until `AI_CREDIT_PURCHASES_ENABLED` is set. When does the legal gate
   (UMK-1977) allow it?
+
+## Before `AI_CREDIT_PURCHASES_ENABLED` is turned on (review of PR 295)
+
+- Money that arrives on a purchase that was cancelled or expired is not granted. payment-api keeps it as an
+  unmatched receipt (`needs_review`), and today it is refunded only when `PAYMENT_LATE_AUTO_REFUND` is on. Before
+  going live, either turn that on for platform payments, or show UMKMall's team a list of such receipts so they can
+  refund by hand. A store's "Perlu ditinjau" never lists platform money.
+- One real run with Xendit test keys on UMKMall's own account: charge, webhook, status, and late money.
+- PPN: none, since UMKMall is not a PKP. If that changes, the receipt needs DPP, PPN, UMKMall's legal name and NPWP.

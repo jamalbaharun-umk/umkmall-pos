@@ -219,7 +219,7 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   (unique per purchase) and `ai_credit_purchase` audit row in one transaction. The outcome comes from the screen's
   poll, "Cek pembayaran" and the payment job (`PaymentSync.addSweep`). Paid credits are lots that end 12 months after
   `paid_at` (`expireLots` under the account lock); a turn spends free credits first, then the oldest lot. The receipt
-  shows DPP and PPN 11% by integer math (`taxOf`). Off where `NODE_ENV` is not development or test until
+  shows the total only, no PPN: UMKMall is not a PKP (owner, 2026-12-11). Off where `NODE_ENV` is not development or test until
   `AI_CREDIT_PURCHASES_ENABLED` (legal gate UMK-1977); `AI_CREDIT_PAYMENT_METHOD=fake_qris` is a boot error there.
   Refunding a purchase is not built.
 - **Writes are drafts** (A3, plan [2026-12-11-004](docs/plans/2026-12-11-004-feat-umk-1924-assistant-drafts-plan.md),

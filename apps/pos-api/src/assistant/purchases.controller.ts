@@ -31,9 +31,7 @@ import {
   CREDIT_PACKAGES,
   packageOf,
   PAID_CREDIT_MONTHS,
-  PPN_PER_CENT,
   receiptNumberOf,
-  taxOf,
 } from './packages';
 import { CreditPurchases, type PurchaseRow } from './purchases.service';
 
@@ -108,9 +106,8 @@ export class CreditPurchasesController {
     quotaActorOf(s);
     return {
       enabled: this.payments.enabled,
-      taxPerCent: PPN_PER_CENT,
       validMonths: PAID_CREDIT_MONTHS,
-      packages: CREDIT_PACKAGES.map((p) => ({ ...p, ...taxOf(p.price) })),
+      packages: CREDIT_PACKAGES,
     };
   }
 
@@ -210,7 +207,7 @@ export class CreditPurchasesController {
     return view(await this.settle(actor.tenantId, parseId(id), 'cancel'));
   }
 
-  /** The receipt of a paid purchase: UMKMall sells, the store buys, PPN shown. 409 for one that is not paid. */
+  /** The receipt of a paid purchase: UMKMall sells, the store buys; no PPN (UMKMall is not a PKP). 409 for one that is not paid. */
   @Get('purchases/:id/receipt')
   @RequirePermission('payments.manage')
   async receipt(@CurrentSession() s: PosSession, @Param('id') id: string) {
@@ -234,8 +231,6 @@ export class CreditPurchasesController {
       credits: p.credits,
       creditsExpireAt: p.creditsExpireAt,
       total: p.amount,
-      taxPerCent: PPN_PER_CENT,
-      ...taxOf(p.amount),
     };
   }
 
