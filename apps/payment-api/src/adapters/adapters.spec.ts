@@ -10,6 +10,7 @@ const ref = {
   amount: 1,
   providerRef: null,
   bank: null,
+  payee: 'merchant' as const,
   expiresAt: null,
 };
 const context = {

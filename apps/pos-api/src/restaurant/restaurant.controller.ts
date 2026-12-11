@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Module, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Module,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { validate } from '../common/validation';
 import { ReportsModule } from '../reports/reports.controller';
 import { DateRange } from '../reports/reports.schemas';
@@ -28,6 +37,21 @@ export class RestaurantController {
       validate(RestaurantSettingsInput, body),
     );
     return { ...r, offeredOrderTypes: offeredOrderTypes(r) };
+  }
+
+  /** Design 74's dashboard card; the dashboard shows it to whoever sets the store up. */
+  @Get('setup')
+  @RequirePermission('catalog.manage')
+  setup(@CurrentSession() s: PosSession) {
+    return this.service.setup(s.tenantId);
+  }
+
+  /** A till's test print succeeded (design 78): any till may report it. */
+  @HelperRoute()
+  @Post('setup/printer')
+  @HttpCode(204)
+  async printer(@CurrentSession() s: PosSession) {
+    await this.service.printerReady(s.tenantId);
   }
 
   @Get('order-types/report')

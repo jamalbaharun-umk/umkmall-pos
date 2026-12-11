@@ -3,7 +3,9 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
+  primaryKey,
   integer,
   jsonb,
   text,
@@ -11,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createdAt, id, pos, updatedAt } from './_base';
+import { createdAt, id, pos, rupiah, updatedAt } from './_base';
 import { tenants } from './tenants';
 
 // Asisten POS quota (plan 2026-12-11-001). A store's credits in two buckets: `free` (the monthly grant, reset each
@@ -62,7 +64,7 @@ export const aiCreditHolds = pos
 
 export const AI_CREDIT_KINDS = [
   'grant', // the monthly free credits
-  'expiry', // free credits left at the end of their month
+  'expiry', // free credits left at the end of their month, or paid credits 12 months after their purchase
   'usage', // a model call
   'purchase', // credits bought (A4)
   'refund', // credits taken back for a refunded purchase (A4)
@@ -94,7 +96,8 @@ export const aiCreditLedger = pos
       cacheWriteTokens: integer('cache_write_tokens'),
       costMicroUsd: bigint('cost_micro_usd', { mode: 'number' }),
       creditsDue: integer('credits_due'),
-      // The store month of a grant or expiry, the purchase id of a purchase, the hold id of a usage row.
+      // The store month of a grant or a free expiry, the purchase id of a purchase or of its expiry, the hold id
+      // of a usage row.
       ref: text('ref'),
       createdAt: createdAt(),
     },
@@ -104,6 +107,87 @@ export const aiCreditLedger = pos
       uniqueIndex('ai_credit_ledger_usage_hold_uq')
         .on(t.tenantId, t.ref)
         .where(sql`${t.kind} = 'usage'`),
+      // One grant per purchase, whatever else fails: a second grant of the same purchase cannot be written.
+      uniqueIndex('ai_credit_ledger_purchase_uq')
+        .on(t.tenantId, t.ref)
+        .where(sql`${t.kind} = 'purchase'`),
+    ],
+  )
+  .enableRLS();
+
+export const AI_CREDIT_PURCHASE_STATUSES = [
+  'awaiting_payment', // the bill is out; nothing is granted
+  'paid', // payment-api said paid: the credits were granted, once
+  'expired', // the QR ran out unpaid
+  'failed', // the gateway refused the bill
+  'cancelled', // the owner gave it up, or the bill was closed some other way
+] as const;
+export type AiCreditPurchaseStatus =
+  (typeof AI_CREDIT_PURCHASE_STATUSES)[number];
+
+// A package of credits the store's owner buys from UMKMall (plan 2026-12-11-006, unit A4). One purchase is one bill
+// at payment-api (order reference `aicredit:<id>`, attempt 1, payee `platform`); a new QR is a new purchase. A paid
+// purchase is also the lot its credits are spent from: `credits_left` goes down as they are used, oldest expiry
+// first, and what is left at `credits_expire_at` (12 months after payment, owner decision K4) expires.
+export const aiCreditPurchases = pos
+  .table(
+    'ai_credit_purchases',
+    {
+      id: id(),
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      packageCode: text('package_code').notNull(),
+      // What the owner pays, PPN included. The package's price when it was bought: a later price change never
+      // rewrites a purchase.
+      amount: rupiah('amount').notNull(),
+      credits: integer('credits').notNull(),
+      // payment-api's method the bill was made with (`xendit_qris`; `fake_qris` in development and tests).
+      method: text('method').notNull(),
+      status: text('status', { enum: AI_CREDIT_PURCHASE_STATUSES })
+        .notNull()
+        .default('awaiting_payment'),
+      actorKind: text('actor_kind', { enum: ['owner', 'cashier'] }).notNull(),
+      actorId: text('actor_id').notNull(),
+      // The request's `Idempotency-Key`: a retry answers the first purchase.
+      idempotencyKey: text('idempotency_key').notNull(),
+      // payment-api's id of the bill, once it answered one.
+      paymentId: text('payment_id'),
+      paidAt: timestamp('paid_at', { withTimezone: true }),
+      creditsExpireAt: timestamp('credits_expire_at', { withTimezone: true }),
+      creditsLeft: integer('credits_left').notNull().default(0),
+      // When the purchase ended unpaid.
+      closedAt: timestamp('closed_at', { withTimezone: true }),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [
+      uniqueIndex('ai_credit_purchases_key_uq').on(
+        t.tenantId,
+        t.idempotencyKey,
+      ),
+      index('ai_credit_purchases_tenant_at_idx').on(t.tenantId, t.createdAt),
+      // The job reads purchases still waiting, across stores.
+      index('ai_credit_purchases_awaiting_idx')
+        .on(t.createdAt)
+        .where(sql`${t.status} = 'awaiting_payment'`),
+      // The lots a charge draws from and the expiry looks at.
+      index('ai_credit_purchases_lots_idx')
+        .on(t.tenantId, t.creditsExpireAt)
+        .where(sql`${t.creditsLeft} > 0`),
+      check('ai_credit_purchases_amount_ck', sql`${t.amount} > 0`),
+      check('ai_credit_purchases_credits_ck', sql`${t.credits} > 0`),
+      check(
+        'ai_credit_purchases_left_ck',
+        sql`${t.creditsLeft} >= 0 and ${t.creditsLeft} <= ${t.credits}`,
+      ),
+      // Only a paid purchase has a payment time, an expiry and credits left.
+      check(
+        'ai_credit_purchases_paid_ck',
+        sql`(${t.status} = 'paid') = (${t.paidAt} is not null)
+          and (${t.status} = 'paid') = (${t.creditsExpireAt} is not null)
+          and (${t.status} = 'paid' or ${t.creditsLeft} = 0)`,
+      ),
     ],
   )
   .enableRLS();
@@ -116,6 +200,23 @@ export const assistantSettings = pos
       .primaryKey()
       .references(() => tenants.id, { onDelete: 'restrict' }),
     writeEnabled: boolean('write_enabled').notNull().default(false),
+    // Asisten otomatis (A5, design 81). All off by default; only the owner changes them.
+    autoEnabled: boolean('auto_enabled').notNull().default(false),
+    autoSummary: boolean('auto_summary').notNull().default(false),
+    autoAlerts: boolean('auto_alerts').notNull().default(false),
+    autoPromo: boolean('auto_promo').notNull().default(false),
+    // Store hour (0-23) the morning summary and the day's alerts are made.
+    autoHour: integer('auto_hour').notNull().default(7),
+    autoAlertKinds: text('auto_alert_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{stock_low,kasbon_due,sales_drop,cash_diff}'::text[]`),
+    // Most credits the automatic messages may use in a store month.
+    autoMonthlyCap: integer('auto_monthly_cap').notNull().default(40),
+    // The home page asks the owner once.
+    autoPromptDismissed: boolean('auto_prompt_dismissed')
+      .notNull()
+      .default(false),
     updatedAt: updatedAt(),
   })
   .enableRLS();
@@ -154,5 +255,63 @@ export const assistantDrafts = pos
       updatedAt: updatedAt(),
     },
     (t) => [index('assistant_drafts_tenant_idx').on(t.tenantId, t.createdAt)],
+  )
+  .enableRLS();
+
+export const AUTO_KINDS = ['summary', 'alerts', 'promo'] as const;
+export const AUTO_STATUSES = [
+  'ready', // made (with the assistant's words, or plain alerts while paused)
+  'failed', // the model did not answer: nothing charged, tried again later
+  'paused', // not made: quota at the reserve, monthly cap reached, or the assistant is off
+] as const;
+
+// What Asisten otomatis made for a store on a store day (A5, design 81): one row per (kind, day). `facts` is what
+// the screen shows beside the words (figures, product names, counts): never a customer's name, phone or note.
+export const assistantAutoMessages = pos
+  .table(
+    'assistant_auto_messages',
+    {
+      id: id(),
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      kind: text('kind', { enum: AUTO_KINDS }).notNull(),
+      day: date('day').notNull(),
+      status: text('status', { enum: AUTO_STATUSES }).notNull(),
+      body: text('body'),
+      facts: jsonb('facts').notNull(),
+      credits: integer('credits').notNull().default(0),
+      // Why it is paused: `quota` (at the reserve), `cap` (monthly cap reached) or `off` (no AI provider).
+      reason: text('reason'),
+      attempts: integer('attempts').notNull().default(0),
+      nextTryAt: timestamp('next_try_at', { withTimezone: true }),
+      draftId: uuid('draft_id'),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [
+      uniqueIndex('assistant_auto_messages_day_uq').on(
+        t.tenantId,
+        t.kind,
+        t.day,
+      ),
+      check('assistant_auto_messages_credits_ck', sql`${t.credits} >= 0`),
+    ],
+  )
+  .enableRLS();
+
+// When a person last opened Asisten otomatis's inbox: later messages they may see are "Baru".
+export const assistantAutoSeen = pos
+  .table(
+    'assistant_auto_seen',
+    {
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      actorKind: text('actor_kind', { enum: ['owner', 'cashier'] }).notNull(),
+      actorId: text('actor_id').notNull(),
+      seenAt: timestamp('seen_at', { withTimezone: true }).notNull(),
+    },
+    (t) => [primaryKey({ columns: [t.tenantId, t.actorKind, t.actorId] })],
   )
   .enableRLS();

@@ -85,6 +85,8 @@ async function startStack(devUserId: string) {
     POS_STORAGE_DIR: mkdtempSync(path.join(tmpdir(), 'pos-e2e-storage-')),
     PAYMENT_API_URL: PAYMENT_API,
     PAYMENT_SERVICE_KEY: PAYMENT_KEY,
+    // Asisten POS credits are billed at the fake gateway here (plan 2026-12-11-006).
+    AI_CREDIT_PAYMENT_METHOD: 'fake_qris',
     // The suite drives the waiting sales itself; a background job would race it.
     POS_PAYMENT_RECONCILE_INTERVAL_SECONDS: '0',
     TZ: 'Asia/Jakarta',

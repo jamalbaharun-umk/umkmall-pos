@@ -226,7 +226,17 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       startDate: jakartaDay(-1),
       expired: jakartaDay(1),
     }).expect(201);
-    await post(
+    // UMK-2385 RM6: kitchen_stations, kitchen_station_categories, kitchen_ticket_prints.
+    await put('/restaurant/settings', { kitchenTickets: true }).expect(200);
+    await post('/kitchen/stations', {
+      name: 'Bar',
+      categoryIds: [cat.body.id],
+    }).expect(201);
+    const stations = await http()
+      .get('/kitchen/stations')
+      .set('Authorization', s.auth)
+      .expect(200);
+    const restoSale = await post(
       '/sales',
       {
         lines: [
@@ -238,6 +248,10 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       },
       randomUUID(),
     ).expect(201);
+    await post(
+      `/sales/${restoSale.body.id}/kitchen-tickets/${stations.body.stations[0].id}/printed`,
+      { kind: 'order' },
+    ).expect(200);
     const kasbon = await post('/payment-methods', {
       name: 'Kasbon',
       kind: 'credit',
@@ -421,6 +435,12 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       .expect(200);
     await admin`insert into pos.ai_credit_holds (tenant_id, actor_kind, actor_id, credits, expires_at)
       values (${s.tenantId}, 'owner', ${s.userId}, 3, now() + interval '10 minutes')`;
+    // A4 (plan 2026-12-11-006): a paid credit purchase (ai_credit_purchases).
+    await admin`insert into pos.ai_credit_purchases
+      (tenant_id, package_code, amount, credits, method, status, actor_kind, actor_id, idempotency_key,
+       paid_at, credits_expire_at, credits_left)
+      values (${s.tenantId}, 'k100', 10000, 100, 'xendit_qris', 'paid', 'owner', ${s.userId}, ${randomUUID()},
+              now(), now() + interval '12 months', 100)`;
     // A3: the owner's "Mencatat" switch, and a draft the assistant prepared.
     await http()
       .put('/assistant/settings')
@@ -430,6 +450,11 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     await admin`insert into pos.assistant_drafts (tenant_id, actor_kind, actor_id, tool, input, view)
       values (${s.tenantId}, 'owner', ${s.userId}, 'add_customer', ${admin.json({ name: 'Bu Ani' })},
               ${admin.json({ title: 'Tambah pelanggan ini?', rows: [] })})`;
+    // A5: an automatic message and the "seen" mark of the inbox.
+    await admin`insert into pos.assistant_auto_messages (tenant_id, kind, day, status, facts)
+      values (${s.tenantId}, 'summary', current_date, 'ready', ${admin.json({ sales: 0 })})`;
+    await admin`insert into pos.assistant_auto_seen (tenant_id, actor_kind, actor_id, seen_at)
+      values (${s.tenantId}, 'owner', ${s.userId}, now())`;
     // UMK-2132: a production run of the recipe above (production_runs, production_run_lines, a production batch).
     await post('/stock/opening', {
       productId: milk.body.id,

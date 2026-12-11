@@ -1,5 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, integer, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  date,
+  integer,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { pos, updatedAt } from './_base';
 import { tenants } from './tenants';
 
@@ -37,6 +45,10 @@ export const restaurantSettings = pos
         .default('dine_in'),
       lastQueueNumber: integer('last_queue_number').notNull().default(0),
       queueDay: date('queue_day'),
+      // Design 74's setup card: when the owner first chose the order types, and when a till's test print first
+      // succeeded (set once, never cleared). Neither changes what the till does.
+      orderTypesSetAt: timestamp('order_types_set_at', { withTimezone: true }),
+      printerReadyAt: timestamp('printer_ready_at', { withTimezone: true }),
       updatedAt: updatedAt(),
     },
     (t) => [

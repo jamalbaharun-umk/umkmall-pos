@@ -12,6 +12,7 @@ import { OwnerSignIn } from './-owner-sign-in'
 import { HomeShortcuts, useCan } from '@/components/shell'
 import { DashboardWidgets } from './-dashboard'
 import { QueuedSalesBadge } from './kasir/-sale-outbox-panel'
+import { AutoHomeCards } from './asisten/-auto-cards'
 
 const getHome = createServerFn().handler(async () => {
   const devSignIn = Boolean(devSignInUser())
@@ -82,6 +83,8 @@ function Dashboard({ products, unpriced }: { products: number; unpriced: number 
           </Link>
         </Alert>
       )}
+      {/* Design 81: Asisten otomatis, for every signed-in person (each sees what their role allows). */}
+      {products > 0 && <AutoHomeCards />}
       {/* A store without products starts here first (UMK-2128); the charts would be empty anyway. */}
       {/* Design 80: without the report widgets (a cashier) the shortcuts lead the page; with them they sit under the hero. */}
       {!canReport && <HomeShortcuts />}

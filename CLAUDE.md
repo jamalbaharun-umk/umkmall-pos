@@ -216,6 +216,27 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   server error) is free (design 73); a finished turn pays the tokens the provider reported; a turn the person stops
   pays its finished steps plus an estimate of the cut-off one (prompt and words so far, 3 characters a token). A hold
   is charged once: the usage row's `ref` is the hold id, unique per store.
+- **Buying credits** (A4, plan [2026-12-11-006](docs/plans/2026-12-11-006-feat-umk-1924-assistant-buy-credits-plan.md)):
+  the owner (`payments.manage`) buys a package (`src/assistant/packages.ts`) with QRIS at `/assistant/credits/**`
+  (pos-web `/asisten/kuota`). One purchase (`pos.ai_credit_purchases`) is one bill; "Buat QR baru" closes it and makes
+  a new purchase. The bill is payment-api's `payee: 'platform'`: UMKMall's own Xendit account, no `for-user-id`, never
+  gated by the store's merchant account, order reference `aicredit:<purchaseId>`; only
+  `payments-client/credit-payments.service.ts` sends that payee (guard test), and it holds no transaction. Credits are
+  granted once, in `QuotaService.grantPurchase`: account row lock, purchase `awaiting_payment` -> `paid`, ledger row
+  (unique per purchase) and `ai_credit_purchase` audit row in one transaction. The outcome comes from the screen's
+  poll, "Cek pembayaran" and the payment job (`PaymentSync.addSweep`). Paid credits are lots that end 12 months after
+  `paid_at` (`expireLots` under the account lock); a turn spends free credits first, then the oldest lot. The receipt
+  shows the total only, no PPN: UMKMall is not a PKP (owner, 2026-12-11). Off where `NODE_ENV` is not development or test until
+  `AI_CREDIT_PURCHASES_ENABLED` (legal gate UMK-1977); `AI_CREDIT_PAYMENT_METHOD=fake_qris` is a boot error there.
+  Refunding a purchase is not built.
+- **Asisten otomatis** (A5, plan [2026-12-11-007](docs/plans/2026-12-11-007-feat-umk-1924-assistant-proactive-plan.md),
+  `src/assistant/auto/`): a job makes the morning summary, the day's alerts and the Monday ide promo. Rules find the
+  facts (`AutoFacts`: counts, totals, product names, never a customer's name, phone or note), and the light model only
+  writes the words. Everything is off until the owner turns it on. A message costs a fixed 1, 1 or 2 credits, held by
+  `holdAuto` (refused below `AUTO_RESERVE_CREDITS` or past the owner's monthly cap) and charged once by `settleFlat`
+  (ref `auto:<id>`). A failure is free and retried. Who sees what is decided at read time in `AutoService.viewOf`: a
+  person without `reports.view` sees only stock and kasbon alerts, without words. The ide promo is a draft
+  (Simpan rule above).
 - **Writes are drafts** (A3, plan [2026-12-11-004](docs/plans/2026-12-11-004-feat-umk-1924-assistant-drafts-plan.md),
   `src/assistant/writes.ts`, `drafts.service.ts`): offered only with the owner's switch on (`assistant_settings`) and
   the asker's permission; a write tool stores a draft and never writes. Only the asker's Simpan saves it, by claiming

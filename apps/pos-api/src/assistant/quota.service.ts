@@ -1,10 +1,17 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
-import { storeToday } from '../common/store-day';
+import { and, asc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
+import { recordAudit } from '../audit/record';
+import { storeDayOf, storeToday } from '../common/store-day';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
-import { aiCreditAccounts, aiCreditHolds, aiCreditLedger } from '../db/schema';
+import {
+  aiCreditAccounts,
+  aiCreditHolds,
+  aiCreditLedger,
+  aiCreditPurchases,
+} from '../db/schema';
+import { PAID_CREDIT_MONTHS } from './packages';
 import {
   costMicroUsd,
   creditsFor,
@@ -42,6 +49,9 @@ export type QuotaBalance = {
 
 /** A hold lives this long; a call still running after it (or one that crashed) no longer blocks the credits. */
 export const HOLD_TTL_SECONDS = 600;
+
+/** Asisten otomatis never spends the store's last credits: these stay for questions (design 81). */
+export const AUTO_RESERVE_CREDITS = 20;
 
 export const quotaExhausted = () =>
   new HttpException(
@@ -123,6 +133,125 @@ export class QuotaService {
     });
   }
 
+  /**
+   * Holds `credits` for one automatic message (A5, design 81), or answers why it may not run: `quota` when it would
+   * leave the store fewer than `AUTO_RESERVE_CREDITS` for questions, `cap` when the month's automatic messages would
+   * pass `cap`. Decided under the account lock, like every change.
+   */
+  holdAuto(
+    actor: QuotaActor,
+    credits: number,
+    cap: number,
+  ): Promise<{ holdId: string } | { paused: 'quota' | 'cap' }> {
+    if (!Number.isInteger(credits) || credits <= 0)
+      throw new Error('A hold is a positive whole number of credits');
+    return this.db.transaction(async (tx) => {
+      const account = await this.lock(tx, actor.tenantId);
+      const view = await this.view(tx, actor.tenantId, account);
+      if (view.availableCredits - credits < AUTO_RESERVE_CREDITS)
+        return { paused: 'quota' as const };
+      if ((await this.autoSpent(tx, actor.tenantId)) + credits > cap)
+        return { paused: 'cap' as const };
+      const [row] = await tx
+        .insert(aiCreditHolds)
+        .values({
+          tenantId: actor.tenantId,
+          actorKind: actor.kind,
+          actorId: actor.id,
+          credits,
+          expiresAt: sql`now() + make_interval(secs => ${HOLD_TTL_SECONDS})`,
+        })
+        .returning({ id: aiCreditHolds.id });
+      return { holdId: row.id };
+    });
+  }
+
+  /** Credits the store's automatic messages used this store month. */
+  async autoSpentThisMonth(tenantId: string): Promise<number> {
+    return this.db.transaction((tx) => this.autoSpent(tx, tenantId));
+  }
+
+  private async autoSpent(tx: Tx, tenantId: string): Promise<number> {
+    const [{ spent }] = await tx
+      .select({
+        spent: sql<number>`coalesce(sum(-(${aiCreditLedger.freeDelta} + ${aiCreditLedger.paidDelta})), 0)::int`,
+      })
+      .from(aiCreditLedger)
+      .where(
+        and(
+          eq(aiCreditLedger.tenantId, tenantId),
+          eq(aiCreditLedger.kind, 'usage'),
+          sql`${aiCreditLedger.ref} like 'auto:%'`,
+          sql`date_trunc('month', ${storeDayOf(tenantId, aiCreditLedger.createdAt)}) = date_trunc('month', ${storeToday(tenantId)})`,
+        ),
+      );
+    return spent;
+  }
+
+  /**
+   * An automatic message was made: its hold is dropped and it costs its fixed price (`credits`), free credits
+   * first, never below zero. `ref` names the message (`auto:<id>`): a second settle of it charges nothing.
+   */
+  settleFlat(
+    actor: QuotaActor,
+    holdId: string,
+    credits: number,
+    ref: string,
+    usage: TokenUsage,
+    charged: ChargedModel,
+  ): Promise<{ creditsCharged: number }> {
+    return this.db.transaction(async (tx) => {
+      const account = await this.lock(tx, actor.tenantId);
+      await tx
+        .delete(aiCreditHolds)
+        .where(
+          and(
+            eq(aiCreditHolds.tenantId, actor.tenantId),
+            eq(aiCreditHolds.id, holdId),
+          ),
+        );
+      const fromFree = Math.min(credits, account.freeCredits);
+      const fromPaid = Math.min(credits - fromFree, account.paidCredits);
+      const written = await tx
+        .insert(aiCreditLedger)
+        .values({
+          tenantId: actor.tenantId,
+          kind: 'usage',
+          freeDelta: -fromFree,
+          paidDelta: -fromPaid,
+          actorKind: actor.kind,
+          actorId: actor.id,
+          provider: charged.provider,
+          model: charged.model,
+          inputTokens: usage.input,
+          outputTokens: usage.output,
+          cacheReadTokens: usage.cacheRead ?? 0,
+          cacheWriteTokens: usage.cacheWrite ?? 0,
+          costMicroUsd: costMicroUsd(usage, charged.price),
+          creditsDue: credits,
+          ref,
+        })
+        .onConflictDoNothing({
+          target: [aiCreditLedger.tenantId, aiCreditLedger.ref],
+          where: sql`${aiCreditLedger.kind} = 'usage'`,
+        })
+        .returning({ id: aiCreditLedger.id });
+      if (written.length === 0) return { creditsCharged: 0 };
+      await this.drawLots(tx, actor.tenantId, fromPaid);
+      if (fromFree + fromPaid > 0) {
+        await tx
+          .update(aiCreditAccounts)
+          .set({
+            freeCredits: account.freeCredits - fromFree,
+            paidCredits: account.paidCredits - fromPaid,
+            updatedAt: new Date(),
+          })
+          .where(eq(aiCreditAccounts.tenantId, actor.tenantId));
+      }
+      return { creditsCharged: fromFree + fromPaid };
+    });
+  }
+
   /** The store's calendar date (its timezone, default Asia/Jakarta), YYYY-MM-DD. */
   async today(tenantId: string): Promise<string> {
     const [row] = await this.db.execute<{ today: string }>(
@@ -191,6 +320,7 @@ export class QuotaService {
         })
         .returning({ id: aiCreditLedger.id });
       if (written.length === 0) return { creditsDue: due, creditsCharged: 0 };
+      await this.drawLots(tx, actor.tenantId, fromPaid);
       if (fromFree + fromPaid > 0) {
         await tx
           .update(aiCreditAccounts)
@@ -206,15 +336,175 @@ export class QuotaService {
   }
 
   /**
+   * A purchase was paid (A4): its credits are granted, once. Under the account lock, the purchase moves from
+   * `awaiting_payment` to `paid` (the one statement that decides: a second caller changes no row and grants
+   * nothing), the `purchase` ledger row is written and the paid balance goes up, with the audit row, all in one
+   * transaction. Answers false when the purchase was no longer waiting.
+   */
+  grantPurchase(
+    tenantId: string,
+    purchaseId: string,
+    payment: { id: string; paidAt: Date },
+  ): Promise<boolean> {
+    return this.db.transaction(async (tx) => {
+      const account = await this.lock(tx, tenantId);
+      const [paid] = await tx
+        .update(aiCreditPurchases)
+        .set({
+          status: 'paid',
+          paymentId: payment.id,
+          paidAt: payment.paidAt,
+          creditsExpireAt: sql`${payment.paidAt.toISOString()}::timestamptz + make_interval(months => ${PAID_CREDIT_MONTHS})`,
+          creditsLeft: sql`${aiCreditPurchases.credits}`,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(aiCreditPurchases.tenantId, tenantId),
+            eq(aiCreditPurchases.id, purchaseId),
+            eq(aiCreditPurchases.status, 'awaiting_payment'),
+          ),
+        )
+        .returning({
+          credits: aiCreditPurchases.credits,
+          amount: aiCreditPurchases.amount,
+          packageCode: aiCreditPurchases.packageCode,
+          actorKind: aiCreditPurchases.actorKind,
+          actorId: aiCreditPurchases.actorId,
+        });
+      if (!paid) return false;
+      await tx.insert(aiCreditLedger).values({
+        tenantId,
+        kind: 'purchase',
+        paidDelta: paid.credits,
+        actorKind: paid.actorKind,
+        actorId: paid.actorId,
+        ref: purchaseId,
+      });
+      await tx
+        .update(aiCreditAccounts)
+        .set({
+          paidCredits: account.paidCredits + paid.credits,
+          updatedAt: new Date(),
+        })
+        .where(eq(aiCreditAccounts.tenantId, tenantId));
+      // The buyer is the actor, also when the job or a poll learned of the payment.
+      await recordAudit(
+        tx,
+        { tenantId, kind: paid.actorKind, actorId: paid.actorId },
+        'ai_credit_purchase',
+        {
+          target: { type: 'ai_credit_purchase', id: purchaseId },
+          details: {
+            package: paid.packageCode,
+            credits: paid.credits,
+            amount: paid.amount,
+          },
+        },
+      );
+      return true;
+    });
+  }
+
+  /**
+   * Takes `credits` out of the paid lots, the one that expires first going first. Credits the account holds
+   * outside any lot (none are sold that way) are simply left to the balance. Called under the account lock.
+   */
+  private async drawLots(tx: Tx, tenantId: string, credits: number) {
+    if (credits <= 0) return;
+    const lots = await tx
+      .select({ id: aiCreditPurchases.id, left: aiCreditPurchases.creditsLeft })
+      .from(aiCreditPurchases)
+      .where(
+        and(
+          eq(aiCreditPurchases.tenantId, tenantId),
+          gt(aiCreditPurchases.creditsLeft, 0),
+        ),
+      )
+      .orderBy(
+        asc(aiCreditPurchases.creditsExpireAt),
+        asc(aiCreditPurchases.createdAt),
+        asc(aiCreditPurchases.id),
+      );
+    let need = credits;
+    for (const lot of lots) {
+      if (need <= 0) break;
+      const take = Math.min(need, lot.left);
+      await tx
+        .update(aiCreditPurchases)
+        .set({ creditsLeft: lot.left - take, updatedAt: new Date() })
+        .where(
+          and(
+            eq(aiCreditPurchases.tenantId, tenantId),
+            eq(aiCreditPurchases.id, lot.id),
+          ),
+        );
+      need -= take;
+    }
+  }
+
+  /**
+   * Paid credits end 12 months after their purchase: what is left of a lot past `credits_expire_at` leaves the
+   * balance, with an `expiry` ledger row naming the purchase. Called under the account lock, so a call that is
+   * charged at the same moment sees the balance either before or after, never half. Answers the paid balance.
+   */
+  private async expireLots(
+    tx: Tx,
+    tenantId: string,
+    paidCredits: number,
+  ): Promise<number> {
+    const lots = await tx
+      .select({ id: aiCreditPurchases.id, left: aiCreditPurchases.creditsLeft })
+      .from(aiCreditPurchases)
+      .where(
+        and(
+          eq(aiCreditPurchases.tenantId, tenantId),
+          gt(aiCreditPurchases.creditsLeft, 0),
+          lte(aiCreditPurchases.creditsExpireAt, sql`now()`),
+        ),
+      );
+    if (lots.length === 0) return paidCredits;
+    let left = paidCredits;
+    for (const lot of lots) {
+      const gone = Math.min(lot.left, left);
+      left -= gone;
+      await tx.insert(aiCreditLedger).values({
+        tenantId,
+        kind: 'expiry',
+        paidDelta: -gone,
+        ref: lot.id,
+      });
+    }
+    await tx
+      .update(aiCreditPurchases)
+      .set({ creditsLeft: 0, updatedAt: new Date() })
+      .where(
+        and(
+          eq(aiCreditPurchases.tenantId, tenantId),
+          inArray(
+            aiCreditPurchases.id,
+            lots.map((l) => l.id),
+          ),
+        ),
+      );
+    await tx
+      .update(aiCreditAccounts)
+      .set({ paidCredits: left, updatedAt: new Date() })
+      .where(eq(aiCreditAccounts.tenantId, tenantId));
+    return left;
+  }
+
+  /**
    * The store's account, locked until the transaction ends; made on first use. A new store month replaces what is
-   * left of the free credits with the month's grant (an `expiry` row for the rest, then a `grant` row).
+   * left of the free credits with the month's grant (an `expiry` row for the rest, then a `grant` row), and paid
+   * credits past their 12 months expire (`expireLots`).
    */
   private async lock(tx: Tx, tenantId: string) {
     await tx
       .insert(aiCreditAccounts)
       .values({ tenantId })
       .onConflictDoNothing({ target: aiCreditAccounts.tenantId });
-    const [account] = await tx
+    const [locked] = await tx
       .select({
         freeCredits: aiCreditAccounts.freeCredits,
         freePeriod: aiCreditAccounts.freePeriod,
@@ -224,6 +514,10 @@ export class QuotaService {
       .from(aiCreditAccounts)
       .where(eq(aiCreditAccounts.tenantId, tenantId))
       .for('update');
+    const account = {
+      ...locked,
+      paidCredits: await this.expireLots(tx, tenantId, locked.paidCredits),
+    };
     if (account.freePeriod === account.period) return account;
 
     const monthly = this.env.AI_FREE_CREDITS_MONTHLY;

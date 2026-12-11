@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  UtensilsCrossed,
   AlertTriangle,
   Archive,
   Banknote,
@@ -19,6 +20,7 @@ import {
   ListChecks,
   ListOrdered,
   MessageCircleQuestion,
+  Sparkles,
   MessagesSquare,
   MonitorSmartphone,
   PackagePlus,
@@ -112,6 +114,8 @@ export const NAV: NavGroup[] = [
   {
     items: [
       { to: '/pengaturan', label: 'Pengaturan', icon: Settings, permission: 'catalog.manage' },
+      // UMK-2385 (design 74): the owner changes it; an admin sees it read-only.
+      { to: '/pengaturan/mode-restoran', label: 'Mode restoran', icon: UtensilsCrossed, permission: 'catalog.manage' },
       // UMK-2152 (design 53): under Pengaturan and not a team screen; a solo owner pairs a cashier's phone here, and
       // the phone's instruction names this entry.
       { to: '/staf/perangkat', label: PAIR_MENU_LABEL, icon: MonitorSmartphone, permission: 'staff.manage' },
@@ -125,6 +129,7 @@ export const NAV: NavGroup[] = [
       // UMK-2171 (design 64): UMKMall's agent, its switch and today's actions; owner only (pos-api checks the kind too).
       { to: '/pengaturan/asisten', label: 'Asisten UMKMall', icon: MessagesSquare, permission: 'payments.manage' },
       { to: '/pengaturan/asisten-pos', label: 'Asisten POS', icon: MessageCircleQuestion, permission: 'payments.manage' },
+      { to: '/pengaturan/asisten-otomatis', label: 'Asisten otomatis', icon: Sparkles, permission: 'payments.manage' },
       { to: '/pengaturan/keamanan', label: 'Keamanan', icon: ShieldCheck, permission: 'sales.void' },
       // UMK-2134: every person's own guides (coach marks), replay and "Teks besar".
       { to: '/pengaturan/panduan', label: 'Panduan', icon: BookOpen },

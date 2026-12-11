@@ -816,7 +816,7 @@ describe('pos-api with payment-api on (UMK-1991)', () => {
       // Pool closed: every sweep fails, the tick still resolves.
       await expect(timedSync.tick()).resolves.toMatchObject({
         completed: 0,
-        failed: 5, // one per sweep: sales, kasbon payments, kasbon corrections, voids, pending refunds
+        failed: 6, // one per sweep: sales, kasbon payments, kasbon corrections, voids, pending refunds, credit purchases
       });
     }, 30_000);
 

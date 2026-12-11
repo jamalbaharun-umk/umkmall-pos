@@ -135,3 +135,91 @@ Definition of Done:
   with the mode off is kept at the ojol price.
 - [test] the purge seed holds a sold paket; the helper pin lists `GET /catalog/products/:productId/bundle-items`.
 - [cmd] lint, typecheck, test, build green.
+
+## RM6 (fourth PR): kitchen tickets per station
+
+Rulings (design 76, owner-approved):
+
+- **R13 Stations.** A store names up to 10 stations ("Dapur", "Bar") and routes each category to at most one of them
+  (`kitchen_stations`, `kitchen_station_categories`). A category without a station prints no ticket; the settings list
+  names those categories so the owner sees what is left out. Stations change with `catalog.manage`; the till reads them.
+- **R14 Ticket.** One ticket per station per sale, built from the sale as it was saved: queue or table, order type, ojol
+  reference, cashier, time, and per line the quantity, name, options and note. No price on a kitchen ticket. A paket's
+  fixed items go to their own stations under the paket's name; a slot choice that is a menu item goes as "X (dari
+  Paket)"; an ingredient option stays an option of its line.
+- **R15 Print status.** The till reports a printed ticket (`kitchen_ticket_prints`, one row per sale and station; a
+  reprint moves the time). A voided sale shows "BATAL" and asks for a void ticket where an order ticket was printed.
+  The tickets of a sale are read by whoever may read its receipt (same authorization), so another store gets 404.
+- **R16 Switch.** The tickets answer `enabled: false` unless the mode is on with kitchen tickets on; printing itself is
+  the screen's job (browser print now, the Android app's printer in RM8).
+
+Definition of Done:
+
+- [test] e2e `test/kitchen-tickets.e2e-spec.ts`: a sale splits into one ticket per station without prices, a paket by its
+  items, a slot choice and options and notes kept; printed and void-printed times are recorded and a void ticket is
+  refused for a sale that was not voided; a voided sale shows BATAL (revert-red: without the category routing the split
+  test fails); station names and categories are unique per store, the cap holds, a cashier cannot change stations,
+  another store gets 404 on stations and tickets.
+- [test] the purge seed holds a station, its category and a printed ticket; the helper pin lists the three till routes.
+- [cmd] lint, typecheck, test, build green.
+
+## RM7 server (same PR as RM6): business type at Mulai and the setup card
+
+Rulings (design 74, owner-approved):
+
+- **R17 Business type.** Mulai's six choices map to `store_profiles.business_type`: `retail` (toko), `restaurant`,
+  `cafe`, `bakery`, `catering`, `other` (jasa atau usaha lain); the older `wholesale`, `fnb`, `fashion` and `pharmacy`
+  stay valid. `PUT /store/profile/business-type` saves the type alone (a store without a profile gets an empty name and
+  address, so "Profil dan struk" stays open) and answers `restaurantSuggested` for `fnb`, `restaurant`, `cafe`,
+  `bakery` and `catering`. Turning the mode on stays the owner's `PUT /restaurant/settings` ("Lanjut"); "Nanti saja"
+  sends nothing. The choice locks nothing.
+- **R18 Setup card.** `GET /restaurant/setup` (`catalog.manage`) answers five steps: a menu item with an option group,
+  order types chosen (`restaurant_settings.order_types_set_at`, stamped the first time the owner saves a type switch or
+  the starting type; turning the mode on alone is not a choice), a printer (`printer_ready_at`, stamped by any till's
+  `POST /restaurant/setup/printer` after a test print succeeds), a kitchen station, and a paket. `visible` only while
+  the mode is on and a step is open, like Kelengkapan toko.
+
+Definition of Done:
+
+- [test] e2e `test/restaurant-setup.e2e-spec.ts`: food kinds are suggested the mode and others are not; the type saves
+  before a name exists and keeps a later name; an unknown type, a tenant id in the body and a cashier are refused; the
+  card is hidden with the mode off, counts each step and hides when all five are done; another store starts at 0 and a
+  cashier cannot read it (revert-red: without the order-type stamp the card test fails).
+- [test] the helper pin lists `POST /restaurant/setup/printer`.
+- [cmd] lint, typecheck, test, build green.
+
+## Web, designs 74 and 75 (fifth PR)
+
+Screens for what RM1, RM2 and RM7 serve. Rulings:
+
+- **R19 Mode restoran page.** `/pengaturan/mode-restoran` (nav, `catalog.manage`): the mode switch, one switch per
+  feature and order type, and the starting type. Only the owner changes them (an admin reads the page with a note); a
+  failed save puts the switch back and opens the error dialog. The last offered order type cannot be turned off.
+- **R20 Mulai.** The first question is the business type (six choices). A food kind takes the owner to "Mode restoran
+  kami nyalakan" ("Lanjut" turns it on, "Nanti saja" leaves it off); other kinds and staff go straight to "Mulai dari
+  mana?". The dashboard shows "Siapkan toko makan minum" from `GET /restaurant/setup`, linking only to screens that
+  exist.
+- **R21 A switched-off feature asks nothing.** With the mode or Pilihan menu off, the till does not ask a product's
+  groups and the sale requires none (a paket still requires its slots): `SalesService.price` reads the settings. Options
+  sent anyway are still taken and priced, like an order type (PR 291), so a sale rung up offline while the switch was on
+  is never refused from the outbox. Data is kept. `GET /catalog/option-groups` also answers `products` (each product's group ids, in order) so the till needs one
+  call.
+- **R22 Choices at the till.** Both tills open the same sheet for a product with groups; a required group is filled
+  before the line is added; sold-out choices are listed, not offered. A line's key holds its choices and note, so the
+  same choices add up to x2 and different ones make two lines. The till keeps the switches and groups on the device
+  (`pos.kasir.resto`, no sale data) so it asks the same without signal.
+- **R23 Product page.** A product (not an ingredient) lists its groups while the feature is on, or while it still has
+  groups. The owner attaches a group the store has, builds one (name, "Wajib dipilih" = at least one, a limit,
+  choices with an extra price and a sold-out switch) or takes one off; editing a shared group says how many other
+  menu items use it. Ingredient amounts per choice are kept on save but not edited here yet.
+
+Definition of Done:
+
+- [test] pos-web unit tests for `-restaurant.ts`, `-menu-options.ts` (cart keys, sheet rules, both tills render the
+  sheet, revert-red: the helper till without it fails) and `-menu-groups.ts` (wording, round trip, field errors).
+- [test] pos-api: `menu-options.e2e-spec.ts` "does not ask for choices while Pilihan menu is off, still takes ones sent"
+  (revert-red: without the settings check the sale asks for the group).
+- [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): settings and the dashboard card, the till's sheet
+  with a required choice, a priced choice and a note, the product page's group editor; the onboarding spec picks a
+  business type first.
+- [cmd] lint, typecheck, test, build green.

@@ -17,6 +17,7 @@ import { comboLabel } from '../-variants'
 import { READY, storefrontLabel } from '../-storefront'
 import type { Product } from '../../-api'
 import { WriteOffDialog } from './-write-off-dialog'
+import { MenuOptionsPanel } from './-menu-options-panel'
 
 export const Route = createFileRoute('/catalog/products/$id/')({
   validateSearch: (s: Record<string, unknown>): PageSearch => ({ page: pageOf(s.page), perPage: perPageOf(s.perPage) }),
@@ -128,6 +129,7 @@ function ViewProduct() {
       </div>
 
       {product.type !== 'ingredient' && <VariantPanel product={product} canEdit={canEdit} />}
+      {product.type !== 'ingredient' && <MenuOptionsPanel product={product} canEdit={canEdit} />}
 
       <Panel className="grid gap-x-8 gap-y-5 p-6 md:grid-cols-2">
         <Detail label="Gambar" wide>

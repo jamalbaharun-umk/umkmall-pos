@@ -1,6 +1,8 @@
 import { AgentModule } from './agent/agent.module';
 import { AnalyticsModule } from './analytics/analytics';
 import { AssistantModule } from './assistant/assistant.controller';
+import { CreditPurchasesModule } from './assistant/purchases.controller';
+import { AssistantAutoModule } from './assistant/auto/auto.controller';
 import { AuditModule } from './audit/audit.controller';
 import { Module } from '@nestjs/common';
 import { VoidPins } from './void/void-pin';
@@ -31,6 +33,7 @@ import { SummariesModule } from './summaries/summaries.controller';
 import { InsightsModule } from './insights/insights.controller';
 import { BuyerSourcesModule } from './buyer-sources/buyer-sources.controller';
 import { RestaurantModule } from './restaurant/restaurant.controller';
+import { KitchenModule } from './kitchen/kitchen.controller';
 import { PromoResultsModule } from './promo-results/promo-results.controller';
 import { StorefrontModule } from './storefront/storefront.controller';
 import { StoreModule } from './store/store.controller';
@@ -76,6 +79,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     InsightsModule,
     BuyerSourcesModule,
     RestaurantModule,
+    KitchenModule,
     PromoResultsModule,
     StorefrontModule,
     VoidModule,
@@ -87,6 +91,8 @@ import { TenancyController } from './tenancy/tenancy.controller';
     ProductionModule,
     HelperModule,
     AssistantModule,
+    CreditPurchasesModule,
+    AssistantAutoModule,
   ],
   controllers: [HealthController, TenancyController, AuthController],
   providers: [

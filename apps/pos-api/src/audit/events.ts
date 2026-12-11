@@ -31,6 +31,8 @@ export const AUDIT_EVENTS = {
   payment_method_delete: 'money',
   // UMK-2132: a production run (ingredients out, the finished batch in at its real cost).
   production_run: 'money',
+  // A4 (plan 2026-12-11-006): the store bought assistant credits from UMKMall; written when the payment is in.
+  ai_credit_purchase: 'money',
   shift_open: 'shift',
   shift_close: 'shift',
   // Design 40 screen 7: the owner corrected the opening cash of a shift that opened by itself.
@@ -72,6 +74,7 @@ export const AUDIT_EVENTS = {
   // Asisten POS (A3): the owner's "Mencatat" switch, and a draft a staff member saved with Simpan.
   assistant_write_on: 'access',
   assistant_write_off: 'access',
+  assistant_auto_settings: 'access',
   assistant_saved: 'agent',
   // UMK-2124: the owner handed the till to a helper, and came back with the owner PIN.
   helper_start: 'access',

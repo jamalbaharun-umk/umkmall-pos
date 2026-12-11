@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Paging, Reference, Rupiah } from '../common/validation';
-import { PAYMENT_STATUSES } from '../db/schema';
+import { PAYEES, PAYMENT_STATUSES } from '../db/schema';
 
 export const IdempotencyKey = z
   .string({ required_error: 'Idempotency-Key header is required' })
@@ -27,6 +27,11 @@ export const ChargeBody = z.object({
     .max(1000)
     .default(1),
   actorRef: Reference,
+  // Whose gateway account receives the money. `platform` is UMKMall's own account (a store buying from
+  // UMKMall): only a PG method takes it, and the store needs no gateway account for it.
+  payee: z
+    .enum(PAYEES, { invalid_type_error: 'Unknown payee' })
+    .default('merchant'),
 });
 export type ChargeInput = z.infer<typeof ChargeBody>;
 

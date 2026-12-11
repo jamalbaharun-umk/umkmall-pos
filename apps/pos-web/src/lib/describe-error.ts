@@ -68,6 +68,18 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
     todo: 'Coba lagi sebentar. Jika berulang, hubungi pemilik.',
     primary: 'retry',
   },
+  // Asisten POS credits (plan 2026-12-11-006): buying is not open in this environment
+  credit_purchase_unavailable: {
+    what: 'Pembelian kuota belum dibuka di POS ini, jadi tidak ada tagihan yang dibuat.',
+    todo: 'Kuota gratis tetap datang setiap tanggal 1. Hubungi UMKMall bila Anda perlu tambahan sekarang.',
+    primary: 'none',
+  },
+  // the payment service refused to make the QR: nothing was charged
+  credit_purchase_refused: {
+    what: 'Kode QR untuk pembelian ini tidak bisa dibuat, jadi tidak ada yang ditagih.',
+    todo: 'Coba lagi beberapa saat lagi. Jika berulang, hubungi UMKMall.',
+    primary: 'retry',
+  },
   // a cancel, a refund retry or a manual mark got no answer: the request may have reached payment-api
   payment_unclear: {
     what: 'Layanan pembayaran tidak menjawab. Permintaan Anda mungkin sudah sampai, jadi belum pasti apa yang berubah.',

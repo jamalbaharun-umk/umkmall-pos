@@ -163,6 +163,13 @@ const refundStatusOf = (payment: Payment): RefundStatus | null =>
         ? 'failed'
         : null;
 
+/** One more kind of row the job repeats (`PaymentSync.addSweep`): its rows, and the work for one of them. */
+export type ExtraSweep = {
+  kind: PaymentSyncKind;
+  rows: (now: Date) => Promise<{ id: string; tenantId: string }[]>;
+  work: (row: { id: string; tenantId: string }) => Promise<void>;
+};
+
 export type TickResult = {
   completed: number;
   cancelled: number;
@@ -201,6 +208,15 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
   private readonly onlineAllowed: boolean;
   private timer: NodeJS.Timeout | null = null;
   private current: Promise<TickResult> | null = null;
+  private readonly extraSweeps: ExtraSweep[] = [];
+
+  /**
+   * Adds a kind of row to the job, after its own sweeps: it gets the same rules (stop at the first unanswered
+   * call, count and park a row payment-api keeps refusing). Called once, when the owning service starts.
+   */
+  addSweep(sweep: ExtraSweep): void {
+    this.extraSweeps.push(sweep);
+  }
 
   constructor(
     @InjectDb() private readonly db: Db,
@@ -1434,6 +1450,11 @@ export class PaymentSync implements OnModuleInit, OnModuleDestroy {
           if (status && status !== 'pending') result.refunds += 1;
         },
       },
+      ...this.extraSweeps.map((extra) => ({
+        kind: extra.kind,
+        rows: () => extra.rows(now),
+        work: extra.work,
+      })),
     ];
 
     for (const sweep of sweeps) {

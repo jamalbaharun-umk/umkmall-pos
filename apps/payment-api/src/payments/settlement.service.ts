@@ -79,6 +79,7 @@ export const toRef = (p: PaymentRow): PaymentRef => ({
   amount: p.amount,
   providerRef: p.providerRef,
   bank: p.bank,
+  payee: p.payee,
   expiresAt: p.expiresAt,
 });
 
