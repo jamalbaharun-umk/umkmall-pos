@@ -680,6 +680,13 @@
       "when": 1796971036349,
       "tag": "0096_assistant_auto",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796972038295,
+      "tag": "0097_assistant_personas",
+      "breakpoints": true
     }
   ]
 }

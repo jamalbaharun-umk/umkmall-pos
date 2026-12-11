@@ -121,6 +121,8 @@ const ACTIONS: Record<string, string> = {
   assistant_write_off: 'Hentikan Asisten POS mencatat',
   assistant_saved: 'Disimpan lewat Asisten POS',
   assistant_auto_settings: 'Ubah Asisten otomatis',
+  assistant_persona_on: 'Nyalakan asisten',
+  assistant_persona_off: 'Matikan asisten',
 }
 export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 

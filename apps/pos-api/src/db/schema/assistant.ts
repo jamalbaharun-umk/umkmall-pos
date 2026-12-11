@@ -217,6 +217,11 @@ export const assistantSettings = pos
     autoPromptDismissed: boolean('auto_prompt_dismissed')
       .notNull()
       .default(false),
+    // Preset assistants the owner turned on (A6, design 82): Asisten Kasir alone until the owner chooses.
+    personas: text('personas')
+      .array()
+      .notNull()
+      .default(sql`'{kasir}'::text[]`),
     updatedAt: updatedAt(),
   })
   .enableRLS();

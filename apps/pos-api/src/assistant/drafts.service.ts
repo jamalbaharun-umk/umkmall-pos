@@ -13,6 +13,7 @@ import { InjectDb } from '../db/db.module';
 import { assistantDrafts, assistantSettings } from '../db/schema';
 import { hasPermission } from '../staff/require-permission';
 import type { PosSession } from '../tenancy/session';
+import { DEFAULT_PERSONAS, personaOf, type PersonaId } from './personas';
 import type { QuotaActor } from './quota.service';
 import { writeTool, type DraftView, type WriteTool } from './writes';
 
@@ -76,6 +77,50 @@ export class DraftsService {
       );
     });
     return { writeEnabled: on };
+  }
+
+  /** Preset assistants the owner turned on (A6); Asisten Kasir alone for a store that never chose. */
+  async personasOn(tenantId: string): Promise<PersonaId[]> {
+    const [row] = await this.db
+      .select({ on: assistantSettings.personas })
+      .from(assistantSettings)
+      .where(eq(assistantSettings.tenantId, tenantId));
+    return (row?.on ?? [...DEFAULT_PERSONAS]).filter(
+      (id): id is PersonaId => personaOf(id) !== null,
+    );
+  }
+
+  /** The owner turns one preset assistant on or off, with its audit row. */
+  async setPersona(
+    s: PosSession,
+    id: PersonaId,
+    on: boolean,
+  ): Promise<{ personas: PersonaId[] }> {
+    if (s.kind !== 'owner') throw new ForbiddenException();
+    await this.db.transaction(async (tx) => {
+      // The array changes in one statement, so two switches at once never lose either.
+      const value = on
+        ? sql`case when ${id}::text = any(assistant_settings.personas) then assistant_settings.personas
+                   else array_append(assistant_settings.personas, ${id}::text) end`
+        : sql`array_remove(assistant_settings.personas, ${id}::text)`;
+      const initial = on
+        ? [...new Set([...DEFAULT_PERSONAS, id])]
+        : DEFAULT_PERSONAS.filter((p) => p !== id);
+      await tx
+        .insert(assistantSettings)
+        .values({ tenantId: s.tenantId, personas: initial })
+        .onConflictDoUpdate({
+          target: assistantSettings.tenantId,
+          set: { personas: value, updatedAt: sql`now()` },
+        });
+      await recordAudit(
+        tx,
+        s,
+        on ? 'assistant_persona_on' : 'assistant_persona_off',
+        { details: { persona: id } },
+      );
+    });
+    return { personas: await this.personasOn(s.tenantId) };
   }
 
   async create(
