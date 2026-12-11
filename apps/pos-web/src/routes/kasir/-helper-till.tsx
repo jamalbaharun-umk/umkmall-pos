@@ -1,4 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
+import { AppPrintStatus } from './-app-print-status'
 import { Alert, Badge, Button, Card, Dialog, Icon, SegmentedControl, Spinner, Text, TextField } from '@lapak/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
@@ -567,6 +568,7 @@ function HelperDoneDialog({ sale, kitchen, onClose }: { sale?: { id: string; cha
         <Text variant="h4" weight="bold">
           Kembalian: {rupiah(sale?.change ?? 0)}
         </Text>
+        <AppPrintStatus saleId={sale?.id} cash kitchen={kitchen} />
         <ActionRow stacked={kitchen} className="mt-4 w-full">
           <Button width="auto" type="outline" color="light" onClick={onClose}>
             Tutup

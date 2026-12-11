@@ -307,3 +307,46 @@ Definition of Done:
   items and a drink slot (the one-choice slot is refused first), and the till sells it with the paid extra; pos-api
   totals Rp30.000 and keeps the choice on the line.
 - [cmd] lint, typecheck, test, build green.
+
+## Web, design 78 (ninth PR): thermal printing through the Android app
+
+The web half of RM8; the app itself is the next PR. The page talks to the app through one bridge,
+`window.TokolioPrinter` (`lib/native-printer.ts`), which exists only inside the app's WebView. Rulings:
+
+- **R35 The bridge contract.** Every call takes and answers JSON strings: `info()` (app version and this device's
+  printers), `discover(kind)` (`sunmi`, `bluetooth` (paired devices), `usb`; `needsPermission` when Android asked for
+  Bluetooth access), `save(printer)`, `remove(id)`, `print(job)` (answers a job id; the result comes later as the
+  `tokolio-print` window event `{ jobId, ok, error }`, 20 seconds without a word counts as failed). A printer is
+  `{ id, name, kind, address, paper: 58|80, receipt, drawer, stations[], connected }`, kept by the app on the device
+  (printers are hardware, not store data). A job is `{ printerId, lines, drawer }`.
+- **R36 pos-web lays out every slip.** `lib/slip.ts` wraps text to the paper (32 characters on 58 mm, 48 on 80 mm, half
+  for double size) and turns signs a basic code page lacks into plain ones; `kasir/-slips.ts` builds the receipt and
+  the kitchen ticket line for line like the printed pages. The app only styles and sends lines (ESC/POS), so the
+  layout is tested in vitest and the app stays small.
+- **R37 Who prints what.** Receipts go to every printer with "Cetak struk"; a station's ticket goes to the printers
+  ticked for that station, else to the receipt printers (a one-printer warung still gets its tickets). The drawer
+  opens only on the first print of a cash sale (the success dialog) and on "Cetak uji"; a reprint never opens it and
+  there is no drawer button.
+- **R38 Printing after payment.** Inside the app, with a printer set up, the success dialog (both tills) prints the
+  receipt and, with Mode restoran's tickets on, the kitchen tickets by itself, and says "Struk tercetak" or which
+  printer failed and why; the sale is never touched. "Cetak struk" and "Cetak tiket dapur" stay for a reprint. A ticket
+  is reported printed only when one of its printers printed it.
+- **R39 Pengaturan > Printer** (`/pengaturan/printer`, open to every signed-in person: the cashier at the device
+  reconnects its printer). Outside the app: the app's download (`POS_ANDROID_APP_URL`, `POS_ANDROID_APP_VERSION`; no
+  URL says it is not out yet), the install steps, and that the browser's dialog keeps working. Inside the app: the
+  device's printers with status in words, "Tambah printer" (Sunmi's own, Bluetooth, USB or LAN by IP), name, paper,
+  "Cetak struk", "Buka laci kas", stations, "Cetak uji" (a new printer tests itself once), "Ubah", "Hapus", and
+  "Versi baru tersedia" when the app is older. A successful test print marks the dashboard step "Hubungkan printer".
+- **R40 Android browser without the app.** The receipt prints through the dialog and offers "Pasang aplikasi".
+
+Definition of Done:
+
+- [test] pos-web unit tests: `lib/slip.test.ts` (signs, wrapping, pairs, double size), `kasir/-slips.test.ts` (receipt,
+  void mark, ticket without price, test ruler), `lib/native-printer.test.ts` (well-formed printers, routing, print
+  answer and timeout, error words), `pengaturan/-printer.test.ts` (used-for words, status, editor checks, versions).
+- [qa] browser e2e `e2e/restaurant.spec.ts` with a fake bridge (desktop and phone): the owner adds the Sunmi printer,
+  its test print opens the drawer and marks the dashboard step, and a cash sale prints its receipt by itself with the
+  drawer and the right total. `screens.spec.ts` opens the new page.
+- [cmd] lint, typecheck, test, build green.
+- [manual] on a real Sunmi V2/V3 once the app is built: receipt, ticket, drawer, Bluetooth and LAN printers.
+

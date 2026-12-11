@@ -7,6 +7,9 @@ import { formatDate, LoadError, Pending } from '@/components/pos-page'
 import { loadKitchenTickets, markTicketPrinted } from './-api'
 import { entryLines, printedState, printKind, toMark, type KitchenTicket } from './-kitchen-ticket'
 import { printOnce } from './-receipt-print'
+import { printTickets, showPrintProblems } from './-native-print'
+import { notifySuccess } from '@/lib/feedback'
+import { inApp } from '@/lib/native-printer'
 
 // UMK-2385 design 77 screens 4 to 6: a sale's kitchen tickets, one per station, without prices. The browser prints
 // them all at once (each on its own slip); the device then reports each as printed, so the screen shows "Tercetak".
@@ -28,7 +31,27 @@ function TicketsPage() {
   const [tickets, setTickets] = useState<KitchenTicket[]>(first.ok ? first.data.tickets : [])
   const [failed, setFailed] = useState(false)
 
+  // Design 78: inside the Android app each ticket goes to its station's printer and only a printed one is reported.
+  const printInApp = async (): Promise<boolean> => {
+    const out = await printTickets(id, tickets)
+    if (out === null) return false
+    const now = new Date().toISOString()
+    setFailed(out.some((o) => o.printed && !o.reported))
+    setTickets((ts) =>
+      ts.map((t) => {
+        const o = out.find((x) => x.stationId === t.stationId)
+        if (!o?.reported) return t
+        return printKind(t) === 'void' ? { ...t, voidPrintedAt: now, needsVoidTicket: false } : { ...t, printedAt: now }
+      }),
+    )
+    const problems = out.flatMap((o) => (o.problem ? [o.problem] : []))
+    if (problems.length) showPrintProblems('Tiket dapur belum tercetak', problems, () => void printAll())
+    else notifySuccess('Tiket dapur tercetak')
+    return true
+  }
+
   const printAll = async () => {
+    if (inApp() && (await printInApp())) return
     if (!printOnce(`tiket:${id}:${Date.now()}`)) return
     const marks = toMark(tickets)
     const done = await Promise.all(marks.map((m) => markTicketPrinted({ data: { saleId: id, ...m } }).catch(() => false)))

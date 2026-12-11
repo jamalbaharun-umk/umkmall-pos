@@ -296,6 +296,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Buat station seperti Dapur atau Bar dan pilih kategori menu yang dibuat di sana.',
     'Setelah bayar, kasir mencetak satu tiket per station, tanpa harga.',
   ),
+  '/pengaturan/printer': screen(
+    'Printer',
+    'Di aplikasi POS Android, tambahkan printer bawaan Sunmi, Bluetooth, USB, atau jaringan, lalu Cetak uji.',
+    'Struk dan tiket dapur tercetak sendiri setelah bayar; laci kas terbuka hanya untuk tunai.',
+  ),
   '/pengaturan/asisten': screen(
     'Asisten UMKMall',
     'Membaca untuk laporan dan stok, Mencatat untuk penjualan dan data baru.',

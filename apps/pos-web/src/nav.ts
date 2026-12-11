@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   Plug,
+  Printer,
   UtensilsCrossed,
   AlertTriangle,
   Archive,
@@ -122,6 +123,8 @@ export const NAV: NavGroup[] = [
       { to: '/pengaturan/mode-restoran', label: 'Mode restoran', icon: UtensilsCrossed, permission: 'catalog.manage' },
       // UMK-2385 design 77: stations and the categories each one makes.
       { to: '/pengaturan/tiket-dapur', label: 'Tiket dapur', icon: UtensilsCrossed, permission: 'catalog.manage' },
+      // UMK-2385 design 78: this device's printers (Android app); open to everyone, the cashier reconnects its printer.
+      { to: '/pengaturan/printer', label: 'Printer', icon: Printer },
       // UMK-2152 (design 53): under Pengaturan and not a team screen; a solo owner pairs a cashier's phone here, and
       // the phone's instruction names this entry.
       { to: '/staf/perangkat', label: PAIR_MENU_LABEL, icon: MonitorSmartphone, permission: 'staff.manage' },
