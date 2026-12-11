@@ -246,7 +246,7 @@ export function stateText(m: Message, home: Pick<Home, 'quota'> | null): string 
   if (m.reason === 'off') return 'Asisten belum aktif di POS ini.'
   const q = home?.quota
   return q
-    ? `Sisa kuota ${q.available} kredit. 20 kredit disisakan untuk tanya jawab, jadi asisten otomatis berhenti.`
+    ? `Sisa kuota ${q.available} kredit. 30 kredit disisakan untuk tanya jawab, jadi asisten otomatis berhenti.`
     : 'Sisa kuota tinggal sedikit, jadi asisten otomatis berhenti.'
 }
 

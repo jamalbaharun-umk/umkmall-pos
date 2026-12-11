@@ -173,8 +173,9 @@ const EnvSchema = z
       .int()
       .positive()
       .default(AI_CREDIT_COST_MICRO_USD_DEFAULT),
-    // Free credits every store gets each store month (Asia/Jakarta); they do not carry over (owner decision K3).
-    AI_FREE_CREDITS_MONTHLY: z.coerce.number().int().nonnegative().default(30),
+    // Free credits every store gets each store month (Asia/Jakarta); they do not carry over (owner decision K3). 100 at
+    // USD 0.003 a credit costs what 30 did at USD 0.01 (owner 2026-12-11).
+    AI_FREE_CREDITS_MONTHLY: z.coerce.number().int().nonnegative().default(100),
     // Asisten otomatis (A5): how often the job looks for messages that are due. 0 = no timer (tests call `tick`).
     ASSISTANT_AUTO_INTERVAL_SECONDS: z.coerce
       .number()

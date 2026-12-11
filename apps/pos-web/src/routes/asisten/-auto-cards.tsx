@@ -243,8 +243,8 @@ function PromptCard({ reload }: { reload: () => Promise<void> }) {
   return (
     <Card title="Nyalakan ringkasan pagi?">
       <p className="text-sm leading-6 text-default-primary">
-        Setiap pagi asisten merangkum jualan kemarin. Memakai sekitar 30 kredit per bulan, setara kuota gratis 30 kredit.
-        Bila peringatan dan ide promo ikut menyala, perlu kuota dibeli.
+        Setiap pagi asisten merangkum jualan kemarin. Memakai sekitar 30 kredit per bulan dari kuota gratis 100
+        kredit. Sisanya untuk tanya jawab, peringatan, dan ide promo.
       </p>
       <ActionRow>
         <Button type="outline" color="light" width="auto" isLoading={busy === 'later'} disabled={busy !== null} onClick={() => void later()}>

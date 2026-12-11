@@ -66,7 +66,7 @@ describe('Asisten otomatis (design 81)', () => {
     expect(stateText(cap, { quota })).toBe('Terpakai 10 dari batas 40 kredit otomatis bulan ini. Sisa kuota 20 kredit.')
     const low = parseMessage(msg({ kind: 'summary', status: 'paused', reason: 'quota' }))!
     expect(stateTitle(low)).toBe('Ringkasan pagi dijeda')
-    expect(stateText(low, { quota })).toMatch(/20 kredit disisakan untuk tanya jawab/)
+    expect(stateText(low, { quota })).toMatch(/30 kredit disisakan untuk tanya jawab/)
   })
 
   it('estimates the month against the cap', () => {

@@ -51,7 +51,7 @@ export type QuotaBalance = {
 export const HOLD_TTL_SECONDS = 600;
 
 /** Asisten otomatis never spends the store's last credits: these stay for questions (design 81). */
-export const AUTO_RESERVE_CREDITS = 20;
+export const AUTO_RESERVE_CREDITS = 30;
 
 export const quotaExhausted = () =>
   new HttpException(

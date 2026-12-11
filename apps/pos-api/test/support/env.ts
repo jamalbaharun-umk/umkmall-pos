@@ -32,6 +32,7 @@ process.env.POS_SERVICE_KEY ??= randomBytes(16).toString('hex');
 process.env.POS_AGENT_SERVICE_KEY ??= randomBytes(32).toString('hex');
 // Credit arithmetic in the tests is written at USD 0.01 a credit; the production default is lower (config.ts).
 process.env.AI_CREDIT_COST_MICRO_USD ??= '10000';
+process.env.AI_FREE_CREDITS_MONTHLY ??= '30';
 
 const ADMIN_KEY = process.env.PGTEST_ADMIN_KEY ?? 'pos';
 export const TEST_DB = DB;
