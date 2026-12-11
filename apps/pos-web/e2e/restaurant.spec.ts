@@ -73,3 +73,42 @@ test('the till asks for the required choice, adds its price and keeps the note @
   expect(detail.lines[0]).toMatchObject({ note: 'tanpa sayur' })
   expect(JSON.stringify(detail.lines[0])).toContain('Level 5')
 })
+
+// Design 75, screens 1 and 2: the owner builds a group on the product page; the till then asks it.
+test('the owner adds a required group to a menu item and can take it off again @phone', async ({
+  ownerPage: page,
+  store,
+}) => {
+  const kopi = await store.product({ name: 'Es Kopi Susu', sellingPrice: 18000, type: 'non_stock', stock: 0 })
+  await store.api('PUT', '/restaurant/settings', { enabled: true })
+  await page.goto(`/catalog/products/${kopi.id}`)
+
+  await expect(page.getByText('Belum ada grup pilihan. Menu ini langsung masuk keranjang.')).toBeVisible()
+  await page.getByRole('button', { name: 'Tambah grup pilihan' }).click()
+  const editor = page.getByRole('dialog', { name: 'Grup pilihan baru' })
+  await editor.getByRole('button', { name: 'Simpan grup' }).click()
+  await expect(editor.getByText('Isi nama grup, contoh: Level manis')).toBeVisible()
+
+  await editor.getByRole('textbox', { name: 'Nama grup' }).fill('Level manis')
+  await editor.getByRole('switch', { name: /Wajib dipilih/ }).click()
+  await editor.getByRole('textbox', { name: 'Pilihan 1' }).fill('Normal')
+  await editor.getByRole('textbox', { name: 'Pilihan 2' }).fill('Kurang manis')
+  await editor.getByRole('button', { name: 'Tambah pilihan' }).click()
+  await editor.getByRole('textbox', { name: 'Pilihan 3' }).fill('Extra manis')
+  await editor.getByRole('textbox', { name: 'Harga tambahan' }).nth(2).fill('2000')
+  await editor.getByRole('button', { name: 'Simpan grup' }).click()
+  await expectToast(page, 'Pilihan menu disimpan')
+  await expect(page.getByText('Pilih 1, wajib · 3 pilihan')).toBeVisible()
+
+  const menu = await store.api('GET', '/catalog/option-groups')
+  const group = menu.groups.find((g: { name: string }) => g.name === 'Level manis')
+  expect(group).toMatchObject({ minSelect: 1, maxSelect: 1 })
+  expect(group.options.map((o: { price: number }) => o.price)).toEqual([0, 0, 2000])
+  expect(menu.products[kopi.id]).toEqual([group.id])
+
+  await page.getByRole('button', { name: 'Lepas' }).click()
+  await page.getByRole('dialog', { name: 'Lepas Level manis dari Es Kopi Susu?' }).getByRole('button', { name: 'Lepas' }).click()
+  await expectToast(page, 'Pilihan menu disimpan')
+  await expect(page.getByText('Belum ada grup pilihan. Menu ini langsung masuk keranjang.')).toBeVisible()
+  expect((await store.api('GET', '/catalog/option-groups')).products[kopi.id] ?? []).toEqual([])
+})
