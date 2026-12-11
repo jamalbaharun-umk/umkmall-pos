@@ -46,6 +46,8 @@ test('the till asks for the required choice, adds its price and keeps the note @
   await store.api('PUT', '/restaurant/settings', { enabled: true })
   await store.openShift()
   await page.goto('/kasir')
+  // The till reads Mode restoran after it opens; the order types show once it has.
+  await expect(page.getByRole('radiogroup', { name: 'Jenis pesanan' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Tambah Mie Ayam' }).first().click()
   const sheet = page.getByRole('dialog', { name: 'Mie Ayam' })
@@ -129,6 +131,8 @@ test('a sold-out choice shows as Habis and is not offered @phone', async ({ owne
   await store.api('PUT', '/restaurant/settings', { enabled: true })
   await store.openShift()
   await page.goto('/kasir')
+  // The till reads Mode restoran after it opens; the order types show once it has.
+  await expect(page.getByRole('radiogroup', { name: 'Jenis pesanan' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Tambah Es Kopi Susu' }).first().click()
   const sheet = page.getByRole('dialog', { name: 'Es Kopi Susu' })
@@ -136,4 +140,69 @@ test('a sold-out choice shows as Habis and is not offered @phone', async ({ owne
   await expect(sheet.getByRole('checkbox', { name: /Extra shot/ })).toHaveCount(1)
   await expect(sheet.getByRole('checkbox', { name: /Susu oat/ })).toHaveCount(0)
   await expect(sheet.getByRole('radio', { name: /Susu oat/ })).toHaveCount(0)
+})
+
+// Design 76: the order type above the menu, the table at the cart, and an ojol order paid through its app.
+test('the cashier rings up a takeaway with a table name, then a GoFood order at the ojol price @phone', async ({
+  ownerPage: page,
+  store,
+}) => {
+  await store.product({ name: 'Mie Ayam', sellingPrice: 15000, ojolPrice: 18000, type: 'non_stock', stock: 0 })
+  await store.api('PUT', '/restaurant/settings', { enabled: true, defaultOrderType: 'dine_in' })
+  await store.openShift()
+  await page.goto('/kasir')
+  // The till reads Mode restoran after it opens; the order types show once it has.
+  await expect(page.getByRole('radiogroup', { name: 'Jenis pesanan' })).toBeVisible()
+
+  const types = page.getByRole('radiogroup', { name: 'Jenis pesanan' })
+  await expect(types.getByRole('radio', { name: 'Makan di sini' })).toBeChecked()
+  await types.getByRole('radio', { name: 'Bungkus' }).click()
+  await page.getByRole('button', { name: 'Tambah Mie Ayam' }).first().click()
+  await page.getByRole('textbox', { name: 'Nomor meja atau nama (boleh kosong)' }).fill('Bu Rina')
+  await page.getByRole('button', { name: 'Lanjut ke pembayaran' }).click()
+  const pay = page.getByRole('dialog', { name: 'Pembayaran' })
+  await pay.getByRole('button', { name: 'Uang pas', exact: true }).click()
+  await pay.getByRole('button', { name: /^Bayar/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Pembayaran berhasil' })).toBeVisible()
+  let sale = (await store.api('GET', '/sales')).data[0]
+  let detail = await store.api('GET', `/sales/${sale.id}`)
+  expect(detail).toMatchObject({ orderType: 'takeaway', tableLabel: 'Bu Rina', queueLabel: 'A-001', total: 15000 })
+  await page.getByRole('dialog', { name: 'Pembayaran berhasil' }).getByRole('button', { name: 'Transaksi baru' }).click()
+
+  // The next order starts at the starting type again; Ojol asks for the app and prices with the ojol price.
+  await expect(types.getByRole('radio', { name: 'Makan di sini' })).toBeChecked()
+  await types.getByRole('radio', { name: 'Ojol' }).click()
+  const apps = page.getByRole('dialog', { name: 'Pesanan dari mana?' })
+  await apps.getByText('GoFood', { exact: true }).click()
+  await apps.getByRole('button', { name: 'Pilih' }).click()
+  await page.getByRole('button', { name: 'Tambah Mie Ayam' }).first().click()
+  await expect(page.getByText('Ojol, GoFood').first()).toBeVisible()
+  await expect(page.getByText('Rp18.000').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Lanjut ke pembayaran' }).click()
+  const ojol = page.getByRole('dialog', { name: 'Pembayaran' })
+  await expect(ojol.getByText('Dibayar lewat GoFood')).toBeVisible()
+  await expect(ojol.getByRole('radio', { name: 'Tunai' })).toHaveCount(0)
+  await ojol.getByRole('button', { name: 'Simpan pesanan' }).click()
+  await expect(page.getByRole('dialog', { name: 'Pembayaran berhasil' })).toBeVisible()
+
+  sale = (await store.api('GET', '/sales')).data[0]
+  detail = await store.api('GET', `/sales/${sale.id}`)
+  expect(detail).toMatchObject({ orderType: 'ojol', ojolApp: 'gofood', queueLabel: 'A-002', total: 18000, change: 0 })
+
+  // The receipt prints the queue big, then the order type; the first one also names the table.
+  await page.goto(`/kasir/struk/${sale.id}`)
+  await expect(page.getByText('A-002', { exact: true })).toBeVisible()
+  await expect(page.getByText('OJOL, GOFOOD', { exact: true })).toBeVisible()
+  const first = (await store.api('GET', '/sales')).data[1]
+  await page.goto(`/kasir/struk/${first.id}`)
+  await expect(page.getByText('BUNGKUS', { exact: true })).toBeVisible()
+  await expect(page.getByText('Meja/nama: Bu Rina')).toBeVisible()
+
+  // The report splits revenue by order type and ojol app; the shift names what the app collected, outside the drawer.
+  await page.goto('/laporan/jenis-pesanan')
+  await expect(page.getByRole('heading', { name: 'Omzet per jenis pesanan' })).toBeVisible()
+  await expect(page.getByText('Ojol, GoFood', { exact: true })).toBeVisible()
+  await expect(page.getByText('Bungkus', { exact: true })).toBeVisible()
+  const { shift } = await store.api('GET', '/shifts/current')
+  expect(shift.platformSales).toBe(18000)
 })

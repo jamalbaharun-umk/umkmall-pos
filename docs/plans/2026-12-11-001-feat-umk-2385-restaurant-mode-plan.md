@@ -223,3 +223,34 @@ Definition of Done:
   with a required choice, a priced choice and a note, the product page's group editor; the onboarding spec picks a
   business type first.
 - [cmd] lint, typecheck, test, build green.
+
+## Web, design 76 (sixth PR): order type, ojol, receipt and report
+
+Screens for what RM3 and RM5 serve (PR 291). Rulings:
+
+- **R24 Order type at the till.** A three-way "Jenis pesanan" above the menu, shown only when more than one type is
+  offered; every new order starts at the owner's starting type. "Ojol" asks "Pesanan dari mana?" (GoFood, GrabFood,
+  ShopeeFood) before it can be paid; "Ganti" changes the app. The cart takes "Nomor meja atau nama" (20 characters)
+  and, for ojol, "Kode pesanan atau nama driver" (40). Only the ojol choice asks pos-api for a new quote; typing a
+  table does not.
+- **R25 Ojol pay.** An ojol order shows "Bayar ojol": the total and "Dibayar lewat GoFood", no method choice, no cash,
+  and "Simpan pesanan" sends no payment method (pos-api picks "Aplikasi ojol"). It runs through the same pay path as
+  every sale, so the pending-key and outbox rules hold.
+- **R26 Receipt.** Under the store header: the queue label large (A-014), the type in capitals ("BUNGKUS",
+  "OJOL, GOFOOD"), "Meja/nama" and the ojol order code. Under each line: paket items, "+ choice" (with its price when
+  it costs extra) and "Catatan: ...". The WhatsApp receipt carries the same lines (owner rule: it matches print).
+- **R27 Product form.** "Harga ojol" (empty = the normal price) shows while Mode restoran takes ojol orders, or when
+  the product already has one; clearing it sends null.
+- **R28 Report and shift.** `/laporan/jenis-pesanan` (`reports.view`): revenue without tax and sales per type, each
+  ojol app on its own line and all ojol together, this month or last; "Tanpa jenis" in grey without a bar. Tutup kasir
+  names "Dibayar lewat aplikasi ojol, tidak masuk laci" beside the drawer rows (`platformSales`).
+- **Not in this PR:** order type on the helper till (it sells as before, no type), a PDF of the order type report.
+
+Definition of Done:
+
+- [test] pos-web unit tests: `-order-type.test.ts` (offered types, start and fallback, fields trimmed, price
+  signature), `-receipt-order.test.ts` (type in capitals, line extras order), `-jenis-pesanan.test.ts` (empty, rows,
+  ojol total), `whatsapp.test.ts` (restaurant receipt lines), the pending-key guard on the ojol path.
+- [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): takeaway with a table name, a GoFood order at the ojol
+  price with no cash choice, both receipts, the report rows, the shift's `platformSales`.
+- [cmd] lint, typecheck, test, build green.

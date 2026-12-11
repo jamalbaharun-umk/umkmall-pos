@@ -3,6 +3,7 @@
 // API): it opens a message that is ready, and the person presses send in WhatsApp. Nothing here logs or stores a
 // number, a name or a message.
 import { receiptFooterText, receiptHeaderLines, type ReceiptStore } from './receipt-header'
+import { lineExtras, receiptOrderType, type ReceiptLineExtras, type ReceiptOrder } from '../routes/kasir/-receipt-order'
 
 export type Phone = { ok: true; digits: string; display: string } | { ok: false }
 
@@ -74,10 +75,10 @@ export function dayMonth(date: string, year: number): string {
   return `${d} ${MONTHS[m - 1] ?? ''}${y === year ? '' : ` ${y}`}`
 }
 
-export type ReceiptSource = {
+export type ReceiptSource = ReceiptOrder & {
   number: number
   paymentMethod: string
-  lines: { name: string; qty: number; unit?: string; unitQty?: number; unitPrice: number; discount?: number }[]
+  lines: ({ name: string; qty: number; unit?: string; unitQty?: number; unitPrice: number; discount?: number } & ReceiptLineExtras)[]
   subtotal: number
   /** Every manual discount (lines and order) and the voucher's, as the receipt carries them. */
   discount: number
@@ -102,10 +103,14 @@ export type ReceiptSource = {
 export function receiptMessage(r: ReceiptSource, store: ReceiptStore | null, at: string, timeZone?: string): string {
   // The printed receipt's header (owner request 1 Dec 2026): STORE NAME, address, phone, date and time, number and cashier.
   const out = receiptHeaderLines(store, r, at, timeZone)
+  // UMK-2385: the queue, order type and table, as the printed receipt shows them under the header.
+  const order = [r.queueLabel, receiptOrderType(r), r.tableLabel ? `Meja/nama: ${r.tableLabel}` : ''].filter(Boolean)
+  if (order.length) out.push(order.join(' · '))
   out.push('')
   for (const l of r.lines) {
     // The unit is named only for a larger pack (a dus, not the base "pcs"), like the design's plain lines.
     out.push(`${l.name} ${l.qty}${l.unit && (l.unitQty ?? 1) > 1 ? ` ${l.unit}` : ''} × ${idr(l.unitPrice)}`)
+    for (const x of lineExtras(l)) out.push(`  ${x.text}${x.price !== undefined ? ` ${idr(x.price)}` : ''}`)
     if (l.discount) out.push(`  Diskon ${idr(l.discount)}`)
   }
   const orderDiscount = r.discount - (r.lineDiscount ?? 0)

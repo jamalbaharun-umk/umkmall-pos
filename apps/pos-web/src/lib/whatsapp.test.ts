@@ -259,3 +259,22 @@ describe('receiptShareLink (R7-a2-04)', () => {
     expect(receiptShareLink('Struk #7', '12')).toBe('https://wa.me/?text=Struk%20%237')
   })
 })
+
+describe('a restaurant receipt (UMK-2385)', () => {
+  it('carries the queue, order type, table, options and note like the printed one', () => {
+    const m = receiptMessage(
+      {
+        ...sale,
+        queueLabel: 'A-014',
+        orderType: 'ojol',
+        ojolApp: 'gofood',
+        tableLabel: 'Bu Rina',
+        lines: [{ name: 'Kopi susu', qty: 1, unitPrice: 18000, options: [{ name: 'Extra shot', price: 5000 }], note: 'tanpa es' }],
+      },
+      { name: 'Kedai Sari' },
+      '2026-11-26T03:00:00Z',
+    )
+    expect(m).toContain('A-014 · OJOL, GOFOOD · Meja/nama: Bu Rina')
+    expect(m).toMatch(/\n {2}\+ Extra shot Rp\s?5\.000\n {2}Catatan: tanpa es/)
+  })
+})

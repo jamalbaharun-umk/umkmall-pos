@@ -107,6 +107,8 @@ export const NAV: NavGroup[] = [
       // V3-08 (design 68): revenue per buyer source the till recorded.
       { to: '/laporan/asal-pembeli', label: 'Omzet per asal pembeli', icon: FileText, permission: 'reports.view' },
       { to: '/laporan/hasil-promosi', label: 'Hasil promosi', icon: FileText, permission: 'reports.view' },
+      // UMK-2385 design 76: revenue per order type and ojol app.
+      { to: '/laporan/jenis-pesanan', label: 'Omzet per jenis pesanan', icon: FileText, permission: 'reports.view' },
       // Design 72: seven measures against a written standard, the store's own health report.
       { to: '/kesehatan-usaha', label: 'Kesehatan usaha', icon: HeartPulse, permission: 'reports.view' },
     ],

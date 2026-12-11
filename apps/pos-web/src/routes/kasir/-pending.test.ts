@@ -997,14 +997,14 @@ describe('guard: one place remembers unfinished sales', () => {
       const text = code(sources.find((s) => s.f === f)!.text)
       expect(text, f).not.toMatch(/randomUUID|idempotencyKey|pos\.online-sale|pos\.kasir\.pending/)
     }
-    expect(code(sources.find((s) => s.f === 'index.tsx')!.text)).toMatch(/pend\.send\(methodId, bank\)/)
+    expect(code(sources.find((s) => s.f === 'index.tsx')!.text)).toMatch(/pend\.send\(sentMethod, bank\)/)
   })
   it('pay() asks the store for the key (which stores "a request is out") BEFORE the one createSale call, and sends that key', () => {
     const text = code(sources.find((s) => s.f === 'index.tsx')!.text)
     const start = text.indexOf('async function pay(')
     const body = text.slice(start, text.indexOf('const notice = orderNotice', start))
     expect(start).toBeGreaterThan(-1)
-    const send = body.indexOf('pend.send(methodId, bank)')
+    const send = body.indexOf('pend.send(sentMethod, bank)')
     const create = body.indexOf('createSale(')
     expect(send).toBeGreaterThan(-1)
     expect(create).toBeGreaterThan(send)

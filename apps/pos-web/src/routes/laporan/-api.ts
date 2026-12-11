@@ -4,6 +4,7 @@ import { api } from '@/lib/api.server'
 import { unsoldDaysOf, type Unsold, type UnsoldDays } from '@/lib/unsold'
 import type { KasbonDetail, KasbonFilter, KasbonReport, KasbonSummary } from './-kasbon'
 import { periodRange, type BuyerSourceReport, type SourcePeriod } from './-asal-pembeli'
+import type { OrderTypeReport } from './-jenis-pesanan'
 import { asPromoSearch, chosenWindow, futureStartError, type Promo, type PromoResult, type PromoSearch } from './-hasil-promosi'
 import { perPageFor } from '@/lib/paging.server'
 import type { CashierSummary } from './-reports'
@@ -189,6 +190,24 @@ export const loadKasbonSummary = createServerFn().handler(() => load<KasbonSumma
 export { rupiah } from '@/components/page'
 
 /** V3-08 "Omzet per asal pembeli": the period's dates come from the store's today (its timezone). */
+/** The store's date (YYYY-MM-DD) in its own time zone, Asia/Jakarta when the zone cannot be read. */
+async function storeToday(): Promise<string> {
+  const s = await load<{ timezone: string }>('/reports/settings')
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: s.ok ? s.data.timezone : 'Asia/Jakarta' }).format(new Date())
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date())
+  }
+}
+
+// UMK-2385 design 76: revenue without tax per order type and ojol app, this month or last.
+export const loadOrderTypes = createServerFn()
+  .validator((p: SourcePeriod) => p)
+  .handler(async ({ data }): Promise<Result<OrderTypeReport>> => {
+    const { from, to } = periodRange(data, await storeToday())
+    return load<OrderTypeReport>(`/restaurant/order-types/report?from=${from}&to=${to}`)
+  })
+
 export const loadBuyerSources = createServerFn()
   .validator((p: SourcePeriod) => p)
   .handler(async ({ data }): Promise<Result<BuyerSourceReport & { enabled: boolean | null }>> => {

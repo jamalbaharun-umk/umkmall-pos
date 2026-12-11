@@ -12,7 +12,7 @@ export type Store = {
   product: (p?: Partial<ProductInput> & { stock?: number }) => Promise<{ id: string; name: string; sku: string }>
   openShift: (openingCash?: number) => Promise<{ id: string }>
 }
-type ProductInput = { name: string; sellingPrice: number; costPrice: number; categoryId: string; barcodes: string[]; type: 'product' | 'service' | 'non_stock' | 'ingredient' }
+type ProductInput = { name: string; sellingPrice: number; costPrice: number; categoryId: string; barcodes: string[]; type: 'product' | 'service' | 'non_stock' | 'ingredient'; ojolPrice?: number }
 
 const adminUrl = () => dbUrl('pos', PG_ADMIN_KEY, POS_DB)
 
