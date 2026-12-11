@@ -1,6 +1,9 @@
 # tokolio-web
 
-The marketing site for tokolio.com (Astro, static). Plan: `docs/plans/2026-12-11-007-feat-umk-1924-tokolio-site-plan.md`.
+[← Back to the project README](../../README.md)
+
+The marketing site for tokolio.com (Astro, static): home, a free HPP calculator (`/kalkulator-hpp`, the same
+arithmetic as pos-api's recipes), assistant credit prices (`/harga`), contact, and holding pages for privacy and terms. Plan: `docs/plans/2026-12-11-007-feat-umk-1924-tokolio-site-plan.md`.
 
 ```bash
 npm run dev -w tokolio-web        # http://localhost:3201

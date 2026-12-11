@@ -9,7 +9,7 @@ imports it, nothing publishes it.
 |---|---|
 | `tokens.css` | The Lapak palette and every colour role of `@umkmall/ui` pointed at it. Loaded by pos-web's `app.css` after the library's tokens |
 | `src/index.ts`, `src/primitives.ts`, `src/compositions.ts`, `src/layouts.ts` | `@umkmall/ui` re-exported, plus Lapak's own components |
-| `src/components/` | `Hero` (the purple field with the screen's main number), `Highlight` (the yellow "act on this" box), `QuickActions` (round shortcuts) |
+| `src/components/` | `Hero` (the purple field with the screen's main number and a detail line), `Highlight` (the yellow "act on this" box), `QuickActions` (round shortcuts), `MenuTile` (a till product tile), `CartBar` (the phone till's purple item-and-pay bar) |
 | `src/contrast.ts` | Contrast arithmetic over the token files, for tests |
 
 ## Rules

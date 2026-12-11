@@ -11,7 +11,7 @@
 ![Node.js 22+](https://img.shields.io/badge/node-22%2B-339933)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-[Why](#-why-umkmall-pos) · [UMKMall ecosystem](#-a-tool-of-the-umkmall-ecosystem) · [**Recipes and HPP**](#-star-feature-ingredients-recipes-and-production) · [Strengths](#-why-shops-can-rely-on-it) · [All features](#-features) · [Install](#-installation) · [How to use](#-how-to-use-a-day-at-toko-sari-makmur) · [Coming soon](#-coming-soon) · [Contributing](#-contributing)
+[Why](#-why-umkmall-pos) · [UMKMall ecosystem](#-a-tool-of-the-umkmall-ecosystem) · [**Recipes and HPP**](#-star-feature-ingredients-recipes-and-production) · [Strengths](#-why-shops-can-rely-on-it) · [All features](#-features) · [Asisten POS](#asisten-pos-the-assistant-inside-the-pos) · [Mode restoran](#mode-restoran-warung-makan-kafe-and-katering) · [Install](#-installation) · [How to use](#-how-to-use-a-day-at-toko-sari-makmur) · [Coming soon](#-coming-soon) · [Contributing](#-contributing)
 
 <img src="docs/screenshots/83-kasir.png" alt="Cashier screen on a desktop" width="68%" />
 <img src="docs/screenshots/21-hp-qris-menunggu.png" alt="Dynamic QRIS payment on a phone" width="21%" />
@@ -322,6 +322,38 @@ built.
 | New voucher by the assistant | "Make a 10% voucher for next week" | ✅ POS tool `create_voucher`, new vouchers only |
 | Usage events (optional PostHog, no personal data) | No work for the shop | 💡 Measure adoption across UMKMall |
 
+### Asisten POS: the assistant inside the POS
+
+Asisten POS is a chat assistant built into the POS itself (menu **Asisten POS**). It is separate from UMKMall's agent
+above: it runs inside pos-api, answers people at the shop, and pays for its model calls with the store's credits. It is
+off until the server sets `AI_PROVIDER` (`anthropic`, or `router` for any OpenAI-compatible router such as OpenRouter).
+[How to use it](#41-ask-the-assistant).
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| **Asisten POS** chat | "Berapa untung minggu ini?" or "Produk apa yang hampir habis?" answered from the store's own figures: sales, products, profit and loss, stock, business alerts, **Kesehatan usaha**, kasbon and the open cashier. The answer streams in, **Hentikan** stops it, **Salin** copies it, and each person's history stays on their own device | 💡 Same figures UMKMall's agent reads over MCP; the assistant only sees what the asker's role may see |
+| Credits (**kuota**) | Each store gets free credits every month, then paid ones. An answer costs what the model really used; an answer that fails costs nothing. The credit line is always on screen and warns when few are left | 💡 One credit balance for UMKMall's AI tools |
+| **Beli kuota** with QRIS | The owner buys Rp10.000 = 100, Rp25.000 = 300 or Rp50.000 = 700 credits. Paid credits last 12 months, the oldest are spent first after the free ones. The receipt shows the total only (no PPN). Buying with real money stays off outside development until the legal review allows it | ✅ Paid to UMKMall's own Xendit account through payment-api, never the store's |
+| **Mencatat** switch (**Pengaturan** → **Asisten POS**) | With the owner's switch on, the assistant prepares a record: an expense paid outside the drawer, a new product, a new voucher (at most 30% off) or a new customer by name. Nothing is saved until the asker presses **Simpan** on the card. It never cancels a receipt, refunds, changes a price or an existing product, takes drawer cash, or changes staff | 💡 Not shared with UMKMall's agent switches, which stay in **Asisten UMKMall** |
+| **Asisten otomatis** | A morning summary (1 credit), the day's alerts (1 credit) and a Monday promo idea (2 credits, as a voucher draft that needs **Simpan**), in the inbox at **Asisten POS** → **Kotak masuk**. Off until the owner turns it on; the owner sets the hour and a monthly credit cap (40 by default), and the last 20 credits stay for questions. Staff without report access see only stock and kasbon alerts | 💡 The same summary in the UMKMall app |
+| Privacy | Questions, and product, customer and staff names that appear in the assistant's tool answers, are sent to the AI provider. Phone numbers and addresses are dropped first, and provider error text never reaches the screen | Must be named in the privacy policy before go-live |
+
+### Mode restoran: warung makan, kafe and katering
+
+For shops that cook to order. The owner turns it on in **Pengaturan** → **Mode restoran**, or when **Mulai** asks the
+business type and the answer is a food business. Each part has its own switch. [How to use it](#42-a-warung-makan-mode-restoran).
+
+| Feature | At your shop | With UMKMall |
+|---|---|---|
+| **Mode restoran** settings | One switch for the mode, one per part (**Pilihan menu**, **Catatan per item**, **Jenis pesanan**, **Paket**, **Tiket dapur**, **Nomor antrean**), one per order type and the starting type. Only the owner changes them; an admin sees them read-only | 💡 Not an agent tool |
+| **Mulai** asks the business type first | A new kedai kopi is offered the mode in one tap (**Lanjut** or **Nanti saja**) | 💡 Use UMKMall's business profile |
+| **Siapkan toko makan minum** card on the **Dasbor** | Five setup steps, shown while the mode is on, gone when all are done | 💡 Not an agent tool |
+| **Pilihan menu**: Level pedas, topping, gula | A group such as *Level pedas* is made once and used on many menu items: **Wajib dipilih**, a limit, an extra price per choice and a **Habis** switch. Up to 10 choices a group and 5 groups a menu item | 💡 Not an agent tool yet |
+| Choice sheet at the till | Tapping *Mie Ayam* opens its choices on the cashier and helper tills; a required group must be filled, a sold-out choice cannot be picked, the button shows the price with the choices. The cart line shows them with **Ubah pilihan**, and works without signal | 💡 Not an agent tool |
+| **Catatan per item** | "Tanpa bawang" on one line, up to 100 characters, printed on the receipt | 💡 Not an agent tool |
+| A choice that uses an ingredient | *Susu oat* takes 30 ml of oat milk off stock when sold, and its cost lands on the line | ✅ Costs reach the agent through `hpp_product_data` |
+| Built in pos-api, screens still to come | **Jenis pesanan** (Makan di sini with a table number, Bungkus, Ojol for GoFood, GrabFood and ShopeeFood with one ojol price per product, paid through the app and never counted as drawer cash), a daily queue number **A-001**, revenue per order type, **Paket** (fixed items plus choice slots at one price, stock taken from its contents), **Tiket dapur** per kitchen station (up to 10 stations, no prices, **BATAL** after a void) | 💡 Order-type revenue for UMKMall's advice |
+
 ### Safety and every screen
 
 - Per-store data isolation, PIN lockout, no double sale on retry, append-only money records.
@@ -334,6 +366,9 @@ built.
 - A cashier's **Keluar** ends the cashier session at once, and a cashier PIN sign-in ends the owner's session on that phone.
 - Store erasure when the UMKMall account is erased.
 - Desktop and phone layouts; every action ends in a success message or a clear error dialog.
+- Every waiting, empty, error, no-signal, no-permission and maintenance state has its own small drawing and plain words.
+  A page that loads for more than 8 seconds says **Masih memuat** and that the data is safe; a server under repair is
+  retried every 30 seconds by itself. Motion stops for people who turn off animation on their device.
 
 <p><img src="docs/screenshots/clean/14-kartu-produk-hp.png" alt="Products as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-piutang-hp.png" alt="Kasbon as phone cards" width="24%" /> <img src="docs/screenshots/clean/14-kartu-pelanggan-hp.png" alt="Customers as phone cards" width="24%" /></p>
 <img src="docs/screenshots/clean/14-kartu-riwayat-shift-desktop.png" alt="Cashier history as a desktop table" width="80%" />
@@ -417,6 +452,14 @@ Go to **http://localhost:3101** and press **Masuk (pengembangan)**. Your store s
 [the story below](#-how-to-use-a-day-at-toko-sari-makmur) to fill it. The WhatsApp sign-in and UMKMall agent need extra settings
 (`UMKMALL_API_URL`, `POS_AGENT_SERVICE_KEY`); all of them are listed in [.env.example](.env.example).
 
+**Asisten POS** stays off until pos-api gets a provider. Add to terminal 2 either
+`AI_PROVIDER=anthropic ANTHROPIC_API_KEY=<key>`, or `AI_PROVIDER=router AI_ROUTER_TOKEN=<token>` with the router's model
+names and prices (`AI_ROUTER_MODEL_CHAT`, `AI_ROUTER_MODEL_LIGHT`, `AI_ROUTER_PRICE_CHAT`, `AI_ROUTER_PRICE_LIGHT`).
+Switching provider is one variable and a restart. Locally, credits can be bought with the test gateway
+(`AI_CREDIT_PAYMENT_METHOD=fake_qris`).
+
+**The marketing site** (tokolio.com) needs no API: `npm run dev -w tokolio-web` serves it at http://localhost:3201.
+
 ### Before going live
 
 Set these in every deployed environment, not only locally (names and defaults in [.env.example](.env.example)):
@@ -426,6 +469,12 @@ Set these in every deployed environment, not only locally (names and defaults in
   text, so an owner whose application was refused has someone to contact.
 - `POS_HELP_URL` on pos-web: an https help page, used only when `POS_HELP_WHATSAPP` is unset. With neither set, the help
   button opens UMKMall's home page, which helps nobody.
+- Asisten POS: the privacy policy and consent must say that questions, and the product, customer and staff names in the
+  assistant's answers, go to the AI provider before `AI_PROVIDER` is turned on. Buying credits stays off until
+  `AI_CREDIT_PURCHASES_ENABLED` is set after the legal review, and needs `PAYMENT_API_URL`; `fake_qris` refuses to start
+  outside development.
+- tokolio-web: build with `PUBLIC_APP_URL` (where **Coba gratis** leads) and `PUBLIC_HELP_WHATSAPP`. The site goes live
+  only after the app is deployed at that address.
 
 ### Next time
 
@@ -477,9 +526,9 @@ neighbour who loves to say *"kasbon dulu ya"*.
 | [🌅 Chapter 1 · Moving in](#-chapter-1--moving-in) | [Sign in as the owner](#1-sign-in-as-the-owner) · [Set up your store](#2-set-up-your-store) · [Pair a cashier device](#3-pair-a-cashier-device) · [Add staff](#4-add-staff) · [Roles and permissions](#5-roles-and-permissions) |
 | [📦 Chapter 2 · Filling the shelves](#-chapter-2--filling-the-shelves) | [Products and categories](#6-products-and-categories) · [Suppliers and purchases](#7-suppliers-and-purchases) · [Payment methods](#8-payment-methods) · [Vouchers and customers](#9-vouchers-and-customers) |
 | [🛒 Chapter 3 · The shop is open](#-chapter-3--the-shop-is-open) | [Sign in as a cashier](#10-sign-in-as-a-cashier) · [Open the cashier](#11-open-the-cashier) · [Make a sale](#12-make-a-sale) · [Dynamic QRIS and virtual account](#13-dynamic-qris-and-virtual-account) · [Vouchers, customers and kasbon](#14-vouchers-customers-and-kasbon) · [Sales history, void and refund](#15-sales-history-void-and-refund) · [Cash in and out of the drawer](#16-cash-in-and-out-of-the-drawer) |
-| [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the cashier](#17-close-the-cashier) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dasbor and reports](#20-dasbor-and-reports) |
+| [🌙 Chapter 4 · Closing time](#-chapter-4--closing-time) | [Close the cashier](#17-close-the-cashier) · [Stock count](#18-stock-count) · [Expenses](#19-expenses) · [Dasbor and reports](#20-dasbor-and-reports) · [Kesehatan usaha and the Rapor usaha](#20a-kesehatan-usaha-and-the-rapor-usaha-for-the-bank) |
 | [📆 Chapter 5 · The weeks after](#-chapter-5--the-weeks-after) | [Collect kasbon (receivables)](#21-collect-kasbon-receivables) · [Store cash and collector deposits](#22-store-cash-and-collector-deposits) · [Turn on online payments](#23-turn-on-online-payments) |
-| [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) · [Find buyers and move slow stock](#40-find-buyers-and-move-slow-stock) |
+| [🧰 Chapter 6 · More helpers](#-chapter-6--more-helpers) | [Start from a template or CSV](#24-start-from-a-template-hpp-or-csv) · [Selling alone](#25-selling-alone-helper-and-tutup-hari) · [Faster selling](#26-faster-selling) · [Money follow-up](#27-money-follow-up) · [Watch the business](#28-watch-the-business) · [Sizes and colours](#29-sizes-and-colours) · [A busy counter](#30-a-busy-counter) · [Credit limits and cash mistakes](#31-credit-limits-and-cash-mistakes) · [Buying per dus, paid at once](#32-buying-per-dus-paid-at-once) · [Owner PIN and the assistant](#33-owner-pin-and-the-assistant) · [A first day without fuss](#34-a-first-day-without-fuss) · [A smoother till](#35-a-smoother-till) · [Stock that leaves without a sale](#36-stock-that-leaves-without-a-sale) · [Expenses from the market](#37-expenses-from-the-market) · [Closing the drawer and chasing kasbon](#38-closing-the-drawer-and-chasing-kasbon) · [Reports in plain words](#39-reports-in-plain-words) · [Find buyers and move slow stock](#40-find-buyers-and-move-slow-stock) · [Ask the assistant](#41-ask-the-assistant) · [A warung makan: Mode restoran](#42-a-warung-makan-mode-restoran) |
 
 Recipes and production have [their own section](#-star-feature-ingredients-recipes-and-production). Screenshots come from a made-up demo store, Toko Sari Makmur; a few were taken on a second demo day, so not every number matches from chapter to chapter.
 
@@ -1145,12 +1194,68 @@ Shortcuts for the days when one person does everything.
 <p><img src="docs/screenshots/v3/tidak-laku-30-hari.png" alt="Tidak laku 30 hari under the product report" width="48%" /> <img src="docs/screenshots/v3/dasbor-tidak-laku.png" alt="Tidak laku 30 hari card on the Dasbor" width="48%" /></p>
 <p><img src="docs/screenshots/v3/etalase-daftar.png" alt="Product list with the Etalase column" width="32%" /> <img src="docs/screenshots/v3/etalase-pilih-beberapa.png" alt="Choosing several products for the Etalase" width="32%" /> <img src="docs/screenshots/v3/etalase-form.png" alt="Tampilkan di Etalase switch on a product" width="32%" /></p>
 
+### 41. Ask the assistant
+
+> Bu Ani has five minutes before opening and wants to know how last week went without opening three reports.
+
+1. Open **Asisten POS** from the menu. The line at the top shows the credits left; a few suggested questions sit above
+   the box. Type "Berapa untung minggu lalu, dan produk apa yang paling laku?" and press **Kirim**.
+2. The steps it takes are named in plain words while it works ("Berpikir 3 dtk", then the reports it reads), and the
+   answer streams in. **Hentikan** stops it; a stopped answer has **Coba lagi**. **Salin** copies the answer.
+3. Sari, signed in as Admin, asks the same question on her phone and gets only what her role may see. Her history is
+   kept on her own phone and cleared when she signs out.
+4. When credits run low, **Beli kuota** opens **Beli kuota Asisten**: pick a package, pay the QRIS, and the credits
+   arrive as soon as the payment does. **Riwayat** lists past purchases and their receipts.
+5. To let the assistant write, the owner turns on **Mencatat** in **Pengaturan** → **Asisten POS**. Now "catat beli
+   gas Rp25.000 tadi pagi" makes a card with the expense on it; nothing is recorded until Bu Ani presses **Simpan**.
+   **Batal** throws it away. The same screen lists what the assistant may never do.
+6. **Pengaturan** → **Asisten otomatis** turns on the morning summary, the day's alerts and the Monday promo idea, sets
+   their hour and the monthly credit cap, and shows an estimate per month. The messages arrive in **Kotak masuk** and
+   as cards on the **Dasbor**.
+
+### 42. A warung makan: Mode restoran
+
+> Mbak Wulan sells mie ayam and es teh. Half her customers want it spicier, the rest want no onion.
+
+1. On a new store, **Mulai** asks what kind of business it is. She picks **Rumah makan atau warung makan**, and the
+   next screen offers **Mode restoran** with the parts it turns on. She presses **Lanjut**. An existing store turns it
+   on in **Pengaturan** → **Mode restoran**.
+2. The **Dasbor** shows **Siapkan toko makan minum** with five steps and starts her at the first one still open.
+3. On the *Mie Ayam* product page, **Pilihan menu** makes a group *Level pedas* (**Wajib dipilih**, choose one: Level
+   0, 1, 2, and Level 3 for Rp2.000 more) and a group *Topping* (up to 2, *Pangsit* Rp3.000). The same groups can be
+   attached to *Mie Ayam Bakso* without typing them again; editing a shared group says how many menu items use it.
+4. At the till, tapping *Mie Ayam* opens the choice sheet. The add button shows the price with the choices, and the
+   cart line lists them with **Ubah pilihan** and **Catatan** ("tanpa bawang"). When pangsit runs out she switches
+   it to **Habis**; the till still lists it but cannot pick it. Without signal the till asks the same choices.
+5. Order types with a table number, ojol orders and their own price, the daily queue number, paket and kitchen tickets
+   per station are ready in pos-api; their screens are the next step ([Coming soon](#-coming-soon)).
+
 **The end of the story, and the start of yours.** Bu Ani now closes the shop knowing what came in, what went out and
 who still owes. [Install it](#-installation) and open your own *warung*.
 
 ---
 
 ## 📝 Release notes
+
+**11 December 2026: an assistant inside the POS, restaurant mode and a new look**
+
+- **Asisten POS** answers questions about the store from its own figures, prepares records that are saved only with
+  **Simpan**, and can send a morning summary, alerts and a weekly promo idea. It runs on credits: free ones every
+  month, then packages bought with QRIS. It is off until the server sets an AI provider.
+- **Mode restoran**: menu choices (**Pilihan menu**) and a note per line at both tills, with or without signal; the
+  settings screen, the business question in **Mulai** and the setup card on the **Dasbor**. Order types, ojol orders,
+  queue numbers, paket and kitchen tickets are built in pos-api and wait for their screens.
+- **Lapak**, the POS's own design system, replaces the admin theme step by step: purple and yellow tokens, a phone tab
+  bar and shortcuts, a sales field on the **Dasbor**, menu tiles and a purple pay bar at the till, and a card per
+  payment method.
+- Every empty, waiting and error state has its own drawing and words.
+- `apps/tokolio-web`: the static site for tokolio.com with a free HPP calculator. Not deployed yet.
+
+**8 December 2026: Kesehatan usaha**
+
+- **Kesehatan usaha**: seven measures with written limits, a **Dasbor** card, and the **Rapor usaha** PDF for a bank
+  or cooperative ([chapter 20a](#20a-kesehatan-usaha-and-the-rapor-usaha-for-the-bank)).
+- A Playwright suite clicks through every screen on a desktop and a phone ([how to run it](#browser-end-to-end-tests)).
 
 **5 December 2026: big stores and tighter security**
 
@@ -1184,8 +1289,12 @@ who still owes. [Install it](#-installation) and open your own *warung*.
 | 👤 Invite an admin with their own UMKMall account | Share the work safely |
 | 🛍 Online store stock sync *(being explored)* | One stock for the shop and the online store |
 | 🌐 Launch on `pos.umkmall.id` | Use it with no installation |
+| 🍜 **Mode restoran** screens for order types, ojol orders, queue numbers, paket and kitchen tickets ([plan](docs/plans/2026-12-11-001-feat-umk-2385-restaurant-mode-plan.md)) | The server side is built; the till and settings screens come next, then printing kitchen tickets from an Android app |
+| 🔌 Asisten POS preset assistants and connectors (Gmail, Google Sheets, Calendar, Instagram and Facebook) | Ready-made assistants for the till, stock, money and promotion, and drafts that go to the owner's own accounts after **Simpan** |
+| 💳 Buying assistant credits with real money | After the legal review; works locally with the test gateway today |
+| 🌍 tokolio.com live | The site's **Coba gratis** button waits for the app to be deployed |
 
-Also noted for later: multiple outlets, restaurant tables and label printing.
+Also noted for later: multiple outlets, a table map and label printing.
 
 ---
 
@@ -1199,8 +1308,10 @@ flowchart LR
   A --> D1[("Postgres<br/>schema pos")]
   P --> D2[("Postgres database payment<br/>schema payment")]
   A -->|"WhatsApp OTP sign-in"| U["UMKMall API<br/>owner sign-in"]
-  P -.->|adapter| G["Payment gateway<br/>fake, local only"]
-  UI["@umkmall/ui"] --- W
+  P -.->|adapter| G["Payment gateway<br/>Xendit, or fake locally"]
+  A -.->|"Asisten POS, off by default"| AI["AI provider<br/>Anthropic or a router"]
+  UI["@lapak/ui<br/>wraps @umkmall/ui"] --- W
+  S["tokolio-web<br/>Astro, static · :3201"] -.->|Coba gratis| W
 ```
 
 - **Tenant isolation:** the store comes only from the signed-in session; every table is in its own schema with a
@@ -1208,7 +1319,11 @@ flowchart LR
 - **Money is integer rupiah.** The server computes every price and total. Tax is applied after discounts.
 - **Safe retries:** creating a sale uses an idempotency key, so pressing the button again never records it twice.
 - **Payments are a separate service.** Only payment-api talks to gateway adapters; the POS never receives identity
-  documents or bank account numbers.
+  documents or bank account numbers. Assistant credits are the one bill paid to UMKMall's own account instead of the
+  store's.
+- **The assistant runs inside pos-api** (Mastra, self-hosted, no memory or storage of its own). Its tools call the same
+  REST routes as the screens with the asker's own session, so it never sees more than the asker. Credits are held
+  before a model call and charged from the tokens the provider reports.
 
 ## 🧩 Project structure
 
@@ -1217,6 +1332,8 @@ flowchart LR
 | `apps/pos-web` | Merchant web app (desktop and phone) | [pos-web](apps/pos-web/README.md) |
 | `apps/pos-api` | POS business API | [pos-api](apps/pos-api/README.md) |
 | `apps/payment-api` | Payment records and gateway adapters, [test gateway](apps/payment-api/README.md#fake-gateway) | [payment-api](apps/payment-api/README.md) |
+| `apps/tokolio-web` | Static marketing site for tokolio.com, with a free HPP calculator | [tokolio-web](apps/tokolio-web/README.md) |
+| `packages/lapak-ui` | `@lapak/ui`, the POS design system that pos-web imports | [lapak-ui](packages/lapak-ui/README.md) |
 | `packages/ui` | Vendored copy of `@umkmall/ui` | [packages](packages/README.md) · [ui](packages/ui/README.md) |
 | `ops/` | One-time database role scripts | |
 | `docs/` | Plans, QA notes, references, screenshots | |
@@ -1226,9 +1343,17 @@ flowchart LR
 - Built **only** with **Lapak** (`@lapak/ui`, [packages/lapak-ui](packages/lapak-ui/README.md)), the POS design
   system of design 80: UMKMall's `@umkmall/ui` components in Lapak's purple-and-yellow tokens, plus the POS's own
   components.
+- Lapak so far: purple `#6C3BE2` with a yellow highlight `#FFC400` kept for the one thing worth acting on (overdue
+  kasbon, then products out, then products low), and status colours that always carry a word. On a phone the app has a
+  bottom tab bar (four screens the person may open, plus **Menu**) and round shortcuts (**Jual**, **Tambah produk**,
+  **Kasbon**, **Pengeluaran**, **Riwayat**). The **Dasbor** opens on a purple field with the period's sales in words
+  ("naik 12% dari kemarin sampai jam ini"). At the till, products are menu tiles with the price in purple, the phone's
+  bottom bar reads "2 item" and "Bayar Rp…", and the pay sheet shows one card per payment method. A dark theme is
+  planned as the last stage.
 - Every action answers with a **success toast**, or a **clear error dialog** saying what happened
   (**Apa yang terjadi**), what to do (**Yang bisa dilakukan**) and the error code.
-- Screens have loading, empty and error states, with **desktop and phone** layouts.
+- Screens have loading, empty and error states, with **desktop and phone** layouts, and each state has its own drawing
+  (design 79), made in pos-web with Lapak's colours.
 
 <img src="docs/screenshots/55-dialog-gagal.png" alt="Error dialog" width="66%" /> <img src="docs/screenshots/57-hp-menu.png" alt="Phone menu" width="22%" />
 
@@ -1237,9 +1362,10 @@ flowchart LR
 | Where | Libraries (see each `package.json`) |
 |---|---|
 | Repository | npm workspaces, Turborepo, commitlint, Node.js 22+ |
-| APIs | NestJS 11, Drizzle ORM and drizzle-kit, `postgres` driver, zod, RxJS; pos-api also `jose`, the MCP SDK, PDFKit with Noto fonts, the AWS S3 client; Jest and Supertest |
-| Web | React 19, TanStack Start and Router, Vite 8, Nitro, Tailwind CSS 4, `tw-animate-css`, lucide-react, `qrcode-generator`, `barcode-detector` (with zxing-wasm); Vitest |
-| UI package | Radix UI (dialog, dropdown, popover, tooltip), TanStack Table, class-variance-authority, clsx, tailwind-merge, react-day-picker, sonner |
+| APIs | NestJS 11, Drizzle ORM and drizzle-kit, `postgres` driver, zod, RxJS; pos-api also `jose`, the MCP SDK, Mastra (`@mastra/core`, `@mastra/ai-sdk`) with the AI SDK providers for Anthropic and OpenAI-compatible routers, PDFKit with Noto and Be Vietnam Pro fonts and `svg-to-pdfkit`, `@signpdf` for the Rapor usaha, the AWS S3 client; Jest and Supertest |
+| Web | React 19, TanStack Start and Router, Vite 8, Nitro, Tailwind CSS 4, `tw-animate-css`, lucide-react, AI SDK (`ai`, `@ai-sdk/react`) for the assistant chat, `qrcode-generator`, `barcode-detector` (with zxing-wasm); Vitest and Playwright |
+| UI packages | `@lapak/ui` over `@umkmall/ui`: Radix UI (dialog, dropdown, popover, tooltip), TanStack Table, class-variance-authority, clsx, tailwind-merge, react-day-picker, sonner |
+| Marketing site | Astro 7 (static), Tailwind CSS 4, `@astrojs/sitemap`, Be Vietnam Pro |
 | Database | PostgreSQL 16 (Docker Compose for local work) |
 
 ## 🤝 Contributing
