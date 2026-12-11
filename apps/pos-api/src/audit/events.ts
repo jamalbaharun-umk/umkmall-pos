@@ -31,6 +31,8 @@ export const AUDIT_EVENTS = {
   payment_method_delete: 'money',
   // UMK-2132: a production run (ingredients out, the finished batch in at its real cost).
   production_run: 'money',
+  // A4 (plan 2026-12-11-006): the store bought assistant credits from UMKMall; written when the payment is in.
+  ai_credit_purchase: 'money',
   shift_open: 'shift',
   shift_close: 'shift',
   // Design 40 screen 7: the owner corrected the opening cash of a shift that opened by itself.

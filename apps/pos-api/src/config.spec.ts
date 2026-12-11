@@ -164,3 +164,25 @@ describe('loadEnv: the assistant provider switch (plan 2026-12-11-001)', () => {
     ).toBe('https://gateway.example/v1');
   });
 });
+
+describe('loadEnv: the method credits are bought with (plan 2026-12-11-006)', () => {
+  it('bills with Xendit QRIS by default and takes the fake gateway only in development or test', () => {
+    expect(loadEnv(base).AI_CREDIT_PAYMENT_METHOD).toBe('xendit_qris');
+    for (const NODE_ENV of ['development', 'test'])
+      expect(
+        loadEnv({ ...base, NODE_ENV, AI_CREDIT_PAYMENT_METHOD: 'fake_qris' })
+          .AI_CREDIT_PAYMENT_METHOD,
+      ).toBe('fake_qris');
+  });
+
+  it('refuses to boot with the fake gateway in production or with NODE_ENV unset', () => {
+    const unset: Record<string, string | undefined> = {
+      ...base,
+      NODE_ENV: undefined,
+    };
+    for (const source of [{ ...base, NODE_ENV: 'production' }, unset])
+      expect(() =>
+        loadEnv({ ...source, AI_CREDIT_PAYMENT_METHOD: 'fake_qris' }),
+      ).toThrow('Invalid environment: AI_CREDIT_PAYMENT_METHOD');
+  });
+});

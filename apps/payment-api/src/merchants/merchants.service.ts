@@ -21,6 +21,7 @@ import {
   merchantAccountEvents,
   merchantAccounts,
   MerchantStatus,
+  type Payee,
 } from '../db/schema';
 import type { DraftInput, SubmitInput, ToggleInput } from './merchants.schemas';
 import {
@@ -306,14 +307,19 @@ export class MerchantsService {
   /**
    * Why a NEW charge on this adapter must be refused for the store, or null. A PG charge needs the store's
    * account at that PG to be `active`, in this environment's mode, with the method on. CASHAC is never gated.
+   *
+   * A charge paid to the platform (UMKMall's own account) is not about the store's account at all: the store
+   * need not be onboarded. Only the live gate applies to it.
    */
   async chargeRefusal(
     tenantId: string,
     adapter: PaymentAdapter,
+    payee: Payee = 'merchant',
   ): Promise<HttpException | null> {
     if (adapter.kind !== 'online') return null;
     if (this.settings.gatewayMode === 'live' && !this.settings.liveEnabled)
       return this.liveDisabled();
+    if (payee === 'platform') return null;
     const row = adapter.provider
       ? await this.find(tenantId, adapter.provider)
       : undefined;

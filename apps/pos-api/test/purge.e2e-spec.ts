@@ -435,6 +435,12 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       .expect(200);
     await admin`insert into pos.ai_credit_holds (tenant_id, actor_kind, actor_id, credits, expires_at)
       values (${s.tenantId}, 'owner', ${s.userId}, 3, now() + interval '10 minutes')`;
+    // A4 (plan 2026-12-11-006): a paid credit purchase (ai_credit_purchases).
+    await admin`insert into pos.ai_credit_purchases
+      (tenant_id, package_code, amount, credits, method, status, actor_kind, actor_id, idempotency_key,
+       paid_at, credits_expire_at, credits_left)
+      values (${s.tenantId}, 'k100', 10000, 100, 'xendit_qris', 'paid', 'owner', ${s.userId}, ${randomUUID()},
+              now(), now() + interval '12 months', 100)`;
     // A3: the owner's "Mencatat" switch, and a draft the assistant prepared.
     await http()
       .put('/assistant/settings')

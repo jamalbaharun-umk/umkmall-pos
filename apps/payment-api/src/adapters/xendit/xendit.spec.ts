@@ -60,7 +60,7 @@ function xendit(script: Record<string, Answer[]>) {
     'sandbox',
   );
   const [qris] = gateway.adapters();
-  return { calls, gateway, qris, onboarding: gateway.onboarding() };
+  return { calls, accounts, gateway, qris, onboarding: gateway.onboarding() };
 }
 
 const payment = (patch: Partial<PaymentRef> = {}): PaymentRef => ({
@@ -71,6 +71,7 @@ const payment = (patch: Partial<PaymentRef> = {}): PaymentRef => ({
   amount: 25_000,
   providerRef: null,
   bank: null,
+  payee: 'merchant',
   expiresAt: EXPIRES,
   ...patch,
 });
@@ -137,6 +138,60 @@ describe('Xendit QRIS adapter', () => {
       channel_code: 'QRIS',
       channel_properties: { expires_at: EXPIRES.toISOString() },
     });
+  });
+
+  it('a platform bill is made on our own account: no for-user-id on any call, and the store’s sub-account is never read', async () => {
+    const x = xendit({
+      'POST /v3/payment_requests': [
+        { status: 201, body: bill('REQUIRES_ACTION') },
+      ],
+      [`GET /v3/payment_requests/${BILL}`]: [
+        { body: bill('SUCCEEDED', { latest_payment_id: PAID }) },
+        { body: bill('SUCCEEDED', { latest_payment_id: PAID }) },
+      ],
+      [`GET /v3/payments/${PAID}`]: [
+        { body: { status: 'SUCCEEDED', request_amount: 25_000 } },
+        { body: { status: 'SUCCEEDED', request_amount: 25_000 } },
+      ],
+      [`GET /v3/refunds?payment_id=${PAID}`]: [
+        { body: [] },
+        { body: [] },
+        { body: [] },
+      ],
+      'POST /v3/refunds': [{ body: { status: 'PENDING' } }],
+      [`POST /v3/payment_requests/${BILL}/cancel`]: [{ body: {} }],
+    });
+    // `t2` has no sub-account: a store that never onboarded at Xendit still buys from the platform.
+    const ref = payment({ tenantId: 't2', payee: 'platform' });
+    await expect(x.qris.charge(ref)).resolves.toMatchObject({
+      status: 'pending',
+      providerRef: BILL,
+      checkout: { qrString: QR },
+    });
+    const billed = { ...ref, providerRef: BILL };
+    await expect(x.qris.getStatus(billed)).resolves.toMatchObject({
+      status: 'paid',
+      receipts: [{ id: PAID, grossAmount: 25_000 }],
+    });
+    await expect(
+      x.qris.refund(
+        billed,
+        { key: 'refund-key-9', receiptId: null, amount: 25_000 },
+        context,
+      ),
+    ).resolves.toEqual({ status: 'pending' });
+    await x.qris.cancelPending!(billed);
+    expect(x.calls.length).toBe(10);
+    expect(x.calls.filter((c) => 'for-user-id' in c.headers)).toEqual([]);
+    expect(
+      x.calls.every((c) => c.headers.authorization?.startsWith('Basic ')),
+    ).toBe(true);
+    expect(x.accounts.accountOf).not.toHaveBeenCalled();
+    // The same store's own sale is still refused without a sub-account, and nothing is sent for it.
+    await expect(x.qris.charge(payment({ tenantId: 't2' }))).resolves.toEqual({
+      status: 'failed',
+    });
+    expect(x.calls.length).toBe(10);
   });
 
   it('a charge Xendit refuses is failed; a store without a sub-account is never sent', async () => {

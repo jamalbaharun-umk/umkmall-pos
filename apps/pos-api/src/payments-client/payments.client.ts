@@ -263,6 +263,8 @@ export class PaymentsClient {
       actorRef: string;
       /** UMK-2037: the bank of a PG method that needs one; left out for every other charge. */
       bank?: string;
+      /** A4: `platform` bills UMKMall's own gateway account (credits a store buys); left out for a sale. */
+      payee?: 'platform';
     },
   ): Promise<Payment> {
     return this.payment(
@@ -288,6 +290,7 @@ export class PaymentsClient {
       amount: number;
       actorRef: string;
       bank?: string;
+      payee?: 'platform';
     },
   ): Promise<Payment> {
     return this.payment(

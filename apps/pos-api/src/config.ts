@@ -143,6 +143,14 @@ const EnvSchema = z
     AI_CREDIT_COST_MICRO_USD: z.coerce.number().int().positive().default(10000),
     // Free credits every store gets each store month (Asia/Jakarta); they do not carry over (owner decision K3).
     AI_FREE_CREDITS_MONTHLY: z.coerce.number().int().nonnegative().default(30),
+    // Buying credits (plan 2026-12-11-006, A4): payment-api's method the bill is made with. `fake_qris` is the local
+    // fake gateway and is refused unless NODE_ENV is explicitly development or test.
+    AI_CREDIT_PAYMENT_METHOD: z
+      .enum(['xendit_qris', 'fake_qris'])
+      .default('xendit_qris'),
+    // Where NODE_ENV is neither development nor test, buying credits is off until this is set: the legal gate
+    // (UMK-1977) is the owner's to lift. payment-api's own live switch still applies.
+    AI_CREDIT_PURCHASES_ENABLED: flag,
     PORT: z.coerce.number().int().positive().default(3000),
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
@@ -231,9 +239,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     const names = parsed.error.issues.map((i) => i.path.join('.')).join(', ');
     throw new Error(`Invalid environment: ${names}`);
   }
-  return {
-    ...parsed.data,
-    onlinePaymentsAllowed:
-      source.NODE_ENV === 'development' || source.NODE_ENV === 'test',
-  };
+  const onlinePaymentsAllowed =
+    source.NODE_ENV === 'development' || source.NODE_ENV === 'test';
+  // The fake gateway's method never bills a store for credits where NODE_ENV is production or unset.
+  if (
+    parsed.data.AI_CREDIT_PAYMENT_METHOD === 'fake_qris' &&
+    !onlinePaymentsAllowed
+  )
+    throw new Error('Invalid environment: AI_CREDIT_PAYMENT_METHOD');
+  return { ...parsed.data, onlinePaymentsAllowed };
 }
