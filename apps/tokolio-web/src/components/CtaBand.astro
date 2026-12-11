@@ -1,0 +1,14 @@
+---
+import { APP_URL } from '../lib/site'
+interface Props { title?: string }
+const { title = 'Mulai catat hari ini, lihat untungmu malam ini' } = Astro.props
+---
+<section class="px-4 pb-20 sm:px-6">
+  <div class="mx-auto max-w-6xl rounded-[32px] bg-brand-deep px-6 py-12 text-center text-white sm:px-12">
+    <h2 class="mx-auto max-w-2xl text-[28px] leading-tight font-extrabold sm:text-[36px]">{title}</h2>
+    <div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <a href={`${APP_URL}/`} class="btn-accent h-12 w-full px-7 text-[16px] sm:w-auto">Coba gratis</a>
+      <a href="/harga" class="btn-on-brand h-12 w-full px-7 text-[16px] sm:w-auto">Lihat harga</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,148 @@
+---
+import Base from '../layouts/Base.astro'
+import { APP_URL } from '../lib/site'
+const input =
+  'h-11 w-full rounded-[12px] border border-line bg-white px-3 text-[16px] tabular-nums focus:border-brand focus:outline-none'
+const radio = 'flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] border border-line bg-white px-3 py-2 text-[15px] has-[:checked]:border-brand has-[:checked]:bg-brand-tint'
+---
+<Base
+  title="Cek kesehatan usaha gratis"
+  description="Lima pertanyaan untuk tahu kondisi tokomu: jualan, untung, kasbon macet, stok lama, dan kerapian catatan. Gratis, tanpa daftar."
+>
+  <section class="mx-auto max-w-6xl px-4 pt-10 pb-6 sm:px-6 md:pt-14">
+    <p class="eyebrow">Alat gratis</p>
+    <h1 class="mt-3 text-[34px] leading-tight font-extrabold sm:text-[46px]">Cek kesehatan usaha dalam 2 menit</h1>
+    <p class="mt-4 max-w-2xl text-[17px] leading-relaxed text-ink-2">
+      Jawab lima pertanyaan dari ingatanmu. Batasnya sama dengan halaman Kesehatan usaha di aplikasi Tokolio. Jawabanmu
+      tidak dikirim ke mana pun. Ini bukan penilaian kredit.
+    </p>
+  </section>
+
+  <form id="cek" class="mx-auto grid max-w-6xl gap-6 px-4 pb-20 sm:px-6 lg:grid-cols-[1.5fr_1fr]" novalidate>
+    <div class="space-y-4">
+      <fieldset class="card p-5 sm:p-6">
+        <legend class="sr-only">Hasil jualan</legend>
+        <h2 class="text-[18px] font-extrabold">1. Hasil jualan 3 bulan terakhir, dibanding 3 bulan sebelumnya?</h2>
+        <div class="mt-3 grid gap-2">
+          <label class={radio}><input type="radio" name="trend" value="up" checked class="h-5 w-5 accent-brand" />Naik atau kurang lebih sama</label>
+          <label class={radio}><input type="radio" name="trend" value="down_small" class="h-5 w-5 accent-brand" />Turun sedikit (5% sampai 20%)</label>
+          <label class={radio}><input type="radio" name="trend" value="down_big" class="h-5 w-5 accent-brand" />Turun banyak (lebih dari 20%)</label>
+        </div>
+      </fieldset>
+      <fieldset class="card p-5 sm:p-6">
+        <legend class="sr-only">Untung</legend>
+        <h2 class="text-[18px] font-extrabold">2. Dari 3 bulan terakhir, berapa bulan yang rugi setelah bayar biaya toko?</h2>
+        <p class="mt-1 text-[14px] text-ink-2">Biaya toko: sewa, listrik, gaji, dan sejenisnya.</p>
+        <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((n) => (
+            <label class={radio}><input type="radio" name="loss" value={n} checked={n === 0} class="h-5 w-5 accent-brand" />{n === 0 ? 'Tidak ada' : `${n} bulan`}</label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset class="card p-5 sm:p-6">
+        <legend class="sr-only">Kasbon</legend>
+        <h2 class="text-[18px] font-extrabold">3. Kasbon pelanggan</h2>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <label class="block"><span class="block text-[13px] font-medium text-ink-2">Total kasbon yang belum dibayar (Rp)</span><input class={input} name="kasbon" inputmode="numeric" placeholder="0" /></label>
+          <label class="block"><span class="block text-[13px] font-medium text-ink-2">Yang telat lebih dari 90 hari (Rp)</span><input class={input} name="kasbon90" inputmode="numeric" placeholder="0" /></label>
+        </div>
+      </fieldset>
+      <fieldset class="card p-5 sm:p-6">
+        <legend class="sr-only">Stok</legend>
+        <h2 class="text-[18px] font-extrabold">4. Stok barang</h2>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <label class="block"><span class="block text-[13px] font-medium text-ink-2">Nilai semua stok, dengan harga beli (Rp)</span><input class={input} name="stock" inputmode="numeric" placeholder="0" /></label>
+          <label class="block"><span class="block text-[13px] font-medium text-ink-2">Yang tidak laku 6 bulan (Rp)</span><input class={input} name="stock180" inputmode="numeric" placeholder="0" /></label>
+        </div>
+      </fieldset>
+      <fieldset class="card p-5 sm:p-6">
+        <legend class="sr-only">Catatan</legend>
+        <h2 class="text-[18px] font-extrabold">5. Dari 30 hari terakhir, berapa hari kamu mencatat penjualan?</h2>
+        <label class="mt-3 block max-w-40"><span class="sr-only">Jumlah hari</span><input class={input} name="days" inputmode="numeric" value="30" /></label>
+      </fieldset>
+    </div>
+
+    <aside class="lg:sticky lg:top-24 lg:self-start" aria-live="polite">
+      <div class="card overflow-hidden shadow-xl shadow-brand/5">
+        <div class="px-5 py-5">
+          <p class="text-[14px] text-ink-2">Hasil perkiraan</p>
+          <p id="overall" class="mt-1 inline-block rounded-full px-3 py-1 text-[18px] font-extrabold">Sehat</p>
+          <p id="overall-note" class="mt-2 text-[15px] text-ink-2"></p>
+        </div>
+        <ul id="list" class="divide-y divide-line border-t border-line px-5 text-[15px]"></ul>
+        <p class="border-t border-line bg-paper px-5 py-4 text-[13px] text-ink-2">Ini perkiraan dari jawabanmu. Di aplikasi, ketujuh ukuran dihitung dari catatan harian, termasuk untung per Rp100 jualan dan harga modal terisi.</p>
+      </div>
+      <div class="mt-4 rounded-[20px] bg-brand p-5 text-white">
+        <p class="font-bold">Dapatkan Rapor usaha lengkap</p>
+        <p class="mt-1 text-[15px] text-white/85">Di Tokolio, ketujuh ukuran dihitung sendiri dari catatan harian, dan kamu bisa mengunduh Rapor usaha PDF.</p>
+        <a href={`${APP_URL}/`} class="btn mt-4 w-full bg-white text-brand-deep hover:bg-brand-tint">Coba gratis</a>
+      </div>
+    </aside>
+  </form>
+
+  <script>
+    import { STATUS_LABELS, badKasbon, netProfit, oldStock, overall, recordingDays, salesTrend, type Status, type Trend } from '../lib/health'
+
+    const form = document.getElementById('cek') as HTMLFormElement
+    const rp = (name: string) => Number(String(new FormData(form).get(name) ?? '').replace(/\D/g, '')) || 0
+    const tone: Record<Status, string> = {
+      healthy: 'bg-ok-soft text-ok',
+      attention: 'bg-warn-soft text-warn',
+      fix: 'bg-bad-soft text-bad',
+      not_applicable: 'bg-paper text-ink-2',
+    }
+    const tips: Record<string, Partial<Record<Status, string>>> = {
+      'Hasil jualan': { attention: 'Lihat menu atau barang yang mulai jarang dibeli.', fix: 'Cari tahu sebabnya: pembeli pindah, harga, atau stok kosong.' },
+      'Untung setelah biaya toko': { attention: 'Periksa biaya toko bulan yang rugi.', fix: 'Hitung ulang modal per porsi dan biaya tetap.' },
+      'Kasbon macet': { attention: 'Kirim pengingat ke pelanggan yang telat.', fix: 'Batasi kasbon baru sampai yang lama dibayar.' },
+      'Stok lama tidak laku': { attention: 'Jadikan promo atau paket.', fix: 'Kurangi belanja barang yang tidak bergerak.' },
+      'Hari mencatat jualan': { attention: 'Catat setiap hari buka, termasuk hari sepi.', fix: 'Tanpa catatan rutin, angka lain sulit dipercaya.' },
+    }
+
+    function update() {
+      const fd = new FormData(form)
+      const rows: [string, Status][] = [
+        ['Hasil jualan', salesTrend(String(fd.get('trend')) as Trend)],
+        ['Untung setelah biaya toko', netProfit(Number(fd.get('loss')))],
+        ['Kasbon macet', badKasbon(rp('kasbon'), rp('kasbon90'))],
+        ['Stok lama tidak laku', oldStock(rp('stock'), rp('stock180'))],
+        ['Hari mencatat jualan', recordingDays(rp('days'))],
+      ]
+      const all = overall(rows.map(([, s]) => s))
+      const el = document.getElementById('overall') as HTMLElement
+      el.textContent = STATUS_LABELS[all]
+      el.className = `mt-1 inline-block rounded-full px-3 py-1 text-[18px] font-extrabold ${tone[all]}`
+      const bad = rows.filter(([, s]) => s === 'attention' || s === 'fix').length
+      ;(document.getElementById('overall-note') as HTMLElement).textContent =
+        bad === 0 ? 'Semua ukuran yang kamu jawab dalam batas sehat.' : `${bad} ukuran perlu kamu lihat lebih dekat.`
+      const list = document.getElementById('list') as HTMLUListElement
+      list.replaceChildren(
+        ...rows.map(([label, s]) => {
+          const li = document.createElement('li')
+          li.className = 'py-3'
+          const top = document.createElement('div')
+          top.className = 'flex items-center justify-between gap-3'
+          const name = document.createElement('span')
+          name.textContent = label
+          const badge = document.createElement('span')
+          badge.className = `shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-bold ${tone[s]}`
+          badge.textContent = STATUS_LABELS[s]
+          top.append(name, badge)
+          li.append(top)
+          const tip = tips[label]?.[s]
+          if (tip) {
+            const p = document.createElement('p')
+            p.className = 'mt-1 text-[14px] text-ink-2'
+            p.textContent = tip
+            li.append(p)
+          }
+          return li
+        }),
+      )
+    }
+    form.addEventListener('input', update)
+    form.addEventListener('change', update)
+    form.addEventListener('submit', (e) => e.preventDefault())
+    update()
+  </script>
+</Base>

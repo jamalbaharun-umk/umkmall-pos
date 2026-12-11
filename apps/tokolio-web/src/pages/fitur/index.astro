@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro'
+import CtaBand from '../../components/CtaBand.astro'
+import { FEATURES } from '../../lib/content'
+---
+<Base title="Fitur" description="Semua fitur Tokolio: asisten AI, koneksi, HPP dan resep, keuangan, kesehatan usaha, dan kasir.">
+  <section class="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 md:pt-14">
+    <p class="eyebrow">Fitur</p>
+    <h1 class="mt-3 max-w-3xl text-[34px] leading-tight font-extrabold sm:text-[46px]">Semua yang dipakai toko dari pagi sampai tutup</h1>
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {FEATURES.map((f) => (
+        <li><a href={`/fitur/${f.slug}`} class="card block h-full p-6 transition-colors hover:border-brand-soft hover:bg-brand-tint">
+          <p class="eyebrow">{f.nav}</p>
+          <p class="mt-2 text-[20px] leading-snug font-extrabold">{f.title}</p>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">{f.lead}</p>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+  <CtaBand />
+</Base>

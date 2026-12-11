@@ -37,3 +37,17 @@ assets from the thread "Create Tokolio brand identity".
 
 Feature and per-business pages, health check quiz, articles, English, PostHog with consent, hosting and DNS for
 tokolio.com, real app screenshots (the app still says "UMKMall POS"), Tokolio subscription price (owner).
+
+## Phase 2 (same day, owner "percepat")
+
+- Feature pages `/fitur` and `/fitur/<slug>` (asisten-ai, koneksi, hpp, keuangan, kesehatan-usaha, kasir) and
+  business pages `/untuk` and `/untuk/<slug>` (warung-makan, kedai-kopi, bakery, toko-kelontong, restoran), all from
+  `src/lib/content.ts`. Restaurant tables and open bill are not built: tagged "Segera".
+- `/cek-kesehatan-usaha`: five of the app's seven measures from answers a visitor knows (`src/lib/health.ts`, limits
+  copied from `apps/pos-api/src/business-health/standard.ts` 2026-12-08.3). Margin and "Harga modal terisi" need the
+  app's records and are left out. Never a credit score; nothing is sent.
+- Header: Fitur, Untuk usaha, Kalkulator HPP, Cek kesehatan, Harga. Review nit from PR 305: `MAX_WASTE`.
+
+DoD: [test] `health.test.ts` pins each limit at its edges; [cmd] astro check 0 errors, build 20 pages; [qa] new pages
+at 375 and 1280 px without sideways scroll or console errors, every internal link answers 200, the check turns
+"Perlu diperbaiki" for 15% kasbon past 90 days and 10 recorded days of 30.

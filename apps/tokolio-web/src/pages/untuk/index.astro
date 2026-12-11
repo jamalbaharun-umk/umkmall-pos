@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro'
+import CtaBand from '../../components/CtaBand.astro'
+import { BUSINESSES } from '../../lib/content'
+---
+<Base title="Untuk usaha" description="Tokolio untuk warung makan, kedai kopi, bakery, toko kelontong, dan restoran.">
+  <section class="mx-auto max-w-6xl px-4 pt-10 pb-16 sm:px-6 md:pt-14">
+    <p class="eyebrow">Untuk usaha</p>
+    <h1 class="mt-3 max-w-3xl text-[34px] leading-tight font-extrabold sm:text-[46px]">Diatur sesuai jenis usahamu</h1>
+    <p class="mt-4 max-w-2xl text-[17px] text-ink-2">Pilih jenis usaha saat mulai memakai Tokolio. Tokolio menyiapkan kategori, contoh produk, dan fitur yang paling kamu perlukan.</p>
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {BUSINESSES.map((b) => (
+        <li><a href={`/untuk/${b.slug}`} class="card block h-full p-6 transition-colors hover:border-brand-soft hover:bg-brand-tint">
+          <p class="text-[20px] font-extrabold">{b.name}</p>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">{b.lead}</p>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+  <CtaBand />
+</Base>

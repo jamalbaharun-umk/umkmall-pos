@@ -7,6 +7,8 @@ export const PRICE_STEP = 100
 export const MIN_MARGIN = 1
 export const MAX_MARGIN = 90
 export const DEFAULT_MARGIN = 60
+/** Waste above this is refused by the app too (the line would cost more than ten times its use). */
+export const MAX_WASTE = 90
 
 export interface Ingredient {
   /** What a pack costs, in rupiah. */
@@ -42,7 +44,7 @@ const valid = (n: number, min = 0) => Number.isFinite(n) && n >= min
 /** Cost of one ingredient line for one portion, unrounded. Zero for an incomplete line. */
 export function lineCost(i: Ingredient): number {
   if (!valid(i.packPrice) || !valid(i.used) || !(i.packSize > 0)) return 0
-  const waste = valid(i.wastePercent) ? Math.min(i.wastePercent, MAX_MARGIN) : 0
+  const waste = valid(i.wastePercent) ? Math.min(i.wastePercent, MAX_WASTE) : 0
   return (i.packPrice * i.used * 100) / (i.packSize * (100 - waste))
 }
 
