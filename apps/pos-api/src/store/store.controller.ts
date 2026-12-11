@@ -27,7 +27,11 @@ import { fieldError, Phone, validate } from '../common/validation';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
-import { BUSINESS_TYPES, storeProfiles } from '../db/schema';
+import {
+  BUSINESS_TYPES,
+  FNB_BUSINESS_TYPES,
+  storeProfiles,
+} from '../db/schema';
 import { RequirePermission } from '../staff/require-permission';
 import { AgentRoute, CurrentSession, HelperRoute } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
@@ -92,6 +96,20 @@ const ProfileInput = z
     message: 'Jenis usaha lainnya wajib diisi',
     path: ['otherBusinessType'],
   });
+
+const BusinessTypeInput = z
+  .object({
+    businessType: z.enum(BUSINESS_TYPES, {
+      required_error: 'Pilih jenis usaha',
+      invalid_type_error: 'Pilih jenis usaha',
+    }),
+    otherBusinessType: z
+      .string()
+      .trim()
+      .max(60, 'Maksimal 60 karakter')
+      .optional(),
+  })
+  .strict();
 
 /**
  * The store profile (Lakasir General Setting → About/Profile): shop name, business type, address and logo. Any
@@ -161,6 +179,33 @@ export class StoreController {
         set: { ...values, updatedAt: new Date() },
       });
     return this.present(await this.row(s.tenantId));
+  }
+
+  /**
+   * Design 74, Mulai's first screen: the business type alone, before the store has a name (a first save stores the
+   * name and address empty; "Profil dan struk" stays open until the name is filled). `restaurantSuggested` tells the
+   * next screen to offer Restaurant mode; turning it on is the owner's `PUT /restaurant/settings`.
+   */
+  @Put('business-type')
+  @RequirePermission('catalog.manage')
+  async businessType(@CurrentSession() s: PosSession, @Body() body: unknown) {
+    const input = validate(BusinessTypeInput, body);
+    const values = {
+      businessType: input.businessType,
+      otherBusinessType:
+        input.businessType === 'other' ? input.otherBusinessType : null,
+    };
+    await this.db
+      .insert(storeProfiles)
+      .values({ tenantId: s.tenantId, name: '', address: '', ...values })
+      .onConflictDoUpdate({
+        target: storeProfiles.tenantId,
+        set: { ...values, updatedAt: new Date() },
+      });
+    return {
+      ...this.present(await this.row(s.tenantId)),
+      restaurantSuggested: FNB_BUSINESS_TYPES.includes(input.businessType),
+    };
   }
 
   @Post('logo')
