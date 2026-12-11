@@ -135,3 +135,55 @@ Definition of Done:
   with the mode off is kept at the ojol price.
 - [test] the purge seed holds a sold paket; the helper pin lists `GET /catalog/products/:productId/bundle-items`.
 - [cmd] lint, typecheck, test, build green.
+
+## RM6 (fourth PR): kitchen tickets per station
+
+Rulings (design 76, owner-approved):
+
+- **R13 Stations.** A store names up to 10 stations ("Dapur", "Bar") and routes each category to at most one of them
+  (`kitchen_stations`, `kitchen_station_categories`). A category without a station prints no ticket; the settings list
+  names those categories so the owner sees what is left out. Stations change with `catalog.manage`; the till reads them.
+- **R14 Ticket.** One ticket per station per sale, built from the sale as it was saved: queue or table, order type, ojol
+  reference, cashier, time, and per line the quantity, name, options and note. No price on a kitchen ticket. A paket's
+  fixed items go to their own stations under the paket's name; a slot choice that is a menu item goes as "X (dari
+  Paket)"; an ingredient option stays an option of its line.
+- **R15 Print status.** The till reports a printed ticket (`kitchen_ticket_prints`, one row per sale and station; a
+  reprint moves the time). A voided sale shows "BATAL" and asks for a void ticket where an order ticket was printed.
+  The tickets of a sale are read by whoever may read its receipt (same authorization), so another store gets 404.
+- **R16 Switch.** The tickets answer `enabled: false` unless the mode is on with kitchen tickets on; printing itself is
+  the screen's job (browser print now, the Android app's printer in RM8).
+
+Definition of Done:
+
+- [test] e2e `test/kitchen-tickets.e2e-spec.ts`: a sale splits into one ticket per station without prices, a paket by its
+  items, a slot choice and options and notes kept; printed and void-printed times are recorded and a void ticket is
+  refused for a sale that was not voided; a voided sale shows BATAL (revert-red: without the category routing the split
+  test fails); station names and categories are unique per store, the cap holds, a cashier cannot change stations,
+  another store gets 404 on stations and tickets.
+- [test] the purge seed holds a station, its category and a printed ticket; the helper pin lists the three till routes.
+- [cmd] lint, typecheck, test, build green.
+
+## RM7 server (same PR as RM6): business type at Mulai and the setup card
+
+Rulings (design 74, owner-approved):
+
+- **R17 Business type.** Mulai's six choices map to `store_profiles.business_type`: `retail` (toko), `restaurant`,
+  `cafe`, `bakery`, `catering`, `other` (jasa atau usaha lain); the older `wholesale`, `fnb`, `fashion` and `pharmacy`
+  stay valid. `PUT /store/profile/business-type` saves the type alone (a store without a profile gets an empty name and
+  address, so "Profil dan struk" stays open) and answers `restaurantSuggested` for `fnb`, `restaurant`, `cafe`,
+  `bakery` and `catering`. Turning the mode on stays the owner's `PUT /restaurant/settings` ("Lanjut"); "Nanti saja"
+  sends nothing. The choice locks nothing.
+- **R18 Setup card.** `GET /restaurant/setup` (`catalog.manage`) answers five steps: a menu item with an option group,
+  order types chosen (`restaurant_settings.order_types_set_at`, stamped the first time the owner saves a type switch or
+  the starting type; turning the mode on alone is not a choice), a printer (`printer_ready_at`, stamped by any till's
+  `POST /restaurant/setup/printer` after a test print succeeds), a kitchen station, and a paket. `visible` only while
+  the mode is on and a step is open, like Kelengkapan toko.
+
+Definition of Done:
+
+- [test] e2e `test/restaurant-setup.e2e-spec.ts`: food kinds are suggested the mode and others are not; the type saves
+  before a name exists and keeps a later name; an unknown type, a tenant id in the body and a cashier are refused; the
+  card is hidden with the mode off, counts each step and hides when all five are done; another store starts at 0 and a
+  cashier cannot read it (revert-red: without the order-type stamp the card test fails).
+- [test] the helper pin lists `POST /restaurant/setup/printer`.
+- [cmd] lint, typecheck, test, build green.

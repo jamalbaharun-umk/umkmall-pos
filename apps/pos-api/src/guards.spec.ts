@@ -59,6 +59,11 @@ describe('repo guards', () => {
         'GET /payment-methods',
         // UMK-2385: which restaurant features and order types the till shows.
         'GET /restaurant/settings',
+        'POST /restaurant/setup/printer',
+        // UMK-2385 RM6: the kitchen stations, a sale's tickets, and the device saying it printed one.
+        'GET /kitchen/stations',
+        'GET /sales/:id/kitchen-tickets',
+        'POST /sales/:id/kitchen-tickets/:stationId/printed',
         'GET /sales/:id/receipt',
         'GET /sales/settings',
         'GET /shifts/current',
