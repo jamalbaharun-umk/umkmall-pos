@@ -26,3 +26,4 @@ export * from './helper';
 export * from './cash-corrections';
 export * from './assistant';
 export * from './restaurant';
+export * from './kitchen';

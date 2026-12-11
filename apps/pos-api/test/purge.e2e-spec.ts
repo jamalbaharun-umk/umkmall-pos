@@ -226,7 +226,17 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       startDate: jakartaDay(-1),
       expired: jakartaDay(1),
     }).expect(201);
-    await post(
+    // UMK-2385 RM6: kitchen_stations, kitchen_station_categories, kitchen_ticket_prints.
+    await put('/restaurant/settings', { kitchenTickets: true }).expect(200);
+    await post('/kitchen/stations', {
+      name: 'Bar',
+      categoryIds: [cat.body.id],
+    }).expect(201);
+    const stations = await http()
+      .get('/kitchen/stations')
+      .set('Authorization', s.auth)
+      .expect(200);
+    const restoSale = await post(
       '/sales',
       {
         lines: [
@@ -238,6 +248,10 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       },
       randomUUID(),
     ).expect(201);
+    await post(
+      `/sales/${restoSale.body.id}/kitchen-tickets/${stations.body.stations[0].id}/printed`,
+      { kind: 'order' },
+    ).expect(200);
     const kasbon = await post('/payment-methods', {
       name: 'Kasbon',
       kind: 'credit',

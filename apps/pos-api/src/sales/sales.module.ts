@@ -9,5 +9,6 @@ import { SalesService } from './sales.service';
   imports: [StockModule, RecipesModule],
   controllers: [SalesController],
   providers: [SalesService, VoidPins],
+  exports: [SalesService],
 })
 export class SalesModule {}
