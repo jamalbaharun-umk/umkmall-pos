@@ -1,5 +1,5 @@
 {
-  "id": "e77b3f09-38c6-4e69-8ba3-1715038c93c1",
+  "id": "9761c79a-b543-402a-a11a-57b5a85216bd",
   "prevId": "ebb88701-8734-4678-baba-55d3ed642dde",
   "version": "7",
   "dialect": "postgresql",
@@ -57,169 +57,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "pos.bundle_items": {
-      "name": "bundle_items",
-      "schema": "pos",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bundle_id": {
-          "name": "bundle_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "qty": {
-          "name": "qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "bundle_items_uq": {
-          "name": "bundle_items_uq",
-          "columns": [
-            {
-              "expression": "bundle_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "bundle_items_tenant_idx": {
-          "name": "bundle_items_tenant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "bundle_items_product_idx": {
-          "name": "bundle_items_product_idx",
-          "columns": [
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "bundle_items_tenant_id_tenants_id_fk": {
-          "name": "bundle_items_tenant_id_tenants_id_fk",
-          "tableFrom": "bundle_items",
-          "tableTo": "tenants",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "bundle_items_bundle_id_products_id_fk": {
-          "name": "bundle_items_bundle_id_products_id_fk",
-          "tableFrom": "bundle_items",
-          "tableTo": "products",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "bundle_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "bundle_items_product_id_products_id_fk": {
-          "name": "bundle_items_product_id_products_id_fk",
-          "tableFrom": "bundle_items",
-          "tableTo": "products",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "bundle_items_qty_ck": {
-          "name": "bundle_items_qty_ck",
-          "value": "\"pos\".\"bundle_items\".\"qty\" between 1 and 1000"
-        },
-        "bundle_items_self_ck": {
-          "name": "bundle_items_self_ck",
-          "value": "\"pos\".\"bundle_items\".\"bundle_id\" <> \"pos\".\"bundle_items\".\"product_id\""
-        }
-      },
       "isRLSEnabled": true
     },
     "pos.categories": {
@@ -464,19 +301,6 @@
           "notNull": true,
           "default": 0
         },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "product_qty": {
-          "name": "product_qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -558,20 +382,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "options_product_id_products_id_fk": {
-          "name": "options_product_id_products_id_fk",
-          "tableFrom": "options",
-          "tableTo": "products",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -581,10 +391,6 @@
         "options_price_ck": {
           "name": "options_price_ck",
           "value": "\"pos\".\"options\".\"price\" >= 0"
-        },
-        "options_product_qty_ck": {
-          "name": "options_product_qty_ck",
-          "value": "\"pos\".\"options\".\"product_qty\" between 1 and 100000"
         }
       },
       "isRLSEnabled": true
@@ -1570,7 +1376,7 @@
         },
         "products_type_ck": {
           "name": "products_type_ck",
-          "value": "\"pos\".\"products\".\"type\" in ('product', 'service', 'non_stock', 'ingredient', 'bundle')"
+          "value": "\"pos\".\"products\".\"type\" in ('product', 'service', 'non_stock', 'ingredient')"
         },
         "products_sku_ck": {
           "name": "products_sku_ck",
@@ -4742,156 +4548,6 @@
       },
       "isRLSEnabled": true
     },
-    "pos.sale_line_items": {
-      "name": "sale_line_items",
-      "schema": "pos",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sale_id": {
-          "name": "sale_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sale_line_id": {
-          "name": "sale_line_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "qty": {
-          "name": "qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "sale_line_items_line_idx": {
-          "name": "sale_line_items_line_idx",
-          "columns": [
-            {
-              "expression": "sale_line_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "sale_line_items_tenant_sale_idx": {
-          "name": "sale_line_items_tenant_sale_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sale_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "sale_line_items_tenant_id_tenants_id_fk": {
-          "name": "sale_line_items_tenant_id_tenants_id_fk",
-          "tableFrom": "sale_line_items",
-          "tableTo": "tenants",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "sale_line_items_sale_line_id_sale_lines_id_fk": {
-          "name": "sale_line_items_sale_line_id_sale_lines_id_fk",
-          "tableFrom": "sale_line_items",
-          "tableTo": "sale_lines",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "sale_line_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "sale_line_items_tenant_id_sale_id_sales_tenant_id_id_fk": {
-          "name": "sale_line_items_tenant_id_sale_id_sales_tenant_id_id_fk",
-          "tableFrom": "sale_line_items",
-          "tableTo": "sales",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "tenant_id",
-            "sale_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "sale_line_items_qty_ck": {
-          "name": "sale_line_items_qty_ck",
-          "value": "\"pos\".\"sale_line_items\".\"qty\" > 0"
-        }
-      },
-      "isRLSEnabled": true
-    },
     "pos.sale_line_options": {
       "name": "sale_line_options",
       "schema": "pos",
@@ -4951,18 +4607,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "product_qty": {
-          "name": "product_qty",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -11239,6 +10883,186 @@
         "ai_credit_ledger_tenant_id_tenants_id_fk": {
           "name": "ai_credit_ledger_tenant_id_tenants_id_fk",
           "tableFrom": "ai_credit_ledger",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "pos.assistant_drafts": {
+      "name": "assistant_drafts",
+      "schema": "pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_kind": {
+          "name": "actor_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tool": {
+          "name": "tool",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "input": {
+          "name": "input",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "view": {
+          "name": "view",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "result_ref": {
+          "name": "result_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saving_at": {
+          "name": "saving_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "assistant_drafts_tenant_idx": {
+          "name": "assistant_drafts_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "assistant_drafts_tenant_id_tenants_id_fk": {
+          "name": "assistant_drafts_tenant_id_tenants_id_fk",
+          "tableFrom": "assistant_drafts",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "pos.assistant_settings": {
+      "name": "assistant_settings",
+      "schema": "pos",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "write_enabled": {
+          "name": "write_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "assistant_settings_tenant_id_tenants_id_fk": {
+          "name": "assistant_settings_tenant_id_tenants_id_fk",
+          "tableFrom": "assistant_settings",
           "tableTo": "tenants",
           "schemaTo": "pos",
           "columnsFrom": [

@@ -421,6 +421,15 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       .expect(200);
     await admin`insert into pos.ai_credit_holds (tenant_id, actor_kind, actor_id, credits, expires_at)
       values (${s.tenantId}, 'owner', ${s.userId}, 3, now() + interval '10 minutes')`;
+    // A3: the owner's "Mencatat" switch, and a draft the assistant prepared.
+    await http()
+      .put('/assistant/settings')
+      .set('Authorization', s.auth)
+      .send({ writeEnabled: true })
+      .expect(200);
+    await admin`insert into pos.assistant_drafts (tenant_id, actor_kind, actor_id, tool, input, view)
+      values (${s.tenantId}, 'owner', ${s.userId}, 'add_customer', ${admin.json({ name: 'Bu Ani' })},
+              ${admin.json({ title: 'Tambah pelanggan ini?', rows: [] })})`;
     // UMK-2132: a production run of the recipe above (production_runs, production_run_lines, a production batch).
     await post('/stock/opening', {
       productId: milk.body.id,
