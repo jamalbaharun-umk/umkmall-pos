@@ -94,6 +94,8 @@ describe('pakets and option products (UMK-2385 RM4, RM1b)', () => {
     await put(s.auth, `/catalog/products/${paket}/option-groups`, {
       groupIds: [slot.body.id],
     }).expect(200);
+    // Design 74: a menu item's choices apply only while Mode restoran and its menu options are on.
+    await put(s.auth, '/restaurant/settings', { enabled: true }).expect(200);
     await post(s.auth, '/shifts/open', { openingCash: 0 }).expect(201);
     const opt = (name: string) =>
       (slot.body.options as { id: string; name: string }[]).find(

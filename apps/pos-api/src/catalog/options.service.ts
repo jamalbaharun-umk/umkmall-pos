@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, count, eq, inArray, isNull, notInArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, notInArray } from 'drizzle-orm';
 import { fieldError } from '../common/validation';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
@@ -130,7 +130,10 @@ function shapeGroup(
 export class OptionsService {
   constructor(@InjectDb() private readonly db: Db) {}
 
-  /** Every group with its options (in order) and how many live products use it. */
+  /**
+   * Every group with its options (in order) and how many live products use it, plus `products`: each live product's
+   * group ids in its own order, so a till loads every menu choice once (and keeps it for selling without signal).
+   */
   async list(tenantId: string) {
     const groups = await this.db
       .select()
@@ -138,11 +141,14 @@ export class OptionsService {
       .where(eq(optionGroups.tenantId, tenantId))
       .orderBy(asc(optionGroups.name));
     const ids = groups.map((g) => g.id);
-    const [opts, uses] = ids.length
+    const [opts, links] = ids.length
       ? await Promise.all([
           this.optionsOf(this.db, tenantId, ids),
           this.db
-            .select({ groupId: productOptionGroups.groupId, n: count() })
+            .select({
+              productId: productOptionGroups.productId,
+              groupId: productOptionGroups.groupId,
+            })
             .from(productOptionGroups)
             .innerJoin(products, eq(products.id, productOptionGroups.productId))
             .where(
@@ -151,15 +157,24 @@ export class OptionsService {
                 isNull(products.deletedAt),
               ),
             )
-            .groupBy(productOptionGroups.groupId),
+            .orderBy(
+              asc(productOptionGroups.productId),
+              asc(productOptionGroups.position),
+            ),
         ])
       : [new Map<string, MenuOption[]>(), []];
-    const used = new Map(uses.map((u) => [u.groupId, Number(u.n)]));
+    const used = new Map<string, number>();
+    const byProduct: Record<string, string[]> = {};
+    for (const l of links) {
+      used.set(l.groupId, (used.get(l.groupId) ?? 0) + 1);
+      (byProduct[l.productId] ??= []).push(l.groupId);
+    }
     return {
       groups: groups.map((g) => ({
         ...this.shape(g, opts.get(g.id) ?? []),
         productCount: used.get(g.id) ?? 0,
       })),
+      products: byProduct,
     };
   }
 

@@ -70,6 +70,7 @@ import {
   requestLines,
   savedLines,
   savingsNote,
+  setEntryExtras,
   setEntryQty,
   stockLines,
   subtotalOf,
@@ -160,6 +161,9 @@ import {
 import { ActionRow } from '@/components/action-row'
 import { CloseYesterday } from './-close-yesterday'
 import { QtyStepper, UnitPicker } from './-line-fields'
+import { OptionsSheet } from './-options-sheet'
+import { groupsOf, noteLine, optionsLine, type ChosenOption } from './-menu-options'
+import { tillFeatures, useTillResto } from './-use-till-resto'
 import { HelperTill } from './-helper-till'
 import { CloseHandoverDialog, HandoverButton } from './-handover'
 import { OpeningCard } from './-opening-card'
@@ -360,6 +364,15 @@ function Register({
   const { q, setQ, category, setCategory, shown } = catalog
   const [cart, setCart] = useState<CartLine[]>([])
   const [picking, setPicking] = useState<Product>()
+  // UMK-2385 design 75: the item whose menu choices and note are being asked, or the cart line being changed.
+  const resto = useTillResto()
+  const feats = tillFeatures(resto)
+  const [choosing, setChoosing] = useState<{ product: Product; key?: string; options?: ChosenOption[]; note?: string }>()
+  const groupsFor = (productId: string) => (feats.options ? groupsOf(resto.menu, productId) : [])
+  const groupsForLine = (c: { product: Product; key?: string }) => {
+    const line = c.key ? cart.find((l) => entryKey(l) === c.key) : undefined
+    return line && line.unit !== null ? [] : groupsFor(c.product.id)
+  }
   const [note, setNote] = useState('')
   const [editingNote, setEditingNote] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -756,8 +769,10 @@ function Register({
     setSoldOut(undefined)
     setSoldOutProduce(false)
     setSoldOutPlain(undefined)
+    // UMK-2385: a menu item with choices asks for them first (they belong to the base unit).
+    if (groupsFor(product.id).length) setChoosing({ product })
     // A product with other units asks which one first; the base unit is the default choice.
-    if (needsUnitPicker(product)) setPicking(product)
+    else if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
   }
   // The cart as the last scan left it: two scans in one tick must both see the first one's line.
@@ -1140,6 +1155,8 @@ function Register({
                         </Badge>
                       )}
                     </p>
+                    {l.options?.length ? <p className="mt-1 text-xs text-default-secondary">{optionsLine(l.options)}</p> : null}
+                    {l.note && <p className="mt-1 text-xs text-default-secondary">{noteLine(l.note)}</p>}
                     {note && <p className="mt-1 text-xs text-default-secondary">{note}</p>}
                     {ds.problem && (
                       <p role="alert" className="mt-1 text-xs text-default-error">
@@ -1148,6 +1165,18 @@ function Register({
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <QtyStepper name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
+                      {(feats.notes || (l.unit === null && groupsFor(l.product.id).length > 0)) && (
+                        <Button
+                          width="auto"
+                          type="text"
+                          size="compact"
+                          className="min-h-11"
+                          aria-label={`Ubah pilihan atau catatan ${name}`}
+                          onClick={() => setChoosing({ product: l.product, key, options: l.options, note: l.note })}
+                        >
+                          {groupsFor(l.product.id).length && l.unit === null ? 'Ubah pilihan' : 'Catatan'}
+                        </Button>
+                      )}
                       {canDiscount && (
                         <Button
                           width="auto"
@@ -1326,6 +1355,30 @@ function Register({
         onPick={(product) => {
           setVariantTile(undefined)
           add(product)
+        }}
+      />
+      <OptionsSheet
+        product={choosing?.product}
+        groups={choosing ? groupsForLine(choosing) : []}
+        notes={feats.notes}
+        editing={choosing?.key ? { options: choosing.options, note: choosing.note } : undefined}
+        onClose={() => setChoosing(undefined)}
+        onDone={(product, extras) => {
+          const at = choosing?.key
+          if (at) {
+            const moved = cart.find((l) => entryKey(l) === at)
+            setCart((c) => setEntryExtras(c, at, extras))
+            // A discount stays with its line when the line's choices change.
+            if (moved && discounts[at]) {
+              const next = entryKey({ ...moved, ...extras, note: extras.note || undefined })
+              setDiscounts((d) => {
+                const { [at]: kept, ...rest } = d
+                return next in rest ? rest : { ...rest, [next]: kept }
+              })
+            }
+            notifySuccess('Pilihan dan catatan diubah')
+          } else setCart((c) => addEntry(c, product, null, 1, extras))
+          setChoosing(undefined)
         }}
       />
       <UnitPicker

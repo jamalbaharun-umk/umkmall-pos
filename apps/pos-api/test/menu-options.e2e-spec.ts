@@ -101,6 +101,8 @@ describe('menu options and line notes (UMK-2385)', () => {
     await put(s.auth, `/catalog/products/${bakso}/option-groups`, {
       groupIds: [level.id],
     }).expect(200);
+    // Design 74: a menu item's choices apply only while Mode restoran and its menu options are on.
+    await put(s.auth, '/restaurant/settings', { enabled: true }).expect(200);
     await post(s.auth, '/shifts/open', { openingCash: 100_000 }).expect(201);
     const opt = (g: Group, name: string) =>
       g.options.find((o) => o.name === name)!.id;
@@ -128,6 +130,11 @@ describe('menu options and line notes (UMK-2385)', () => {
         ['Level pedas', 2],
         ['Topping', 1],
       ]);
+      // The till's map: each product's groups in the product's own order (UMK-2385 design 75).
+      expect(list.body.products).toEqual({
+        [s.mie]: [s.level.id, s.topping.id],
+        [s.bakso]: [s.level.id],
+      });
       const product = await get(
         s.auth,
         `/catalog/products/${s.mie}/option-groups`,
@@ -305,6 +312,34 @@ describe('menu options and line notes (UMK-2385)', () => {
       ]);
       expect(plain.note).toBeNull();
       expect(lines.find((l) => l.name === 'Es Teh')!.options).toEqual([]);
+    });
+
+    it('does not ask for choices while Pilihan menu is off (design 74), still takes ones sent, and keeps them for later', async () => {
+      const s = await shop();
+      await put(s.auth, '/restaurant/settings', { menuOptions: false }).expect(
+        200,
+      );
+      // Level pedas is required, but the till does not ask while the switch is off.
+      await sell(s.auth, {
+        lines: [{ productId: s.mie, qty: 1 }],
+        paid: 50_000,
+      }).expect(201);
+      // A sale rung up offline while the switch was on keeps its choice and its price, never refused from the outbox.
+      const sent = await sell(s.auth, {
+        lines: [
+          { productId: s.mie, qty: 1, options: [s.opt(s.level, 'Level 5')] },
+        ],
+        paid: 50_000,
+      }).expect(201);
+      expect(sent.body.total).toBe(16_000);
+      // The groups are kept: on again, the choice is required again.
+      await put(s.auth, '/restaurant/settings', { menuOptions: true }).expect(
+        200,
+      );
+      await sell(s.auth, {
+        lines: [{ productId: s.mie, qty: 1 }],
+        paid: 50_000,
+      }).expect(422);
     });
 
     it('refuses a required group left empty, too many choices, foreign or inactive options, options on a dus', async () => {
