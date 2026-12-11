@@ -9,7 +9,6 @@ import {
   Dialog,
   Icon,
   MenuTile,
-  SegmentedControl,
   Select,
   Spinner,
   Tabs,
@@ -146,6 +145,7 @@ import { useLost } from './-use-lost'
 import { cashRounding, numpadEdit, parseRupiah, quickAmounts } from './-money'
 import { DiscountDialog, type DiscountTarget } from './-discount-dialog'
 import { VariantPicker } from './-variant-picker'
+import { MethodCards } from './-method-cards'
 import { VariantTile } from './-variant-tile'
 import { matchesWords, tilesOf, type Tile } from './-variant-tiles'
 import { ALL_CATEGORIES, deviceCatalogNote, isBrowsingFirstPage, missingIds, searchFailureText, shownLabel, type TillCategory } from './-catalog'
@@ -2028,14 +2028,11 @@ function PayDialog({
             // later arrow-key pick keeps its focus.
             onPointerUp={() => setTimeout(() => (pointerPick.current = false), 0)}
           >
-          <SegmentedControl
-            aria-label="Metode pembayaran"
-            // Six methods are wider than a phone: wrap them instead of pushing the sheet sideways (UMK-2056).
-            // g68c-01: narrower padding on a phone fits five short method names (Tunai, Debit, Kasbon, Transfer, GoPay) on one row at 360 px.
-            className={`flex max-w-full flex-wrap rounded-ds-xl [&>*]:min-h-11 max-sm:[&>*]:px-1.5 ${manyMethods ? 'max-sm:hidden' : ''}`}
-            options={methods.map((m) => ({ value: m.id, label: m.name }))}
+          <MethodCards
+            methods={methods}
             value={methodId}
             onChange={pickMethod}
+            className={manyMethods ? 'max-sm:hidden' : ''}
           />
           </div>
           {/* g68f-01: on a phone, more than four methods wrap to a second row that the bottom block would cover; one

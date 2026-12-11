@@ -75,7 +75,14 @@ Notes: the tiles and the bar are `@lapak/ui` components (`MenuTile`, `CartBar`),
 tile are one card. The bar is two buttons in one bar (count shows the order, which sits below the products on a phone;
 the amount opens payment), not an action pair. `--lapak-shadow-tap` is the one tap shadow. `packages/ui/tokens.css`
 defines `--radius-2xl: 24` without a unit, which makes Tailwind's `rounded-2xl` draw square corners wherever it is
-used in pos-web; the new components use an explicit 16 px, and the other screens are fixed in S4.
+used in pos-web (also the library Dialog's default `rounded-t-2xl`, so every sheet had square corners); app.css now
+sets `--radius-xs`, `--radius-2xl` and `--radius-3xl` inline with a unit (guard `styles/radius.guard.test.ts`).
+
+Payment method picker (owner 2026-12-11: "contek" the web-ordering checkout's payment options): the segmented control
+of the pay sheet becomes `MethodCards` (`routes/kasir/-method-cards.tsx`): a card per method with a purple glyph tile,
+the name and, from `sm`, one line on what the method does; the chosen card is tinted with a purple ring; native radios
+named by the method. Two to a row at every width, so the keypad keeps its place at 360x640; more than four methods on a
+phone keep the one-row dropdown (g68f-01).
 
 ## Files
 
