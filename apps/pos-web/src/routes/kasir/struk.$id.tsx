@@ -15,6 +15,7 @@ import { StoreHeader } from './-store-header'
 import { receiptFooterText, receiptPaper } from './-store-header-lines'
 import { receiptDiscounts, soldDiscountLabel } from './-discount'
 import { receiptMessage, receiptShareLink } from '@/lib/whatsapp'
+import { lineExtras, receiptOrderType } from './-receipt-order'
 import { PRINT_NOW_SCRIPT, PRINT_BUTTON_ID, printOnce } from './-receipt-print'
 
 // Printable receipt (Lakasir's browser printer): the browser's print dialog, sized for 58/80 mm paper.
@@ -57,6 +58,10 @@ function ReceiptPage() {
         <style>{`@media print { @page { size: ${paper.mm}mm auto; margin: 0; } }`}</style>
         <article className={`w-full ${paper.className} rounded-xl bg-white p-4 font-mono text-sm text-black shadow-sm print:max-w-none print:rounded-none print:p-0 print:shadow-none`}>
           <StoreHeader store={r.store} sale={{ number: r.number, cashier: r.cashier, at: r.paidAt ?? r.createdAt }} />
+          {r.queueLabel && <p className="mt-2 text-center text-3xl font-bold">{r.queueLabel}</p>}
+          {receiptOrderType(r) && <p className="text-center font-semibold">{receiptOrderType(r)}</p>}
+          {r.tableLabel && <p className="text-center">Meja/nama: {r.tableLabel}</p>}
+          {r.ojolRef && <p className="text-center">Kode pesanan: {r.ojolRef}</p>}
           <ReceiptMark receipt={r} />
           {r.memberName && <p>Pelanggan: {r.memberName}</p>}
           <hr className="my-2 border-dashed border-black/40" />
@@ -68,6 +73,12 @@ function ReceiptPage() {
                   <span>{soldQtyText(l)}</span>
                   <span>{rupiah(l.lineTotal)}</span>
                 </p>
+                {lineExtras(l).map((x, j) => (
+                  <p key={j} className="flex justify-between pl-2 text-xs">
+                    <span>{x.text}</span>
+                    {x.price !== undefined && <span>{rupiah(x.price)}</span>}
+                  </p>
+                ))}
                 {soldPriceNote(l) && <p className="text-xs">{soldPriceNote(l)}</p>}
                 {soldDiscountLabel(l) && <Line label={soldDiscountLabel(l)!} value={-(l.discount ?? 0)} />}
               </li>

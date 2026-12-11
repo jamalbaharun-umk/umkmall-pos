@@ -2,7 +2,8 @@ import { OfflineSaveNote, stopWhenOffline } from '@/components/offline-save-note
 import { MoneyPreview } from '@/components/money-shortcuts'
 import { Alert, Button, CheckBox, Icon, Select, Switch, TextField, Upload, toast } from '@lapak/ui/primitives'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { loadRestaurant } from '../../pengaturan/-restaurant-api'
 import { notifySuccess, showError, type FailureLike } from '@/lib/feedback'
 import { useConfirm } from '@/components/confirm'
 import { Panel, RequiredLabel } from '@/components/page'
@@ -70,6 +71,7 @@ const FIELD_LABELS: Record<string, string> = {
   unit: 'Satuan',
   costPrice: 'Harga modal',
   sellingPrice: 'Harga jual',
+  ojolPrice: 'Harga ojol',
   stock: 'Stok awal',
   lowStockThreshold: 'Batas stok menipis',
   barcodes: 'Barcode',
@@ -77,9 +79,9 @@ const FIELD_LABELS: Record<string, string> = {
   priceTiers: 'Harga grosir',
   file: 'Foto',
 }
-const FIELD_ORDER = ['file', 'name', 'barcodes', 'sku', 'categoryId', 'stock', 'lowStockThreshold', 'unit', 'costPrice', 'sellingPrice', 'units', 'priceTiers']
+const FIELD_ORDER = ['file', 'name', 'barcodes', 'sku', 'categoryId', 'stock', 'lowStockThreshold', 'unit', 'costPrice', 'sellingPrice', 'ojolPrice', 'units', 'priceTiers']
 
-const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers', 'storefront'] as const
+const FIELDS = ['name', 'categoryId', 'sku', 'unit', 'costPrice', 'sellingPrice', 'ojolPrice', 'type', 'barcodes', 'lowStockThreshold', 'file', 'units', 'priceTiers', 'storefront'] as const
 
 /**
  * Lakasir's product form: images, name, barcodes (repeater), SKU (blank = generated), category, stock (create only),
@@ -102,6 +104,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
     unit: 'PCS',
     costPrice: '',
     sellingPrice: '',
+    ojolPrice: '',
     type: 'product' as ProductType,
     isActive: true,
     storefront: false,
@@ -121,6 +124,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
           unit: product.unit,
           costPrice: String(product.costPrice ?? 0),
           sellingPrice: String(product.sellingPrice),
+          ojolPrice: product.ojolPrice ? String(product.ojolPrice) : '',
           type: product.type,
           isActive: product.isActive,
           storefront: product.storefront ?? false,
@@ -131,6 +135,12 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
         }
       : blank,
   )
+  // UMK-2385 design 76: "Harga ojol" shows while Mode restoran takes ojol orders, or when the product already has one.
+  const [ojolOn, setOjolOn] = useState(false)
+  useEffect(() => {
+    void loadRestaurant().then((r) => setOjolOn(r.ok && r.data.enabled && r.data.orderTypes && r.data.ojol))
+  }, [])
+  const showsOjol = hasSellingPrice(form.type) && (ojolOn || Boolean(product?.ojolPrice))
   const [files, setFiles] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -167,6 +177,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
       ...productErrors(checked, Boolean(product)),
       ...unitErrors(form.units, form.unit || 'PCS'),
       ...(priced ? tierErrors(form.priceTiers, form.sellingPrice) : {}),
+      ...(showsOjol && moneyTextError(form.ojolPrice) ? { ojolPrice: moneyTextError(form.ojolPrice)! } : {}),
     }
     setErrors(found)
     // L7-05 (design 50): a field the person can fix is said under that field and the page goes to it; no dialog.
@@ -180,6 +191,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
       unit: form.unit.trim() || 'PCS',
       costPrice,
       sellingPrice,
+      ...(showsOjol ? { ojolPrice: Number(moneyPlain(form.ojolPrice) || '0') || null } : {}),
       type: product ? form.type : typeOnCreate(form.type, form.stock),
       // g70-07: an edit sends Aktif only when it was changed here, so a stale form never re-activates a product another
       // device just turned off (pos-api then judges the Etalase switch on the stored state and says why).
@@ -520,6 +532,21 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
               <Alert variant="warning" size="small" role="status">
                 {belowCost}
               </Alert>
+            )}
+            {showsOjol && (
+              <>
+                <TextField
+                  label="Harga ojol"
+                  prefix="Rp"
+                  inputMode="text"
+                  value={form.ojolPrice}
+                  onChange={(e) => set('ojolPrice', formatMoneyInput(e.target.value, form.ojolPrice))}
+                  placeholder="Kosong = harga jual biasa"
+                  error={errors.ojolPrice ?? moneyTextError(form.ojolPrice)}
+                />
+                <MoneyPreview value={form.ojolPrice} />
+                <p className="text-sm text-default-secondary">Dipakai untuk pesanan GoFood, GrabFood, dan ShopeeFood.</p>
+              </>
             )}
           </div>
         ) : (

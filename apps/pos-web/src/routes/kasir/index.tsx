@@ -166,6 +166,22 @@ import { QtyStepper, UnitPicker } from './-line-fields'
 import { OptionsSheet } from './-options-sheet'
 import { groupsOf, noteLine, optionsLine, type ChosenOption } from './-menu-options'
 import { tillFeatures, useTillResto } from './-use-till-resto'
+import { OjolAppSheet, OjolPay, OrderDetails, OrderTypeSegment } from './-order-bar'
+import {
+  appLabel,
+  currentOrder,
+  isOjol,
+  needsApp,
+  NO_ORDER,
+  offeredTypes,
+  orderFields,
+  orderText,
+  priceSignature,
+  showsSegment,
+  startOrder,
+  type OrderChoice,
+  type OrderFields,
+} from './-order-type'
 import { HelperTill } from './-helper-till'
 import { CloseHandoverDialog, HandoverButton } from './-handover'
 import { OpeningCard } from './-opening-card'
@@ -369,6 +385,12 @@ function Register({
   // UMK-2385 design 75: the item whose menu choices and note are being asked, or the cart line being changed.
   const resto = useTillResto()
   const feats = tillFeatures(resto)
+  // UMK-2385 design 76: the order type, chosen above the menu; a new order starts at the owner's starting type.
+  const [orderState, setOrder] = useState<OrderChoice>(NO_ORDER)
+  const order = currentOrder(orderState.type ? orderState : startOrder(resto.settings), resto.settings)
+  const [askingApp, setAskingApp] = useState(false)
+  // An ojol order names its app before it is paid.
+  const startPay = () => (needsApp(order) ? setAskingApp(true) : setPaying(true))
   const [choosing, setChoosing] = useState<{ product: Product; key?: string; options?: ChosenOption[]; note?: string }>()
   const groupsFor = (productId: string) => (feats.options ? groupsOf(resto.menu, productId) : [])
   const groupsForLine = (c: { product: Product; key?: string }) => {
@@ -545,6 +567,7 @@ function Register({
     setVoucher(null)
     setDiscounts({})
     setBuyerSource(null)
+    setOrder(NO_ORDER) // the next order starts at the owner's starting type again
   }
   // UMK-2155: put the cart aside on the server (no stock, no sale) and start a new one; open one again.
   const holdTap = useRef<{ sig: string; key: string } | null>(null)
@@ -689,7 +712,7 @@ function Register({
     const d = discounts[entryKey(cart[i])]
     return lineDiscountState(listPriced[i].lineTotal, d, cart[i].qty, pinRequired).problem ? l : { ...l, ...discountFields(d, false) }
   })
-  const sig = cartSignature(cart) + JSON.stringify(quoteLines) + (member?.id ?? '')
+  const sig = cartSignature(cart) + JSON.stringify(quoteLines) + (member?.id ?? '') + priceSignature(order)
   useEffect(() => {
     if (cart.length === 0) {
       setQuote(undefined)
@@ -699,7 +722,7 @@ function Register({
     let stale = false
     setQuoteState('loading')
     const t = setTimeout(() => {
-      quoteCart({ data: { lines: quoteLines, memberId: member?.id } })
+      quoteCart({ data: { lines: quoteLines, memberId: member?.id, orderType: isOjol(order) ? 'ojol' : undefined } })
         .then((r) => {
           if (stale) return
           if (r.ok) setQuote({ sig, quote: r.data })
@@ -846,6 +869,9 @@ function Register({
         <QueuedSalesChip />
         <OtherDeviceBanner />
         <SaleOutboxPanel cashMethodId={methods.find((m) => m.kind === 'cash')?.id} />
+        {showsSegment(resto.settings) && (
+          <OrderTypeSegment types={offeredTypes(resto.settings)} order={order} onChange={setOrder} />
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button width="auto" asChild type="text" size="small" className="mr-auto">
             <Link to="/">
@@ -1080,6 +1106,18 @@ function Register({
             </div>
           </Alert>
         )}
+        {order.type && (
+          <OrderDetails order={order} label={needsApp(order) ? 'Ojol' : orderText(order)} onChange={setOrder} onChangeApp={() => setAskingApp(true)} />
+        )}
+        <OjolAppSheet
+          open={askingApp}
+          current={order.app}
+          onClose={() => setAskingApp(false)}
+          onPick={(app) => {
+            setAskingApp(false)
+            setOrder({ ...order, type: 'ojol', app })
+          }}
+        />
         <div className="flex items-center justify-between">
           <Text as="h2" variant="h6" weight="bold">
             Pesanan
@@ -1303,7 +1341,7 @@ function Register({
               quoteState,
             }) || !!discountProblem
           }
-          onClick={() => setPaying(true)}
+          onClick={startPay}
           data-guide="kasir-pay"
         >
           Lanjut ke pembayaran
@@ -1318,7 +1356,7 @@ function Register({
             itemsLabel={`Lihat pesanan, ${itemCount} item`}
             onItems={() => document.querySelector('[data-guide="kasir-cart"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
             pay={`Bayar ${rupiah(total + cashTotalRounding)}`}
-            onPay={() => setPaying(true)}
+            onPay={startPay}
             payDisabled={!canProceedToPayment({ cartSize: cart.length, overCount: over.length, quoteState }) || !!discountProblem}
           />
         </div>
@@ -1413,6 +1451,8 @@ function Register({
       />
       {paying && (
         <PayDialog
+          order={orderFields(order)}
+          ojolApp={isOjol(order) ? appLabel(order.app) : undefined}
           subtotal={subtotal}
           lineDiscount={lineDiscount}
           afterDiscount={afterDiscount}
@@ -1597,6 +1637,8 @@ function PayDialog({
   buyerSourceEnabled,
   buyerSource,
   onBuyerSourceChange: setBuyerSource,
+  order,
+  ojolApp,
 }: {
   subtotal: number
   /** UMK-1990: the cart's line discounts, and the amount after them and the voucher (tax comes after both). */
@@ -1634,6 +1676,10 @@ function PayDialog({
   /** The order's buyer source, kept by the register (g68-02). */
   buyerSource: BuyerSource | null
   onBuyerSourceChange: (s: BuyerSource | null) => void
+  /** UMK-2385 design 76: the order type, table and ojol code, sent with the sale. */
+  order: OrderFields
+  /** An ojol order ("GoFood"): paid through the app, no method of the till's, no cash (design 76, screen 3b). */
+  ojolApp?: string
 }) {
   const lost = useLost()
   const router = useRouter()
@@ -1647,7 +1693,7 @@ function PayDialog({
   const hiddenNote = hiddenOnlineNote(hiddenOnline, onlineUnavailable)
   const [paidText, setPaidText] = useState('')
   const [methodId, setMethodId] = useState(() => methods.find((m) => m.kind === 'cash')?.id ?? methods[0]?.id ?? '')
-  const method = methods.find((m) => m.id === methodId)
+  const method = ojolApp ? undefined : methods.find((m) => m.id === methodId)
   // UMK-2037: a virtual account is made for one bank, chosen before it is created; a method without banks needs none.
   // A held VA sale (written, its charge unanswered) is repeated with the same bank: it is chosen again for the cashier.
   const [bankCode, setBankCode] = useState(() => heldBank(pend.state, methodId))
@@ -1798,7 +1844,7 @@ function PayDialog({
           return setLimit(over)
         }
       }
-    } else if (isExact) {
+    } else if (isExact || ojolApp) {
       amount = due
     } else if (!paidText.trim()) amount = payable // "Bayar uang pas": the button said so (design 51)
     else if (Number.isNaN(amount)) return setError(PAID_NOT_RUPIAH)
@@ -1810,7 +1856,8 @@ function PayDialog({
     const bank = online ? bankToSend(bankList, bankCode) : null
     const missing = online ? bankError(bankList, bankCode) : undefined
     if (missing) return setError(missing)
-    const plan = pend.send(methodId, bank)
+    const sentMethod = ojolApp ? '' : methodId
+    const plan = pend.send(sentMethod, bank)
     if ('blocked' in plan) return setError(BLOCKED_TEXT[plan.blocked])
     const sendKey = plan.key
     lock.current = true
@@ -1822,8 +1869,9 @@ function PayDialog({
       note: note || undefined,
       memberId: member?.id,
       voucherCode: voucher?.code,
-      paymentMethodId: methodId || undefined,
+      paymentMethodId: sentMethod || undefined,
       bank: bank ?? undefined,
+      ...order,
       dueDays: isCredit && dueDaysText !== null ? dueDays : undefined,
       edcApprovalCode: edcCodeToSend(method?.kind, edcCode),
       ownerPin,
@@ -1853,7 +1901,7 @@ function PayDialog({
       : { ok: false, status: res.status ?? 0, saleId: res.saleId, error: res.error }
     // What the answer means for the key and the remembered sales is decided in `-pending.ts` (a cancelled sale's key
     // is spent, a sale written but not charged is kept, another body under a used key means a sale already exists).
-    const ev = saleAnswerEvent(pend.current(), { key: sendKey, methodId, online, bank }, answer)
+    const ev = saleAnswerEvent(pend.current(), { key: sendKey, methodId: sentMethod, online, bank }, answer)
     if (!res.ok) {
       pend.dispatch(ev)
       // UMK-2133: no answer at all for a cash, debit or kasbon sale: it can wait on this device (same key).
@@ -1949,6 +1997,7 @@ function PayDialog({
         receiptNumber: res.data.number ?? null,
         amount: payable,
         ...(method?.name && { method: method.name }),
+        ...(ojolApp && { method: `Dibayar lewat ${ojolApp}` }),
         ...(method?.kind === 'cash' && { received: amount }),
       },
     })
@@ -1994,6 +2043,17 @@ function PayDialog({
             }
           />
         </div>
+      ) : ojolApp ? (
+        <OjolPay
+          app={ojolApp}
+          total={due}
+          busy={busy}
+          error={error}
+          errorRef={errorRef}
+          notice={notice === null ? null : notice === 'own_sale_open' ? OWN_SALE_OPEN_TEXT : notice === 'held_same' ? HELD_SAME_TEXT : RECORDED_TEXT}
+          onClose={onClose}
+          onSave={() => void pay(due)}
+        />
       ) : (
       <form
         onSubmit={(e) => {

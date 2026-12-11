@@ -31,6 +31,7 @@ import { Route as LaporanIndexRouteImport } from './routes/laporan/index'
 import { Route as LaporanJenisRouteImport } from './routes/laporan/$jenis'
 import { Route as LaporanAsalPembeliRouteImport } from './routes/laporan/asal-pembeli'
 import { Route as LaporanHasilPromosiRouteImport } from './routes/laporan/hasil-promosi'
+import { Route as LaporanJenisPesananRouteImport } from './routes/laporan/jenis-pesanan'
 import { Route as LaporanPenjualanPengeluaranRouteImport } from './routes/laporan/penjualan-pengeluaran'
 import { Route as LaporanUntungRugiRouteImport } from './routes/laporan/untung-rugi'
 import { Route as MasukDevRouteImport } from './routes/masuk/dev'
@@ -209,6 +210,11 @@ const LaporanAsalPembeliRoute = LaporanAsalPembeliRouteImport.update({
 const LaporanHasilPromosiRoute = LaporanHasilPromosiRouteImport.update({
   id: '/laporan/hasil-promosi',
   path: '/laporan/hasil-promosi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaporanJenisPesananRoute = LaporanJenisPesananRouteImport.update({
+  id: '/laporan/jenis-pesanan',
+  path: '/laporan/jenis-pesanan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LaporanPenjualanPengeluaranRoute =
@@ -580,6 +586,7 @@ export interface FileRoutesByFullPath {
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
+  '/laporan/jenis-pesanan': typeof LaporanJenisPesananRoute
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
@@ -673,6 +680,7 @@ export interface FileRoutesByTo {
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
+  '/laporan/jenis-pesanan': typeof LaporanJenisPesananRoute
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
@@ -767,6 +775,7 @@ export interface FileRoutesById {
   '/laporan/$jenis': typeof LaporanJenisRoute
   '/laporan/asal-pembeli': typeof LaporanAsalPembeliRoute
   '/laporan/hasil-promosi': typeof LaporanHasilPromosiRoute
+  '/laporan/jenis-pesanan': typeof LaporanJenisPesananRoute
   '/laporan/penjualan-pengeluaran': typeof LaporanPenjualanPengeluaranRoute
   '/laporan/untung-rugi': typeof LaporanUntungRugiRoute
   '/masuk/dev': typeof MasukDevRoute
@@ -862,6 +871,7 @@ export interface FileRouteTypes {
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
+    | '/laporan/jenis-pesanan'
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
@@ -955,6 +965,7 @@ export interface FileRouteTypes {
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
+    | '/laporan/jenis-pesanan'
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
@@ -1048,6 +1059,7 @@ export interface FileRouteTypes {
     | '/laporan/$jenis'
     | '/laporan/asal-pembeli'
     | '/laporan/hasil-promosi'
+    | '/laporan/jenis-pesanan'
     | '/laporan/penjualan-pengeluaran'
     | '/laporan/untung-rugi'
     | '/masuk/dev'
@@ -1142,6 +1154,7 @@ export interface RootRouteChildren {
   LaporanJenisRoute: typeof LaporanJenisRoute
   LaporanAsalPembeliRoute: typeof LaporanAsalPembeliRoute
   LaporanHasilPromosiRoute: typeof LaporanHasilPromosiRoute
+  LaporanJenisPesananRoute: typeof LaporanJenisPesananRoute
   LaporanPenjualanPengeluaranRoute: typeof LaporanPenjualanPengeluaranRoute
   LaporanUntungRugiRoute: typeof LaporanUntungRugiRoute
   MasukDevRoute: typeof MasukDevRoute
@@ -1373,6 +1386,13 @@ declare module '@tanstack/react-router' {
       path: '/laporan/hasil-promosi'
       fullPath: '/laporan/hasil-promosi'
       preLoaderRoute: typeof LaporanHasilPromosiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/laporan/jenis-pesanan': {
+      id: '/laporan/jenis-pesanan'
+      path: '/laporan/jenis-pesanan'
+      fullPath: '/laporan/jenis-pesanan'
+      preLoaderRoute: typeof LaporanJenisPesananRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/laporan/penjualan-pengeluaran': {
@@ -1878,6 +1898,7 @@ const rootRouteChildren: RootRouteChildren = {
   LaporanJenisRoute: LaporanJenisRoute,
   LaporanAsalPembeliRoute: LaporanAsalPembeliRoute,
   LaporanHasilPromosiRoute: LaporanHasilPromosiRoute,
+  LaporanJenisPesananRoute: LaporanJenisPesananRoute,
   LaporanPenjualanPengeluaranRoute: LaporanPenjualanPengeluaranRoute,
   LaporanUntungRugiRoute: LaporanUntungRugiRoute,
   MasukDevRoute: MasukDevRoute,

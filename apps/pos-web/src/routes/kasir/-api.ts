@@ -1,4 +1,5 @@
 import { isRedirect } from '@tanstack/react-router'
+import type { ReceiptLineExtras, ReceiptOrder } from './-receipt-order'
 import { createServerFn } from '@tanstack/react-start'
 import { perPageFor } from '@/lib/paging.server'
 import { api } from '@/lib/api.server'
@@ -30,6 +31,8 @@ export type Shift = CashTotals & {
   salesCount: number | null
   /** R10 g70-08: sales that brought cash into the drawer, the count beside "Penjualan tunai". */
   cashSalesCount?: number | null
+  /** UMK-2385 design 76: what the ojol apps collected for this shift's orders; never drawer cash. */
+  platformSales?: number
   difference: number | null
   /** Design 40 screen 7: opened by the owner's first cash action, and when its opening cash was checked. */
   openedAutomatically?: boolean
@@ -113,8 +116,8 @@ export type ReceiptLine = {
   netTotal?: number
   /** PR 72 review: who approved this line's discount or manual price above 30% by PIN, by name. */
   approvedBy?: string | null
-}
-export type Receipt = {
+} & ReceiptLineExtras
+export type Receipt = ReceiptOrder & {
   number: number
   createdAt: string
   cashier: string
@@ -441,6 +444,11 @@ export type SaleInput = {
   edcApprovalCode?: string
   /** V3-08: where the buyer heard of the store, when the store asks and the cashier picked one. */
   buyerSource?: BuyerSource
+  /** UMK-2385 design 76: order type, ojol app and code, table number or name (pos-api checks the pairs). */
+  orderType?: 'dine_in' | 'takeaway' | 'ojol'
+  ojolApp?: 'gofood' | 'grabfood' | 'shopeefood'
+  ojolRef?: string
+  tableLabel?: string
 }
 export const createSale = createServerFn({ method: 'POST' })
   .validator((d: SaleInput) => d)
@@ -459,10 +467,21 @@ export const createSale = createServerFn({ method: 'POST' })
 /** The server's price of the cart (unit and wholesale tier), nothing written. Only pos-api prices a sale. */
 export const quoteCart = createServerFn({ method: 'POST' })
   .validator(
-    (d: { lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]; memberId?: string }) => d,
+    (d: {
+      lines: ({ productId: string; qty: number; unit?: string } & LineDiscountFields)[]
+      memberId?: string
+      /** UMK-2385: an ojol order is priced with the products' ojol price. */
+      orderType?: 'dine_in' | 'takeaway' | 'ojol'
+    }) => d,
   )
   // a6-18: the customer is sent so a wholesale customer's prices come back.
-  .handler(({ data }) => send<Quote>('/sales/quote', { lines: data.lines, ...(data.memberId ? { memberId: data.memberId } : {}) }))
+  .handler(({ data }) =>
+    send<Quote>('/sales/quote', {
+      lines: data.lines,
+      ...(data.memberId ? { memberId: data.memberId } : {}),
+      ...(data.orderType ? { orderType: data.orderType } : {}),
+    }),
+  )
 
 /** The store's printed header (UMK-2147); `null` when the profile could not be read, so the page says so. */
 export type StoreHeaderData = {

@@ -25,6 +25,8 @@ export type Product = {
   /** Absent for actors without catalog.manage, reports.view or purchasing.manage (pos-api hides it). */
   costPrice?: number
   sellingPrice: number
+  /** UMK-2385 design 76: the base unit's price on an ojol order; null sells at the normal price. */
+  ojolPrice?: number | null
   type: ProductType
   isActive: boolean
   /** V3-13: the owner's "Tampilkan di Etalase" (shown only while eligible, `-storefront.ts`). */
@@ -82,6 +84,8 @@ export type ProductInput = {
   unit: string
   costPrice: number
   sellingPrice: number
+  /** UMK-2385: sent only while the form shows "Harga ojol"; null clears it. */
+  ojolPrice?: number | null
   type: ProductType
   /** Left out on an edit that did not change it (g70-07). */
   isActive?: boolean

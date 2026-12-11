@@ -125,6 +125,7 @@ function CloseShiftPage() {
                 drawerRows(shift).map((r) => (
                   <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} strong={r.strong} />
                 ))}
+              {counted.trim() && <PlatformRow shift={shift} />}
             </dl>
             {counted.trim() ? (
               <p className="mt-2 text-xs text-default-secondary">
@@ -512,6 +513,7 @@ function Summary({ shift }: { shift: Shift }) {
         <Row key={r.key} label={r.label} note={r.note} value={drawerRowText(r, rupiah)} />
       ))}
       <Row label="Uang di laci" value={rupiah(shift.countedCash ?? 0)} />
+      <PlatformRow shift={shift} />
       <div
         className={`flex justify-between pt-2 text-base font-bold ${diff === 0 ? 'text-default-success' : 'text-default-error'}`}
       >
@@ -520,6 +522,12 @@ function Summary({ shift }: { shift: Shift }) {
       </div>
     </dl>
   )
+}
+
+/** UMK-2385 design 76: ojol orders were paid to the app, so they are named beside the drawer and never counted in it. */
+function PlatformRow({ shift }: { shift: Shift }) {
+  if (!shift.platformSales) return null
+  return <Row label="Dibayar lewat aplikasi ojol" note="Tidak masuk laci" value={rupiah(shift.platformSales)} />
 }
 
 function Row({ label, value, strong, note }: { label: string; value: string; strong?: boolean; note?: string }) {

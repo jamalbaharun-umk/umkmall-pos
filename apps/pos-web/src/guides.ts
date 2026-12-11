@@ -185,6 +185,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Lihat dari mana pembeli datang dan berapa omzet tiap asal.',
     'Kasir memilih asal pembeli di layar bayar bila fitur ini dinyalakan di Pengaturan.',
   ),
+  '/laporan/jenis-pesanan': screen(
+    'Omzet per jenis pesanan',
+    'Lihat omzet makan di sini, bungkus, dan tiap aplikasi ojol.',
+    'Kasir memilih jenis pesanan di kasir bila Jenis pesanan menyala di Mode restoran.',
+  ),
   '/laporan/hasil-promosi': screen(
     'Hasil promosi',
     'Bandingkan omzet dan pesanan selama promo dengan hari sebelum promo.',
