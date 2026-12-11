@@ -36,7 +36,7 @@ NODE_ENV=development DATABASE_URL=... POS_SESSION_SECRET=... UMKMALL_WEB_URL=...
 | `POS_TRUSTED_PROXIES` | Number of proxy hops in front, for device-pairing limits |
 | `POS_STORAGE_DIR`, `PORT` | Image storage folder, port (default 3000) |
 | `AI_PROVIDER` | Asisten POS: `off` (default), `anthropic` (needs `ANTHROPIC_API_KEY`) or `router` (any OpenAI-compatible router: `AI_ROUTER_URL`, `AI_ROUTER_TOKEN`, `AI_ROUTER_MODEL_CHAT`/`_LIGHT`, `AI_ROUTER_PRICE_CHAT`/`_LIGHT`). Each provider keeps its own model and price variables, so a switch is one variable and a restart |
-| `AI_FREE_CREDITS_MONTHLY`, `AI_CREDIT_COST_MICRO_USD` | Optional: free credits per store month, and the model cost one credit covers |
+| `AI_FREE_CREDITS_MONTHLY`, `AI_CREDIT_COST_MICRO_USD` | Optional: free credits per store month (default 100), and the model or connector cost one credit covers (default 3000 = USD 0.003; must stay below the cheapest package's rupiah per credit) |
 | `AI_CREDIT_PAYMENT_METHOD`, `AI_CREDIT_PURCHASES_ENABLED` | Optional: buying credits through payment-api. Off outside development and test until the legal review (`fake_qris` is a boot error there) |
 | `COMPOSIO_API_KEY`, `COMPOSIO_BASE_URL`, `COMPOSIO_AUTH_CONFIGS`, `COMPOSIO_CALL_COST_MICRO_USD` | Optional: the assistant's connectors through Composio. Unset = the connectors show **Belum tersedia** |
 | `ASSISTANT_AUTO_INTERVAL_SECONDS` | Optional: how often Asisten otomatis makes due messages (default 300, 0 = off) |
