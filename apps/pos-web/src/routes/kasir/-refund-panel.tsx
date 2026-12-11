@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Alert, Badge, Button, Dialog, TextField } from '@umkmall/ui'
+import { Alert, Badge, Button, Dialog, TextField } from '@lapak/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { rupiah } from '@/components/pos-page'
 import { useIsOwner } from '@/components/shell'

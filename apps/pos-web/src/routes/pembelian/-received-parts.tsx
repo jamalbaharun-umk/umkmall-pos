@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, SegmentedControl, TextField } from '@umkmall/ui/primitives'
+import { Alert, Button, Dialog, SegmentedControl, TextField } from '@lapak/ui/primitives'
 import { useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'

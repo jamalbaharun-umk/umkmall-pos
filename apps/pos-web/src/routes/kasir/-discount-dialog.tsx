@@ -1,4 +1,4 @@
-import { Alert, Button, Dialog, SegmentedControl, Spinner, TextField } from '@umkmall/ui'
+import { Alert, Button, Dialog, SegmentedControl, Spinner, TextField } from '@lapak/ui'
 import { useCallback, useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/components/pos-page'

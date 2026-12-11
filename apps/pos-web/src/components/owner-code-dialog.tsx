@@ -1,4 +1,4 @@
-import { Button, Dialog, OtpInput, TextField } from '@umkmall/ui/primitives'
+import { Button, Dialog, OtpInput, TextField } from '@lapak/ui/primitives'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { showError } from '@/lib/feedback'

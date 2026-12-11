@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Dialog, TextField } from '@umkmall/ui/primitives'
+import { Alert, Badge, Button, Dialog, TextField } from '@lapak/ui/primitives'
 import { Link, createFileRoute, getRouteApi, useNavigate, useRouter } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 import { useConfirm } from '@/components/confirm'

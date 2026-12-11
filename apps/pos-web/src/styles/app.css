@@ -1,7 +1,7 @@
 /*
- * Copied verbatim from UMKMall apps/admin-dashboard/src/styles/app.css (monorepo commit 2f46a4230) so the POS uses
- * the admin dashboard theme and the vendored @umkmall/ui (packages/ui). Owner decision 2026-11-17 (UMK-1924).
- * Keep it in step with the admin file until @umkmall/ui is published as a package.
+ * Started as a copy of UMKMall apps/admin-dashboard/src/styles/app.css (monorepo commit 2f46a4230, owner decision
+ * 2026-11-17). Since design 80 (owner 2026-12-11) the POS has its own design system, Lapak (`@lapak/ui`,
+ * packages/lapak-ui): its tokens load after the library's and set every colour; the roles below point at them.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -14,9 +14,12 @@
  */
 @import "@umkmall/ui/tokens.css";
 @import "@umkmall/ui/theme.v4.css";
+@import "@lapak/ui/tokens.css";
 @import "./illustration.css";
 @source "../../../../packages/ui/src";
 @source "../../../../node_modules/@umkmall/ui/src";
+@source "../../../../packages/lapak-ui/src";
+@source "../../../../node_modules/@lapak/ui/src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -42,39 +45,40 @@ html, body {
 }
 
 :root {
-  --background: oklch(1.0000 0 0);
-  --foreground: oklch(0.2435 0 0);
-  --card: oklch(1.0000 0 0);
-  --card-foreground: oklch(0.2435 0 0);
-  --popover: oklch(1.0000 0 0);
-  --popover-foreground: oklch(0.2435 0 0);
-  --primary: oklch(0.5850 0.2350 262.0000);
-  --primary-foreground: oklch(1.0000 0 0);
-  --secondary: oklch(0.9400 0.0500 255.0000);
-  --secondary-foreground: oklch(0.4000 0.1200 262.0000);
-  --muted: oklch(0.9521 0.0100 250.0000);
-  --muted-foreground: oklch(0.5032 0 0);
-  --accent: oklch(0.9500 0.0350 258.0000);
-  --accent-foreground: oklch(0.2435 0 0);
-  --destructive: oklch(0.6271 0.1936 33.3390);
-  --destructive-foreground: oklch(1.0000 0 0);
-  --border: oklch(0.9200 0.0150 250.0000);
-  --input: oklch(0.9200 0.0150 250.0000);
-  --ring: oklch(0.5850 0.2350 262.0000);
-  --chart-1: oklch(0.5850 0.2350 262.0000);
-  --chart-2: oklch(0.6500 0.2000 245.0000);
-  --chart-3: oklch(0.7200 0.1600 230.0000);
-  --chart-4: oklch(0.7800 0.1200 255.0000);
-  --chart-5: oklch(0.4800 0.2100 270.0000);
+  /* design 80: every colour role reads a Lapak token (packages/lapak-ui/tokens.css), so a palette change is made there */
+  --background: rgb(var(--lapak-page));
+  --foreground: rgb(var(--text-default-primary));
+  --card: rgb(var(--surface-default-primary));
+  --card-foreground: rgb(var(--text-default-primary));
+  --popover: rgb(var(--surface-default-primary));
+  --popover-foreground: rgb(var(--text-default-primary));
+  --primary: rgb(var(--surface-default-brand));
+  --primary-foreground: rgb(var(--lapak-on-brand));
+  --secondary: rgb(var(--surface-weak-brand));
+  --secondary-foreground: rgb(var(--text-active-brand));
+  --muted: rgb(var(--surface-default-secondary));
+  --muted-foreground: rgb(var(--text-default-secondary));
+  --accent: rgb(var(--surface-weak-brand));
+  --accent-foreground: rgb(var(--text-default-primary));
+  --destructive: rgb(var(--surface-default-error));
+  --destructive-foreground: rgb(var(--text-default-invert));
+  --border: rgb(var(--border-default-primary));
+  --input: rgb(var(--border-default-primary));
+  --ring: rgb(var(--border-focus-brand));
+  --chart-1: rgb(var(--brand-b400));
+  --chart-2: rgb(var(--brand-b600));
+  --chart-3: rgb(var(--brand-b300));
+  --chart-4: rgb(var(--neutral-n100));
+  --chart-5: rgb(var(--brand-b500));
   --radius: 0.75rem;
-  --sidebar: oklch(1.0000 0 0);
-  --sidebar-foreground: oklch(0.3500 0.0300 262.0000);
-  --sidebar-primary: oklch(0.5850 0.2350 262.0000);
-  --sidebar-primary-foreground: oklch(1.0000 0 0);
-  --sidebar-accent: oklch(0.9500 0.0300 250.0000);
-  --sidebar-accent-foreground: oklch(0.3500 0.1200 262.0000);
-  --sidebar-border: oklch(0.9200 0.0200 250.0000);
-  --sidebar-ring: oklch(0.5850 0.2350 262.0000);
+  --sidebar: rgb(var(--surface-default-primary));
+  --sidebar-foreground: rgb(var(--text-default-primary));
+  --sidebar-primary: rgb(var(--surface-default-brand));
+  --sidebar-primary-foreground: rgb(var(--lapak-on-brand));
+  --sidebar-accent: rgb(var(--surface-weak-brand));
+  --sidebar-accent-foreground: rgb(var(--text-active-brand));
+  --sidebar-border: rgb(var(--border-default-primary));
+  --sidebar-ring: rgb(var(--border-focus-brand));
   --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
   --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -228,9 +232,9 @@ html, body {
   }
 }
 
-/* Glassmorphism dashboard background */
+/* The page behind the sidebar and the cards: Lapak's pale purple, so white cards stand out from it (design 80). */
 [data-slot="sidebar-wrapper"] {
-  background: oklch(1.0000 0 0);
+  background: rgb(var(--lapak-page));
 }
 
 .dark [data-slot="sidebar-wrapper"] {
@@ -318,22 +322,6 @@ html, body {
 :is(button, a)[class*="inline-flex"][class*="rounded-full"][class*="duration-150"]:is([class*="px-8"], [class*="px-10"]) {
   height: 44px;
   padding-block: 0;
-}
-
-/*
- * POS only, not in the admin copy: text inks that pass WCAG AA (4.5:1) on white, the #f6f6f6 page and the tinted
- * badge backgrounds. The library's secondary #93a2b0 reads 2.6:1 on white, success #0ea06e 3.2:1 on its badge and
- * warning #f59e0b 2.0:1 on its badge, white on the success surface 3.4:1; cashiers read these labels in a bright shop.
- */
-:root {
-  --text-default-secondary: 91 111 131;
-  --text-hover-secondary: 49 77 105;
-  --text-default-success: 8 118 96;
-  --text-default-warning: 150 95 5;
-  /* the success toast and banners carry white text: #0ea06e under it is 3.4:1 */
-  --surface-default-success: 8 118 96;
-  /* brand blue as text (links, "? Panduan", the active menu item): #0074e7 is 4.2:1 on the page, this is 5.1:1 */
-  --text-default-brand: 0 103 206;
 }
 
 /*

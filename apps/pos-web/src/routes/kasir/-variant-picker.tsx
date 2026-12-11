@@ -1,4 +1,4 @@
-import { Button, Chip, Dialog, Icon, Skeleton } from '@umkmall/ui/primitives'
+import { Button, Chip, Dialog, Icon, Skeleton } from '@lapak/ui/primitives'
 import { useEffect, useMemo, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { rupiah } from '@/lib/rupiah'

@@ -1,7 +1,7 @@
 import { costText, qtyText } from './-received'
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
-import { Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
+import { Badge, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@lapak/ui'
 import { useState } from 'react'
 import { act, formatDate, LoadError, Page, Pending, rupiah, useConfirm } from '@/components/pos-page'
 import { useCan } from '@/components/shell'

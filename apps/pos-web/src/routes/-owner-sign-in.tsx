@@ -1,5 +1,5 @@
-import { Alert, Button, CheckBox, Dialog, Icon, OtpInput, TextField } from '@umkmall/ui/primitives'
-import { Card } from '@umkmall/ui/compositions'
+import { Alert, Button, CheckBox, Dialog, Icon, OtpInput, TextField } from '@lapak/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
 import { useEffect, useState, type FormEvent } from 'react'
 import { showError } from '@/lib/feedback'
 import { forgetTillCopy } from '@/lib/offline-shell'

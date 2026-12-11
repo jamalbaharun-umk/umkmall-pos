@@ -1,4 +1,4 @@
-import { Button, Dialog } from '@umkmall/ui'
+import { Button, Dialog } from '@lapak/ui'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { ErrorText } from '@/components/pos-page'

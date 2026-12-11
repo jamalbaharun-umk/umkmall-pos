@@ -13,7 +13,7 @@ import {
   StatTile,
   Button,
   type ChartState,
-} from '@umkmall/ui/primitives'
+} from '@lapak/ui/primitives'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { showError } from '@/lib/feedback'
 import { useCan } from '@/components/shell'

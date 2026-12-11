@@ -1,4 +1,4 @@
-import { Alert, SegmentedControl } from '@umkmall/ui/primitives'
+import { Alert, SegmentedControl } from '@lapak/ui/primitives'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { OfflineNotice } from '@/components/offline-notice'
 import { looksOffline } from '@/lib/offline-error'

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
+import { Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@lapak/ui'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { ListPager } from '@/components/list-pager'
 import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'

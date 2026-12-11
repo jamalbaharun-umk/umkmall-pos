@@ -1,4 +1,4 @@
-import { Badge, Icon } from '@umkmall/ui'
+import { Badge, Icon } from '@lapak/ui'
 import { rupiah } from '@/components/pos-page'
 import type { Tile } from './-variant-tiles'
 

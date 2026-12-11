@@ -1,6 +1,6 @@
 import { HeadContent, Outlet, Scripts, createRootRoute, redirect, useMatches, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { Toaster } from '@umkmall/ui/primitives'
+import { Toaster } from '@lapak/ui/primitives'
 import { useEffect, useState, type ReactNode } from 'react'
 import { FeedbackHost } from '@/components/feedback-host'
 import { Empty, Page } from '@/components/page'

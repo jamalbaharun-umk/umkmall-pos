@@ -20,7 +20,7 @@ import {
   TableRow,
   Text,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useEffect, useMemo, useState, type FormEvent, useRef } from 'react'
 import {
   act,

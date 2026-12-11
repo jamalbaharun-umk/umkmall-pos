@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@umkmall/ui'
+import { Badge, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@lapak/ui'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'
 import { Empty, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { ListPager } from '@/components/list-pager'

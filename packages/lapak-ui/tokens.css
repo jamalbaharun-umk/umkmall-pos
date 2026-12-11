@@ -1,0 +1,278 @@
+/*
+ * Lapak tokens (design 80 "Lapak", v5, owner-approved 2026-12-11).
+ *
+ * Loaded after `@umkmall/ui/tokens.css`. It changes no component: it gives the library's own channel variables
+ * (`--brand-b400`, `--text-default-brand`, ...) the Lapak values, so every @umkmall/ui component, the charts and the
+ * design 79 illustrations take the new colours with no edit to packages/ui.
+ *
+ * Two layers, as in the library: the palette (below) holds the colours; every role (text, icon, surface, border,
+ * callout) points at a palette step with var(), so a palette change is made once. Values are "R G B" channels, read
+ * as rgb(var(--x)) or rgb(var(--x) / <alpha>).
+ *
+ * Palette (light): purple #6C3BE2 for buttons and links, deep purple #3B1D9B for text on purple tints, bright purple
+ * #8B67EC for large fields and drawings only (never under text), yellow #FFC400 for the one highlight a screen may
+ * carry, leaf green / amber / red for status, always with a word. Every text pair is >= 4.5:1, checked by
+ * src/tokens.test.ts. Dark values ship with the theme picker (a later stage), not here.
+ */
+:root {
+  /* purple: b400 is the brand; b600 the deep ink; b300 the bright field; b10 the tint behind a chosen card */
+  --brand-b600: 59 29 155;
+  --brand-b500: 85 48 196;
+  --brand-b400: 108 59 226;
+  --brand-b300: 139 103 236;
+  --brand-b200: 183 156 255;
+  --brand-b100: 214 199 255;
+  --brand-b10: 238 232 253;
+  --brand-b10-pct: 108 59 226;
+
+  /* purple-grey neutrals: n400 the ink, n300 / n200 the second text, n30 the card line, n20 the page */
+  --neutral-n999: 0 0 0;
+  --neutral-n600: 18 14 34;
+  --neutral-n500: 22 17 41;
+  --neutral-n400: 26 21 48;
+  --neutral-n300: 82 80 106;
+  --neutral-n200: 98 95 122;
+  --neutral-n100: 138 131 160;
+  --neutral-n40: 205 199 226;
+  --neutral-n30: 226 221 243;
+  --neutral-n20: 247 245 252;
+  --neutral-n10: 252 251 255;
+  --neutral-n0: 255 255 255;
+
+  /* status: red "Perlu diperbaiki" */
+  --red-r600: 120 20 13;
+  --red-r500: 158 29 19;
+  --red-r450: 196 36 24;
+  --red-r400: 196 36 24;
+  --red-r300: 224 75 63;
+  --red-r200: 255 138 128;
+  --red-r100: 255 190 184;
+  --red-r10: 255 237 235;
+  --red-r10-pct: 196 36 24;
+
+  /* status: dark leaf green "Sehat", far from the purple and from ride-hailing green */
+  --green-g600: 15 77 30;
+  --green-g500: 27 107 42;
+  --green-g400: 33 128 52;
+  --green-g300: 76 175 92;
+  --green-g200: 111 209 123;
+  --green-g100: 178 230 185;
+  --green-g10: 227 245 230;
+  --green-g10-pct: 27 107 42;
+
+  /* status: amber "Perlu perhatian" (y500 / y600 carry text); y400 is the highlight yellow, never under white */
+  --yellow-y600: 122 70 0;
+  --yellow-y500: 154 88 0;
+  --yellow-y400: 255 196 0;
+  --yellow-y300: 255 210 63;
+  --yellow-y200: 255 220 120;
+  --yellow-y100: 255 232 160;
+  --yellow-y10: 255 243 214;
+  --yellow-y10-pct: 154 88 0;
+
+  /* Lapak's own roles, which the library has no name for */
+  --lapak-on-brand: var(--neutral-n0);
+  --lapak-accent: var(--yellow-y400);
+  --lapak-accent-soft: var(--yellow-y10);
+  --lapak-on-accent: var(--neutral-n400);
+  --lapak-field: var(--brand-b300);
+  --lapak-pill: var(--brand-b600);
+  --lapak-page: var(--neutral-n20);
+
+  /* roles of @umkmall/ui, each pointing at a palette step */
+  --text-default-primary: var(--neutral-n400);
+  --text-default-secondary: var(--neutral-n200);
+  --text-default-invert: var(--neutral-n0);
+  --text-default-brand: var(--brand-b400);
+  --text-default-success: var(--green-g500);
+  --text-default-error: var(--red-r450);
+  --text-default-warning: var(--yellow-y500);
+  --text-default-muted: var(--neutral-n300);
+  --text-hover-primary: var(--neutral-n500);
+  --text-hover-secondary: var(--neutral-n300);
+  --text-hover-invert: var(--neutral-n20);
+  --text-hover-brand: var(--brand-b500);
+  --text-hover-success: var(--green-g500);
+  --text-hover-error: var(--red-r500);
+  --text-hover-warning: var(--yellow-y500);
+  --text-active-primary: var(--neutral-n600);
+  --text-active-secondary: var(--neutral-n300);
+  --text-active-invert: var(--neutral-n30);
+  --text-active-brand: var(--brand-b600);
+  --text-active-success: var(--green-g600);
+  --text-active-error: var(--red-r600);
+  --text-active-warning: var(--yellow-y600);
+  --text-focus-primary: var(--neutral-n400);
+  --text-focus-invert: var(--neutral-n0);
+  --text-focus-brand: var(--brand-b400);
+  --text-focus-success: var(--green-g500);
+  --text-focus-error: var(--red-r450);
+  --text-focus-warning: var(--yellow-y500);
+  --text-disable-primary: var(--neutral-n40);
+  --text-disable-brand: var(--brand-b100);
+  --text-disable-success: var(--green-g100);
+  --text-disable-error: var(--red-r100);
+  --text-disable-warning: var(--yellow-y100);
+  --text-disable-invert: var(--neutral-n300);
+  --text-chip-free: var(--green-g600);
+  --text-tile-blue: var(--brand-b400);
+  --text-tile-green: var(--green-g400);
+  --text-tile-red: var(--red-r450);
+  --text-tile-purple: var(--brand-b600);
+  --text-tile-neutral: var(--neutral-n600);
+  --icon-default-primary: var(--neutral-n400);
+  --icon-default-secondary: var(--neutral-n200);
+  --icon-default-invert: var(--neutral-n0);
+  --icon-default-brand: var(--brand-b400);
+  --icon-default-success: var(--green-g400);
+  --icon-default-error: var(--red-r450);
+  --icon-default-warning: var(--yellow-y500);
+  --icon-hover-primary: var(--neutral-n500);
+  --icon-hover-secondary: var(--neutral-n200);
+  --icon-hover-invert: var(--neutral-n20);
+  --icon-hover-brand: var(--brand-b500);
+  --icon-hover-success: var(--green-g500);
+  --icon-hover-error: var(--red-r500);
+  --icon-hover-warning: var(--yellow-y500);
+  --icon-active-primary: var(--neutral-n600);
+  --icon-active-secondary: var(--neutral-n300);
+  --icon-active-invert: var(--neutral-n30);
+  --icon-active-brand: var(--brand-b600);
+  --icon-active-success: var(--green-g600);
+  --icon-active-error: var(--red-r600);
+  --icon-active-warning: var(--yellow-y600);
+  --icon-focus-primary: var(--neutral-n400);
+  --icon-focus-invert: var(--neutral-n0);
+  --icon-focus-brand: var(--brand-b400);
+  --icon-focus-success: var(--green-g400);
+  --icon-focus-error: var(--red-r450);
+  --icon-focus-warning: var(--yellow-y500);
+  --icon-disable-primary: var(--neutral-n40);
+  --icon-disable-brand: var(--brand-b100);
+  --icon-disable-success: var(--green-g100);
+  --icon-disable-error: var(--red-r100);
+  --icon-disable-warning: var(--yellow-y100);
+  --icon-disable-invert: var(--neutral-n300);
+  --icon-tile-blue: var(--brand-b400);
+  --icon-tile-green: var(--green-g400);
+  --icon-tile-red: var(--red-r450);
+  --icon-tile-purple: var(--brand-b600);
+  --icon-tile-neutral: var(--neutral-n600);
+  --surface-default-primary: var(--neutral-n0);
+  --surface-default-secondary: var(--neutral-n20);
+  --surface-default-invert: var(--neutral-n999);
+  --surface-default-brand: var(--brand-b400);
+  --surface-default-success: var(--green-g500);
+  --surface-default-error: var(--red-r400);
+  --surface-default-warning: var(--yellow-y500);
+  --surface-default-overlay: var(--neutral-n400);
+  --surface-hover-primary: var(--brand-b10);
+  --surface-hover-secondary: var(--neutral-n30);
+  --surface-hover-invert: var(--neutral-n600);
+  --surface-hover-brand: var(--brand-b500);
+  --surface-hover-success: var(--green-g500);
+  --surface-hover-error: var(--red-r500);
+  --surface-hover-warning: var(--yellow-y500);
+  --surface-active-primary: var(--neutral-n30);
+  --surface-active-brand: var(--brand-b600);
+  --surface-active-success: var(--green-g600);
+  --surface-active-error: var(--red-r600);
+  --surface-active-warning: var(--yellow-y600);
+  --surface-focus-brand: var(--brand-b400);
+  --surface-focus-success: var(--green-g500);
+  --surface-focus-error: var(--red-r400);
+  --surface-focus-warning: var(--yellow-y500);
+  --surface-disable-primary: var(--neutral-n30);
+  --surface-disable-brand: var(--brand-b100);
+  --surface-disable-success: var(--green-g100);
+  --surface-disable-error: var(--red-r100);
+  --surface-disable-warning: var(--yellow-y100);
+  --surface-disable-invert: var(--neutral-n500);
+  --surface-weak-brand: var(--brand-b10);
+  --surface-weak-error: var(--red-r10);
+  --surface-weak-success: var(--green-g10);
+  --surface-weak-warning: var(--yellow-y10);
+  --surface-weak-neutral: var(--neutral-n20);
+  --surface-gradient-brand-start: var(--brand-b400);
+  --surface-gradient-brand-end: var(--brand-b600);
+  --surface-gradient-green-start: var(--green-g400);
+  --surface-gradient-green-end: var(--green-g500);
+  --surface-gradient-red-start: var(--red-r400);
+  --surface-gradient-red-end: var(--red-r500);
+  --surface-gradient-yellow-start: var(--yellow-y400);
+  --surface-gradient-yellow-end: var(--yellow-y500);
+  --surface-gradient-callout-start: var(--brand-b400);
+  --surface-gradient-callout-end: var(--brand-b600);
+  --surface-glass-strong: var(--neutral-n0);
+  --surface-tile-blue: var(--brand-b10);
+  --surface-tile-green: var(--green-g10);
+  --surface-tile-yellow: var(--yellow-y10);
+  --surface-tile-red: var(--red-r10);
+  --surface-tile-purple: var(--brand-b10);
+  --surface-tile-neutral: var(--neutral-n20);
+  --surface-chip-price: var(--yellow-y10);
+  --surface-chip-free: var(--green-g10);
+  --surface-badge-promo: var(--red-r400);
+  --surface-hover-neutral: var(--neutral-n20);
+  --surface-selected-hover: var(--brand-b10);
+  --surface-default-subtle: var(--neutral-n10);
+  --border-default-primary: var(--neutral-n30);
+  --border-default-invert: var(--neutral-n40);
+  --border-default-brand: var(--brand-b400);
+  --border-default-success: var(--green-g400);
+  --border-default-error: var(--red-r400);
+  --border-default-warning: var(--yellow-y500);
+  --border-default-black: var(--neutral-n400);
+  --border-default-light: var(--neutral-n0);
+  --border-hover-primary: var(--neutral-n40);
+  --border-hover-brand: var(--brand-b500);
+  --border-hover-success: var(--green-g500);
+  --border-hover-error: var(--red-r500);
+  --border-hover-warning: var(--yellow-y500);
+  --border-hover-invert: var(--neutral-n500);
+  --border-hover-light: var(--neutral-n20);
+  --border-active-primary: var(--neutral-n100);
+  --border-active-brand: var(--brand-b600);
+  --border-active-success: var(--green-g600);
+  --border-active-error: var(--red-r600);
+  --border-active-warning: var(--yellow-y600);
+  --border-active-invert: var(--neutral-n600);
+  --border-active-light: var(--neutral-n30);
+  --border-focus-brand: var(--brand-b400);
+  --border-focus-success: var(--green-g400);
+  --border-focus-error: var(--red-r400);
+  --border-focus-warning: var(--yellow-y500);
+  --border-disable-primary: var(--neutral-n40);
+  --border-disable-brand: var(--brand-b100);
+  --border-disable-success: var(--green-g100);
+  --border-disable-error: var(--red-r100);
+  --border-disable-warning: var(--yellow-y100);
+  --border-disable-invert: var(--neutral-n300);
+  --border-glass-default: var(--neutral-n0);
+  --callout-default-surface: var(--brand-b10);
+  --callout-default-border: var(--brand-b400);
+  --callout-default-text: var(--brand-b600);
+  --callout-coach-surface: var(--green-g10);
+  --callout-coach-border: var(--green-g500);
+  --callout-coach-text: var(--green-g500);
+  --callout-good-surface: var(--green-g10);
+  --callout-good-border: var(--green-g500);
+  --callout-good-text: var(--neutral-n400);
+  --callout-warn-surface: var(--yellow-y10);
+  --callout-warn-border: var(--yellow-y500);
+  --callout-warn-text: var(--neutral-n400);
+  --callout-neg-surface: var(--red-r10);
+  --callout-neg-border: var(--red-r400);
+  --callout-neg-text: var(--neutral-n400);
+  --focus-halo: var(--brand-b100);
+}
+
+/*
+ * Charts: series 3 and 4 are the bright purple and the purple grey (design 80 picture 2), so every bar keeps 3.6:1 or
+ * more on white. Series 3 and 4 are close in colour, so every bar carries its number (the chart rule already says so).
+ * `:root .ds-chart` outranks the library's own `.ds-chart` rule.
+ */
+:root .ds-chart {
+  --ds-chart-3: var(--brand-b300);
+  --ds-chart-4: var(--neutral-n100);
+}

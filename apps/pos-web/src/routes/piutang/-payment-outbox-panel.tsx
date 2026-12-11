@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Alert, Button } from '@umkmall/ui'
+import { Alert, Button } from '@lapak/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useActorId } from '@/components/shell'
 import { notifySuccess } from '@/lib/feedback'

@@ -35,11 +35,11 @@ npm run typecheck -w pos-web && npm test -w pos-web && npm run build -w pos-web
 | `src/components/` | App shell, page layout, confirm and feedback dialogs |
 | `src/lib/feedback.ts` | Success toast or error dialog for every action |
 | `src/lib/api.server.ts` | Server-side calls to pos-api |
-| `src/styles/app.css` | The UMKMall admin theme |
+| `src/styles/app.css` | Tailwind setup; its colour roles point at the Lapak tokens |
 
 ## Rules
 
-- Use only `@umkmall/ui` components and the admin theme.
+- Use only `@lapak/ui` (components and tokens); never import `@umkmall/ui` directly.
 - Every action ends in a success toast or a clear error dialog.
 - Every screen has loading, empty and error states, on desktop and phone widths.
 - A new screen adds one line to `src/nav.ts`.

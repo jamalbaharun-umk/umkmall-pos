@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { Card } from '@umkmall/ui'
-import { Icon } from '@umkmall/ui/primitives'
+import { Card } from '@lapak/ui'
+import { Icon } from '@lapak/ui/primitives'
 import type { ReactNode } from 'react'
 
 // UMK-2159/2160, design 58: a wide table is a list of cards on a phone. The two or three values a decision needs sit

@@ -1,4 +1,4 @@
-import { Button, CoachMark } from '@umkmall/ui/primitives'
+import { Button, CoachMark } from '@lapak/ui/primitives'
 import { useLocation } from '@tanstack/react-router'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { Alert, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@umkmall/ui'
+import { Alert, Button, Card, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, Text } from '@lapak/ui'
 import { act, formatDate, LoadError, Page, Pending, useConfirm } from '@/components/pos-page'
 import { useCan } from '@/components/shell'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'

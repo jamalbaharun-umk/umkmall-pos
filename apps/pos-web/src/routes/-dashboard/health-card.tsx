@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { Card } from '@umkmall/ui/compositions'
-import { Alert, Badge, Button, Skeleton } from '@umkmall/ui/primitives'
+import { Card } from '@lapak/ui/compositions'
+import { Alert, Badge, Button, Skeleton } from '@lapak/ui/primitives'
 import { ActionRow } from '@/components/action-row'
 import { countLine, headline, historyText, periodText, STATUS_TONE, worstMetric } from '@/lib/business-health'
 import { MetricAction } from '../kesehatan-usaha/-metric-action'

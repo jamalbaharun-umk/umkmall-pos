@@ -1,5 +1,5 @@
-import { Dialog } from '@umkmall/ui'
-import { Alert, Button, Skeleton, Switch } from '@umkmall/ui/primitives'
+import { Dialog } from '@lapak/ui'
+import { Alert, Button, Skeleton, Switch } from '@lapak/ui/primitives'
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ActionRow } from '@/components/action-row'

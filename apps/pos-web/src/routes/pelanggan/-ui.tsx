@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { ListPager } from '@/components/list-pager'

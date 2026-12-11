@@ -1,5 +1,5 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
-import { Alert, Badge, Button, Card, Dialog, Icon, SegmentedControl, Spinner, Text, TextField } from '@umkmall/ui'
+import { Alert, Badge, Button, Card, Dialog, Icon, SegmentedControl, Spinner, Text, TextField } from '@lapak/ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { GuideButton } from '@/components/guide'

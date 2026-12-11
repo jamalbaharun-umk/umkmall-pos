@@ -1,4 +1,4 @@
-import { formatRupiah, type StatDelta } from '@umkmall/ui/primitives'
+import { formatRupiah, type StatDelta } from '@lapak/ui/primitives'
 
 // Pure wording of the dashboard widgets (design feature 35). pos-api computes every figure (sums, averages, percent
 // changes, order); these only choose words and labels, and cap a list for the card.

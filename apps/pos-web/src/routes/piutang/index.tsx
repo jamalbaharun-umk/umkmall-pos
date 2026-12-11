@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { CardList, MobileCard, WideTable } from '@/components/mobile-cards'

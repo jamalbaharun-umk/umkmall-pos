@@ -14,7 +14,7 @@ import {
   TableRow,
   Text,
   TextField,
-} from '@umkmall/ui'
+} from '@lapak/ui'
 import { useMemo, useState, type FormEvent, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import {

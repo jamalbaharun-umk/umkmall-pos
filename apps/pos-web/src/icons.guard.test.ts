@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Guard for the owner's UI rule: icons come from `@umkmall/ui` (`Icon`), never straight from `lucide-react`.
+ * Guard for the owner's UI rule: icons come from `@lapak/ui` (`Icon`, from @umkmall/ui), never straight from `lucide-react`.
  * pos-web has no ESLint, so this test plays `no-restricted-imports`. A file listed below still uses an icon the
  * library does not have yet; the list only shrinks, and a file leaves it once the library ships its icon.
  */
@@ -25,10 +25,10 @@ function files(dir: string): string[] {
 
 export const importsLucide = (src: string) => /from\s+['"]lucide-react['"]/.test(src)
 
-describe('icons come from @umkmall/ui', () => {
+describe('icons come from @lapak/ui', () => {
   it('spots a lucide-react import', () => {
     expect(importsLucide(`import { X } from 'lucide-react'`)).toBe(true)
-    expect(importsLucide(`import { Icon } from '@umkmall/ui/primitives'`)).toBe(false)
+    expect(importsLucide(`import { Icon } from '@lapak/ui/primitives'`)).toBe(false)
   })
 
   it('no file imports lucide-react except those waiting for a library icon', () => {

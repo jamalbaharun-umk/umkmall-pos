@@ -1,4 +1,4 @@
-import { toast } from '@umkmall/ui/primitives'
+import { toast } from '@lapak/ui/primitives'
 import { describeError, type ErrorDescription } from './describe-error'
 
 // The one way a screen tells the user how an action went (guideline "Panduan Dasar UI POS", section 2):

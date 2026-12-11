@@ -1,4 +1,4 @@
-import { formatRupiah } from '@umkmall/ui/primitives'
+import { formatRupiah } from '@lapak/ui/primitives'
 import type { BarsVisual } from './-visuals'
 
 // "Penjualan dan pengeluaran" (design feature 37). pos-api sends the buckets, the totals and the change; these helpers

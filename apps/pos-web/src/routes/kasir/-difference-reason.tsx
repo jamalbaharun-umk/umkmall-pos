@@ -1,4 +1,4 @@
-import { Chip, TextField } from '@umkmall/ui/primitives'
+import { Chip, TextField } from '@lapak/ui/primitives'
 
 // Why the drawer count differs from the expected cash. The codes are pos-api's (`shifts/difference-reasons.ts`).
 export const DIFFERENCE_REASONS = [

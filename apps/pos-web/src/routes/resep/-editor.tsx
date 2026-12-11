@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Alert, Button, Icon, SegmentedControl, Select, Switch, TextField } from '@umkmall/ui'
+import { Alert, Button, Icon, SegmentedControl, Select, Switch, TextField } from '@lapak/ui'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { Panel } from '@/components/page'

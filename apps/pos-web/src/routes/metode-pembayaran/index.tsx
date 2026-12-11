@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Alert, Badge, Button, Dialog } from '@umkmall/ui'
+import { Alert, Badge, Button, Dialog } from '@lapak/ui'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { gatewayLabel } from '../kasir/-online'
