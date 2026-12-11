@@ -105,7 +105,7 @@ function CloseShiftPage() {
             </Button>
           </>
         ) : !shift ? (
-          <Empty
+          <Empty kind="shop" still
             title="Kasir belum dibuka"
             action={
               <Button width="auto" asChild>

@@ -30,7 +30,7 @@ function ManageVariants() {
           {canEdit && '. Ketuk baris untuk mengubah harga atau stok.'}
         </p>
         {group.variants.length === 0 ? (
-          <Empty title="Belum ada varian">Produk ini dijual tanpa ukuran atau warna.</Empty>
+          <Empty kind="box" title="Belum ada varian">Produk ini dijual tanpa ukuran atau warna.</Empty>
         ) : (
           <ul className="flex flex-col divide-y divide-default-primary rounded-xl border border-default-primary">
             {group.variants.map((v) => (

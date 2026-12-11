@@ -26,7 +26,7 @@ function DepositsPage() {
     >
       <Card variant="outlined" padding="none" className="overflow-hidden">
         {list.total === 0 ? (
-          <Empty
+          <Empty kind="receipt"
             title="Belum ada setoran penagih"
             hint="Setoran yang diterima dari penagih akan muncul di sini, lengkap dengan siapa yang menyerahkan dan menerima."
           />

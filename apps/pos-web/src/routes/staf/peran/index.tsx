@@ -49,7 +49,7 @@ function RolesPage() {
           </div>
         </div>
         {found.length === 0 ? (
-          <Empty title={q ? 'Peran tidak ditemukan' : 'Belum ada peran'}>
+          <Empty kind={q ? 'search' : 'people'} title={q ? 'Peran tidak ditemukan' : 'Belum ada peran'}>
             {q ? 'Coba kata kunci lain.' : 'Buat peran lalu pilih izinnya.'}
           </Empty>
         ) : (

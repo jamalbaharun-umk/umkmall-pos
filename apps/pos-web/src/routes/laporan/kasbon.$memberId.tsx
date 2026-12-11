@@ -34,7 +34,7 @@ function CustomerPage() {
     return (
       <Page title="Pelanggan" crumbs={crumbs('Pelanggan')}>
         <Panel>
-          <Empty
+          <Empty kind="search"
             title="Pelanggan tidak ditemukan"
             action={
               <Button asChild type="outline" color="primary" size="small" width="auto">
@@ -57,7 +57,7 @@ function CustomerPage() {
       </Card>
       {d.receivables.length === 0 ? (
         <Panel>
-          <Empty
+          <Empty kind="success"
             title="Tidak ada kasbon yang belum lunas"
             action={
               <Button asChild type="outline" color="primary" size="small" width="auto">

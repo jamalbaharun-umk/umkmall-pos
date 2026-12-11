@@ -5,6 +5,7 @@ import { looksOffline } from '@/lib/offline-error'
 import { REPORT_FORBIDDEN } from '../laporan/-api'
 import { REPORT_OFFLINE } from '../laporan/-offline'
 import { ReportError, ReportLayout } from '../laporan/-ui'
+import { LoadingNote } from '@/components/illustration'
 
 const TITLE = 'Kesehatan usaha'
 
@@ -12,7 +13,8 @@ const TITLE = 'Kesehatan usaha'
 export function HealthPending() {
   return (
     <ReportLayout title={TITLE}>
-      <div role="status" aria-label="Memuat rapor" className="flex flex-col gap-4">
+      <div role="status" className="flex flex-col gap-4">
+        <LoadingNote label="Menyiapkan rapor" />
         <Skeleton className="h-11 w-72 max-w-full" />
         <Skeleton className="h-40 w-full" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -37,7 +39,7 @@ export function HealthError({ message, error }: { message?: string; error?: unkn
   return (
     <ReportLayout title={TITLE}>
       <Panel>
-        <Empty
+        <Empty kind="error"
           title="Rapor belum bisa dimuat"
           action={
             <>

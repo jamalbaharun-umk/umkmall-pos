@@ -96,7 +96,7 @@ function QuickStartPanel({ products }: { products: number }) {
     <>
       <Panel>
         {products === 0 ? (
-          <Empty
+          <Empty kind="box"
             title="Belum ada produk"
             action={
               canEdit && (

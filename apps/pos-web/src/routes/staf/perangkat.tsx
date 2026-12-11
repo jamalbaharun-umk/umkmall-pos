@@ -150,7 +150,7 @@ function DevicesPage() {
           </ol>
         </div>
         {devices.length === 0 ? (
-          <Empty
+          <Empty kind="sync"
             title="Belum ada perangkat kasir"
             action={
               <Button type="primary" color="primary" size="medium" width="auto" data-guide="pair-code" onClick={() => setPairOpen(true)}>
@@ -236,7 +236,7 @@ function DevicesPage() {
       <Panel>
         <h2 className="border-b border-border-light p-4 font-semibold text-default-primary">Kasir yang sedang masuk</h2>
         {sessions.length === 0 ? (
-          <Empty title="Tidak ada sesi kasir">Sesi muncul di sini saat kasir masuk dengan PIN.</Empty>
+          <Empty kind="people" title="Tidak ada sesi kasir">Sesi muncul di sini saat kasir masuk dengan PIN.</Empty>
         ) : (
           <>
           <CardList label="Kasir yang sedang masuk">

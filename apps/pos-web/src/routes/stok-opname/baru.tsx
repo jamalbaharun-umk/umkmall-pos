@@ -73,7 +73,7 @@ function NewOpnamePage() {
     return (
       <Page crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Buat' }]} title="Hitung stok baru">
         <Card variant="outlined">
-          <Empty
+          <Empty kind="lock"
             title="Anda tidak punya izin"
             hint="Hitung stok butuh izin Kelola pembelian. Minta pemilik toko menambahkannya ke peran Anda."
           />
@@ -85,7 +85,7 @@ function NewOpnamePage() {
     return (
       <Page crumbs={[{ label: 'Hitung stok', to: '/stok-opname' }, { label: 'Buat' }]} title="Hitung stok baru">
         <Card variant="outlined">
-          <Empty
+          <Empty kind="box"
             title="Belum ada produk berstok"
             hint="Tambahkan produk berjenis Barang di katalog dulu."
             action={

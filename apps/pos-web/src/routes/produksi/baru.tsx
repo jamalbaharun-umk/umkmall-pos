@@ -130,7 +130,7 @@ function NewRunPage() {
     return (
       <Page crumbs={[{ label: 'Produksi', to: '/produksi' }, { label: 'Baru' }]} title="Produksi baru">
         <Panel>
-          <Empty
+          <Empty kind="box"
             title="Belum ada resep"
             hint="Produksi memakai resep untuk tahu bahan yang keluar. Buat resep dulu."
             action={

@@ -141,10 +141,10 @@ function AgentScreen() {
           {status.status === 403 ? (
             // g67L-04: `data-forbidden` keeps the screen's guide from opening over the refusal.
             <div data-forbidden="">
-              <Empty title="Hanya pemilik toko yang bisa mengatur asisten" />
+              <Empty kind="lock" title="Hanya pemilik toko yang bisa mengatur asisten" />
             </div>
           ) : (
-            <Empty
+            <Empty kind="error"
               title="Status asisten belum bisa dimuat"
               action={
                 <Button type="outline" color="primary" width="auto" onClick={() => void router.invalidate()}>

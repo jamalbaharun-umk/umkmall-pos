@@ -86,9 +86,9 @@ function StaffPage() {
         </div>
         {found.length === 0 ? (
           q ? (
-            <Empty title="Staf tidak ditemukan">Coba kata kunci lain.</Empty>
+            <Empty kind="search" title="Staf tidak ditemukan">Coba kata kunci lain.</Empty>
           ) : (
-            <Empty
+            <Empty kind="people"
               title="Belum ada staf"
               action={
                 <Button asChild type="primary" color="primary" size="small" width="auto">

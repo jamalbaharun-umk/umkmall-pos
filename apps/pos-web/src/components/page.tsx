@@ -1,11 +1,12 @@
 import { Button, Icon, Skeleton } from '@umkmall/ui/primitives'
 import { Card } from '@umkmall/ui/compositions'
 import { Link, useRouter, useRouterState, type ErrorComponentProps } from '@tanstack/react-router'
-import { Inbox } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { actionRowClass } from '@/lib/action-row'
 import { isNotFoundError, parentPath } from '@/lib/not-found'
 import { looksOffline } from '@/lib/offline-error'
+import { isServerDown, SERVER_DOWN_RETRY_MS } from '@/lib/server-down'
+import { Illustration, StateView, useTakingLong, type IllustrationKind, type IllustrationSize } from './illustration'
 import { GuideButton } from './guide'
 import { OfflineNotice } from './offline-notice'
 import { useCan } from './shell'
@@ -73,26 +74,49 @@ export function Panel({ children, className = '' }: { children: ReactNode; class
   )
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+/**
+ * Design 79: an empty list or panel. `kind` is the illustration of the page x state matrix (box: products and stock,
+ * receipt: sales and money books, people: customers, kasbon and staff, search: a search or filter without a result).
+ */
+export function Empty({
+  kind,
+  title,
+  children,
+  action,
+  size,
+  still,
+}: {
+  kind: IllustrationKind
+  title: string
+  children?: ReactNode
+  action?: ReactNode
+  size?: IllustrationSize
+  still?: boolean
+}) {
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-default-secondary text-default-secondary">
-        <Inbox className="size-6" aria-hidden />
-      </span>
-      <p className="font-semibold text-default-primary">{title}</p>
-      {children && <div className="max-w-md text-sm text-default-secondary">{children}</div>}
-      {action && <div className={actionRowClass({ className: 'sm:w-auto sm:justify-center' })}>{action}</div>}
-    </div>
+    <StateView kind={kind} title={title} action={action} size={size} still={still}>
+      {children}
+    </StateView>
   )
 }
 
-/** Loading state shared by every screen: a page-shaped skeleton. */
+/**
+ * Loading state shared by every screen (design 79): the warung with hopping coins and a short line. The router shows
+ * it only after 0.3 s and keeps it 0.6 s (router.tsx). After 8 s the words say the signal is slow and the data is safe.
+ */
 export function PageLoading() {
+  const long = useTakingLong()
   return (
-    <div role="status" aria-label="Memuat" className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
-      <Skeleton className="h-4 w-40" />
-      <Skeleton className="h-9 w-64" />
-      <Skeleton className="h-64 w-full" />
+    <div className="il-appear mx-auto flex w-full max-w-7xl flex-col items-center gap-3 px-4 py-12 text-center md:px-8">
+      <Illustration kind="shop" />
+      <div role="status" className="flex flex-col items-center gap-1">
+        <p className="text-lg font-semibold text-default-primary">{long ? 'Masih memuat' : 'Menyiapkan toko Anda'}</p>
+        <p className="max-w-md text-sm text-default-secondary">
+          {long ? 'Sinyal sedang lemah. Data Anda aman, tunggu sebentar lagi.' : 'Sebentar ya.'}
+        </p>
+      </div>
+      <Skeleton className="mt-2 w-2/3 max-w-xs" />
+      <Skeleton className="w-1/2 max-w-56" />
     </div>
   )
 }
@@ -114,26 +138,56 @@ export function PageError({ error }: ErrorComponentProps) {
   // A 404 does not get better by retrying either: offer the way back instead.
   if (isNotFoundError(error))
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center">
-        <p className="text-lg font-semibold text-default-primary">Data tidak ditemukan</p>
-        <p className="text-sm text-default-secondary">Datanya tidak ada atau sudah dihapus.</p>
-        <div className={actionRowClass({ className: 'sm:justify-center' })}>
+      <StateView
+        kind="search"
+        title="Data tidak ditemukan"
+        className="mx-auto max-w-md"
+        action={
           <Button asChild type="outline" color="primary" size="medium" width="auto">
             <Link to={parentPath(pathname)}>Kembali</Link>
           </Button>
-        </div>
-      </div>
+        }
+      >
+        Datanya tidak ada atau sudah dihapus.
+      </StateView>
     )
+  if (isServerDown(error)) return <ServerDown onRetry={() => void router.invalidate()} />
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center">
-      <p className="text-lg font-semibold text-default-primary">Halaman belum bisa dibuka</p>
-      <p className="text-sm text-default-secondary">
-        {error instanceof Error && error.message ? error.message : 'Coba lagi sebentar lagi.'}
-      </p>
-      <Button type="outline" color="primary" size="small" width="auto" onClick={() => router.invalidate()}>
-        Coba lagi
-      </Button>
-    </div>
+    <StateView
+      kind="error"
+      title="Halaman belum bisa dibuka"
+      className="mx-auto max-w-md"
+      action={
+        <Button type="outline" color="primary" size="small" width="auto" onClick={() => router.invalidate()}>
+          Coba lagi
+        </Button>
+      }
+    >
+      {error instanceof Error && error.message ? error.message : 'Coba lagi sebentar lagi.'}
+    </StateView>
+  )
+}
+
+/** Design 79 "Perbaikan": the server does not answer while the device is online; the page tries again by itself. */
+function ServerDown({ onRetry }: { onRetry: () => void }) {
+  useEffect(() => {
+    const t = setInterval(onRetry, SERVER_DOWN_RETRY_MS)
+    return () => clearInterval(t)
+  }, [onRetry])
+  return (
+    <StateView
+      kind="maintenance"
+      title="Server sedang diperbaiki"
+      className="mx-auto max-w-md"
+      live
+      action={
+        <Button type="outline" color="primary" size="small" width="auto" onClick={onRetry}>
+          Coba lagi
+        </Button>
+      }
+    >
+      Server kasir belum menjawab. Data Anda aman. Halaman ini dicoba lagi otomatis tiap 30 detik.
+    </StateView>
   )
 }
 
@@ -164,6 +218,7 @@ export function Forbidden({ permission }: { permission?: string }) {
     <Panel>
       <div data-forbidden="">
       <Empty
+        kind="lock"
         title={NO_PERMISSION}
         action={
           <Button asChild type="outline" color="primary" size="medium" width="auto">

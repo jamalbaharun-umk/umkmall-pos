@@ -1,0 +1,70 @@
+/*
+ * Design 79: colours and motion of the state illustrations (components/illustration.tsx).
+ * Colours: the theme's own tokens only, so a theme that changes them changes the picture (no hex here or in the drawings).
+ * Motion: transform and opacity only (no layout work); repeats only while something is waited for; stops under reduced
+ * motion and pauses while the page is hidden (html[data-motion-paused], set by usePauseWhenHidden).
+ */
+.il {
+  --il-soft: rgb(var(--surface-weak-brand));
+  --il-brand: rgb(var(--surface-default-brand));
+  --il-panel: rgb(var(--surface-default-primary));
+  --il-line: rgb(var(--icon-default-primary));
+  --il-accent: rgb(var(--icon-default-warning));
+  --il-ok: rgb(var(--icon-default-success));
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.il-md { width: 160px; height: 160px; }
+.il-sm { width: 64px; height: 64px; }
+@media (min-width: 768px) {
+  .il-md { width: 200px; height: 200px; }
+}
+
+.il [class*="il-"] { transform-box: fill-box; transform-origin: center; }
+
+@keyframes il-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px); } }
+@keyframes il-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes il-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes il-fade { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes il-spin { to { transform: rotate(360deg); } }
+@keyframes il-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(34px); } }
+@keyframes il-slide { 0% { transform: translateY(8px); opacity: 0; } 30%, 70% { transform: none; opacity: 1; } 100% { transform: translateY(-4px); opacity: 0; } }
+@keyframes il-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+@keyframes il-draw { to { stroke-dashoffset: 0; } }
+@keyframes il-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes il-appear { from { opacity: 0; } to { opacity: 1; } }
+
+.il-hop { animation: il-hop 1.2s ease-in-out infinite; }
+.il-sway { animation: il-sway 2.4s ease-in-out infinite; }
+.il-float { animation: il-float 2.6s ease-in-out infinite; }
+.il-fade { animation: il-fade 1.6s ease-in-out infinite; }
+.il-spin { animation: il-spin 3s linear infinite; }
+.il-spin.il-fast { animation-duration: 1.4s; }
+.il-scan { animation: il-scan 1.8s ease-in-out infinite; }
+.il-slide { animation: il-slide 2.2s ease-in-out infinite; }
+.il-shake { animation: il-shake 0.6s ease-in-out 1; }
+.il-draw { stroke-dasharray: 40; stroke-dashoffset: 40; animation: il-draw 0.5s 0.2s ease-out forwards; }
+.il-pop { animation: il-pop 0.5s ease-out both; }
+.il-hop.il-d2 { animation-delay: 0.2s; }
+.il-hop.il-d3 { animation-delay: 0.4s; }
+.il-fade.il-d2 { animation-delay: 0.3s; }
+.il-fade.il-d3 { animation-delay: 0.6s; }
+
+/* Page loading fades in; the router shows it only after 0.3 s and keeps it 0.6 s (router.tsx), so it never flashes. */
+.il-appear { animation: il-appear 0.2s ease-out both; }
+
+/* A state that waits for nothing (the till not opened yet) shows the picture without motion. */
+.il[data-still] * { animation: none !important; }
+.il[data-still] .il-draw { stroke-dashoffset: 0; }
+
+html[data-motion-paused] .il *,
+html[data-motion-paused] .il-appear,
+html[data-motion-paused] [data-skeleton] * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .il *, .il-appear { animation: none !important; }
+  .il-draw { stroke-dashoffset: 0; }
+}

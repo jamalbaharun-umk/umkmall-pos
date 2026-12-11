@@ -173,7 +173,7 @@ function ViewProduct() {
         <TabsContent value="riwayat">
           <Panel className="mt-4">
             {movements.total === 0 ? (
-              <Empty title="Belum ada perubahan stok">Stok berubah lewat stok awal, pembelian, penjualan, hitung stok atau Kurangi stok.</Empty>
+              <Empty kind="receipt" title="Belum ada perubahan stok">Stok berubah lewat stok awal, pembelian, penjualan, hitung stok atau Kurangi stok.</Empty>
             ) : (
               <Table density="comfortable" className="whitespace-nowrap">
                 <TableHeader>
@@ -213,7 +213,7 @@ function ViewProduct() {
         <TabsContent value="batch">
           <Panel className="mt-4">
             {stock.batches.length === 0 ? (
-              <Empty title="Tidak ada batch berisi stok" />
+              <Empty kind="box" title="Tidak ada batch berisi stok" />
             ) : (
               <Table density="comfortable" className="whitespace-nowrap">
                 <TableHeader>
@@ -321,7 +321,7 @@ function VariantPanel({ product, canEdit }: { product: Product; canEdit: boolean
   if (!canEdit) return null
   return (
     <Panel>
-      <Empty
+      <Empty kind="box"
         title="Belum ada varian"
         action={
           <Button asChild type="outline" color="primary" size="small" width="auto">

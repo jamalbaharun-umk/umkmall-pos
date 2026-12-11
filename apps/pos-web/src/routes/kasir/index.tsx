@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { saveProduct, type ProductInput } from '../catalog/-api'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
+import { Illustration, StateView } from '@/components/illustration'
 import { useActorId, useCan, useIsCashier, useIsHelper, useIsOwner, useSolo } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
 import { markWarm, scopedStore, warmIsFresh } from '@/lib/scoped-store'
@@ -915,7 +916,7 @@ function Register({
         )}
         {products.length === 0 && productsTotal === 0 && isBrowsingFirstPage(q, category) ? (
           <Card>
-            <Empty
+            <Empty kind="box"
               title="Belum ada produk aktif"
               hint="Tambahkan produk di Katalog untuk mulai berjualan."
               action={
@@ -943,7 +944,7 @@ function Register({
           </Card>
         ) : shown.length === 0 && catalog.loading ? null : shown.length === 0 ? (
           <Card>
-            <Empty
+            <Empty kind="search" size="sm"
               title="Produk tidak ditemukan"
               hint={canQuick ? 'Jual dulu: tambahkan sebagai produk cepat, lengkapi modal nanti.' : 'Coba kata atau kategori lain.'}
               action={
@@ -1094,8 +1095,10 @@ function Register({
         </div>
         <div className="min-h-24 flex-1 overflow-y-auto md:min-h-44">
           {cart.length === 0 ? (
-            <div className="flex h-full items-center justify-center gap-2 rounded-2xl border border-default-primary py-8 text-default-secondary">
-              <Icon name="x" size="md" /> Belum ada item
+            <div className="flex h-full items-center justify-center rounded-2xl border border-default-primary">
+              <StateView kind="cart" size="sm" title="Keranjang masih kosong">
+                Ketuk produk untuk mulai.
+              </StateView>
             </div>
           ) : (
             <ul className="space-y-2">
@@ -2465,9 +2468,8 @@ function SuccessDialog({ sale, onClose }: { sale?: PaidSale; onClose: () => void
   return (
     <Dialog open={!!sale} onOpenChange={(o) => !o && onClose()} centered size="small" label="Pembayaran berhasil">
       <div className="flex flex-col items-center gap-2 px-6 pb-6 pt-8 text-center">
-        <span className="text-default-success">
-          <Icon name="check-circle" size="xl" />
-        </span>
+        {/* Design 79: the tick is drawn once; the buttons below can be pressed while it plays. */}
+        <Illustration kind="success" size="sm" />
         <p className="text-default-secondary">Berhasil</p>
         <Text variant="h4" weight="bold">
           {sale ? saleTitle((sale.amount ?? 0) - (sale.receivableRest ?? 0), sale.receivableRest, rupiah) : 'Pembayaran dicatat'}

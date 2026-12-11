@@ -88,7 +88,7 @@ function CashDrawerPage() {
     <Page title="Kas laci" crumbs={[{ label: 'Kasir', to: '/kasir' }, { label: 'Kas laci' }]}>
       {!shift ? (
         <Card variant="outlined" padding="large">
-          <Empty
+          <Empty kind="shop" still
             title="Kasir belum dibuka"
             hint="Buka kasir dulu agar uang yang ditambah atau diambil dari laci tercatat."
             action={
@@ -120,7 +120,7 @@ function CashDrawerPage() {
           <Card variant="outlined" padding="none" className="overflow-hidden">
             <h2 className="px-4 pt-4 text-base font-bold text-default-primary">Kasir ini</h2>
             {rows.length === 0 ? (
-              <Empty
+              <Empty kind="receipt"
                 title="Belum ada entri kas"
                 hint="Tambah modal laci, setor ke bank, setoran penagih yang Anda terima, bayar pemasok dari laci, dan uang retur dari pemasok akan muncul di sini."
               />

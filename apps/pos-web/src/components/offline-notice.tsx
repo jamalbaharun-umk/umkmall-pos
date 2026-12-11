@@ -2,6 +2,7 @@ import { useRouter, useRouterState } from '@tanstack/react-router'
 import { Button } from '@umkmall/ui/primitives'
 import { useEffect, useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { Illustration } from '@/components/illustration'
 import { useActorId } from '@/components/shell'
 import { deviceStore } from '@/lib/outbox'
 import { offlineExtra } from '@/lib/offline-error'
@@ -35,7 +36,8 @@ export function OfflineNotice({ onRetry }: { onRetry?: () => void } = {}) {
     return () => window.removeEventListener('online', up)
   }, [])
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center" role="status">
+    <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-12 text-center" role="status">
+      <Illustration kind="offline" />
       <p className="text-lg font-semibold text-default-primary">Halaman ini butuh sinyal</p>
       <p className="text-sm text-default-secondary">
         Halaman ini dimuat lagi sendiri saat sinyal kembali. Kasir tetap bisa dipakai tanpa sinyal.

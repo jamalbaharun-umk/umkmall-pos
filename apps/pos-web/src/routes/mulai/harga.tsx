@@ -81,7 +81,7 @@ function PricesScreen() {
         <NoAccess permission="Mengelola produk, kategori dan profil toko" />
       ) : data.length === 0 ? (
         <Panel>
-          <Empty
+          <Empty kind="success"
             title="Semua produk sudah punya harga"
             action={
               <Button asChild type="primary" color="primary" size="small" width="auto">

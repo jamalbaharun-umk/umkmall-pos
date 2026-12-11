@@ -61,7 +61,7 @@ function ExpenseList() {
       </Card>
       {list.total === 0 ? (
         <Panel>
-          <Empty
+          <Empty kind="receipt"
             title="Belum ada pengeluaran"
             action={
               <Button type="outline" color="primary" size="small" width="auto" onClick={() => void navigate({ to: '/pengeluaran/baru' })}>

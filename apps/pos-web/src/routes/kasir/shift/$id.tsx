@@ -100,7 +100,7 @@ function ShiftPage() {
             Kas masuk dan keluar
           </Text>
           {shift.cashEntries.length === 0 ? (
-            <Empty title="Belum ada entri kas" hint="Kasbon tunai, pengeluaran dari laci, dan uang kembali karena struk dibatalkan tercatat di sini." />
+            <Empty kind="receipt" title="Belum ada entri kas" hint="Kasbon tunai, pengeluaran dari laci, dan uang kembali karena struk dibatalkan tercatat di sini." />
           ) : (
             <>
               <ul className="divide-y divide-default-primary md:hidden">

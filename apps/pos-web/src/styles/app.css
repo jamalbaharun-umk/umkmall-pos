@@ -14,6 +14,7 @@
  */
 @import "@umkmall/ui/tokens.css";
 @import "@umkmall/ui/theme.v4.css";
+@import "./illustration.css";
 @source "../../../../packages/ui/src";
 @source "../../../../node_modules/@umkmall/ui/src";
 

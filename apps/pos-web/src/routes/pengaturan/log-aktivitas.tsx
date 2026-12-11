@@ -92,7 +92,7 @@ function LogScreen() {
     return (
       <Page title="Log aktivitas" crumbs={crumbs}>
         <Panel>
-          <Empty
+          <Empty kind="error"
             title="Log aktivitas belum bisa dimuat"
             hint={failed.status === 403 ? failed.error : undefined}
             action={
@@ -151,7 +151,7 @@ function LogScreen() {
       <Panel>
         {page.total === 0 ? (
           filtered ? (
-            <Empty
+            <Empty kind="search"
               title="Tidak ada aktivitas untuk filter ini."
               action={
                 <Button width="auto" type="outline" color="light" onClick={() => void navigate({ search: {} })}>
@@ -160,7 +160,7 @@ function LogScreen() {
               }
             />
           ) : (
-            <Empty title="Belum ada aktivitas." hint="Aksi seperti void, ubah harga, dan tutup kasir akan tercatat di sini." />
+            <Empty kind="receipt" title="Belum ada aktivitas." hint="Aksi seperti void, ubah harga, dan tutup kasir akan tercatat di sini." />
           )
         ) : (
           <>

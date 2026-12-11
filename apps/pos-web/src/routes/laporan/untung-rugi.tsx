@@ -142,7 +142,7 @@ function TopExpenses({ r, period }: { r: ProfitLoss; period: 'today' | 'week' | 
       <h2 className="mb-3 font-semibold text-default-primary">Pengeluaran terbesar</h2>
       {r.topExpenses.length === 0 ? (
         <Panel>
-          <Empty title={`Belum ada pengeluaran ${periodNoun(period)}`}>Catat biaya supaya untung bersih akurat.</Empty>
+          <Empty kind="receipt" title={`Belum ada pengeluaran ${periodNoun(period)}`}>Catat biaya supaya untung bersih akurat.</Empty>
         </Panel>
       ) : (
         <ul className="flex flex-col gap-3">

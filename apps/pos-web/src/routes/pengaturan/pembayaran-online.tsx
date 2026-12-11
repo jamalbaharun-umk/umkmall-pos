@@ -76,7 +76,7 @@ function OnlinePaymentsPage() {
         <Panel>
           {/* `data-forbidden`: no screen guide over the refusal (g67L-04). */}
           <div data-forbidden="">
-            <Empty title="Hanya pemilik">
+            <Empty kind="lock" title="Hanya pemilik">
               Halaman ini memuat data usaha dan pencairan, jadi hanya pemilik toko yang bisa membukanya.
             </Empty>
           </div>
@@ -88,13 +88,13 @@ function OnlinePaymentsPage() {
     <Page title="Pembayaran Online" crumbs={CRUMBS}>
       {!enabled ? (
         <Panel>
-          <Empty title="Pembayaran online belum tersedia">
+          <Empty kind="qris" title="Pembayaran online belum tersedia">
             Layanan pembayaran belum dinyalakan di server ini. Hubungi bantuan UMKMall bila Anda ingin memakainya.
           </Empty>
         </Panel>
       ) : accounts.length === 0 ? (
         <Panel>
-          <Empty title="Belum ada layanan pembayaran">
+          <Empty kind="qris" title="Belum ada layanan pembayaran">
             Belum ada layanan pembayaran yang bisa dipakai di sini ({modeLabel(mode ?? '')}).
           </Empty>
         </Panel>
@@ -378,7 +378,7 @@ function Methods({ account }: { account: MerchantAccount }) {
     <Panel className="flex flex-col">
       <h2 className="border-b border-border-light p-4 font-semibold text-default-primary">Metode pembayaran</h2>
       {account.methods.length === 0 ? (
-        <Empty title="Belum ada metode">Layanan ini belum punya metode yang bisa dinyalakan.</Empty>
+        <Empty kind="qris" title="Belum ada metode">Layanan ini belum punya metode yang bisa dinyalakan.</Empty>
       ) : (
         <ul className="divide-y divide-border-light">
           {account.methods.map((m) => (

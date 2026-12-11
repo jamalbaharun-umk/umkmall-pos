@@ -21,7 +21,7 @@ export function CollectorHome({ rows, held }: { rows: ReceivableSummary[]; held:
         </Card>
       )}
       {open.length === 0 ? (
-        <Empty title="Belum ada kasbon untuk ditagih">Daftar muncul saat ada pelanggan yang berutang.</Empty>
+        <Empty kind="people" title="Belum ada kasbon untuk ditagih">Daftar muncul saat ada pelanggan yang berutang.</Empty>
       ) : (
         <ul className="space-y-2" aria-label="Kasbon yang bisa ditagih">
           {open.map((r) => (
