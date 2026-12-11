@@ -243,8 +243,21 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   it (`pending` -> `saving`) and then calling the route over loopback outside any transaction, with an
   `assistant_saved` audit row. A new write tool is one entry in `WRITE_TOOLS` (permission, preview, save,
   `idempotent` only when its route dedupes by key) plus its line in pos-web's `STEP_LABELS` and `DRAFT_PLACES`.
+- **Preset assistants and connectors** (A6, plan [2026-12-11-008](docs/plans/2026-12-11-008-feat-umk-1924-assistant-personas-plan.md)):
+  personas in `src/assistant/personas.ts` (owner switches), turns in
+  `persona-chat.ts` (Otomatis routing, `hand_over`, `ask_assistant` one level deep and read only). Only
+  `connectors/composio.client.ts` calls Composio and reads `COMPOSIO_API_KEY` (guard test); POS keeps only Composio's
+  account id, the store is Composio's user. Connector actions are drafts (`connector-writes.ts`) saved through
+  `POST /assistant/connections/actions/:action`, which checks persona, connector and owner-only posts; every one writes
+  an `assistant_outbound_log` row (never the message). Putuskan and the U8 purge revoke at Composio first.
+  **Every call is charged** (owner 2026-12-11): each model call of a persona turn (routing, answer, each consult) holds
+  first and settles its own tokens at its own model's price; each Composio tool call holds
+  `COMPOSIO_CALL_COST_MICRO_USD` in credits first and is charged once Composio answered, free when it never ran. A new
+  model or Composio call in the assistant holds and settles the same way. `AI_CREDIT_COST_MICRO_USD` must stay below the
+  cheapest package's rupiah per credit (`packages.spec.ts`).
 - **Before go-live:** the privacy policy and consent must say that questions, and the store's product, customer and
-  staff names in tool answers, are sent to the AI provider (Anthropic or the router's model host).
+  staff names in tool answers, are sent to the AI provider (Anthropic or the router's model host), and must name
+  Composio as a processor for connected services.
 
 ## payment-api (UMK-1991)
 

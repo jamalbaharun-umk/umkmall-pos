@@ -6,6 +6,7 @@ import { OBJECT_STORAGE } from '../catalog/storage';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
 import { tenants } from '../db/schema';
+import { ConnectionsService } from '../assistant/connectors/connections.service';
 import { PaymentsClient } from '../payments-client/payments.client';
 
 /** Answer when UMKMall's account is not (or no longer) marked for deletion: a reactivated account keeps its store. */
@@ -48,6 +49,7 @@ export class PurgeService {
     @InjectDb() private readonly db: Db,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     private readonly payments: PaymentsClient,
+    private readonly connections: ConnectionsService,
   ) {}
 
   /** Erases the store of UMKMall user `userId`. False when the user has no store. */
@@ -63,6 +65,9 @@ export class PurgeService {
     // Images first: a storage failure throws (503 to UMKMall) with every row intact, so a retry finds the
     // tenant again. After the commit there would be no row left to find the files from.
     await this.deleteImages(tenant.id);
+    // A6: the assistants' connections are deleted and their grants revoked at Composio (and Google, Meta, Canva)
+    // before the rows go; a failure is a 503 with the remaining connections intact, like the images.
+    await this.connections.revokeAll(tenant.id);
 
     await this.db.transaction(async (tx) => {
       // First, so UMKMall's function takes the row lock (FOR SHARE) and holds it to our commit: a

@@ -7,6 +7,7 @@ import {
 } from '../db/schema';
 import type { Permission } from '../staff/permissions';
 import { AgentVoucherInput } from '../vouchers/vouchers.controller';
+import { CONNECTOR_WRITES } from './connectors/connector-writes';
 
 /**
  * Asisten POS write tools (A3, design 73 screens 5 and 5b). The model only PREPARES a write: the tool checks the
@@ -23,7 +24,8 @@ type Get = (path: string, query?: Query) => Promise<unknown>;
 export type WriteTool = {
   name: string;
   description: string;
-  permission: Permission;
+  /** Null only for a connector action (`connector-writes.ts`): its route decides who may, by the assistant used. */
+  permission: Permission | null;
   input: z.ZodObject<z.ZodRawShape>;
   /** True when the route dedupes by Idempotency-Key, so a lost answer can be saved again under the same key. */
   idempotent: boolean;
@@ -255,9 +257,9 @@ export const WRITE_TOOLS: WriteTool[] = [
 
 /** The write tools this person may use, when the owner's "Mencatat" switch is on. */
 export function writeToolsFor(has: (p: Permission) => boolean): WriteTool[] {
-  return WRITE_TOOLS.filter((t) => has(t.permission));
+  return WRITE_TOOLS.filter((t) => t.permission !== null && has(t.permission));
 }
 
 export function writeTool(name: string): WriteTool | undefined {
-  return WRITE_TOOLS.find((t) => t.name === name);
+  return [...WRITE_TOOLS, ...CONNECTOR_WRITES].find((t) => t.name === name);
 }

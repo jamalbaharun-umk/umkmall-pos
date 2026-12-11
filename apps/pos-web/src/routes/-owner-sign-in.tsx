@@ -95,7 +95,7 @@ export function OwnerSignIn({ failed, devSignIn }: { failed?: number; devSignIn:
         )}
         {notSetUp ? (
           <>
-            <h1 className="text-2xl font-bold text-default-primary">Masuk ke Kasir</h1>
+            <h1 className="text-2xl font-bold text-default-primary">Masuk ke Tokolio</h1>
             <Alert variant="info" className="w-full text-left">
               {WHATSAPP_NOT_SET_UP_TEXT} Kasir tetap bisa masuk dengan PIN.
             </Alert>
@@ -103,7 +103,7 @@ export function OwnerSignIn({ failed, devSignIn }: { failed?: number; devSignIn:
         ) : step === 'phone' ? (
           <>
             <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-bold text-default-primary">Masuk ke Kasir</h1>
+              <h1 className="text-2xl font-bold text-default-primary">Masuk ke Tokolio</h1>
               <p className="text-sm text-default-secondary">Pemilik toko masuk dengan nomor WhatsApp akun UMKMall.</p>
             </div>
             <form onSubmit={submitPhone} noValidate className="flex w-full flex-col gap-4 text-left">

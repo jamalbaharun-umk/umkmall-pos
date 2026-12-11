@@ -75,6 +75,11 @@ export const AUDIT_EVENTS = {
   assistant_write_on: 'access',
   assistant_write_off: 'access',
   assistant_auto_settings: 'access',
+  assistant_persona_on: 'access',
+  assistant_persona_off: 'access',
+  assistant_connect: 'access',
+  assistant_disconnect: 'access',
+  assistant_outbound: 'agent',
   assistant_saved: 'agent',
   // UMK-2124: the owner handed the till to a helper, and came back with the owner PIN.
   helper_start: 'access',

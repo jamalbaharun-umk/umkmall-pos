@@ -159,6 +159,18 @@ describe('repo guards', () => {
     expect(model.text).toMatch(/env\.AI_ROUTER_TOKEN/);
   });
 
+  it('reads the Composio key only in config.ts and its client, the one file that calls Composio (A6)', () => {
+    const client = path.join('assistant', 'connectors', 'composio.client.ts');
+    const offenders = files
+      .filter(({ f }) => f !== 'config.ts' && f !== client)
+      .filter(({ text }) => /\bCOMPOSIO_API_KEY\b|composio\.dev/.test(text))
+      .map(({ f }) => f);
+    expect(offenders).toEqual([]);
+    const own = files.find(({ f }) => f === client)!;
+    expect(own.text).toMatch(/env\.COMPOSIO_API_KEY/);
+    expect(own.text).not.toMatch(/\blog\.\w+\([^)]*(key|body|headers)/i);
+  });
+
   it('never uses console (log through Nest Logger without tokens or PII)', () => {
     const offenders = files
       .filter(({ text }) => /\bconsole\.\w+\(/.test(text))

@@ -4,7 +4,7 @@ import { newOwner, signInContext } from './support/fixtures'
 test('signed out: the sign-in page, and a screen sends you back to it', async ({ page }) => {
   await page.goto('/kasir/riwayat')
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'Masuk ke Kasir' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Masuk ke Tokolio' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Nomor WhatsApp' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Kirim kode' })).toBeDisabled()
   await expect(page.getByRole('link', { name: 'Masuk sebagai kasir (PIN)' })).toBeVisible()
@@ -25,7 +25,7 @@ test('sign out from the account menu ends the session', async ({ page, context }
   await expect(page.getByRole('heading', { name: 'Dasbor', level: 1 })).toBeVisible()
   await page.getByRole('banner').getByRole('button', { name: /Pemilik/ }).click()
   await page.getByRole('menuitem', { name: /Keluar/ }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk ke Kasir' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Masuk ke Tokolio' })).toBeVisible()
   await page.goto('/kasir/riwayat')
-  await expect(page.getByRole('heading', { name: 'Masuk ke Kasir' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Masuk ke Tokolio' })).toBeVisible()
 })
