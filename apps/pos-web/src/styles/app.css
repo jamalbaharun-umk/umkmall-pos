@@ -185,6 +185,12 @@ html, body {
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* @umkmall/ui's tokens.css sets --radius-xs/2xl/3xl as unitless numbers for its own calc(); a utility reading the
+     variable (Tailwind's rounded-2xl, the library Dialog's rounded-t-2xl) then drew square corners. Inline values
+     keep those utilities off the variable. 16 px is Lapak's card corner (design 80). */
+  --radius-xs: 0.125rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
