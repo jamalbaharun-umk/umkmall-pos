@@ -1,6 +1,6 @@
 // The open bill survives leaving /kasir (Lakasir keeps cart_items; Moka and Pawoon keep the open bill). v1 keeps it
 // per browser tab in sessionStorage: only product ids, units, quantities and the note, re-read against today's products.
-import { entryKey, findUnit, lineKey, type SavedLine, type UnitProduct } from './-helpers'
+import { entryKey, findUnit, lineKey, savedExtras, type LineExtras, type SavedLine, type UnitProduct } from './-helpers'
 import type { LineDiscount } from './-discount'
 import { BUYER_SOURCES, type BuyerSource } from './-buyer-source'
 
@@ -33,7 +33,7 @@ export function restoreCart<P extends UnitProduct>(
   saved: unknown,
   products: P[],
 ): {
-  lines: { product: P; unit: string | null; qty: number }[]
+  lines: ({ product: P; unit: string | null; qty: number } & LineExtras)[]
   note: string
   discounts: Record<string, SavedDiscount>
   buyerSource: BuyerSource | null
@@ -47,7 +47,9 @@ export function restoreCart<P extends UnitProduct>(
     // A unit the product no longer has drops the line (the price would be a guess); no unit = the base unit.
     const unit = typeof l.unit === 'string' ? (findUnit(product, l.unit)?.name ?? undefined) : null
     if (unit === undefined) return []
-    const line = { product, unit, qty: l.qty }
+    // UMK-2385: options belong to the base unit only; a line in another unit keeps its note alone.
+    const extras = savedExtras(l)
+    const line = { product, unit, qty: l.qty, ...(unit === null ? extras : extras.note ? { note: extras.note } : {}) }
     if (seen.has(entryKey(line))) return []
     seen.add(entryKey(line))
     return [line]
@@ -109,7 +111,7 @@ export function unloadedPart(saved: unknown, ids: readonly string[]): UnloadedLi
   const kept = s?.discounts && typeof s.discounts === 'object' ? (s.discounts as Record<string, unknown>) : {}
   const discounts: Record<string, SavedDiscount> = {}
   for (const l of lines) {
-    const k = lineKey(l.productId, typeof l.unit === 'string' ? l.unit : null)
+    const k = lineKey(l.productId, typeof l.unit === 'string' ? l.unit : null, savedExtras(l))
     if (isSavedDiscount(kept[k])) discounts[k] = { kind: kept[k].kind, value: kept[k].value }
   }
   return { lines, discounts }
@@ -117,7 +119,7 @@ export function unloadedPart(saved: unknown, ids: readonly string[]): UnloadedLi
 
 /** Adds lines that are still waiting to load; one already waiting (same product and unit) keeps its first copy. */
 export function addUnloaded(a: UnloadedLines, b: UnloadedLines): UnloadedLines {
-  const key = (l: SavedLine) => lineKey(l.productId, typeof l.unit === 'string' ? l.unit : null)
+  const key = (l: SavedLine) => lineKey(l.productId, typeof l.unit === 'string' ? l.unit : null, savedExtras(l))
   const seen = new Set(a.lines.map(key))
   return { lines: [...a.lines, ...b.lines.filter((l) => !seen.has(key(l)))], discounts: { ...b.discounts, ...a.discounts } }
 }

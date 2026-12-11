@@ -1402,7 +1402,7 @@ export class SalesService {
   ) {
     const wholesale = await this.isWholesale(db, tenantId, memberId);
     const ids = [...new Set(lines.map((l) => l.productId))];
-    const [rows, pricing, optionGroups] = await Promise.all([
+    const [rows, pricing, allGroups, resto] = await Promise.all([
       db
         .select({
           id: products.id,
@@ -1425,8 +1425,17 @@ export class SalesService {
         ),
       loadPricing(db, tenantId, ids),
       loadOptionGroups(db, tenantId, ids),
+      restaurantOf(db, tenantId),
     ]);
     const byId = new Map(rows.map((r) => [r.id, r]));
+    // Design 74: with "Pilihan menu" off (or the mode off) the till does not ask, so a menu item's groups neither
+    // apply nor are required; its data stays. A paket's slots always apply: they say what the paket holds.
+    const menuOn = resto.enabled && resto.menuOptions;
+    const optionGroups = new Map(
+      [...allGroups].filter(
+        ([pid]) => menuOn || byId.get(pid)?.type === 'bundle',
+      ),
+    );
     const missing = ids.filter((pid) => !byId.has(pid));
     if (missing.length)
       throw fail(
