@@ -11,8 +11,22 @@ export const BUSINESS_TYPES = [
   'fashion',
   'pharmacy',
   'other',
+  // UMK-2385 design 74: the food kinds Mulai asks about.
+  'restaurant',
+  'cafe',
+  'bakery',
+  'catering',
 ] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
+
+/** Design 74: these kinds are offered Restaurant mode at Mulai (the choice locks nothing). */
+export const FNB_BUSINESS_TYPES: readonly BusinessType[] = [
+  'fnb',
+  'restaurant',
+  'cafe',
+  'bakery',
+  'catering',
+];
 
 export const storeProfiles = pos
   .table(
@@ -44,7 +58,7 @@ export const storeProfiles = pos
     (t) => [
       check(
         'store_profiles_business_type_ck',
-        sql`${t.businessType} in ('retail', 'wholesale', 'fnb', 'fashion', 'pharmacy', 'other')`,
+        sql`${t.businessType} in ('retail', 'wholesale', 'fnb', 'fashion', 'pharmacy', 'other', 'restaurant', 'cafe', 'bakery', 'catering')`,
       ),
       check(
         'store_profiles_receipt_paper_width_ck',

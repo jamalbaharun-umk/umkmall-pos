@@ -1,5 +1,5 @@
 {
-  "id": "bbc4ff8f-81df-4702-b7f3-6f4ece978819",
+  "id": "9f5aef0f-11c3-43e8-9247-e35e8bc2d8a3",
   "prevId": "e72b62f8-aeba-4390-b186-6eb35ca8fb5e",
   "version": "7",
   "dialect": "postgresql",
@@ -9217,7 +9217,7 @@
       "checkConstraints": {
         "store_profiles_business_type_ck": {
           "name": "store_profiles_business_type_ck",
-          "value": "\"pos\".\"store_profiles\".\"business_type\" in ('retail', 'wholesale', 'fnb', 'fashion', 'pharmacy', 'other')"
+          "value": "\"pos\".\"store_profiles\".\"business_type\" in ('retail', 'wholesale', 'fnb', 'fashion', 'pharmacy', 'other', 'restaurant', 'cafe', 'bakery', 'catering')"
         },
         "store_profiles_receipt_paper_width_ck": {
           "name": "store_profiles_receipt_paper_width_ck",
@@ -11233,28 +11233,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "ai_credit_ledger_purchase_uq": {
-          "name": "ai_credit_ledger_purchase_uq",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "ref",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"pos\".\"ai_credit_ledger\".\"kind\" = 'purchase'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -11277,239 +11255,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "pos.ai_credit_purchases": {
-      "name": "ai_credit_purchases",
-      "schema": "pos",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "package_code": {
-          "name": "package_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "credits": {
-          "name": "credits",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "method": {
-          "name": "method",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'awaiting_payment'"
-        },
-        "actor_kind": {
-          "name": "actor_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_id": {
-          "name": "actor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "idempotency_key": {
-          "name": "idempotency_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "payment_id": {
-          "name": "payment_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "credits_expire_at": {
-          "name": "credits_expire_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "credits_left": {
-          "name": "credits_left",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "ai_credit_purchases_key_uq": {
-          "name": "ai_credit_purchases_key_uq",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "idempotency_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_credit_purchases_tenant_at_idx": {
-          "name": "ai_credit_purchases_tenant_at_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_credit_purchases_awaiting_idx": {
-          "name": "ai_credit_purchases_awaiting_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"pos\".\"ai_credit_purchases\".\"status\" = 'awaiting_payment'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_credit_purchases_lots_idx": {
-          "name": "ai_credit_purchases_lots_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "credits_expire_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"pos\".\"ai_credit_purchases\".\"credits_left\" > 0",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "ai_credit_purchases_tenant_id_tenants_id_fk": {
-          "name": "ai_credit_purchases_tenant_id_tenants_id_fk",
-          "tableFrom": "ai_credit_purchases",
-          "tableTo": "tenants",
-          "schemaTo": "pos",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "ai_credit_purchases_amount_ck": {
-          "name": "ai_credit_purchases_amount_ck",
-          "value": "\"pos\".\"ai_credit_purchases\".\"amount\" > 0"
-        },
-        "ai_credit_purchases_credits_ck": {
-          "name": "ai_credit_purchases_credits_ck",
-          "value": "\"pos\".\"ai_credit_purchases\".\"credits\" > 0"
-        },
-        "ai_credit_purchases_left_ck": {
-          "name": "ai_credit_purchases_left_ck",
-          "value": "\"pos\".\"ai_credit_purchases\".\"credits_left\" >= 0 and \"pos\".\"ai_credit_purchases\".\"credits_left\" <= \"pos\".\"ai_credit_purchases\".\"credits\""
-        },
-        "ai_credit_purchases_paid_ck": {
-          "name": "ai_credit_purchases_paid_ck",
-          "value": "(\"pos\".\"ai_credit_purchases\".\"status\" = 'paid') = (\"pos\".\"ai_credit_purchases\".\"paid_at\" is not null)\n          and (\"pos\".\"ai_credit_purchases\".\"status\" = 'paid') = (\"pos\".\"ai_credit_purchases\".\"credits_expire_at\" is not null)\n          and (\"pos\".\"ai_credit_purchases\".\"status\" = 'paid' or \"pos\".\"ai_credit_purchases\".\"credits_left\" = 0)"
-        }
-      },
       "isRLSEnabled": true
     },
     "pos.assistant_drafts": {
@@ -11792,6 +11537,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "order_types_set_at": {
+          "name": "order_types_set_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "printer_ready_at": {
+          "name": "printer_ready_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -11830,6 +11587,334 @@
           "value": "(\"pos\".\"restaurant_settings\".\"dine_in\" or \"pos\".\"restaurant_settings\".\"takeaway\" or \"pos\".\"restaurant_settings\".\"ojol\")\n          and (\"pos\".\"restaurant_settings\".\"default_order_type\" <> 'dine_in' or \"pos\".\"restaurant_settings\".\"dine_in\")\n          and (\"pos\".\"restaurant_settings\".\"default_order_type\" <> 'takeaway' or \"pos\".\"restaurant_settings\".\"takeaway\")\n          and (\"pos\".\"restaurant_settings\".\"default_order_type\" <> 'ojol' or \"pos\".\"restaurant_settings\".\"ojol\")"
         }
       },
+      "isRLSEnabled": true
+    },
+    "pos.kitchen_station_categories": {
+      "name": "kitchen_station_categories",
+      "schema": "pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "station_id": {
+          "name": "station_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "kitchen_station_categories_category_uq": {
+          "name": "kitchen_station_categories_category_uq",
+          "columns": [
+            {
+              "expression": "category_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kitchen_station_categories_station_idx": {
+          "name": "kitchen_station_categories_station_idx",
+          "columns": [
+            {
+              "expression": "station_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kitchen_station_categories_tenant_idx": {
+          "name": "kitchen_station_categories_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kitchen_station_categories_tenant_id_tenants_id_fk": {
+          "name": "kitchen_station_categories_tenant_id_tenants_id_fk",
+          "tableFrom": "kitchen_station_categories",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "kitchen_station_categories_station_id_kitchen_stations_id_fk": {
+          "name": "kitchen_station_categories_station_id_kitchen_stations_id_fk",
+          "tableFrom": "kitchen_station_categories",
+          "tableTo": "kitchen_stations",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "station_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "kitchen_station_categories_category_id_categories_id_fk": {
+          "name": "kitchen_station_categories_category_id_categories_id_fk",
+          "tableFrom": "kitchen_station_categories",
+          "tableTo": "categories",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "pos.kitchen_stations": {
+      "name": "kitchen_stations",
+      "schema": "pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kitchen_stations_tenant_name_uq": {
+          "name": "kitchen_stations_tenant_name_uq",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kitchen_stations_tenant_id_tenants_id_fk": {
+          "name": "kitchen_stations_tenant_id_tenants_id_fk",
+          "tableFrom": "kitchen_stations",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "pos.kitchen_ticket_prints": {
+      "name": "kitchen_ticket_prints",
+      "schema": "pos",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sale_id": {
+          "name": "sale_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "station_id": {
+          "name": "station_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "printed_at": {
+          "name": "printed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "void_printed_at": {
+          "name": "void_printed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "kitchen_ticket_prints_uq": {
+          "name": "kitchen_ticket_prints_uq",
+          "columns": [
+            {
+              "expression": "sale_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "station_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kitchen_ticket_prints_tenant_idx": {
+          "name": "kitchen_ticket_prints_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kitchen_ticket_prints_tenant_id_tenants_id_fk": {
+          "name": "kitchen_ticket_prints_tenant_id_tenants_id_fk",
+          "tableFrom": "kitchen_ticket_prints",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "kitchen_ticket_prints_tenant_id_sale_id_sales_tenant_id_id_fk": {
+          "name": "kitchen_ticket_prints_tenant_id_sale_id_sales_tenant_id_id_fk",
+          "tableFrom": "kitchen_ticket_prints",
+          "tableTo": "sales",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id",
+            "sale_id"
+          ],
+          "columnsTo": [
+            "tenant_id",
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": true
     }
   },

@@ -11,6 +11,11 @@ export const BUSINESS_TYPES = [
   { value: 'fnb', label: 'Makanan & minuman' },
   { value: 'fashion', label: 'Fesyen' },
   { value: 'pharmacy', label: 'Apotek' },
+  // UMK-2385 design 74: the food kinds Mulai asks about.
+  { value: 'restaurant', label: 'Rumah makan atau warung makan' },
+  { value: 'cafe', label: 'Kafe atau kedai kopi' },
+  { value: 'bakery', label: 'Bakery atau jajanan' },
+  { value: 'catering', label: 'Katering' },
   { value: 'other', label: 'Lainnya' },
 ] as const
 
