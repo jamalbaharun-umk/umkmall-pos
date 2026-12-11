@@ -49,12 +49,15 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { name: 'theme-color', content: '#6C3BE2' },
       { title: 'Tokolio' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
-      // g69-16: no icon file yet (the brand mark is the owner's to give); an empty icon stops the /favicon.ico 404.
-      { rel: 'icon', href: 'data:,' },
+      // Tokolio brand mark (thread "Create Tokolio brand identity"); the .ico serves browsers without SVG icons.
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+      { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       {
