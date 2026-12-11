@@ -26,3 +26,17 @@ export const loadTillResto = createServerFn().handler(async (): Promise<TillRest
   if (!settings || !menu || !Array.isArray(menu.groups)) return null
   return { settings, menu: { groups: menu.groups, products: menu.products ?? {} } }
 })
+
+// UMK-2385 design 77 screen 2: the paket's fixed items, named under its title in the choices sheet ("Nasi putih,
+// Ayam goreng"). Null without signal: the sheet then shows the slots alone.
+export type BundleItem = { productId: string; name: string; qty: number }
+export const loadBundleItems = createServerFn()
+  .validator((productId: string) => productId)
+  .handler(async ({ data }): Promise<BundleItem[] | null> => {
+    const r = await read<{ items: BundleItem[] }>(`/catalog/products/${encodeURIComponent(data)}/bundle-items`)
+    return r && Array.isArray(r.items) ? r.items : null
+  })
+
+/** "Nasi putih, 2 Ayam goreng". */
+export const bundleItemsText = (items: readonly BundleItem[]) =>
+  items.map((x) => (x.qty > 1 ? `${x.qty} ${x.name}` : x.name)).join(', ')

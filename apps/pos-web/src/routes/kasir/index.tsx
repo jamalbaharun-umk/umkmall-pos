@@ -166,6 +166,7 @@ import { QtyStepper, UnitPicker } from './-line-fields'
 import { OptionsSheet } from './-options-sheet'
 import { groupsOf, noteLine, optionsLine, type ChosenOption } from './-menu-options'
 import { tillFeatures, useTillResto } from './-use-till-resto'
+import { asksGroups } from './-menu-options'
 import { OJOL_NEEDS_SIGNAL, OjolAppSheet, OjolPay, OrderDetails, OrderTypeSegment } from './-order-bar'
 import {
   appLabel,
@@ -392,10 +393,10 @@ function Register({
   // An ojol order names its app before it is paid.
   const startPay = () => (needsApp(order) ? setAskingApp(true) : setPaying(true))
   const [choosing, setChoosing] = useState<{ product: Product; key?: string; options?: ChosenOption[]; note?: string }>()
-  const groupsFor = (productId: string) => (feats.options ? groupsOf(resto.menu, productId) : [])
+  const groupsFor = (product: Product) => (asksGroups(feats.options, product) ? groupsOf(resto.menu, product.id) : [])
   const groupsForLine = (c: { product: Product; key?: string }) => {
     const line = c.key ? cart.find((l) => entryKey(l) === c.key) : undefined
-    return line && line.unit !== null ? [] : groupsFor(c.product.id)
+    return line && line.unit !== null ? [] : groupsFor(c.product)
   }
   const [note, setNote] = useState('')
   const [editingNote, setEditingNote] = useState(false)
@@ -654,7 +655,7 @@ function Register({
 
   const categories = catalog.categories
   // UMK-2163: a product's sizes and colours share one tile; tapping it opens the picker.
-  const tiles = useMemo(() => tilesOf(shown), [shown])
+  const tiles = useMemo(() => tilesOf(feats.bundles ? shown : shown.filter((p) => p.type !== 'bundle')), [shown, feats.bundles])
   const [variantTile, setVariantTile] = useState<{ groupId: string; name: string }>()
   // D6: the open tile's rows, wherever they sit in the list (the tile's own rows until pos-api answers).
   const [variantRows, setVariantRows] = useState<Product[]>([])
@@ -796,7 +797,7 @@ function Register({
     setSoldOutProduce(false)
     setSoldOutPlain(undefined)
     // UMK-2385: a menu item with choices asks for them first (they belong to the base unit).
-    if (groupsFor(product.id).length) setChoosing({ product })
+    if (groupsFor(product).length) setChoosing({ product })
     // A product with other units asks which one first; the base unit is the default choice.
     else if (needsUnitPicker(product)) setPicking(product)
     else setCart((c) => addEntry(c, product, null, 1))
@@ -1196,7 +1197,7 @@ function Register({
                     )}
                     <div className="mt-2 flex items-center gap-2">
                       <QtyStepper name={name} qty={l.qty} onChange={(n) => setQty(key, n)} />
-                      {(feats.notes || (l.unit === null && groupsFor(l.product.id).length > 0)) && (
+                      {(feats.notes || (l.unit === null && groupsFor(l.product).length > 0)) && (
                         <Button
                           width="auto"
                           type="text"
@@ -1205,7 +1206,7 @@ function Register({
                           aria-label={`Ubah pilihan atau catatan ${name}`}
                           onClick={() => setChoosing({ product: l.product, key, options: l.options, note: l.note })}
                         >
-                          {groupsFor(l.product.id).length && l.unit === null ? 'Ubah pilihan' : 'Catatan'}
+                          {groupsFor(l.product).length && l.unit === null ? 'Ubah pilihan' : 'Catatan'}
                         </Button>
                       )}
                       {canDiscount && (

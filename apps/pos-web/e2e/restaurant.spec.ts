@@ -1,5 +1,5 @@
 import { test, expect } from './support/fixtures'
-import { expectToast } from './support/ui'
+import { choose, expectToast } from './support/ui'
 
 // UMK-2385 design 74: Pengaturan > Mode restoran and the dashboard card "Siapkan toko makan minum".
 
@@ -267,4 +267,65 @@ test('the owner sets up Dapur and Bar, and a sale prints one ticket for each @ph
   const { tickets } = await store.api('GET', `/sales/${sale.id}/kitchen-tickets`)
   expect(tickets.map((t: { printedAt: string | null }) => t.printedAt !== null)).toEqual([true, true])
   await expect(page.getByRole('button', { name: 'Cetak ulang tiket' })).toBeVisible()
+})
+
+// Design 77b: the owner builds a paket from fixed items and one slot; the till asks the slot and lists the items.
+test('the owner builds a paket with fixed items and a drink slot, and the till sells it @phone', async ({
+  ownerPage: page,
+  store,
+}) => {
+  for (const [name, price] of [
+    ['Nasi Putih', 5000],
+    ['Ayam Goreng', 15000],
+    ['Es Teh', 4000],
+    ['Es Jeruk', 6000],
+  ] as const)
+    await store.product({ name, sellingPrice: price, type: 'non_stock', stock: 0 })
+  await store.api('PUT', '/restaurant/settings', { enabled: true, orderTypes: false })
+
+  await page.goto('/catalog/products/baru')
+  await choose(page, page.getByRole('combobox', { name: 'Jenis' }), 'Paket')
+  await expect(page.getByText('Modal paket dihitung dari isinya setiap kali terjual.')).toBeVisible()
+  await page.getByRole('textbox', { name: 'Nama' }).fill('Paket Hemat A')
+  await page.getByRole('textbox', { name: 'Harga jual' }).fill('28000')
+  await page.getByRole('button', { name: 'Simpan', exact: true }).click()
+  await expect(page.getByRole('heading', { name: /Paket Hemat A/, level: 1 })).toBeVisible()
+
+  for (const name of ['Nasi Putih', 'Ayam Goreng']) {
+    await page.getByRole('button', { name: 'Tambah isi' }).click()
+    await choose(page, page.getByRole('combobox', { name: 'Tambah isi' }), new RegExp(name))
+  }
+  await page.getByRole('button', { name: 'Simpan isi' }).click()
+  await expectToast(page, 'Paket disimpan')
+
+  await page.getByRole('button', { name: 'Tambah slot' }).click()
+  const slot = page.getByRole('dialog', { name: 'Slot baru' })
+  await slot.getByRole('textbox', { name: 'Nama slot' }).fill('Pilih minuman')
+  await choose(page, slot.getByRole('combobox', { name: 'Tambah pilihan' }), /Es Teh/)
+  await slot.getByRole('button', { name: 'Simpan slot' }).click()
+  await expect(slot.getByText('Isi minimal dua pilihan di tiap slot.')).toBeVisible()
+  await choose(page, slot.getByRole('combobox', { name: 'Tambah pilihan' }), /Es Jeruk/)
+  await slot.getByRole('textbox', { name: 'Harga tambahan Es Jeruk' }).fill('2000')
+  await slot.getByRole('button', { name: 'Simpan slot' }).click()
+  await expectToast(page, 'Paket disimpan')
+  await expect(page.getByText('Pilih minuman')).toBeVisible()
+
+  await store.openShift()
+  await page.goto('/kasir')
+  await page.getByRole('button', { name: 'Tambah Paket Hemat A' }).first().click()
+  const sheet = page.getByRole('dialog', { name: 'Paket Hemat A' })
+  await expect(sheet.getByText('Nasi Putih, Ayam Goreng')).toBeVisible()
+  await sheet.getByText('Es Jeruk', { exact: true }).click()
+  await sheet.getByRole('button', { name: 'Tambah ke keranjang Rp30.000' }).click()
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Lanjut ke pembayaran' }).click()
+  const pay = page.getByRole('dialog', { name: 'Pembayaran' })
+  await pay.getByRole('button', { name: 'Uang pas', exact: true }).click()
+  await pay.getByRole('button', { name: /^Bayar/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Pembayaran berhasil' })).toBeVisible()
+
+  const sale = (await store.api('GET', '/sales')).data[0]
+  expect(sale.total).toBe(30000)
+  const detail = await store.api('GET', `/sales/${sale.id}`)
+  expect(JSON.stringify(detail.lines[0])).toContain('Es Jeruk')
 })

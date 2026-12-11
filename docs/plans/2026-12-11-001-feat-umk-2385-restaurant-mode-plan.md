@@ -283,3 +283,27 @@ Definition of Done:
   tickets from the success dialog without prices and pos-api records both as printed; an offline ojol order stays in the
   cart with its message. `screens.spec.ts` opens the ticket page.
 - [cmd] lint, typecheck, test, build green.
+
+## Web, design 77 part 2 (eighth PR): the paket builder
+
+Screens for what RM4 serves (PR 293). Rulings:
+
+- **R32 A paket is a product type.** The product form offers "Paket" as a type only on create and only while Mode
+  restoran and its Paket switch are on; a paket stays a paket on edit. A paket has no cost field ("Modal paket
+  dihitung dari isinya setiap kali terjual."), no units and no wholesale tiers.
+- **R33 The paket's page.** Instead of the menu-options and variant panels a paket shows "Isi tetap" (menu items with a
+  count, at most 10, saved with "Simpan isi") and "Pilihan (slot)" (at most 10 per slot, each slot exactly one choice,
+  at least two choices, an extra price that may be Rp0). A slot is an option group whose options point at products,
+  attached to the paket. The pickers list sold menu items, never a paket or the paket itself, and show the first page
+  before anything is typed.
+- **R34 The till.** A paket always opens the choice sheet, also while Pilihan menu is off (pos-api requires its slots);
+  the sheet lists the fixed items under the title. With the Paket switch off, the till does not show pakets.
+
+Definition of Done:
+
+- [test] pos-web unit tests: `-paket.test.ts` (item rows, slot checks and input, summary), `-menu-options.test.ts`
+  (a paket asks its slots with Pilihan menu off).
+- [qa] browser e2e `e2e/restaurant.spec.ts` (desktop and phone): the owner creates "Paket Hemat A", adds two fixed
+  items and a drink slot (the one-choice slot is refused first), and the till sells it with the paid extra; pos-api
+  totals Rp30.000 and keeps the choice on the line.
+- [cmd] lint, typecheck, test, build green.

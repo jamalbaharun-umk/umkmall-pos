@@ -60,8 +60,18 @@ export const TYPE_LABEL: Record<ProductType, string> = {
   service: 'Jasa',
   non_stock: 'Tanpa stok',
   ingredient: 'Bahan baku',
+  bundle: 'Paket',
 }
-const TYPES = (Object.keys(TYPE_LABEL) as ProductType[]).map((value) => ({ value, label: TYPE_LABEL[value] }))
+/**
+ * The types the form offers: a paket stays a paket (its items and slots live on it), and a product becomes one only
+ * when it is made as one, while Paket is on.
+ */
+export function typeChoices(current: ProductType | undefined, bundlesOn: boolean) {
+  const types = (Object.keys(TYPE_LABEL) as ProductType[]).filter((t) =>
+    current === 'bundle' ? t === 'bundle' : t !== 'bundle' || (bundlesOn && !current),
+  )
+  return types.map((value) => ({ value, label: TYPE_LABEL[value] }))
+}
 
 const DEFAULT_CATEGORY = 'Umum'
 const FIELD_LABELS: Record<string, string> = {
@@ -137,9 +147,16 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
   )
   // UMK-2385 design 76: "Harga ojol" shows while Mode restoran takes ojol orders, or when the product already has one.
   const [ojolOn, setOjolOn] = useState(false)
+  // Design 77: "Paket" is a type to pick while Mode restoran and Paket are on (a paket keeps its type either way).
+  const [bundlesOn, setBundlesOn] = useState(false)
   useEffect(() => {
-    void loadRestaurant().then((r) => setOjolOn(r.ok && r.data.enabled && r.data.orderTypes && r.data.ojol))
+    void loadRestaurant().then((r) => {
+      setOjolOn(r.ok && r.data.enabled && r.data.orderTypes && r.data.ojol)
+      setBundlesOn(r.ok && r.data.enabled && r.data.bundles)
+    })
   }, [])
+  const isBundle = form.type === 'bundle'
+  const typeOptions = typeChoices(product?.type, bundlesOn)
   const showsOjol = hasSellingPrice(form.type) && (ojolOn || Boolean(product?.ojolPrice))
   const [files, setFiles] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
@@ -200,8 +217,8 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
       ...(storefrontLock ? {} : { storefront: form.storefront }),
       lowStockThreshold: Number(plainNumber(form.lowStockThreshold) || '5'),
       barcodes: form.barcodes.map((b) => b.trim()).filter(Boolean),
-      units: unitsToInput(form.units),
-      priceTiers: priced ? tiersToInput(form.priceTiers) : [],
+      units: isBundle ? [] : unitsToInput(form.units),
+      priceTiers: priced && !isBundle ? tiersToInput(form.priceTiers) : [],
     }
     setBusy(true)
     try {
@@ -500,6 +517,10 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
           error={errors.unit}
         />
 
+        {isBundle ? (
+          // Design 77: a paket's cost is its items' (pos-api costs each sale from what it draws).
+          <p className="self-center text-sm text-default-secondary">Modal paket dihitung dari isinya setiap kali terjual.</p>
+        ) : (
         <div className="flex flex-col gap-2">
           <TextField
             label="Harga modal"
@@ -515,6 +536,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
           <p className="text-sm text-default-secondary">Modal = harga beli per {form.unit.trim() || 'satuan'}.</p>
           <PackCostHelper unit={form.unit} onUse={(n) => set('costPrice', formatMoneyInput(String(n)))} />
         </div>
+        )}
         {hasSellingPrice(form.type) ? (
           <div className="flex flex-col gap-2">
             <TextField
@@ -559,7 +581,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
         <div className="flex flex-col gap-2">
           <Select
             label="Jenis"
-            options={TYPES}
+            options={typeOptions}
             value={form.type}
             onValueChange={(v) => set('type', v as ProductType)}
           />
@@ -605,6 +627,7 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
         </div>
       </Panel>
 
+      {!isBundle && (
       <UnitsEditor
         baseUnit={form.unit}
         sellingPrice={form.sellingPrice}
@@ -615,7 +638,8 @@ export function ProductForm({ categories, product }: { categories: CategoryChoic
           setErrors((all) => clearRowErrors(all, 'units', i))
         }}
       />
-      {hasSellingPrice(form.type) && (
+      )}
+      {hasSellingPrice(form.type) && !isBundle && (
         <TiersEditor
           baseUnit={form.unit}
           rows={form.priceTiers}

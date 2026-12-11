@@ -62,4 +62,6 @@ export const tillFeatures = (r: TillResto) => ({
   notes: r.settings.enabled && r.settings.lineNotes,
   // UMK-2385 design 77: the success dialog offers "Cetak tiket dapur".
   kitchen: r.settings.enabled && r.settings.kitchenTickets,
+  // Design 77: pakets show at the till only while Paket is on; their data stays.
+  bundles: r.settings.enabled && r.settings.bundles,
 })
