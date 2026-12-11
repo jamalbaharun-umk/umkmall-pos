@@ -520,6 +520,9 @@ export const saleLineOptions = pos
       name: text('name').notNull(),
       price: rupiah('price').notNull(),
       position: integer('position').notNull().default(0),
+      // UMK-2385 RM1b, RM4: the product the option used and its base units for the whole line, as sold.
+      productId: uuid('product_id'),
+      productQty: integer('product_qty'),
     },
     (t) => [
       index('sale_line_options_line_idx').on(t.saleLineId),
@@ -529,6 +532,37 @@ export const saleLineOptions = pos
         foreignColumns: [sales.tenantId, sales.id],
       }).onDelete('restrict'),
       check('sale_line_options_price_ck', sql`${t.price} >= 0`),
+    ],
+  )
+  .enableRLS();
+
+/**
+ * UMK-2385 RM4: a paket line's fixed items as sold (name and base units for the whole line), so the kitchen ticket
+ * and the receipt read the paket as it was, after it is edited or deleted.
+ */
+export const saleLineItems = pos
+  .table(
+    'sale_line_items',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      saleId: uuid('sale_id').notNull(),
+      saleLineId: uuid('sale_line_id')
+        .notNull()
+        .references(() => saleLines.id, { onDelete: 'restrict' }),
+      productId: uuid('product_id').notNull(),
+      name: text('name').notNull(),
+      qty: integer('qty').notNull(),
+      position: integer('position').notNull().default(0),
+    },
+    (t) => [
+      index('sale_line_items_line_idx').on(t.saleLineId),
+      index('sale_line_items_tenant_sale_idx').on(t.tenantId, t.saleId),
+      foreignKey({
+        columns: [t.tenantId, t.saleId],
+        foreignColumns: [sales.tenantId, sales.id],
+      }).onDelete('restrict'),
+      check('sale_line_items_qty_ck', sql`${t.qty} > 0`),
     ],
   )
   .enableRLS();

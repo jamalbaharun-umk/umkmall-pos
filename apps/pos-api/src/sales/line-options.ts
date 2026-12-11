@@ -6,6 +6,11 @@ export type ChosenOption = {
   groupName: string;
   name: string;
   price: number;
+  // UMK-2385 RM1b, RM4: the product the option uses, per unit sold.
+  productId: string | null;
+  productQty: number;
+  productName: string | null;
+  productType: string | null;
 };
 
 /**
@@ -45,6 +50,10 @@ export function chooseOptions(
         groupName: g.name,
         name: o.name,
         price: o.price,
+        productId: o.productId,
+        productQty: o.productQty,
+        productName: o.productName,
+        productType: o.productType,
       });
   }
   if (optionIds.some((id) => !known.has(id)))
