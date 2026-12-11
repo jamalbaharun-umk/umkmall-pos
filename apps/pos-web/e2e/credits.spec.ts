@@ -1,7 +1,7 @@
 import { test, expect } from './support/fixtures'
 import { onBill, tenantOf } from './support/payments'
 
-// Plan 2026-12-11-005: the owner buys assistant credits with QRIS. The bill is UMKMall's own (payee `platform`), so
+// Plan 2026-12-11-006: the owner buys assistant credits with QRIS. The bill is UMKMall's own (payee `platform`), so
 // this store has no account at the gateway and still gets its QR.
 test('the owner buys credits with QRIS: QR, paid, receipt with PPN @phone', async ({ ownerPage: page, store }) => {
   const errors: string[] = []
