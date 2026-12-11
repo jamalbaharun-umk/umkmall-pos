@@ -1,4 +1,5 @@
 import { loadEnv } from './config';
+import { aiSettings } from './assistant/provider';
 
 const base = {
   DATABASE_URL: 'postgres://u:p@localhost:5544/pos',
@@ -60,5 +61,106 @@ describe('loadEnv: the image bucket (UMK-1959)', () => {
       POS_S3_REGION: 'auto',
       POS_S3_FORCE_PATH_STYLE: false,
     });
+  });
+});
+
+describe('loadEnv: the assistant provider switch (plan 2026-12-11-001)', () => {
+  const router = {
+    AI_ROUTER_TOKEN: 'router-token',
+    AI_ROUTER_MODEL_CHAT: 'anthropic/claude-sonnet-5.5',
+    AI_ROUTER_MODEL_LIGHT: 'anthropic/claude-haiku-5.5',
+    AI_ROUTER_PRICE_CHAT: '2/10',
+    AI_ROUTER_PRICE_LIGHT: '0.1/0.5',
+  };
+
+  it('is off by default, even with keys filled in', () => {
+    const env = loadEnv({ ...base, ANTHROPIC_API_KEY: 'k', ...router });
+    expect(env.AI_PROVIDER).toBe('off');
+    expect(aiSettings(env)).toBeNull();
+  });
+
+  it('switches between Anthropic and the router with one variable, each with its own models and prices', () => {
+    const both = { ...base, ANTHROPIC_API_KEY: 'k', ...router };
+    const a = aiSettings(loadEnv({ ...both, AI_PROVIDER: 'anthropic' }));
+    expect(a).toMatchObject({
+      provider: 'anthropic',
+      models: { chat: 'claude-sonnet-5-5', light: 'claude-haiku-5-5' },
+      prices: { chat: { inputMicro: 2_000_000, outputMicro: 10_000_000 } },
+    });
+    expect(a?.baseUrl).toBeUndefined();
+    const r = aiSettings(loadEnv({ ...both, AI_PROVIDER: 'router' }));
+    expect(r).toMatchObject({
+      provider: 'router',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      models: {
+        chat: 'anthropic/claude-sonnet-5.5',
+        light: 'anthropic/claude-haiku-5.5',
+      },
+    });
+    // And back again.
+    expect(
+      aiSettings(loadEnv({ ...both, AI_PROVIDER: 'anthropic' }))?.provider,
+    ).toBe('anthropic');
+    // The settings never carry a key.
+    expect(JSON.stringify([a, r])).not.toMatch(/router-token|"k"/);
+  });
+
+  it('refuses to boot without what the chosen provider needs, naming the variable only', () => {
+    expect(() => loadEnv({ ...base, AI_PROVIDER: 'anthropic' })).toThrow(
+      'Invalid environment: ANTHROPIC_API_KEY',
+    );
+    expect(() =>
+      loadEnv({
+        ...base,
+        AI_PROVIDER: 'router',
+        ...router,
+        AI_ROUTER_TOKEN: '',
+      }),
+    ).toThrow('Invalid environment: AI_ROUTER_TOKEN');
+    expect(() =>
+      loadEnv({
+        ...base,
+        AI_PROVIDER: 'router',
+        ...router,
+        AI_ROUTER_MODEL_LIGHT: '',
+      }),
+    ).toThrow('Invalid environment: AI_ROUTER_MODEL_CHAT');
+    expect(() =>
+      loadEnv({
+        ...base,
+        AI_PROVIDER: 'router',
+        ...router,
+        AI_ROUTER_PRICE_CHAT: 'free',
+      }),
+    ).toThrow('Invalid environment: AI_ROUTER_PRICE_CHAT');
+    expect(() => loadEnv({ ...base, AI_PROVIDER: 'openai' })).toThrow(
+      'Invalid environment: AI_PROVIDER',
+    );
+    try {
+      loadEnv({
+        ...base,
+        AI_PROVIDER: 'router',
+        ...router,
+        AI_ROUTER_MODEL_CHAT: '',
+      });
+    } catch (e) {
+      expect(String(e)).not.toContain('router-token');
+    }
+  });
+
+  it('needs an https router address in production', () => {
+    const prod = {
+      ...base,
+      NODE_ENV: 'production',
+      AI_PROVIDER: 'router',
+      ...router,
+    };
+    expect(() =>
+      loadEnv({ ...prod, AI_ROUTER_URL: 'http://router.internal/v1' }),
+    ).toThrow('Invalid environment: AI_ROUTER_URL');
+    expect(
+      loadEnv({ ...prod, AI_ROUTER_URL: 'https://gateway.example/v1' })
+        .AI_ROUTER_URL,
+    ).toBe('https://gateway.example/v1');
   });
 });

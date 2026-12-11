@@ -9,12 +9,15 @@
     "start:dev": "nest start --watch",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "jest --runInBand",
+    "test": "node --experimental-vm-modules --no-warnings=ExperimentalWarning ../../node_modules/jest/bin/jest.js --runInBand",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node dist/db/migrate.js",
     "metrics:activation": "node dist/onboarding/activation.js"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.119",
+    "@ai-sdk/openai-compatible": "^3.0.104",
+    "@ai-sdk/provider": "^4.0.40",
     "@aws-sdk/client-s3": "^3.1179.0",
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@fontsource/noto-sans": "^5.3.0",
@@ -22,6 +25,8 @@
     "@fontsource/noto-sans-devanagari": "^5.3.0",
     "@fontsource/noto-sans-sc": "^5.3.1",
     "@fontsource/noto-sans-thai": "^5.3.0",
+    "@mastra/ai-sdk": "^1.12.3",
+    "@mastra/core": "^1.89.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
@@ -75,17 +80,37 @@
     "moduleFileExtensions": [
       "js",
       "json",
-      "ts"
+      "ts",
+      "cjs",
+      "mjs"
     ],
     "rootDir": ".",
     "testRegex": "(src/.*\\.spec|test/.*\\.e2e-spec)\\.ts$",
     "transform": {
-      "^.+\\.ts$": "ts-jest"
+      "^.+\\.ts$": "ts-jest",
+      "^.+\\.m?js$": [
+        "ts-jest",
+        {
+          "isolatedModules": true,
+          "tsconfig": {
+            "allowJs": true,
+            "module": "commonjs",
+            "target": "ES2023",
+            "esModuleInterop": true
+          }
+        }
+      ]
     },
     "setupFiles": [
       "<rootDir>/test/support/env.ts"
     ],
     "globalSetup": "<rootDir>/test/support/global-setup.ts",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(@ai-sdk|@mastra|@workflow|zod/v4|@standard-schema|eventsource-parser)/)"
+    ],
+    "moduleNameMapper": {
+      "^zod/v4/locales/en\\.js$": "zod/v4/locales/en.cjs"
+    }
   }
 }

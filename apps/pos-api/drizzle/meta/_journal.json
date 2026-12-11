@@ -617,6 +617,20 @@
       "when": 1796704683476,
       "tag": "0087_business_health_closed_days",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796958996288,
+      "tag": "0088_ai_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796960990908,
+      "tag": "0089_ai_credit_usage_once",
+      "breakpoints": true
     }
   ]
 }

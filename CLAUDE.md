@@ -186,6 +186,32 @@ usage record and provenance on every tool.
   Catatan Keuangan: receipts only, stable entry ids.
 - **HPP import sends `cogs`, never UMKMall's `hpp`** (which adds allocated fixed costs, booked as expenses here).
 
+## Asisten POS (in-POS AI assistant)
+
+Plan [2026-12-11-001](docs/plans/2026-12-11-001-feat-umk-1924-assistant-provider-quota-plan.md). Mastra, self-hosted
+inside pos-api (`src/assistant/`); chat UI with AI SDK `useChat`, rendered with `@umkmall/ui` (no AI Elements, no
+other screen moves to AI SDK). Teman AI's MCP stays as it is.
+
+- **Provider switch:** `AI_PROVIDER` (`off` default, `anthropic`, `router`: any OpenAI-compatible router, OpenRouter by
+  default). Each provider has its own model and price variables, so a switch is one variable and a restart. Keys
+  (`ANTHROPIC_API_KEY`, `AI_ROUTER_TOKEN`) are read only in `config.ts` and `src/assistant/model.ts` (guard test).
+- **Quota is credits** (`pos.ai_credit_*`): counted from the real tokens times the model's list price, rounded up;
+  free monthly credits first, then paid; every change locks the store's `ai_credit_accounts` row and writes its
+  ledger row in the same transaction; never below zero. A model call holds credits first (`QuotaService.hold`, 402
+  `quota_exhausted`) and is charged after (`settle`), or released when it fails.
+- **Chat** (plan [2026-12-11-002](docs/plans/2026-12-11-002-feat-umk-1924-assistant-chat-engine-plan.md)):
+  `POST /assistant/chat` streams AI SDK's UI message stream. Only `src/assistant/engine.ts` imports Mastra (no Mastra
+  memory or storage; its logger is the noop one). Tools (`src/assistant/tools.ts`) call REST routes over loopback with
+  the asker's token and are offered only when the asker holds their permission. Never send the provider's error text
+  to the screen (`safeChunk`). Mastra and AI SDK are ESM: jest runs with `--experimental-vm-modules` and transforms
+  them (`transformIgnorePatterns` in pos-api's `package.json`; run a single spec with `npm test -- <file>`).
+- **What a turn costs** (`src/assistant/meter.ts`, counted at the model, step by step): a failed turn (provider or
+  server error) is free (design 73); a finished turn pays the tokens the provider reported; a turn the person stops
+  pays its finished steps plus an estimate of the cut-off one (prompt and words so far, 3 characters a token). A hold
+  is charged once: the usage row's `ref` is the hold id, unique per store.
+- **Before go-live:** the privacy policy and consent must say that questions, and the store's product, customer and
+  staff names in tool answers, are sent to the AI provider (Anthropic or the router's model host).
+
 ## payment-api (UMK-1991)
 
 `apps/payment-api` is the one service that records payments and, later, talks to a payment gateway (PG). Plan:

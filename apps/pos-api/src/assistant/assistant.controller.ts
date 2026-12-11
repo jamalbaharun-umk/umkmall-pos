@@ -1,0 +1,264 @@
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpException,
+  HttpStatus,
+  Logger,
+  Module,
+  NotFoundException,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { WindowLimiter } from '../agent/rate-limit';
+import { validate } from '../common/validation';
+import { loadEnv } from '../config';
+import { hasPermission } from '../staff/require-permission';
+import { CurrentSession } from '../tenancy/decorators';
+import type { PosSession } from '../tenancy/session';
+import type { TokenUsage } from './credits';
+import type * as Engine from './engine';
+import type { ChatMessage } from './engine';
+import { metered, UsageMeter } from './meter';
+import { ASSISTANT_INSTRUCTIONS, dateLine } from './instructions';
+import type * as Model from './model';
+import { aiSettings } from './provider';
+import { QuotaService, type QuotaActor } from './quota.service';
+import { loopbackGet, toolsFor } from './tools';
+
+/** Owners and cashiers have the assistant; UMKMall's agent and a helper at the till do not. */
+export function quotaActorOf(s: PosSession): QuotaActor {
+  if (s.kind !== 'owner' && s.kind !== 'cashier')
+    throw new ForbiddenException();
+  return { tenantId: s.tenantId, kind: s.kind, id: s.actorId };
+}
+
+/** Credits set aside for one turn: about what a long turn with tools costs on the chat model. */
+export const TURN_HOLD_CREDITS = 10;
+/** Turns per person per minute: a stop for a stuck screen or a script, far above a person typing. */
+export const TURNS_PER_MINUTE = 20;
+export const MAX_MESSAGES = 40;
+
+/**
+ * Mastra and the AI SDK providers are large ESM packages: they are loaded on the first chat turn, never at boot and
+ * never in a test that does not chat (each jest file would load and transform them again).
+ */
+function engine(): typeof Engine & typeof Model {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  return {
+    ...(require('./engine') as typeof Engine),
+    ...(require('./model') as typeof Model),
+  };
+  /* eslint-enable @typescript-eslint/no-require-imports */
+}
+export const MAX_MESSAGE_CHARS = 4_000;
+export const MAX_CONVERSATION_CHARS = 40_000;
+
+// What pos-web's useChat sends: UI messages with parts. Only text parts are read; tool parts of earlier turns are
+// not sent back to the model (it calls the tool again when it needs the figure).
+const Part = z
+  .object({ type: z.string().max(40), text: z.string().optional() })
+  .passthrough();
+const ChatInput = z.object({
+  messages: z
+    .array(
+      z
+        .object({
+          role: z.enum(['user', 'assistant']),
+          parts: z.array(Part).max(100),
+        })
+        .passthrough(),
+    )
+    .min(1)
+    .max(MAX_MESSAGES),
+});
+
+/** The conversation as plain text turns; 422 when it is empty, too long, or does not end with the person. */
+export function conversationOf(body: unknown): ChatMessage[] {
+  const input = validate(ChatInput, body);
+  const messages = input.messages
+    .map((m) => ({
+      role: m.role,
+      content: m.parts
+        .filter((p) => p.type === 'text' && typeof p.text === 'string')
+        .map((p) => p.text as string)
+        .join('\n')
+        .trim(),
+    }))
+    .filter((m) => m.content.length > 0);
+  const refuse = (message: string) =>
+    new HttpException({ message }, HttpStatus.UNPROCESSABLE_ENTITY);
+  if (messages.length === 0 || messages[messages.length - 1].role !== 'user')
+    throw refuse('Tulis pertanyaan dulu.');
+  if (messages.some((m) => m.content.length > MAX_MESSAGE_CHARS))
+    throw refuse('Pesan terlalu panjang. Persingkat pertanyaannya.');
+  if (
+    messages.reduce((n, m) => n + m.content.length, 0) > MAX_CONVERSATION_CHARS
+  )
+    throw refuse('Percakapan sudah terlalu panjang. Mulai percakapan baru.');
+  return messages;
+}
+
+/**
+ * Asisten POS (plans 2026-12-11-001 and -002). Every owner and cashier may read the quota and talk with the
+ * assistant; what the assistant can look up follows their permissions. Not an agent route, not a helper route.
+ */
+@Controller('assistant')
+export class AssistantController {
+  private readonly env = loadEnv();
+  private readonly settings = aiSettings(this.env);
+  private readonly limit = new WindowLimiter(TURNS_PER_MINUTE, 60_000);
+  private readonly log = new Logger('Assistant');
+
+  constructor(private readonly quota: QuotaService) {}
+
+  @Get('quota')
+  async getQuota(@CurrentSession() s: PosSession) {
+    const actor = quotaActorOf(s);
+    return {
+      enabled: this.settings !== null,
+      ...(await this.quota.balance(actor.tenantId)),
+    };
+  }
+
+  /**
+   * One turn: answers an AI SDK UI message stream (server-sent events) that pos-web's useChat reads. Credits are held
+   * before the model is called and the real use is charged when the turn ends, also when the person leaves.
+   */
+  @Post('chat')
+  async chat(
+    @CurrentSession() s: PosSession,
+    @Req() req: Request,
+    @Res() res: Response,
+    @Body() body: unknown,
+  ): Promise<void> {
+    const actor = quotaActorOf(s);
+    const settings = this.settings;
+    if (!settings)
+      throw new NotFoundException({
+        message: 'Asisten belum aktif di POS ini.',
+        code: 'assistant_off',
+      });
+    const messages = conversationOf(body);
+    if (!this.limit.hit(`${actor.tenantId}:${actor.kind}:${actor.id}`))
+      throw new HttpException(
+        { message: 'Terlalu banyak pertanyaan, tunggu sebentar.' },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    const hold = await this.quota.holdUpTo(actor, TURN_HOLD_CREDITS);
+
+    const abort = new AbortController();
+    res.on('close', () => abort.abort());
+    // Charging rule (design 73: a failed answer uses no credits): a turn that failed (the provider or the server)
+    // is free; a turn that ended, or that the person stopped, is charged the tokens it used (`UsageMeter`).
+    const meter = new UsageMeter();
+    let failed = false;
+    try {
+      const { assistantModel, runAssistant } = engine();
+      const model = metered(assistantModel(this.env, 'chat'), meter);
+      const run = await runAssistant({
+        model,
+        instructions: `${ASSISTANT_INSTRUCTIONS}\n\n${dateLine(await this.quota.today(actor.tenantId))}`,
+        tools: toolsFor((p) => hasPermission(s, p)),
+        get: loopbackGet({
+          base: `http://127.0.0.1:${req.socket.localPort}`,
+          authorization: req.headers.authorization ?? '',
+        }),
+        messages,
+        abortSignal: abort.signal,
+      });
+      res.status(200);
+      res.setHeader('content-type', 'text/event-stream');
+      res.setHeader('cache-control', 'no-cache');
+      res.setHeader('connection', 'keep-alive');
+      res.setHeader('x-vercel-ai-ui-message-stream', 'v1');
+      res.setHeader('x-accel-buffering', 'no');
+      res.flushHeaders();
+      for await (const chunk of run.chunks) {
+        if (abort.signal.aborted) break;
+        if (isErrorChunk(chunk)) failed = true;
+        res.write(`data: ${JSON.stringify(safeChunk(chunk))}\n\n`);
+      }
+      if (!abort.signal.aborted) res.write('data: [DONE]\n\n');
+    } catch {
+      failed = !abort.signal.aborted;
+      // Never the provider's message: it can carry request details. Log what kind of failure only.
+      this.log.warn('assistant turn failed');
+      if (!res.headersSent) {
+        await this.quota.release(actor.tenantId, hold.holdId);
+        throw new HttpException(
+          {
+            message:
+              'Asisten sedang tidak bisa dihubungi. Coba lagi sebentar lagi.',
+            code: 'assistant_unavailable',
+          },
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
+      res.write(
+        `data: ${JSON.stringify({ type: 'error', errorText: STOPPED_TEXT })}\n\n`,
+      );
+    } finally {
+      // Charged before the stream ends, so the quota the screen reads next already counts this turn.
+      await this.charge(
+        actor,
+        hold.holdId,
+        failed ? null : meter.total(),
+        settings,
+      );
+      if (res.headersSent) res.end();
+    }
+  }
+
+  private async charge(
+    actor: QuotaActor,
+    holdId: string,
+    used: TokenUsage | null,
+    settings: NonNullable<ReturnType<typeof aiSettings>>,
+  ): Promise<void> {
+    try {
+      if (!used || used.input + used.output === 0) {
+        await this.quota.release(actor.tenantId, holdId);
+        return;
+      }
+      await this.quota.settle(actor, holdId, used, {
+        provider: settings.provider,
+        model: settings.models.chat,
+        price: settings.prices.chat,
+      });
+    } catch {
+      this.log.warn('assistant charge failed; the hold expires by itself');
+    }
+  }
+}
+
+@Module({
+  controllers: [AssistantController],
+  providers: [QuotaService],
+  exports: [QuotaService],
+})
+export class AssistantModule {}
+
+const STOPPED_TEXT = 'Asisten berhenti di tengah jawaban. Coba lagi.';
+
+/**
+ * A stream chunk as the screen may see it. Every `errorText` (the run's own error, a tool's) is replaced by fixed
+ * words: the provider's message can carry request details, and the screen never shows internals.
+ */
+function isErrorChunk(chunk: unknown): boolean {
+  return (
+    !!chunk &&
+    typeof chunk === 'object' &&
+    (chunk as { type?: unknown }).type === 'error'
+  );
+}
+
+export function safeChunk(chunk: unknown): unknown {
+  if (chunk && typeof chunk === 'object' && 'errorText' in chunk)
+    return { ...chunk, errorText: STOPPED_TEXT };
+  return chunk;
+}

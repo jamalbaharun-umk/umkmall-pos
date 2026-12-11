@@ -129,6 +129,23 @@ describe('repo guards', () => {
     );
   });
 
+  it('reads the assistant model keys only in config.ts and assistant/model.ts (plan 2026-12-11-001)', () => {
+    const allowed = ['config.ts', path.join('assistant', 'model.ts')];
+    const offenders = files
+      .filter(({ f }) => !allowed.includes(f))
+      .filter(({ text }) =>
+        /\b(ANTHROPIC_API_KEY|AI_ROUTER_TOKEN)\b/.test(text),
+      )
+      .map(({ f }) => f);
+    expect(offenders).toEqual([]);
+    // The model file itself is the one place that hands them to a provider.
+    const model = files.find(
+      ({ f }) => f === path.join('assistant', 'model.ts'),
+    )!;
+    expect(model.text).toMatch(/env\.ANTHROPIC_API_KEY/);
+    expect(model.text).toMatch(/env\.AI_ROUTER_TOKEN/);
+  });
+
   it('never uses console (log through Nest Logger without tokens or PII)', () => {
     const offenders = files
       .filter(({ text }) => /\bconsole\.\w+\(/.test(text))
