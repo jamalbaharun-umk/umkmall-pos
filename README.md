@@ -480,6 +480,25 @@ Set these in every deployed environment, not only locally (names and defaults in
 - tokolio-web: build with `PUBLIC_APP_URL` (where **Coba gratis** leads) and `PUBLIC_HELP_WHATSAPP`. The site goes live
   only after the app is deployed at that address.
 
+## ☁️ Deployment
+
+Production runs on a single Coolify host (traefik + Let's Encrypt). The four services are deployed
+from pre-built images via `scripts/deploy.sh` (build → push to the local registry → queue a Coolify
+deploy), gated on green CI by `.github/workflows/deploy.yml`.
+
+Live domains (`tokolio.com`, DNS-only Cloudflare → Coolify host):
+
+| Domain | Service |
+|--------|---------|
+| `tokolio.com` (+ `www.tokolio.com`) | marketing site (`tokolio-web`) |
+| `app.tokolio.com` | the POS application (`pos-web`) |
+| `api.tokolio.com` | the POS API (`pos-api`, `/health`) |
+
+`payment-api` is internal-only until online payments (Xendit) are enabled.
+
+Full runbook — architecture, env vars per service, databases/migrations, CD setup, rollback and
+troubleshooting — is in **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**.
+
 ### Next time
 
 Run `npm run db:up`, then step 5. After pulling new code, repeat `npm install` and step 4 first. Stop the services with
