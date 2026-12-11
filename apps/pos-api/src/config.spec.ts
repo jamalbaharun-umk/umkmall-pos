@@ -165,7 +165,7 @@ describe('loadEnv: the assistant provider switch (plan 2026-12-11-001)', () => {
   });
 });
 
-describe('loadEnv: the method credits are bought with (plan 2026-12-11-005)', () => {
+describe('loadEnv: the method credits are bought with (plan 2026-12-11-006)', () => {
   it('bills with Xendit QRIS by default and takes the fake gateway only in development or test', () => {
     expect(loadEnv(base).AI_CREDIT_PAYMENT_METHOD).toBe('xendit_qris');
     for (const NODE_ENV of ['development', 'test'])

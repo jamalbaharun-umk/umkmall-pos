@@ -209,7 +209,7 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   server error) is free (design 73); a finished turn pays the tokens the provider reported; a turn the person stops
   pays its finished steps plus an estimate of the cut-off one (prompt and words so far, 3 characters a token). A hold
   is charged once: the usage row's `ref` is the hold id, unique per store.
-- **Buying credits** (A4, plan [2026-12-11-005](docs/plans/2026-12-11-005-feat-umk-1924-assistant-buy-credits-plan.md)):
+- **Buying credits** (A4, plan [2026-12-11-006](docs/plans/2026-12-11-006-feat-umk-1924-assistant-buy-credits-plan.md)):
   the owner (`payments.manage`) buys a package (`src/assistant/packages.ts`) with QRIS at `/assistant/credits/**`
   (pos-web `/asisten/kuota`). One purchase (`pos.ai_credit_purchases`) is one bill; "Buat QR baru" closes it and makes
   a new purchase. The bill is payment-api's `payee: 'platform'`: UMKMall's own Xendit account, no `for-user-id`, never

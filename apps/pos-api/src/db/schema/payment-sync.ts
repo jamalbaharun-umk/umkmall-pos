@@ -25,7 +25,7 @@ export const PAYMENT_SYNC_KINDS = [
   'void',
   'refund',
   'receivable_reversal',
-  // A4: a pos.ai_credit_purchases row still waiting for its payment (plan 2026-12-11-005).
+  // A4: a pos.ai_credit_purchases row still waiting for its payment (plan 2026-12-11-006).
   'credit_purchase',
 ] as const;
 export type PaymentSyncKind = (typeof PAYMENT_SYNC_KINDS)[number];

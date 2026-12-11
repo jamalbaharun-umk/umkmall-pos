@@ -37,6 +37,7 @@ import {
   receivables,
   products,
   saleLines,
+  saleLineItems,
   saleLineOptions,
   sales,
   saleVoids,
@@ -59,6 +60,7 @@ import {
 import { priceLines, type ProductPricing } from '../catalog/pricing';
 import { loadPricing } from '../catalog/pricing-store';
 import { loadOptionGroups } from '../catalog/options.service';
+import { loadBundleItems } from '../catalog/bundles.service';
 import { chooseOptions } from './line-options';
 import { lineKeyOf } from './sales.schemas';
 import {
@@ -976,15 +978,76 @@ export class SalesService {
     // UMK-2162 (design 66): a line whose recipe deducts on sale draws its ingredients instead of the product. Each
     // drawn ingredient is checked against its whole need in this sale and locked first, in id order, before any
     // product is drawn; an ingredient without stock yet is not drawn ("stok belum diisi" still sells).
+    // UMK-2385 RM1b, RM4: what a line uses besides its product: a paket's fixed items, and the product an option names
+    // (an ingredient, or the menu item of a paket's slot), in base units for the whole line. Each is drawn like a line
+    // of its own (its recipe or its stock) and costed to the line it belongs to; a paket has no stock of its own.
+    const bundleItemsOf = await loadBundleItems(
+      tx,
+      s.tenantId,
+      lines
+        .filter((l) => byId.get(l.productId)!.type === 'bundle')
+        .map((l) => l.productId),
+    );
+    type Unit = {
+      index: number;
+      parent: number;
+      productId: string;
+      name: string;
+      type: string;
+      baseQty: number;
+    };
+    const extras: Unit[] = [];
+    for (const l of lines) {
+      const add = (
+        productId: string,
+        name: string,
+        type: string,
+        units: number,
+      ) =>
+        extras.push({
+          index: lines.length + extras.length,
+          parent: l.index,
+          productId,
+          name,
+          type,
+          baseQty: units * l.baseQty,
+        });
+      for (const item of bundleItemsOf.get(l.productId) ?? [])
+        add(item.productId, item.name, item.type, item.qty);
+      for (const o of l.options)
+        if (o.productId)
+          add(
+            o.productId,
+            o.productName ?? o.name,
+            o.productType ?? 'non_stock',
+            o.productQty,
+          );
+    }
+    const units: Unit[] = [
+      ...lines.map((l) => ({
+        index: l.index,
+        parent: l.index,
+        productId: l.productId,
+        name: l.name,
+        type: byId.get(l.productId)!.type,
+        baseQty: l.baseQty,
+      })),
+      ...extras,
+    ];
+
+    // UMK-2162 (design 66): a line whose recipe deducts on sale draws its ingredients instead of the product. Each
+    // drawn ingredient is checked against its whole need in this sale and locked first, in id order, before any
+    // product is drawn; an ingredient without stock yet is not drawn ("stok belum diisi" still sells).
     const recipePlan = await this.recipeStock.planSale(
       tx,
       s.tenantId,
-      lines.map((l) => ({
-        index: l.index,
-        productId: l.productId,
-        baseQty: l.baseQty,
+      units.map((u) => ({
+        index: u.index,
+        productId: u.productId,
+        baseQty: u.baseQty,
       })),
     );
+    const parentOf = new Map(units.map((u) => [u.index, u.parent]));
     const recipeDraws = new Map(recipePlan.lines.map((d) => [d.index, d]));
     const ingredientNeed = new Map<string, { units: number; index: number }>();
     for (const d of recipePlan.lines)
@@ -992,14 +1055,14 @@ export class SalesService {
         const n = ingredientNeed.get(x.ingredientId);
         ingredientNeed.set(x.ingredientId, {
           units: (n?.units ?? 0) + x.units,
-          index: n?.index ?? d.index,
+          index: n?.index ?? parentOf.get(d.index)!,
         });
       }
     // One pass in id order over the drawn ingredients AND the products sold from their own stock, so a sale that
     // sells an ingredient directly and one that draws it through a recipe lock in the same order (no deadlock). A
     // product's own check stays below; its lock is already held then.
     const ownStock = recipePlan.lines.length
-      ? lines.filter((l) => !recipeDraws.has(l.index)).map((l) => l.productId)
+      ? units.filter((u) => !recipeDraws.has(u.index)).map((u) => u.productId)
       : [];
     for (const id of [
       ...new Set([...ingredientNeed.keys(), ...ownStock]),
@@ -1007,18 +1070,18 @@ export class SalesService {
       const available = await this.stock.lockedOnHand(tx, s.tenantId, id);
       const need = ingredientNeed.get(id);
       if (!need) continue;
-      const { units, index } = need;
-      if (available < units) {
+      const { units: needUnits, index } = need;
+      if (available < needUnits) {
         const ing = recipePlan.ingredients.get(id)!;
         throw fail(
-          `${ing.name} tinggal ${available} ${ing.unit}, penjualan ini butuh ${units} ${ing.unit}`,
+          `${ing.name} tinggal ${available} ${ing.unit}, penjualan ini butuh ${needUnits} ${ing.unit}`,
           {
             code: 'INGREDIENT_SHORT',
             productId: id,
             ingredient: ing.name,
             unit: ing.unit,
             available,
-            needed: units,
+            needed: needUnits,
           },
           `lines.${index}.qty`,
         );
@@ -1027,61 +1090,68 @@ export class SalesService {
 
     let costTotal = 0;
     // Product-id order: two multi-item sales lock batches in the same order (no deadlock).
-    const ordered = [...lines].sort((x, y) =>
+    const ordered = [...units].sort((x, y) =>
       x.productId < y.productId ? -1 : x.productId > y.productId ? 1 : 0,
     );
-    // UMK-1985: a product on several lines (pcs + dus) is checked once against its whole draw in base
-    // units, so the refusal names what is really left, before any of its lines draws.
+    // UMK-1985: a product on several lines (pcs + dus), or in a paket too, is checked once against its whole draw in
+    // base units, so the refusal names what is really left, before any of its lines draws.
     const needed = new Map<string, number>();
-    for (const l of ordered)
-      needed.set(l.productId, (needed.get(l.productId) ?? 0) + l.baseQty);
+    for (const u of ordered)
+      needed.set(u.productId, (needed.get(u.productId) ?? 0) + u.baseQty);
     const checked = new Set<string>();
-    for (const l of ordered) {
-      const p = byId.get(l.productId)!;
-      const recipe = recipeDraws.get(l.index);
+    // The cost each line carries: its own draw plus what its paket items and option products drew.
+    const lineCost = new Map<number, number>();
+    for (const u of ordered) {
+      const recipe = recipeDraws.get(u.index);
       if (
         !recipe &&
-        isStocked(p.type) &&
-        needed.get(l.productId) !== l.baseQty &&
-        !checked.has(l.productId)
+        isStocked(u.type) &&
+        needed.get(u.productId) !== u.baseQty &&
+        !checked.has(u.productId)
       ) {
-        checked.add(l.productId);
+        checked.add(u.productId);
         const available = await this.stock.lockedOnHand(
           tx,
           s.tenantId,
-          l.productId,
+          u.productId,
         );
-        if (available < needed.get(l.productId)!)
+        if (available < needed.get(u.productId)!)
           throw fail(
-            `Stok ${p.name} tidak cukup (sisa ${available})`,
-            { productId: l.productId, available },
-            `lines.${l.index}.qty`,
+            `Stok ${u.name} tidak cukup (sisa ${available})`,
+            { productId: u.productId, available },
+            `lines.${u.parent}.qty`,
           );
       }
       // Stock is kept in base units: 1 dus of 24 draws 24, and its FIFO cost is the line's cost. A deducting recipe's
-      // line costs what its ingredients drew FIFO plus the known cost of those not drawn.
+      // line costs what its ingredients drew FIFO plus the known cost of those not drawn. A paket costs its contents.
       const { costTotal: cost } = recipe
         ? await this.drawRecipe(tx, s, sale.id, recipe)
-        : await this.stock
-            .consume(tx, {
-              tenantId: s.tenantId,
-              productId: l.productId,
-              qty: l.baseQty,
-              refId: sale.id,
-              actorId: s.actorId,
-            })
-            .catch((e: unknown) => {
-              // "Stok Es Teh Manis tidak cukup (sisa 2)", on that line's qty.
-              if (e instanceof UnprocessableEntityException) {
-                const body = e.getResponse() as { message: string } & Record<
-                  string,
-                  unknown
-                >;
-                throw fail(body.message, body, `lines.${l.index}.qty`);
-              }
-              throw e;
-            });
+        : u.type === 'bundle'
+          ? { costTotal: 0 }
+          : await this.stock
+              .consume(tx, {
+                tenantId: s.tenantId,
+                productId: u.productId,
+                qty: u.baseQty,
+                refId: sale.id,
+                actorId: s.actorId,
+              })
+              .catch((e: unknown) => {
+                // "Stok Es Teh Manis tidak cukup (sisa 2)", on that line's qty.
+                if (e instanceof UnprocessableEntityException) {
+                  const body = e.getResponse() as { message: string } & Record<
+                    string,
+                    unknown
+                  >;
+                  throw fail(body.message, body, `lines.${u.parent}.qty`);
+                }
+                throw e;
+              });
+      lineCost.set(u.parent, (lineCost.get(u.parent) ?? 0) + cost);
       costTotal += cost;
+    }
+    for (const l of lines) {
+      const cost = lineCost.get(l.index) ?? 0;
       const [line] = await tx
         .insert(saleLines)
         .values({
@@ -1117,6 +1187,21 @@ export class SalesService {
             groupName: o.groupName,
             name: o.name,
             price: o.price,
+            position,
+            productId: o.productId,
+            productQty: o.productId ? o.productQty * l.baseQty : null,
+          })),
+        );
+      const items = bundleItemsOf.get(l.productId) ?? [];
+      if (items.length)
+        await tx.insert(saleLineItems).values(
+          items.map((item, position) => ({
+            tenantId: s.tenantId,
+            saleId: sale.id,
+            saleLineId: line.id,
+            productId: item.productId,
+            name: item.name,
+            qty: item.qty * l.baseQty,
             position,
           })),
         );
@@ -2044,6 +2129,27 @@ export class SalesService {
       chosen
         .filter((o) => o.saleLineId === lineId)
         .map((o) => ({ groupName: o.groupName, name: o.name, price: o.price }));
+    // UMK-2385 RM4: a paket line's fixed items, as sold.
+    const items = lines.length
+      ? await this.db
+          .select({
+            saleLineId: saleLineItems.saleLineId,
+            name: saleLineItems.name,
+            qty: saleLineItems.qty,
+          })
+          .from(saleLineItems)
+          .where(
+            and(
+              eq(saleLineItems.tenantId, s.tenantId),
+              eq(saleLineItems.saleId, id),
+            ),
+          )
+          .orderBy(asc(saleLineItems.position))
+      : [];
+    const itemsOf = (lineId: string) =>
+      items
+        .filter((x) => x.saleLineId === lineId)
+        .map((x) => ({ name: x.name, qty: x.qty }));
     const showCost = hasPermission(s, 'reports.view');
     const { paymentMethodCode: code, ...rest } = sale;
     return {
@@ -2058,6 +2164,7 @@ export class SalesService {
       lines: lines.map(({ appliedTierMinQty, ...l }) => ({
         ...l,
         options: optionsOf(l.id),
+        items: itemsOf(l.id),
         // UMK-1985: the wholesale tier that set the price ("Harga grosir"), and what it saved against the
         // unit's normal price. A line with a manual price has neither (stored without a tier).
         appliedTier:
@@ -2232,6 +2339,8 @@ export class SalesService {
         approvedBy: approverName(l.discountApprovedBy),
         // UMK-2385: printed under the line ("+ Level 3", "+ Keju Rp3.000", "Catatan: tanpa bawang").
         options: l.options,
+        // UMK-2385 RM4: a paket's fixed items ("Nasi putih, Ayam goreng").
+        items: l.items,
         note: l.note,
       })),
       subtotal: sale.subtotal,

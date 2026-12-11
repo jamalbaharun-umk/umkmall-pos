@@ -68,7 +68,7 @@ export const PAYMENT_CODES: Record<string, { what: string; todo: string; primary
     todo: 'Coba lagi sebentar. Jika berulang, hubungi pemilik.',
     primary: 'retry',
   },
-  // Asisten POS credits (plan 2026-12-11-005): buying is not open in this environment
+  // Asisten POS credits (plan 2026-12-11-006): buying is not open in this environment
   credit_purchase_unavailable: {
     what: 'Pembelian kuota belum dibuka di POS ini, jadi tidak ada tagihan yang dibuat.',
     todo: 'Kuota gratis tetap datang setiap tanggal 1. Hubungi UMKMall bila Anda perlu tambahan sekarang.',

@@ -41,7 +41,7 @@ const mismatch = () =>
   new PaymentApiError('rejected', null, 'payment_mismatch');
 
 /**
- * The payment of a credit purchase (plan 2026-12-11-005, unit A4): a QRIS bill at payment-api, paid to UMKMall
+ * The payment of a credit purchase (plan 2026-12-11-006, unit A4): a QRIS bill at payment-api, paid to UMKMall
  * (`payee: 'platform'`), under order reference `aicredit:<purchase id>`, attempt 1.
  *
  * **No database transaction is opened here and payment-api is never called inside one**: a purchase is read,

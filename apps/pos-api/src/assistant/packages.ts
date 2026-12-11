@@ -1,4 +1,4 @@
-// Buying credits (plan 2026-12-11-005, unit A4): what the owner can buy, and the tax lines of its receipt. Integers
+// Buying credits (plan 2026-12-11-006, unit A4): what the owner can buy, and the tax lines of its receipt. Integers
 // only: prices are whole rupiah, PPN included.
 
 export type CreditPackage = {

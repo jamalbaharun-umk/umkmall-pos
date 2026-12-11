@@ -1,4 +1,4 @@
-// Buying assistant credits (design 73 v5, plan 2026-12-11-005): the screen's pure logic, kept apart from React so it
+// Buying assistant credits (design 73 v5, plan 2026-12-11-006): the screen's pure logic, kept apart from React so it
 // is tested on its own. pos-api owns every status and every amount; nothing here computes money.
 
 export type CreditPackage = { code: string; price: number; credits: number; dpp: number; ppn: number }

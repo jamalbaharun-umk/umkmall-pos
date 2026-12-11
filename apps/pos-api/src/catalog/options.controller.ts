@@ -14,6 +14,7 @@ import type { PosSession } from '../tenancy/session';
 import { parse, Uuid } from './catalog.schemas';
 import { OptionGroupInput, ProductOptionGroupsInput } from './options.schemas';
 import { OptionsService } from './options.service';
+import { BundleItemsInput, BundlesService } from './bundles.service';
 
 // A malformed id can never name a row of this store: 404, same as another store's id.
 const idOf = (raw: string) => {
@@ -87,6 +88,32 @@ export class ProductOptionGroupsController {
       s.tenantId,
       idOf(id),
       parse(ProductOptionGroupsInput, body),
+    );
+  }
+}
+
+/** UMK-2385 RM4 (design 77): a paket's fixed items. Its slots are its option groups (above). */
+@Controller('catalog/products/:productId/bundle-items')
+export class BundleItemsController {
+  constructor(private readonly bundles: BundlesService) {}
+
+  @HelperRoute()
+  @Get()
+  list(@CurrentSession() s: PosSession, @Param('productId') id: string) {
+    return this.bundles.items(s.tenantId, idOf(id));
+  }
+
+  @Put()
+  @RequirePermission('catalog.manage')
+  set(
+    @CurrentSession() s: PosSession,
+    @Param('productId') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.bundles.setItems(
+      s.tenantId,
+      idOf(id),
+      parse(BundleItemsInput, body),
     );
   }
 }

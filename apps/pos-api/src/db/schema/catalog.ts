@@ -47,6 +47,9 @@ export const PRODUCT_TYPES = [
   'non_stock',
   // UMK-2125: bought and stocked like `product`, never sold (the sale path refuses it); used by recipes.
   'ingredient',
+  // UMK-2385 RM4 (design 77): a paket. One price; no stock of its own: its fixed items (`bundle_items`) and the
+  // products its choice slots (option groups whose options name a product) are drawn when it is sold.
+  'bundle',
 ] as const;
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 
@@ -139,7 +142,7 @@ export const products = pos
       ),
       check(
         'products_type_ck',
-        sql`${t.type} in ('product', 'service', 'non_stock', 'ingredient')`,
+        sql`${t.type} in ('product', 'service', 'non_stock', 'ingredient', 'bundle')`,
       ),
       check('products_sku_ck', sql`${t.sku} !~ '\\s'`),
       check('products_low_stock_ck', sql`${t.lowStockThreshold} >= 0`),
@@ -302,6 +305,13 @@ export const options = pos
       // Off = not offered at the till (sold out today), kept for the group's order and past receipts.
       isActive: boolean('is_active').notNull().default(true),
       position: integer('position').notNull().default(0),
+      // UMK-2385 RM1b and RM4: the product this option uses, `product_qty` base units per unit sold: an ingredient
+      // ("Susu oat", 30 ml) or a menu item chosen in a paket's slot ("Es teh", 1). Drawn from stock and costed when sold,
+      // and printed at that product's kitchen station. Same tenant, checked by the options service.
+      productId: uuid('product_id').references(() => products.id, {
+        onDelete: 'restrict',
+      }),
+      productQty: integer('product_qty').notNull().default(1),
       createdAt: createdAt(),
       updatedAt: updatedAt(),
     },
@@ -309,6 +319,10 @@ export const options = pos
       uniqueIndex('options_group_name_uq').on(t.groupId, sql`lower(${t.name})`),
       index('options_tenant_idx').on(t.tenantId),
       check('options_price_ck', sql`${t.price} >= 0`),
+      check(
+        'options_product_qty_ck',
+        sql`${t.productQty} between 1 and 100000`,
+      ),
     ],
   )
   .enableRLS();
@@ -332,6 +346,36 @@ export const productOptionGroups = pos
       uniqueIndex('product_option_groups_uq').on(t.productId, t.groupId),
       index('product_option_groups_group_idx').on(t.groupId),
       index('product_option_groups_tenant_idx').on(t.tenantId),
+    ],
+  )
+  .enableRLS();
+
+/**
+ * UMK-2385 RM4 (design 77): a paket's fixed items ("Nasi putih, Ayam goreng"), `qty` base units of each per paket sold.
+ * Both products are of the same tenant (checked by the bundles service); a component is never itself a paket.
+ */
+export const bundleItems = pos
+  .table(
+    'bundle_items',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      bundleId: uuid('bundle_id')
+        .notNull()
+        .references(() => products.id, { onDelete: 'cascade' }),
+      productId: uuid('product_id')
+        .notNull()
+        .references(() => products.id, { onDelete: 'restrict' }),
+      qty: integer('qty').notNull().default(1),
+      position: integer('position').notNull().default(0),
+      createdAt: createdAt(),
+    },
+    (t) => [
+      uniqueIndex('bundle_items_uq').on(t.bundleId, t.productId),
+      index('bundle_items_tenant_idx').on(t.tenantId),
+      index('bundle_items_product_idx').on(t.productId),
+      check('bundle_items_qty_ck', sql`${t.qty} between 1 and 1000`),
+      check('bundle_items_self_ck', sql`${t.bundleId} <> ${t.productId}`),
     ],
   )
   .enableRLS();

@@ -47,7 +47,7 @@ const MODEL: ChargedModel = {
 const creditsOf = (n: number) => ({ input: 0, output: n * 1000 });
 
 /**
- * Buying assistant credits (plan 2026-12-11-005, unit A4): pos-api against the REAL payment-api with its local fake
+ * Buying assistant credits (plan 2026-12-11-006, unit A4): pos-api against the REAL payment-api with its local fake
  * gateway. The test plays the owner's banking app through payment-api's `/dev/fake-gateway` controls and moves
  * payment-api's clock instead of waiting. No store here has a gateway account: the money is UMKMall's.
  */

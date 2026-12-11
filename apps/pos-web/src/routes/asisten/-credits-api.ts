@@ -14,7 +14,7 @@ import {
   type Receipt,
 } from './-credits'
 
-// Server functions of the buy-credits screen (plan 2026-12-11-005). pos-api decides everything (who may buy, the
+// Server functions of the buy-credits screen (plan 2026-12-11-006). pos-api decides everything (who may buy, the
 // price, the status, when credits are granted); these only relay.
 
 export type Fail = { ok: false; status: number; code?: string; error: string }

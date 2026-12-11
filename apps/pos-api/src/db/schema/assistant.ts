@@ -123,7 +123,7 @@ export const AI_CREDIT_PURCHASE_STATUSES = [
 export type AiCreditPurchaseStatus =
   (typeof AI_CREDIT_PURCHASE_STATUSES)[number];
 
-// A package of credits the store's owner buys from UMKMall (plan 2026-12-11-005, unit A4). One purchase is one bill
+// A package of credits the store's owner buys from UMKMall (plan 2026-12-11-006, unit A4). One purchase is one bill
 // at payment-api (order reference `aicredit:<id>`, attempt 1, payee `platform`); a new QR is a new purchase. A paid
 // purchase is also the lot its credits are spent from: `credits_left` goes down as they are used, oldest expiry
 // first, and what is left at `credits_expire_at` (12 months after payment, owner decision K4) expires.

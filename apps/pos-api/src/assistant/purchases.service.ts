@@ -20,7 +20,7 @@ export type PurchaseRow = typeof aiCreditPurchases.$inferSelect;
 export type ClosedStatus = 'expired' | 'failed' | 'cancelled';
 
 /**
- * The store's credit purchases in the database (plan 2026-12-11-005, unit A4). Every query filters the tenant, which
+ * The store's credit purchases in the database (plan 2026-12-11-006, unit A4). Every query filters the tenant, which
  * comes from the session or from the purchase row the job is working on. Nothing here talks to payment-api: the
  * payment's side is `payments-client/credit-payments.service.ts`, which reads a row, asks, and then calls back here.
  */

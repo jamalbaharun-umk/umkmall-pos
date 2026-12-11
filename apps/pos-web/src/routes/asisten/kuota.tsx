@@ -39,7 +39,7 @@ import {
 } from './-credits'
 import { buyCredits, cancelPurchase, checkPurchase, getPurchase, loadCredits, type Answer } from './-credits-api'
 
-// Design 73 v5 (owner approved 2026-12-11), plan 2026-12-11-005: the owner buys assistant credits with QRIS. One
+// Design 73 v5 (owner approved 2026-12-11), plan 2026-12-11-006: the owner buys assistant credits with QRIS. One
 // address, three views: choose a package (with the purchase history), pay (`?beli=<purchase>`), receipt
 // (`?struk=<purchase>`). pos-api owns every status; this screen asks every 3 seconds and shows what it answers.
 

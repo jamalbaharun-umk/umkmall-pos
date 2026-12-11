@@ -89,7 +89,7 @@ function view({ purchase: p, payment }: PurchaseSettlement) {
 const listed = (p: PurchaseRow) => view({ purchase: p, payment: null });
 
 /**
- * Buying assistant credits (plan 2026-12-11-005, unit A4). Every route needs `payments.manage` (the owner; a custom
+ * Buying assistant credits (plan 2026-12-11-006, unit A4). Every route needs `payments.manage` (the owner; a custom
  * role may be given it) and a person's session: an owner or a cashier, never UMKMall's agent or a helper. The tenant
  * is the session's; another store's purchase id answers 404.
  */
