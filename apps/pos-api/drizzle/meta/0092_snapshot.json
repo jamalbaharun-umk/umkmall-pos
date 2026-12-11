@@ -1,5 +1,5 @@
 {
-  "id": "f0283451-40fa-4099-affc-e3d18378bd48",
+  "id": "9761c79a-b543-402a-a11a-57b5a85216bd",
   "prevId": "ebb88701-8734-4678-baba-55d3ed642dde",
   "version": "7",
   "dialect": "postgresql",
@@ -10877,28 +10877,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "ai_credit_ledger_purchase_uq": {
-          "name": "ai_credit_ledger_purchase_uq",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "ref",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"pos\".\"ai_credit_ledger\".\"kind\" = 'purchase'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -10923,8 +10901,8 @@
       "checkConstraints": {},
       "isRLSEnabled": true
     },
-    "pos.ai_credit_purchases": {
-      "name": "ai_credit_purchases",
+    "pos.assistant_drafts": {
+      "name": "assistant_drafts",
       "schema": "pos",
       "columns": {
         "id": {
@@ -10940,37 +10918,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "package_code": {
-          "name": "package_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "credits": {
-          "name": "credits",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "method": {
-          "name": "method",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'awaiting_payment'"
-        },
         "actor_kind": {
           "name": "actor_kind",
           "type": "text",
@@ -10983,39 +10930,45 @@
           "primaryKey": false,
           "notNull": true
         },
-        "idempotency_key": {
-          "name": "idempotency_key",
+        "tool": {
+          "name": "tool",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "payment_id": {
-          "name": "payment_id",
+        "input": {
+          "name": "input",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "view": {
+          "name": "view",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "result_ref": {
+          "name": "result_ref",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp with time zone",
+        "message": {
+          "name": "message",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "credits_expire_at": {
-          "name": "credits_expire_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "credits_left": {
-          "name": "credits_left",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "closed_at": {
-          "name": "closed_at",
+        "saving_at": {
+          "name": "saving_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -11036,29 +10989,8 @@
         }
       },
       "indexes": {
-        "ai_credit_purchases_key_uq": {
-          "name": "ai_credit_purchases_key_uq",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "idempotency_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_credit_purchases_tenant_at_idx": {
-          "name": "ai_credit_purchases_tenant_at_idx",
+        "assistant_drafts_tenant_idx": {
+          "name": "assistant_drafts_tenant_idx",
           "columns": [
             {
               "expression": "tenant_id",
@@ -11074,53 +11006,15 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_credit_purchases_awaiting_idx": {
-          "name": "ai_credit_purchases_awaiting_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"pos\".\"ai_credit_purchases\".\"status\" = 'awaiting_payment'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ai_credit_purchases_lots_idx": {
-          "name": "ai_credit_purchases_lots_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "credits_expire_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"pos\".\"ai_credit_purchases\".\"credits_left\" > 0",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "ai_credit_purchases_tenant_id_tenants_id_fk": {
-          "name": "ai_credit_purchases_tenant_id_tenants_id_fk",
-          "tableFrom": "ai_credit_purchases",
+        "assistant_drafts_tenant_id_tenants_id_fk": {
+          "name": "assistant_drafts_tenant_id_tenants_id_fk",
+          "tableFrom": "assistant_drafts",
           "tableTo": "tenants",
           "schemaTo": "pos",
           "columnsFrom": [
@@ -11136,24 +11030,55 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "ai_credit_purchases_amount_ck": {
-          "name": "ai_credit_purchases_amount_ck",
-          "value": "\"pos\".\"ai_credit_purchases\".\"amount\" > 0"
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "pos.assistant_settings": {
+      "name": "assistant_settings",
+      "schema": "pos",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
         },
-        "ai_credit_purchases_credits_ck": {
-          "name": "ai_credit_purchases_credits_ck",
-          "value": "\"pos\".\"ai_credit_purchases\".\"credits\" > 0"
+        "write_enabled": {
+          "name": "write_enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
-        "ai_credit_purchases_left_ck": {
-          "name": "ai_credit_purchases_left_ck",
-          "value": "\"pos\".\"ai_credit_purchases\".\"credits_left\" >= 0 and \"pos\".\"ai_credit_purchases\".\"credits_left\" <= \"pos\".\"ai_credit_purchases\".\"credits\""
-        },
-        "ai_credit_purchases_paid_ck": {
-          "name": "ai_credit_purchases_paid_ck",
-          "value": "(\"pos\".\"ai_credit_purchases\".\"status\" = 'paid') = (\"pos\".\"ai_credit_purchases\".\"paid_at\" is not null)\n          and (\"pos\".\"ai_credit_purchases\".\"status\" = 'paid') = (\"pos\".\"ai_credit_purchases\".\"credits_expire_at\" is not null)\n          and (\"pos\".\"ai_credit_purchases\".\"status\" = 'paid' or \"pos\".\"ai_credit_purchases\".\"credits_left\" = 0)"
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
+      "indexes": {},
+      "foreignKeys": {
+        "assistant_settings_tenant_id_tenants_id_fk": {
+          "name": "assistant_settings_tenant_id_tenants_id_fk",
+          "tableFrom": "assistant_settings",
+          "tableTo": "tenants",
+          "schemaTo": "pos",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": true
     },
     "pos.restaurant_settings": {

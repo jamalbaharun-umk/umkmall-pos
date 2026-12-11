@@ -222,6 +222,12 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   shows DPP and PPN 11% by integer math (`taxOf`). Off where `NODE_ENV` is not development or test until
   `AI_CREDIT_PURCHASES_ENABLED` (legal gate UMK-1977); `AI_CREDIT_PAYMENT_METHOD=fake_qris` is a boot error there.
   Refunding a purchase is not built.
+- **Writes are drafts** (A3, plan [2026-12-11-004](docs/plans/2026-12-11-004-feat-umk-1924-assistant-drafts-plan.md),
+  `src/assistant/writes.ts`, `drafts.service.ts`): offered only with the owner's switch on (`assistant_settings`) and
+  the asker's permission; a write tool stores a draft and never writes. Only the asker's Simpan saves it, by claiming
+  it (`pending` -> `saving`) and then calling the route over loopback outside any transaction, with an
+  `assistant_saved` audit row. A new write tool is one entry in `WRITE_TOOLS` (permission, preview, save,
+  `idempotent` only when its route dedupes by key) plus its line in pos-web's `STEP_LABELS` and `DRAFT_PLACES`.
 - **Before go-live:** the privacy policy and consent must say that questions, and the store's product, customer and
   staff names in tool answers, are sent to the AI provider (Anthropic or the router's model host).
 

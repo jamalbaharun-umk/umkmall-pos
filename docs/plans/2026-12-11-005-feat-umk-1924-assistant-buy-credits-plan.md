@@ -96,7 +96,7 @@ The money goes to UMKMall's own Xendit account, not to the store's sub-account.
 - pos-api: `src/assistant/packages.ts`, `purchases.service.ts`, `purchases.controller.ts`, `quota.service.ts`;
   `src/payments-client/credit-payments.service.ts`, `payments.client.ts` (`payee`), `payment-sync.service.ts`
   (`addSweep`), `payments.module.ts`; `src/db/schema/assistant.ts`, `payment-sync.ts`; migration
-  `0092_ai_credit_purchases`; `src/audit/events.ts`; `src/analytics/analytics.ts`; `src/config.ts`; `.env.example`.
+  `0093_ai_credit_purchases`; `src/audit/events.ts`; `src/analytics/analytics.ts`; `src/config.ts`; `.env.example`.
 - pos-web: `src/routes/asisten/kuota.tsx`, `-credits.ts`, `-credits-api.ts`, `index.tsx` ("Beli kuota");
   `src/routes/pengaturan/-log-helpers.ts`; `src/lib/describe-error.ts`.
 

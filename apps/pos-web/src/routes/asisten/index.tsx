@@ -13,18 +13,22 @@ import {
 } from '@umkmall/ui/primitives'
 import { DefaultChatTransport, type UIMessage } from 'ai'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ActionRow } from '@/components/action-row'
 import { Page, PageError, PageLoading } from '@/components/page'
 import { useActorId, useCan, useIsOwner } from '@/components/shell'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { scopedStore } from '@/lib/scoped-store'
-import { loadQuota, type QuotaResult } from './-api'
+import { cancelDraft, loadDraft, loadQuota, saveDraft, type DraftResult, type QuotaResult } from './-api'
 import {
   CHATS_KEY,
   creditsText,
   dayLabel,
+  DRAFT_PLACES,
+  draftOfPart,
   failureOf,
   parseChats,
   quotaState,
+  recordedAs,
   requestMessages,
   secondsText,
   stepLabel,
@@ -32,12 +36,13 @@ import {
   titleOf,
   upsertChat,
   type ChatMessageLike,
+  type Draft,
   type Quota,
   type SavedChat,
 } from './-assistant'
 
 // Design 73 v5 (owner approved 2026-12-11): Asisten POS chat. AI SDK useChat drives the turn; every piece on screen is
-// @umkmall/ui. Read only for now (A2); drafts with Simpan/Batal come with the write tools (A3), buying credits with A4.
+// @umkmall/ui. Writes (A3) come as drafts the asker saves with Simpan; buying credits comes with A4.
 
 export const Route = createFileRoute('/asisten/')({
   loader: () => loadQuota(),
@@ -79,7 +84,7 @@ function useOnline(): boolean {
 
 function AssistantPage() {
   const first = Route.useLoaderData() as QuotaResult
-  const me = root.useLoaderData() as { tenant: { id: string } } | null
+  const me = root.useLoaderData() as { tenant: { id: string }; actor?: { name: string | null } } | null
   const actorId = useActorId()
   const isOwner = useIsOwner()
   const canReports = useCan('reports.view')
@@ -88,7 +93,9 @@ function AssistantPage() {
   const online = useOnline()
 
   const store = useMemo(() => scopedStore(storage(), `${me?.tenant.id ?? ''}:${actorId}`), [me?.tenant.id, actorId])
-  const [chats, setChats] = useState<SavedChat[]>(() => parseChats(store?.getItem(CHATS_KEY) ?? null))
+  // Read after hydration: the server has no device storage, so the first render must match its empty list.
+  const [chats, setChats] = useState<SavedChat[]>([])
+  useEffect(() => setChats(parseChats(store?.getItem(CHATS_KEY) ?? null)), [store])
   const [chatId, setChatId] = useState(newId)
   const [showHistory, setShowHistory] = useState(false)
   const [quota, setQuota] = useState<Quota | null>(first.ok ? first.quota : null)
@@ -267,6 +274,7 @@ function AssistantPage() {
                       live={busy && i === messages.length - 1}
                       stopped={stopped.has(m.id)}
                       onRetry={() => void regenerate()}
+                      as={recordedAs(me?.actor?.name ?? null, isOwner)}
                     />
                   ),
                 )}
@@ -303,6 +311,18 @@ function AssistantPage() {
               }
             />
             </div>
+            {quota && quota.enabled && !quota.writeEnabled && (
+              <p className="text-sm text-default-secondary">
+                Asisten hanya boleh membaca.{' '}
+                {isOwner ? (
+                  <Link to="/pengaturan/asisten-pos" className="font-semibold text-default-brand underline-offset-2 hover:underline">
+                    Buka Pengaturan asisten
+                  </Link>
+                ) : (
+                  'Pemilik bisa mengizinkan mencatat di Pengaturan.'
+                )}
+              </p>
+            )}
           </section>
         )}
       </div>
@@ -461,12 +481,14 @@ function AssistantTurn({
   live,
   stopped,
   onRetry,
+  as,
 }: {
   message: UIMessage
   timing: Timing | undefined
   live: boolean
   stopped: boolean
   onRetry: () => void
+  as: string
 }) {
   const [open, setOpen] = useState(false)
   const text = textOf(message)
@@ -475,6 +497,9 @@ function AssistantTurn({
     .join('')
     .trim()
   const steps = message.parts.map(toolOf).filter((t): t is ToolView => t !== null)
+  const drafts = message.parts
+    .map((p) => draftOfPart(p as { state?: string; output?: unknown }))
+    .filter((d): d is Draft => d !== null)
   const thinkingMs = timing ? (timing.firstTextAt ?? Date.now()) - timing.sentAt : null
   const thinking = live && !text
   return (
@@ -520,6 +545,9 @@ function AssistantTurn({
           )}
         </div>
       )}
+      {drafts.map((d) => (
+        <DraftCard key={d.id} draft={d} as={as} />
+      ))}
       {stopped && !live && (
         <div className="flex flex-col items-start gap-2">
           <p className="text-sm text-default-secondary">
@@ -532,6 +560,111 @@ function AssistantTurn({
       )}
       {!live && text && !stopped && <CopyButton text={text} />}
     </article>
+  )
+}
+
+const STATUS_TEXT: Partial<Record<Draft['status'], string>> = {
+  saved: 'Tersimpan',
+  cancelled: 'Dibatalkan',
+  failed: 'Ditolak POS',
+}
+
+/**
+ * Design 73 screens 5 and 5b: the card the assistant prepared. Only Simpan saves it, with the asker's own session; Batal
+ * closes it for good. A card opened again from history asks the POS for its status first.
+ */
+function DraftCard({ draft, as }: { draft: Draft; as: string }) {
+  const [d, setD] = useState(draft)
+  const [busy, setBusy] = useState<'save' | 'cancel' | null>(null)
+  useEffect(() => {
+    if (draft.status !== 'pending') return
+    let live = true
+    void loadDraft({ data: { id: draft.id } })
+      .then((r) => {
+        if (live && r.ok) setD(r.draft)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [draft.id, draft.status])
+
+  const act = async (kind: 'save' | 'cancel') => {
+    setBusy(kind)
+    let r: DraftResult
+    try {
+      r = await (kind === 'save' ? saveDraft : cancelDraft)({ data: { id: d.id } })
+    } catch {
+      r = { ok: false, status: 0, code: null, message: 'Tidak bisa terhubung. Periksa koneksi lalu coba lagi.' }
+    }
+    setBusy(null)
+    if (r.ok) {
+      setD(r.draft)
+      if (r.draft.status === 'saved') notifySuccess('Tersimpan')
+      return
+    }
+    if (r.code === 'draft_refused' || r.code === 'draft_failed') setD({ ...d, status: 'failed', message: r.message })
+    if (r.code === 'draft_cancelled') setD({ ...d, status: 'cancelled' })
+    showError(
+      { status: r.status, error: r.message },
+      {
+        action: kind === 'save' ? 'menyimpan draf' : 'membatalkan draf',
+        title: kind === 'save' ? 'Draf belum tersimpan' : 'Draf belum dibatalkan',
+        fallback: r.message,
+        ...(r.code === 'draft_retry' && { retryLabel: 'Simpan lagi', retry: () => void act('save') }),
+      },
+    )
+  }
+
+  const place = DRAFT_PLACES[d.tool]
+  const closed = d.status === 'saved' || d.status === 'cancelled' || d.status === 'failed'
+  return (
+    <section
+      aria-label={d.title}
+      className="flex flex-col gap-3 rounded-[12px] border border-default-primary bg-default-primary p-4 animate-in fade-in slide-in-from-bottom-2 duration-200 motion-reduce:animate-none"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-base font-semibold text-default-primary">{d.title}</h3>
+        {STATUS_TEXT[d.status] && (
+          <span
+            className={`whitespace-nowrap text-sm font-semibold ${d.status === 'saved' ? 'text-default-success' : d.status === 'failed' ? 'text-default-error' : 'text-default-secondary'}`}
+          >
+            {STATUS_TEXT[d.status]}
+          </span>
+        )}
+      </div>
+      <dl className="flex flex-col">
+        {[...d.rows, { label: 'Dicatat sebagai', value: as }].map((r) => (
+          <div key={r.label} className="flex min-h-8 items-start justify-between gap-4 border-b border-default-primary py-1.5 text-sm last:border-b-0">
+            <dt className="text-default-secondary">{r.label}</dt>
+            <dd className="text-right font-medium text-default-primary [overflow-wrap:anywhere]">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {d.status === 'failed' && d.message && <Alert variant="danger">{d.message}</Alert>}
+      {!closed ? (
+        <>
+          <p className="text-sm text-default-secondary">Belum ada yang tersimpan sampai Anda menekan Simpan.</p>
+          <ActionRow>
+            <Button type="outline" color="light" width="auto" disabled={busy !== null} onClick={() => void act('cancel')}>
+              Batal
+            </Button>
+            <Button width="auto" isLoading={busy === 'save'} disabled={busy !== null} onClick={() => void act('save')}>
+              Simpan
+            </Button>
+          </ActionRow>
+        </>
+      ) : (
+        d.status === 'saved' &&
+        place && (
+          <div>
+            <Button asChild type="outline" width="auto">
+              <Link to={place.to}>{place.label}</Link>
+            </Button>
+          </div>
+        )
+      )}
+    </section>
   )
 }
 

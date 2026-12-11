@@ -117,6 +117,9 @@ const ACTIONS: Record<string, string> = {
   agent_member_create: 'Tambah pelanggan',
   agent_supplier_create: 'Tambah pemasok',
   agent_voucher_create: 'Buat voucher',
+  assistant_write_on: 'Izinkan Asisten POS mencatat',
+  assistant_write_off: 'Hentikan Asisten POS mencatat',
+  assistant_saved: 'Disimpan lewat Asisten POS',
 }
 export const actionLabel = (event: string) => ACTIONS[event] ?? 'Aksi lain'
 

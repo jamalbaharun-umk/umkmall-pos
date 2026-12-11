@@ -3,12 +3,15 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  HttpCode,
   HttpException,
   HttpStatus,
   Logger,
   Module,
   NotFoundException,
+  Param,
   Post,
+  Put,
   Req,
   Res,
 } from '@nestjs/common';
@@ -24,11 +27,13 @@ import type { TokenUsage } from './credits';
 import type * as Engine from './engine';
 import type { ChatMessage } from './engine';
 import { metered, UsageMeter } from './meter';
-import { ASSISTANT_INSTRUCTIONS, dateLine } from './instructions';
+import { ASSISTANT_INSTRUCTIONS, dateLine, writeLine } from './instructions';
+import { DraftsService } from './drafts.service';
 import type * as Model from './model';
 import { aiSettings } from './provider';
 import { QuotaService, type QuotaActor } from './quota.service';
-import { loopbackGet, toolsFor } from './tools';
+import { loopbackGet, toolsFor, type AssistantTool } from './tools';
+import { writeToolsFor, type WriteTool } from './writes';
 
 /** Owners and cashiers have the assistant; UMKMall's agent and a helper at the till do not. */
 export function quotaActorOf(s: PosSession): QuotaActor {
@@ -114,15 +119,52 @@ export class AssistantController {
   private readonly limit = new WindowLimiter(TURNS_PER_MINUTE, 60_000);
   private readonly log = new Logger('Assistant');
 
-  constructor(private readonly quota: QuotaService) {}
+  constructor(
+    private readonly quota: QuotaService,
+    private readonly drafts: DraftsService,
+  ) {}
 
   @Get('quota')
   async getQuota(@CurrentSession() s: PosSession) {
     const actor = quotaActorOf(s);
     return {
       enabled: this.settings !== null,
+      writeEnabled: await this.drafts.writeEnabled(actor.tenantId),
       ...(await this.quota.balance(actor.tenantId)),
     };
+  }
+
+  /** The owner's "Mencatat" switch for Asisten POS (A3). */
+  @Put('settings')
+  setSettings(@CurrentSession() s: PosSession, @Body() body: unknown) {
+    quotaActorOf(s);
+    const { writeEnabled } = validate(
+      z.object({ writeEnabled: z.boolean() }).strict(),
+      body,
+    );
+    return this.drafts.setWrite(s, writeEnabled);
+  }
+
+  @Get('drafts/:id')
+  getDraft(@CurrentSession() s: PosSession, @Param('id') id: string) {
+    return this.drafts.get(quotaActorOf(s), draftId(id));
+  }
+
+  /** Simpan: saves the draft through its route with the asker's own token. */
+  @Post('drafts/:id/save')
+  @HttpCode(200)
+  saveDraft(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @Req() req: Request,
+  ) {
+    return this.drafts.save(s, quotaActorOf(s), draftId(id), loopbackOf(req));
+  }
+
+  @Post('drafts/:id/cancel')
+  @HttpCode(200)
+  cancelDraft(@CurrentSession() s: PosSession, @Param('id') id: string) {
+    return this.drafts.cancel(quotaActorOf(s), draftId(id));
   }
 
   /**
@@ -157,17 +199,21 @@ export class AssistantController {
     // is free; a turn that ended, or that the person stopped, is charged the tokens it used (`UsageMeter`).
     const meter = new UsageMeter();
     let failed = false;
+    const writing = await this.drafts.writeEnabled(actor.tenantId);
+    const has = (p: Parameters<typeof hasPermission>[1]) => hasPermission(s, p);
     try {
       const { assistantModel, runAssistant } = engine();
       const model = metered(assistantModel(this.env, 'chat'), meter);
       const run = await runAssistant({
         model,
-        instructions: `${ASSISTANT_INSTRUCTIONS}\n\n${dateLine(await this.quota.today(actor.tenantId))}`,
-        tools: toolsFor((p) => hasPermission(s, p)),
-        get: loopbackGet({
-          base: `http://127.0.0.1:${req.socket.localPort}`,
-          authorization: req.headers.authorization ?? '',
-        }),
+        instructions: `${ASSISTANT_INSTRUCTIONS}\n${writeLine(writing)}\n\n${dateLine(await this.quota.today(actor.tenantId))}`,
+        tools: [
+          ...toolsFor(has),
+          ...(writing
+            ? writeToolsFor(has).map((t) => this.drafting(actor, t))
+            : []),
+        ],
+        get: loopbackGet(loopbackOf(req)),
         messages,
         abortSignal: abort.signal,
       });
@@ -214,6 +260,26 @@ export class AssistantController {
     }
   }
 
+  /** A write tool as the model sees it: it checks the input and answers a draft card, never a saved row. */
+  private drafting(actor: QuotaActor, t: WriteTool): AssistantTool {
+    return {
+      name: t.name,
+      description: t.description,
+      permission: t.permission,
+      input: t.input,
+      run: async (get, input) => {
+        const view = await t.preview(get, input);
+        if ('error' in view) return view;
+        const draft = await this.drafts.create(actor, t, input, view);
+        return {
+          draft,
+          saved: false,
+          note: 'Not saved. The person checks the card and taps Simpan or Batal.',
+        };
+      },
+    };
+  }
+
   private async charge(
     actor: QuotaActor,
     holdId: string,
@@ -238,10 +304,26 @@ export class AssistantController {
 
 @Module({
   controllers: [AssistantController],
-  providers: [QuotaService],
+  providers: [QuotaService, DraftsService],
   exports: [QuotaService],
 })
 export class AssistantModule {}
+
+/** Tools and Simpan call pos-api's own routes over loopback with the asker's token. */
+function loopbackOf(req: Request) {
+  return {
+    base: `http://127.0.0.1:${req.socket.localPort}`,
+    authorization: req.headers.authorization ?? '',
+  };
+}
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function draftId(id: string): string {
+  if (!UUID_RE.test(id))
+    throw new NotFoundException({ message: 'Draf tidak ditemukan.' });
+  return id;
+}
 
 const STOPPED_TEXT = 'Asisten berhenti di tengah jawaban. Coba lagi.';
 

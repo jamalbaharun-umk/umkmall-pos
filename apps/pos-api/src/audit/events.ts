@@ -71,6 +71,10 @@ export const AUDIT_EVENTS = {
   agent_member_create: 'agent',
   agent_supplier_create: 'agent',
   agent_voucher_create: 'agent',
+  // Asisten POS (A3): the owner's "Mencatat" switch, and a draft a staff member saved with Simpan.
+  assistant_write_on: 'access',
+  assistant_write_off: 'access',
+  assistant_saved: 'agent',
   // UMK-2124: the owner handed the till to a helper, and came back with the owner PIN.
   helper_start: 'access',
   helper_end: 'access',
