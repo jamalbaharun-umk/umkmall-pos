@@ -473,6 +473,9 @@ describe('units and wholesale pricing (UMK-1985)', () => {
           discountPercent: null,
           netTotal: 39_600,
           approvedBy: null,
+          // UMK-2385: no menu options, no note.
+          options: [],
+          note: null,
         },
         {
           name: 'Teh Botol 350ml',
@@ -490,6 +493,9 @@ describe('units and wholesale pricing (UMK-1985)', () => {
           discountPercent: null,
           netTotal: 78_000,
           approvedBy: null,
+          // UMK-2385: no menu options, no note.
+          options: [],
+          note: null,
         },
       ]);
       // Tax after the discount: (117.600 − 10.000) × 11% = 11.836; total 119.436; rounding 64.
@@ -953,6 +959,9 @@ describe('units and wholesale pricing (UMK-1985)', () => {
             netTotal: 39_600,
             discountNeedsApproval: false,
             priceNeedsApproval: false,
+            optionsPrice: 0,
+            options: [],
+            note: null,
           },
           {
             productId,
@@ -972,6 +981,9 @@ describe('units and wholesale pricing (UMK-1985)', () => {
             netTotal: 78_000,
             discountNeedsApproval: false,
             priceNeedsApproval: false,
+            optionsPrice: 0,
+            options: [],
+            note: null,
           },
         ],
         orderDiscount: 0,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Uuid } from '../catalog/catalog.schemas';
+import { LineOptions } from '../catalog/options.schemas';
 import { BUYER_SOURCES } from '../db/schema/sales';
 import { VoidPin } from '../void/void.schemas';
 
@@ -10,9 +11,21 @@ export const IdempotencyKey = z
   .regex(/^[A-Za-z0-9_-]{8,100}$/, 'Idempotency-Key tidak valid');
 
 // UMK-1985: a product may be on several lines, one per unit (12 pcs + 1 dus). The same product and unit
-// twice is refused: the client adds the quantities.
-const unitKey = (l: { productId: string; unit?: string }) =>
-  `${l.productId}:${(l.unit ?? '').toLowerCase()}`;
+// twice is refused: the client adds the quantities. UMK-2385: lines whose options or note differ are different lines
+// (one Mie Ayam level 1, one level 3).
+type LineKey = {
+  productId: string;
+  unit?: string;
+  options?: string[];
+  note?: string;
+};
+export const lineKeyOf = (l: LineKey, unit = l.unit ?? '') =>
+  [
+    l.productId,
+    unit.toLowerCase(),
+    [...(l.options ?? [])].sort().join(','),
+    (l.note ?? '').toLowerCase(),
+  ].join(':');
 
 const lineFields = {
   productId: Uuid,
@@ -28,6 +41,15 @@ const lineFields = {
     .trim()
     .min(1, 'Satuan tidak valid')
     .max(20, 'Satuan tidak valid')
+    .optional(),
+  // UMK-2385 RM1: ids of the options chosen from the product's option groups (base unit only).
+  options: LineOptions.optional(),
+  // UMK-2385 RM2: the cashier's note for this line ("tanpa bawang"), printed on the receipt and the kitchen ticket.
+  note: z
+    .string({ invalid_type_error: 'Catatan tidak valid' })
+    .trim()
+    .max(100, 'Catatan maksimal 100 karakter')
+    .transform((v) => v || undefined)
     .optional(),
 };
 
@@ -51,15 +73,13 @@ const DOUBLE_DISCOUNT = {
   path: ['discountAmount'],
 };
 
-const linesOf = <T extends z.ZodType<{ productId: string; unit?: string }>>(
-  line: T,
-) =>
+const linesOf = <T extends z.ZodType<LineKey>>(line: T) =>
   z
     .array(line)
     .min(1)
     .max(200)
     .refine(
-      (ls) => new Set(ls.map(unitKey)).size === ls.length,
+      (ls) => new Set(ls.map((l) => lineKeyOf(l))).size === ls.length,
       'Satu produk dan satuan cukup satu baris',
     );
 

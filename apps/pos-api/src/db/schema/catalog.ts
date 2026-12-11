@@ -245,3 +245,86 @@ export const productPriceTiers = pos
     ],
   )
   .enableRLS();
+
+// UMK-2385 RM1: menu options. A group ("Level pedas": pick exactly 1; "Topping": pick 0 to 3) belongs to the store and
+// is attached to many products in order, so editing it once changes every product that uses it. An option may add a
+// price per unit. A sale copies the chosen options onto `sale_line_options`, so editing or deleting one here never
+// changes a past receipt.
+export const MAX_OPTIONS_PER_GROUP = 10;
+export const MAX_GROUPS_PER_PRODUCT = 5;
+
+export const optionGroups = pos
+  .table(
+    'option_groups',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      name: text('name').notNull(),
+      // How many options a line of a product with this group must and may have: min 0 = optional, min 1 = required.
+      minSelect: integer('min_select').notNull().default(0),
+      maxSelect: integer('max_select').notNull().default(1),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [
+      uniqueIndex('option_groups_tenant_name_uq').on(
+        t.tenantId,
+        sql`lower(${t.name})`,
+      ),
+      check(
+        'option_groups_select_ck',
+        sql`${t.minSelect} >= 0 and ${t.maxSelect} >= 1 and ${t.minSelect} <= ${t.maxSelect} and ${t.maxSelect} <= 10`,
+      ),
+    ],
+  )
+  .enableRLS();
+
+export const options = pos
+  .table(
+    'options',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      // Same tenant as the group: the options service checks the group before every write.
+      groupId: uuid('group_id')
+        .notNull()
+        .references(() => optionGroups.id, { onDelete: 'cascade' }),
+      name: text('name').notNull(),
+      // Rupiah added to one unit of the line; 0 for a free choice ("Tidak pedas").
+      price: rupiah('price').notNull().default(0),
+      // Off = not offered at the till (sold out today), kept for the group's order and past receipts.
+      isActive: boolean('is_active').notNull().default(true),
+      position: integer('position').notNull().default(0),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [
+      uniqueIndex('options_group_name_uq').on(t.groupId, sql`lower(${t.name})`),
+      index('options_tenant_idx').on(t.tenantId),
+      check('options_price_ck', sql`${t.price} >= 0`),
+    ],
+  )
+  .enableRLS();
+
+export const productOptionGroups = pos
+  .table(
+    'product_option_groups',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      productId: uuid('product_id')
+        .notNull()
+        .references(() => products.id, { onDelete: 'cascade' }),
+      groupId: uuid('group_id')
+        .notNull()
+        .references(() => optionGroups.id, { onDelete: 'cascade' }),
+      position: integer('position').notNull().default(0),
+      createdAt: createdAt(),
+    },
+    (t) => [
+      uniqueIndex('product_option_groups_uq').on(t.productId, t.groupId),
+      index('product_option_groups_group_idx').on(t.groupId),
+      index('product_option_groups_tenant_idx').on(t.tenantId),
+    ],
+  )
+  .enableRLS();

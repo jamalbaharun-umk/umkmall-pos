@@ -37,6 +37,7 @@ import {
   receivables,
   products,
   saleLines,
+  saleLineOptions,
   sales,
   saleVoids,
   salesSettings,
@@ -48,6 +49,9 @@ import {
 } from '../db/schema';
 import { priceLines, type ProductPricing } from '../catalog/pricing';
 import { loadPricing } from '../catalog/pricing-store';
+import { loadOptionGroups } from '../catalog/options.service';
+import { chooseOptions } from './line-options';
+import { lineKeyOf } from './sales.schemas';
 import {
   BANK_REFUSALS,
   PaymentSync,
@@ -232,6 +236,27 @@ function discountsOf(
  * price it is a reduction measured like a line discount (`priceCut` of `listTotal`). A price of Rp0 on a line the
  * server prices above Rp0 is refused (422 `DISCOUNT_INVALID`): no approval covers 100%.
  */
+/** UMK-2385: what a line shows of its options and note (the quote, the sale's answer). */
+const lineExtras = (q: {
+  optionsPrice: number;
+  options: {
+    optionId: string;
+    groupName: string;
+    name: string;
+    price: number;
+  }[];
+  note: string | null;
+}) => ({
+  optionsPrice: q.optionsPrice,
+  options: q.options.map((o) => ({
+    id: o.optionId,
+    groupName: o.groupName,
+    name: o.name,
+    price: o.price,
+  })),
+  note: q.note,
+});
+
 function manualPriceOf(
   l: { qty: number; price?: number },
   listPrice: number,
@@ -597,6 +622,9 @@ export class SalesService {
         // `normalUnitPrice` the unit's. The line's base quantity counted toward the product's total.
         appliedTierMinQty: overridden ? null : (q.appliedTier?.minQty ?? null),
         listPrice: q.listPrice,
+        optionsPrice: q.optionsPrice,
+        options: q.options,
+        note: q.note,
         unitPrice,
         lineTotal: unitPrice * l.qty,
         listTotal,
@@ -981,25 +1009,44 @@ export class SalesService {
               throw e;
             });
       costTotal += cost;
-      await tx.insert(saleLines).values({
-        tenantId: s.tenantId,
-        saleId: sale.id,
-        productId: l.productId,
-        name: l.name,
-        qty: l.qty,
-        unit: l.unit,
-        unitQty: l.unitQty,
-        normalUnitPrice: l.normalUnitPrice,
-        appliedTierMinQty: l.appliedTierMinQty,
-        listPrice: l.listPrice,
-        unitPrice: l.unitPrice,
-        lineTotal: l.lineTotal,
-        priceOverriddenBy: l.priceOverriddenBy,
-        discount: discounts[l.index].discount,
-        discountPercent: discounts[l.index].discountPercent,
-        discountApprovedBy: approved.get(`line:${l.index}`)?.approverId ?? null,
-        costTotal: cost,
-      });
+      const [line] = await tx
+        .insert(saleLines)
+        .values({
+          tenantId: s.tenantId,
+          saleId: sale.id,
+          productId: l.productId,
+          name: l.name,
+          qty: l.qty,
+          unit: l.unit,
+          unitQty: l.unitQty,
+          normalUnitPrice: l.normalUnitPrice,
+          appliedTierMinQty: l.appliedTierMinQty,
+          listPrice: l.listPrice,
+          unitPrice: l.unitPrice,
+          lineTotal: l.lineTotal,
+          priceOverriddenBy: l.priceOverriddenBy,
+          discount: discounts[l.index].discount,
+          discountPercent: discounts[l.index].discountPercent,
+          discountApprovedBy:
+            approved.get(`line:${l.index}`)?.approverId ?? null,
+          costTotal: cost,
+          note: l.note,
+          optionsPrice: l.optionsPrice,
+        })
+        .returning({ id: saleLines.id });
+      if (l.options.length)
+        await tx.insert(saleLineOptions).values(
+          l.options.map((o, position) => ({
+            tenantId: s.tenantId,
+            saleId: sale.id,
+            saleLineId: line.id,
+            optionId: o.optionId,
+            groupName: o.groupName,
+            name: o.name,
+            price: o.price,
+            position,
+          })),
+        );
       const approval = approved.get(`line:${l.index}`);
       if (approval)
         await recordAudit(tx, s, 'discount_approval', {
@@ -1185,12 +1232,18 @@ export class SalesService {
   private async price(
     db: Db | Tx,
     tenantId: string,
-    lines: { productId: string; qty: number; unit?: string }[],
+    lines: {
+      productId: string;
+      qty: number;
+      unit?: string;
+      options?: string[];
+      note?: string;
+    }[],
     memberId?: string,
   ) {
     const wholesale = await this.isWholesale(db, tenantId, memberId);
     const ids = [...new Set(lines.map((l) => l.productId))];
-    const [rows, pricing] = await Promise.all([
+    const [rows, pricing, optionGroups] = await Promise.all([
       db
         .select({
           id: products.id,
@@ -1211,6 +1264,7 @@ export class SalesService {
           ),
         ),
       loadPricing(db, tenantId, ids),
+      loadOptionGroups(db, tenantId, ids),
     ]);
     const byId = new Map(rows.map((r) => [r.id, r]));
     const missing = ids.filter((pid) => !byId.has(pid));
@@ -1239,12 +1293,27 @@ export class SalesService {
           {},
           `lines.${i}.unit`,
         );
-      // "pcs" and no unit at all are the same line.
-      const key = `${lines[i].productId}:${q.unit}`;
+      // "pcs" and no unit at all are the same line; different options or notes are different lines (UMK-2385).
+      const key = lineKeyOf(lines[i], q.unit);
       if (seen.has(key))
         throw fail('Satu produk dan satuan cukup satu baris', {}, 'lines');
       seen.add(key);
-      return q;
+      // UMK-2385 RM1: the options' price is part of the line's unit price (after any wholesale tier), so the line's
+      // total, discounts and tax take it like any price. `options` is what the receipt prints.
+      const { chosen, price } = chooseOptions(
+        optionGroups.get(lines[i].productId) ?? [],
+        lines[i].options ?? [],
+        q.unitQty,
+        `lines.${i}.options`,
+      );
+      return {
+        ...q,
+        listPrice: q.listPrice + price,
+        normalUnitPrice: q.normalUnitPrice + price,
+        optionsPrice: price,
+        options: chosen,
+        note: lines[i].note ?? null,
+      };
     });
     return { byId, priced: complete };
   }
@@ -1303,6 +1372,7 @@ export class SalesService {
           unit: q.unit,
           unitQty: q.unitQty,
           baseQty: q.baseQty,
+          ...lineExtras(q),
           normalUnitPrice: q.normalUnitPrice,
           listPrice: q.listPrice,
           unitPrice: m.unitPrice,
@@ -1325,6 +1395,7 @@ export class SalesService {
         unit: q.unit,
         unitQty: q.unitQty,
         baseQty: q.baseQty,
+        ...lineExtras(q),
         normalUnitPrice: q.normalUnitPrice,
         unitPrice: q.listPrice,
         lineTotal: q.listPrice * l.qty,
@@ -1822,12 +1893,36 @@ export class SalesService {
         discount: saleLines.discount,
         discountPercent: saleLines.discountPercent,
         discountApprovedBy: saleLines.discountApprovedBy,
+        note: saleLines.note,
+        optionsPrice: saleLines.optionsPrice,
       })
       .from(saleLines)
       .innerJoin(products, eq(products.id, saleLines.productId))
       .where(and(eq(saleLines.tenantId, s.tenantId), eq(saleLines.saleId, id)))
       // Base unit before the larger units of the same product.
       .orderBy(asc(saleLines.name), asc(saleLines.unitQty), asc(saleLines.id));
+    // UMK-2385 RM1: the options each line chose, as they were when sold.
+    const chosen = lines.length
+      ? await this.db
+          .select({
+            saleLineId: saleLineOptions.saleLineId,
+            groupName: saleLineOptions.groupName,
+            name: saleLineOptions.name,
+            price: saleLineOptions.price,
+          })
+          .from(saleLineOptions)
+          .where(
+            and(
+              eq(saleLineOptions.tenantId, s.tenantId),
+              eq(saleLineOptions.saleId, id),
+            ),
+          )
+          .orderBy(asc(saleLineOptions.position))
+      : [];
+    const optionsOf = (lineId: string) =>
+      chosen
+        .filter((o) => o.saleLineId === lineId)
+        .map((o) => ({ groupName: o.groupName, name: o.name, price: o.price }));
     const showCost = hasPermission(s, 'reports.view');
     const { paymentMethodCode: code, ...rest } = sale;
     return {
@@ -1840,6 +1935,7 @@ export class SalesService {
       costTotal: showCost ? sale.costTotal : undefined,
       lines: lines.map(({ appliedTierMinQty, ...l }) => ({
         ...l,
+        options: optionsOf(l.id),
         // UMK-1985: the wholesale tier that set the price ("Harga grosir"), and what it saved against the
         // unit's normal price. A line with a manual price has neither (stored without a tier).
         appliedTier:
@@ -2007,6 +2103,9 @@ export class SalesService {
         netTotal: l.netTotal,
         // The approver of the line's discount or manual price above 30% (by name); null when none was needed.
         approvedBy: approverName(l.discountApprovedBy),
+        // UMK-2385: printed under the line ("+ Level 3", "+ Keju Rp3.000", "Catatan: tanpa bawang").
+        options: l.options,
+        note: l.note,
       })),
       subtotal: sale.subtotal,
       // The approver of a total reduction above 30% (the order approval), by name; null when none was needed.

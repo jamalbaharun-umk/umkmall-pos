@@ -443,6 +443,11 @@ export const saleLines = pos
       discountPercent: integer('discount_percent'),
       // Who approved a discount above DISCOUNT_APPROVAL_BPS by PIN (owner or staff id); null below it.
       discountApprovedBy: uuid('discount_approved_by'),
+      // UMK-2385 RM2: the cashier's note for this line ("tanpa bawang"), on the receipt and the kitchen ticket.
+      note: text('note'),
+      // UMK-2385 RM1: the options' price per unit, already inside `list_price` (unit price + options); kept apart for
+      // the receipt. The chosen options themselves are on `sale_line_options`.
+      optionsPrice: rupiah('options_price').notNull().default(0),
     },
     (t) => [
       index('sale_lines_sale_idx').on(t.saleId),
@@ -465,6 +470,38 @@ export const saleLines = pos
         sql`${t.discount} >= 0 and (${t.discount} = 0 or ${t.discount} < ${t.lineTotal})
           and (${t.discountPercent} is null or ${t.discountPercent} between 1 and 99)`,
       ),
+    ],
+  )
+  .enableRLS();
+
+/**
+ * UMK-2385 RM1: the options chosen on a sale line, copied from the catalog when the sale was made (group and option
+ * names, price per unit), so a renamed or deleted option never changes a receipt. `option_id` is a reference only.
+ */
+export const saleLineOptions = pos
+  .table(
+    'sale_line_options',
+    {
+      id: id(),
+      tenantId: tenantId(),
+      saleId: uuid('sale_id').notNull(),
+      saleLineId: uuid('sale_line_id')
+        .notNull()
+        .references(() => saleLines.id, { onDelete: 'restrict' }),
+      optionId: uuid('option_id'),
+      groupName: text('group_name').notNull(),
+      name: text('name').notNull(),
+      price: rupiah('price').notNull(),
+      position: integer('position').notNull().default(0),
+    },
+    (t) => [
+      index('sale_line_options_line_idx').on(t.saleLineId),
+      index('sale_line_options_tenant_sale_idx').on(t.tenantId, t.saleId),
+      foreignKey({
+        columns: [t.tenantId, t.saleId],
+        foreignColumns: [sales.tenantId, sales.id],
+      }).onDelete('restrict'),
+      check('sale_line_options_price_ck', sql`${t.price} >= 0`),
     ],
   )
   .enableRLS();

@@ -631,6 +631,13 @@
       "when": 1796960990908,
       "tag": "0089_ai_credit_usage_once",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796963162981,
+      "tag": "0090_menu_options",
+      "breakpoints": true
     }
   ]
 }
