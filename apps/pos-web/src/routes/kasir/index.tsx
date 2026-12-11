@@ -4,9 +4,11 @@ import {
   Badge,
   Button,
   Card,
+  CartBar,
   Chip,
   Dialog,
   Icon,
+  MenuTile,
   SegmentedControl,
   Select,
   Spinner,
@@ -736,6 +738,7 @@ function Register({
 
   // Stock is only a hint here (pos-api refuses an oversold sale); an empty product says why nothing was added.
   const over = overStock(stockLines(cart))
+  const itemCount = cart.reduce((n, l) => n + l.qty, 0)
   useEffect(() => {
     if (!soldOut) return
     const t = setTimeout(
@@ -993,35 +996,25 @@ function Register({
               const blocked = state === 'out' && p.deductsIngredients === true
               return (
                 <li key={p.id}>
-                  <button
-                    type="button"
-                    aria-disabled={blocked || undefined}
+                  <MenuTile
+                    name={p.name}
+                    price={rupiah(p.sellingPrice)}
+                    priceNote={needsUnitPicker(p) ? `/ ${p.unit}` : undefined}
+                    label={`Tambah ${p.name}`}
                     onClick={() => add(p)}
-                    aria-label={`Tambah ${p.name}`}
-                    className={`flex h-full min-h-32 w-full flex-col gap-1 rounded-2xl border border-default-primary bg-default-primary p-3 text-left transition active:scale-[0.98] hover:border-default-brand${state === 'out' ? ' opacity-55' : ''}`}
-                  >
-                    <span className="text-sm text-default-brand">
-                      {rupiah(p.sellingPrice)}
-                      {needsUnitPicker(p) && <span className="text-default-secondary"> / {p.unit}</span>}
-                    </span>
-                    <span className="line-clamp-2 font-semibold text-default-primary">{p.name}</span>
-                    <span className="text-xs text-default-secondary">{p.category.name}</span>
-                    <span className="text-xs text-default-secondary">
-                      {label.badge ? (
-                        <Badge color={label.badge}>
-                          {label.text}
-                        </Badge>
-                      ) : (
-                        label.text
-                      )}
-                    </span>
-                    <span className="mt-auto flex items-center justify-between pt-2">
-                      <span className={`inline-flex size-8 items-center justify-center rounded-lg ${blocked ? 'bg-default-secondary text-default-secondary' : 'bg-default-brand text-default-invert'}`}>
-                        <Icon name="plus" size="sm" />
-                      </span>
-                      {qtyOf(p.id) > 0 && <Badge>{qtyOf(p.id)}</Badge>}
-                    </span>
-                  </button>
+                    dimmed={state === 'out'}
+                    blocked={blocked}
+                    count={qtyOf(p.id)}
+                    countBadge={(n) => <Badge>{n}</Badge>}
+                    details={
+                      <>
+                        <span className="text-xs text-default-secondary">{p.category.name}</span>
+                        <span className="text-xs text-default-secondary">
+                          {label.badge ? <Badge color={label.badge}>{label.text}</Badge> : label.text}
+                        </span>
+                      </>
+                    }
+                  />
                 </li>
               )
             })}
@@ -1319,31 +1312,15 @@ function Register({
 
       {/* UMK-2150: on a phone the cart sits below the product grid, so the total and the pay button stay in reach. */}
       {cart.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-default-primary bg-default-primary p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-          {/* A row at every width (the bar is two buttons wide on a phone); the pay button takes the rest. */}
-          <ActionRow className="flex-row! [&>*]:px-3! [&>*:last-child]:min-w-0 [&>*:last-child]:flex-1">
-            <Button
-              width="auto"
-              type="outline"
-              color="light"
-              size="large"
-              onClick={() =>
-                document.querySelector('[data-guide="kasir-cart"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-            >
-              Pesanan ({cart.reduce((n, l) => n + l.qty, 0)})
-            </Button>
-            <Button
-              width="auto"
-              size="large"
-              disabled={
-                !canProceedToPayment({ cartSize: cart.length, overCount: over.length, quoteState }) || !!discountProblem
-              }
-              onClick={() => setPaying(true)}
-            >
-              Bayar {rupiah(total + cashTotalRounding)}
-            </Button>
-          </ActionRow>
+        <div className="fixed inset-x-0 bottom-0 z-20 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <CartBar
+            items={`${itemCount} item`}
+            itemsLabel={`Lihat pesanan, ${itemCount} item`}
+            onItems={() => document.querySelector('[data-guide="kasir-cart"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            pay={`Bayar ${rupiah(total + cashTotalRounding)}`}
+            onPay={() => setPaying(true)}
+            payDisabled={!canProceedToPayment({ cartSize: cart.length, overCount: over.length, quoteState }) || !!discountProblem}
+          />
         </div>
       )}
 
