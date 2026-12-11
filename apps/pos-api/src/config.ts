@@ -143,6 +143,13 @@ const EnvSchema = z
     AI_CREDIT_COST_MICRO_USD: z.coerce.number().int().positive().default(10000),
     // Free credits every store gets each store month (Asia/Jakarta); they do not carry over (owner decision K3).
     AI_FREE_CREDITS_MONTHLY: z.coerce.number().int().nonnegative().default(30),
+    // Asisten otomatis (A5): how often the job looks for messages that are due. 0 = no timer (tests call `tick`).
+    ASSISTANT_AUTO_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3600)
+      .default(process.env.NODE_ENV === 'test' ? 0 : 300),
     // Buying credits (plan 2026-12-11-006, A4): payment-api's method the bill is made with. `fake_qris` is the local
     // fake gateway and is refused unless NODE_ENV is explicitly development or test.
     AI_CREDIT_PAYMENT_METHOD: z

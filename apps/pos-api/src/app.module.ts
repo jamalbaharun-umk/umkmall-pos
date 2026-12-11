@@ -2,6 +2,7 @@ import { AgentModule } from './agent/agent.module';
 import { AnalyticsModule } from './analytics/analytics';
 import { AssistantModule } from './assistant/assistant.controller';
 import { CreditPurchasesModule } from './assistant/purchases.controller';
+import { AssistantAutoModule } from './assistant/auto/auto.controller';
 import { AuditModule } from './audit/audit.controller';
 import { Module } from '@nestjs/common';
 import { VoidPins } from './void/void-pin';
@@ -91,6 +92,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     HelperModule,
     AssistantModule,
     CreditPurchasesModule,
+    AssistantAutoModule,
   ],
   controllers: [HealthController, TenancyController, AuthController],
   providers: [

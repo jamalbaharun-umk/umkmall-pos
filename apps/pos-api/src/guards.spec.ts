@@ -555,6 +555,8 @@ describe('repo guards', () => {
       path.join('agent', 'ledger.controller.ts'),
       // UMK-1960: one sale by id, just completed, for its event's kinds (no aggregate).
       path.join('analytics', 'analytics.ts'),
+      // Asisten otomatis facts (A5): net sales by FINAL_SALE_STATUSES, top products of completed sales.
+      path.join('assistant', 'auto', 'facts.ts'),
       // Kesehatan usaha: receipts only (`FINAL_SALE_STATUSES`).
       path.join('business-health', 'business-health.service.ts'),
       // V3-08 omzet per asal pembeli: completed sales only (`status = 'completed'`, voided sales left out).

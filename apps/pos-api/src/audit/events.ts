@@ -74,6 +74,7 @@ export const AUDIT_EVENTS = {
   // Asisten POS (A3): the owner's "Mencatat" switch, and a draft a staff member saved with Simpan.
   assistant_write_on: 'access',
   assistant_write_off: 'access',
+  assistant_auto_settings: 'access',
   assistant_saved: 'agent',
   // UMK-2124: the owner handed the till to a helper, and came back with the owner PIN.
   helper_start: 'access',

@@ -673,6 +673,13 @@
       "when": 1796970319443,
       "tag": "0095_ai_credit_purchases",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796971036349,
+      "tag": "0096_assistant_auto",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ export type RouterRequest = {
     model: string;
     messages: { role: string; content?: unknown; tool_calls?: unknown }[];
     tools?: { function: { name: string } }[];
+    stream?: boolean;
   };
 };
 
@@ -27,6 +28,8 @@ export class FakeRouter {
   failAfterTool = false;
   /** Send the first words of the answer, then keep the response open until the caller goes away. */
   hang = false;
+  /** The whole answer of a call that does not stream. */
+  text = 'Penjualan kemarin sudah saya rangkum.';
   private server!: Server;
   private open = new Set<ServerResponse>();
 
@@ -50,6 +53,27 @@ export class FakeRouter {
     if (this.fail || (this.failAfterTool && answeredTool)) {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: { message: 'upstream secret detail' } }));
+      return;
+    }
+    if (body.stream !== true) {
+      // A call that waits for the whole answer (the automatic messages' generate).
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          id: 'c',
+          object: 'chat.completion',
+          created: 1,
+          model: body.model,
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: this.text },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: { prompt_tokens: 800, completion_tokens: 40 },
+        }),
+      );
       return;
     }
     const base = {

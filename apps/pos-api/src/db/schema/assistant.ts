@@ -3,7 +3,9 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
+  primaryKey,
   integer,
   jsonb,
   text,
@@ -198,6 +200,23 @@ export const assistantSettings = pos
       .primaryKey()
       .references(() => tenants.id, { onDelete: 'restrict' }),
     writeEnabled: boolean('write_enabled').notNull().default(false),
+    // Asisten otomatis (A5, design 81). All off by default; only the owner changes them.
+    autoEnabled: boolean('auto_enabled').notNull().default(false),
+    autoSummary: boolean('auto_summary').notNull().default(false),
+    autoAlerts: boolean('auto_alerts').notNull().default(false),
+    autoPromo: boolean('auto_promo').notNull().default(false),
+    // Store hour (0-23) the morning summary and the day's alerts are made.
+    autoHour: integer('auto_hour').notNull().default(7),
+    autoAlertKinds: text('auto_alert_kinds')
+      .array()
+      .notNull()
+      .default(sql`'{stock_low,kasbon_due,sales_drop,cash_diff}'::text[]`),
+    // Most credits the automatic messages may use in a store month.
+    autoMonthlyCap: integer('auto_monthly_cap').notNull().default(40),
+    // The home page asks the owner once.
+    autoPromptDismissed: boolean('auto_prompt_dismissed')
+      .notNull()
+      .default(false),
     updatedAt: updatedAt(),
   })
   .enableRLS();
@@ -236,5 +255,63 @@ export const assistantDrafts = pos
       updatedAt: updatedAt(),
     },
     (t) => [index('assistant_drafts_tenant_idx').on(t.tenantId, t.createdAt)],
+  )
+  .enableRLS();
+
+export const AUTO_KINDS = ['summary', 'alerts', 'promo'] as const;
+export const AUTO_STATUSES = [
+  'ready', // made (with the assistant's words, or plain alerts while paused)
+  'failed', // the model did not answer: nothing charged, tried again later
+  'paused', // not made: quota at the reserve, monthly cap reached, or the assistant is off
+] as const;
+
+// What Asisten otomatis made for a store on a store day (A5, design 81): one row per (kind, day). `facts` is what
+// the screen shows beside the words (figures, product names, counts): never a customer's name, phone or note.
+export const assistantAutoMessages = pos
+  .table(
+    'assistant_auto_messages',
+    {
+      id: id(),
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      kind: text('kind', { enum: AUTO_KINDS }).notNull(),
+      day: date('day').notNull(),
+      status: text('status', { enum: AUTO_STATUSES }).notNull(),
+      body: text('body'),
+      facts: jsonb('facts').notNull(),
+      credits: integer('credits').notNull().default(0),
+      // Why it is paused: `quota` (at the reserve), `cap` (monthly cap reached) or `off` (no AI provider).
+      reason: text('reason'),
+      attempts: integer('attempts').notNull().default(0),
+      nextTryAt: timestamp('next_try_at', { withTimezone: true }),
+      draftId: uuid('draft_id'),
+      createdAt: createdAt(),
+      updatedAt: updatedAt(),
+    },
+    (t) => [
+      uniqueIndex('assistant_auto_messages_day_uq').on(
+        t.tenantId,
+        t.kind,
+        t.day,
+      ),
+      check('assistant_auto_messages_credits_ck', sql`${t.credits} >= 0`),
+    ],
+  )
+  .enableRLS();
+
+// When a person last opened Asisten otomatis's inbox: later messages they may see are "Baru".
+export const assistantAutoSeen = pos
+  .table(
+    'assistant_auto_seen',
+    {
+      tenantId: uuid('tenant_id')
+        .notNull()
+        .references(() => tenants.id, { onDelete: 'restrict' }),
+      actorKind: text('actor_kind', { enum: ['owner', 'cashier'] }).notNull(),
+      actorId: text('actor_id').notNull(),
+      seenAt: timestamp('seen_at', { withTimezone: true }).notNull(),
+    },
+    (t) => [primaryKey({ columns: [t.tenantId, t.actorKind, t.actorId] })],
   )
   .enableRLS();

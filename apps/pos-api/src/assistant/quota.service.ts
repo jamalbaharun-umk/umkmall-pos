@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { and, asc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import { recordAudit } from '../audit/record';
-import { storeToday } from '../common/store-day';
+import { storeDayOf, storeToday } from '../common/store-day';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
@@ -49,6 +49,9 @@ export type QuotaBalance = {
 
 /** A hold lives this long; a call still running after it (or one that crashed) no longer blocks the credits. */
 export const HOLD_TTL_SECONDS = 600;
+
+/** Asisten otomatis never spends the store's last credits: these stay for questions (design 81). */
+export const AUTO_RESERVE_CREDITS = 20;
 
 export const quotaExhausted = () =>
   new HttpException(
@@ -127,6 +130,125 @@ export class QuotaService {
         })
         .returning({ id: aiCreditHolds.id });
       return { holdId: row.id, credits };
+    });
+  }
+
+  /**
+   * Holds `credits` for one automatic message (A5, design 81), or answers why it may not run: `quota` when it would
+   * leave the store fewer than `AUTO_RESERVE_CREDITS` for questions, `cap` when the month's automatic messages would
+   * pass `cap`. Decided under the account lock, like every change.
+   */
+  holdAuto(
+    actor: QuotaActor,
+    credits: number,
+    cap: number,
+  ): Promise<{ holdId: string } | { paused: 'quota' | 'cap' }> {
+    if (!Number.isInteger(credits) || credits <= 0)
+      throw new Error('A hold is a positive whole number of credits');
+    return this.db.transaction(async (tx) => {
+      const account = await this.lock(tx, actor.tenantId);
+      const view = await this.view(tx, actor.tenantId, account);
+      if (view.availableCredits - credits < AUTO_RESERVE_CREDITS)
+        return { paused: 'quota' as const };
+      if ((await this.autoSpent(tx, actor.tenantId)) + credits > cap)
+        return { paused: 'cap' as const };
+      const [row] = await tx
+        .insert(aiCreditHolds)
+        .values({
+          tenantId: actor.tenantId,
+          actorKind: actor.kind,
+          actorId: actor.id,
+          credits,
+          expiresAt: sql`now() + make_interval(secs => ${HOLD_TTL_SECONDS})`,
+        })
+        .returning({ id: aiCreditHolds.id });
+      return { holdId: row.id };
+    });
+  }
+
+  /** Credits the store's automatic messages used this store month. */
+  async autoSpentThisMonth(tenantId: string): Promise<number> {
+    return this.db.transaction((tx) => this.autoSpent(tx, tenantId));
+  }
+
+  private async autoSpent(tx: Tx, tenantId: string): Promise<number> {
+    const [{ spent }] = await tx
+      .select({
+        spent: sql<number>`coalesce(sum(-(${aiCreditLedger.freeDelta} + ${aiCreditLedger.paidDelta})), 0)::int`,
+      })
+      .from(aiCreditLedger)
+      .where(
+        and(
+          eq(aiCreditLedger.tenantId, tenantId),
+          eq(aiCreditLedger.kind, 'usage'),
+          sql`${aiCreditLedger.ref} like 'auto:%'`,
+          sql`date_trunc('month', ${storeDayOf(tenantId, aiCreditLedger.createdAt)}) = date_trunc('month', ${storeToday(tenantId)})`,
+        ),
+      );
+    return spent;
+  }
+
+  /**
+   * An automatic message was made: its hold is dropped and it costs its fixed price (`credits`), free credits
+   * first, never below zero. `ref` names the message (`auto:<id>`): a second settle of it charges nothing.
+   */
+  settleFlat(
+    actor: QuotaActor,
+    holdId: string,
+    credits: number,
+    ref: string,
+    usage: TokenUsage,
+    charged: ChargedModel,
+  ): Promise<{ creditsCharged: number }> {
+    return this.db.transaction(async (tx) => {
+      const account = await this.lock(tx, actor.tenantId);
+      await tx
+        .delete(aiCreditHolds)
+        .where(
+          and(
+            eq(aiCreditHolds.tenantId, actor.tenantId),
+            eq(aiCreditHolds.id, holdId),
+          ),
+        );
+      const fromFree = Math.min(credits, account.freeCredits);
+      const fromPaid = Math.min(credits - fromFree, account.paidCredits);
+      const written = await tx
+        .insert(aiCreditLedger)
+        .values({
+          tenantId: actor.tenantId,
+          kind: 'usage',
+          freeDelta: -fromFree,
+          paidDelta: -fromPaid,
+          actorKind: actor.kind,
+          actorId: actor.id,
+          provider: charged.provider,
+          model: charged.model,
+          inputTokens: usage.input,
+          outputTokens: usage.output,
+          cacheReadTokens: usage.cacheRead ?? 0,
+          cacheWriteTokens: usage.cacheWrite ?? 0,
+          costMicroUsd: costMicroUsd(usage, charged.price),
+          creditsDue: credits,
+          ref,
+        })
+        .onConflictDoNothing({
+          target: [aiCreditLedger.tenantId, aiCreditLedger.ref],
+          where: sql`${aiCreditLedger.kind} = 'usage'`,
+        })
+        .returning({ id: aiCreditLedger.id });
+      if (written.length === 0) return { creditsCharged: 0 };
+      await this.drawLots(tx, actor.tenantId, fromPaid);
+      if (fromFree + fromPaid > 0) {
+        await tx
+          .update(aiCreditAccounts)
+          .set({
+            freeCredits: account.freeCredits - fromFree,
+            paidCredits: account.paidCredits - fromPaid,
+            updatedAt: new Date(),
+          })
+          .where(eq(aiCreditAccounts.tenantId, actor.tenantId));
+      }
+      return { creditsCharged: fromFree + fromPaid };
     });
   }
 
