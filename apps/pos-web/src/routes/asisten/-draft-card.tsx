@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { cancelDraft, loadDraft, saveDraft, type DraftResult } from './-api'
-import { DRAFT_PLACES, type Draft } from './-assistant'
+import { DRAFT_PLACES, saveLabelOf, type Draft } from './-assistant'
 
 const STATUS_TEXT: Partial<Record<Draft['status'], string>> = {
   saved: 'Tersimpan',
@@ -87,13 +87,15 @@ export function DraftCard({ draft, as }: { draft: Draft; as: string }) {
       {d.status === 'failed' && d.message && <Alert variant="danger">{d.message}</Alert>}
       {!closed ? (
         <>
-          <p className="text-sm text-default-secondary">Belum ada yang tersimpan sampai Anda menekan Simpan.</p>
+          <p className="text-sm text-default-secondary">
+            Belum ada yang {d.tool === 'social_post' ? 'terbit' : 'tersimpan'} sampai Anda menekan {saveLabelOf(d.tool)}.
+          </p>
           <ActionRow>
             <Button type="outline" color="light" width="auto" disabled={busy !== null} onClick={() => void act('cancel')}>
               Batal
             </Button>
             <Button width="auto" isLoading={busy === 'save'} disabled={busy !== null} onClick={() => void act('save')}>
-              Simpan
+              {saveLabelOf(d.tool)}
             </Button>
           </ActionRow>
         </>

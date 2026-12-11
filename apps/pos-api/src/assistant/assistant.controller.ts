@@ -24,16 +24,22 @@ import { hasPermission } from '../staff/require-permission';
 import { CurrentSession } from '../tenancy/decorators';
 import type { PosSession } from '../tenancy/session';
 import type { TokenUsage } from './credits';
-import type * as Engine from './engine';
 import type { ChatMessage } from './engine';
+import { TURN_HOLD_CREDITS } from './credits';
 import { metered, UsageMeter } from './meter';
 import { ASSISTANT_INSTRUCTIONS, dateLine, writeLine } from './instructions';
 import { DraftsService } from './drafts.service';
-import type * as Model from './model';
 import { aiSettings } from './provider';
 import { QuotaService, type QuotaActor } from './quota.service';
 import { loopbackGet, toolsFor, type AssistantTool } from './tools';
 import { writeToolsFor, type WriteTool } from './writes';
+import { withPersona } from './connectors/connector-writes';
+import { MAX_SUMMARY_CHARS, PERSONA_IDS, type PersonaId } from './personas';
+import { PersonaChat } from './persona-chat';
+import { AssistantConnectorsModule } from './connectors/connections.controller';
+import { engine, isErrorChunk, safeChunk, STOPPED_TEXT } from './chat-stream';
+
+export { safeChunk } from './chat-stream';
 
 /** Owners and cashiers have the assistant; UMKMall's agent and a helper at the till do not. */
 export function quotaActorOf(s: PosSession): QuotaActor {
@@ -42,24 +48,11 @@ export function quotaActorOf(s: PosSession): QuotaActor {
   return { tenantId: s.tenantId, kind: s.kind, id: s.actorId };
 }
 
-/** Credits set aside for one turn: about what a long turn with tools costs on the chat model. */
-export const TURN_HOLD_CREDITS = 10;
+export { TURN_HOLD_CREDITS };
 /** Turns per person per minute: a stop for a stuck screen or a script, far above a person typing. */
 export const TURNS_PER_MINUTE = 20;
 export const MAX_MESSAGES = 40;
 
-/**
- * Mastra and the AI SDK providers are large ESM packages: they are loaded on the first chat turn, never at boot and
- * never in a test that does not chat (each jest file would load and transform them again).
- */
-function engine(): typeof Engine & typeof Model {
-  /* eslint-disable @typescript-eslint/no-require-imports */
-  return {
-    ...(require('./engine') as typeof Engine),
-    ...(require('./model') as typeof Model),
-  };
-  /* eslint-enable @typescript-eslint/no-require-imports */
-}
 export const MAX_MESSAGE_CHARS = 4_000;
 export const MAX_CONVERSATION_CHARS = 40_000;
 
@@ -80,7 +73,28 @@ const ChatInput = z.object({
     )
     .min(1)
     .max(MAX_MESSAGES),
+  // A6 (design 82): which preset assistant answers; `auto` lets the coordinator choose. Absent: the A2 assistant.
+  persona: z.enum(['auto', ...PERSONA_IDS]).optional(),
+  // A conversation another assistant handed over: its summary, shown to the person above the chat.
+  handoff: z
+    .object({
+      from: z.enum(PERSONA_IDS),
+      summary: z.string().min(1).max(MAX_SUMMARY_CHARS),
+    })
+    .strict()
+    .optional(),
 });
+
+export type ChatOptions = {
+  persona?: 'auto' | PersonaId;
+  handoff?: { from: PersonaId; summary: string };
+};
+
+/** The persona and handoff a turn asks for (422 when they are not valid). */
+export function chatOptionsOf(body: unknown): ChatOptions {
+  const input = validate(ChatInput, body);
+  return { persona: input.persona, handoff: input.handoff };
+}
 
 /** The conversation as plain text turns; 422 when it is empty, too long, or does not end with the person. */
 export function conversationOf(body: unknown): ChatMessage[] {
@@ -122,7 +136,31 @@ export class AssistantController {
   constructor(
     private readonly quota: QuotaService,
     private readonly drafts: DraftsService,
+    private readonly personaChat: PersonaChat,
   ) {}
+
+  /** The preset assistants as this person sees them (A6): each with its state word, price and connectors. */
+  @Get('personas')
+  async personas(@CurrentSession() s: PosSession) {
+    quotaActorOf(s);
+    return this.personaChat.list(s);
+  }
+
+  /** The owner turns a preset assistant on or off. */
+  @Put('personas/:id')
+  setPersona(
+    @CurrentSession() s: PosSession,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    quotaActorOf(s);
+    const { enabled } = validate(
+      z.object({ enabled: z.boolean() }).strict(),
+      body,
+    );
+    const pid = validate(z.enum(PERSONA_IDS), id);
+    return this.drafts.setPersona(s, pid, enabled);
+  }
 
   @Get('quota')
   async getQuota(@CurrentSession() s: PosSession) {
@@ -186,11 +224,25 @@ export class AssistantController {
         code: 'assistant_off',
       });
     const messages = conversationOf(body);
+    const options = chatOptionsOf(body);
     if (!this.limit.hit(`${actor.tenantId}:${actor.kind}:${actor.id}`))
       throw new HttpException(
         { message: 'Terlalu banyak pertanyaan, tunggu sebentar.' },
         HttpStatus.TOO_MANY_REQUESTS,
       );
+    if (options.persona) {
+      await this.personaChat.turn({
+        s,
+        actor,
+        settings,
+        messages,
+        options: { ...options, persona: options.persona },
+        loopback: loopbackOf(req),
+        res,
+        drafting: (t, persona) => this.drafting(actor, t, persona),
+      });
+      return;
+    }
     const hold = await this.quota.holdUpTo(actor, TURN_HOLD_CREDITS);
 
     const abort = new AbortController();
@@ -261,7 +313,11 @@ export class AssistantController {
   }
 
   /** A write tool as the model sees it: it checks the input and answers a draft card, never a saved row. */
-  private drafting(actor: QuotaActor, t: WriteTool): AssistantTool {
+  private drafting(
+    actor: QuotaActor,
+    t: WriteTool,
+    persona?: PersonaId,
+  ): AssistantTool {
     return {
       name: t.name,
       description: t.description,
@@ -270,7 +326,12 @@ export class AssistantController {
       run: async (get, input) => {
         const view = await t.preview(get, input);
         if ('error' in view) return view;
-        const draft = await this.drafts.create(actor, t, input, view);
+        // A connector action's route checks the assistant that prepared it: stored here, never from the model.
+        const stored =
+          t.permission === null && persona
+            ? withPersona(input, persona)
+            : input;
+        const draft = await this.drafts.create(actor, t, stored, view);
         return {
           draft,
           saved: false,
@@ -303,14 +364,15 @@ export class AssistantController {
 }
 
 @Module({
+  imports: [AssistantConnectorsModule],
   controllers: [AssistantController],
-  providers: [QuotaService, DraftsService],
+  providers: [QuotaService, DraftsService, PersonaChat],
   exports: [QuotaService, DraftsService],
 })
 export class AssistantModule {}
 
 /** Tools and Simpan call pos-api's own routes over loopback with the asker's token. */
-function loopbackOf(req: Request) {
+export function loopbackOf(req: Request) {
   return {
     base: `http://127.0.0.1:${req.socket.localPort}`,
     authorization: req.headers.authorization ?? '',
@@ -323,24 +385,4 @@ function draftId(id: string): string {
   if (!UUID_RE.test(id))
     throw new NotFoundException({ message: 'Draf tidak ditemukan.' });
   return id;
-}
-
-const STOPPED_TEXT = 'Asisten berhenti di tengah jawaban. Coba lagi.';
-
-/**
- * A stream chunk as the screen may see it. Every `errorText` (the run's own error, a tool's) is replaced by fixed
- * words: the provider's message can carry request details, and the screen never shows internals.
- */
-function isErrorChunk(chunk: unknown): boolean {
-  return (
-    !!chunk &&
-    typeof chunk === 'object' &&
-    (chunk as { type?: unknown }).type === 'error'
-  );
-}
-
-export function safeChunk(chunk: unknown): unknown {
-  if (chunk && typeof chunk === 'object' && 'errorText' in chunk)
-    return { ...chunk, errorText: STOPPED_TEXT };
-  return chunk;
 }

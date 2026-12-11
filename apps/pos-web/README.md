@@ -2,7 +2,7 @@
 
 [← Back to the project README](../../README.md)
 
-The merchant web app of UMKMall POS, for desktop and phone. TanStack Start (React 19) on Vite and Nitro, styled with
+The merchant web app of Tokolio, for desktop and phone. TanStack Start (React 19) on Vite and Nitro, styled with
 Tailwind CSS 4 and [`@lapak/ui`](../../packages/lapak-ui/README.md) (Lapak, which wraps `@umkmall/ui`). Interface
 language: Indonesian.
 How to use each screen: [how to use](../../README.md#-how-to-use-a-day-at-toko-sari-makmur).

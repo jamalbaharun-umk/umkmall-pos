@@ -1,0 +1,1 @@
+ALTER TABLE "pos"."assistant_settings" ADD COLUMN "personas" text[] DEFAULT '{kasir}'::text[] NOT NULL;

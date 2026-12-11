@@ -2,7 +2,7 @@
 
 [← Back to the project README](../../README.md)
 
-The business API of UMKMall POS: NestJS 11, Drizzle ORM, PostgreSQL (schema `pos`), zod validation. Used by
+The business API of Tokolio: NestJS 11, Drizzle ORM, PostgreSQL (schema `pos`), zod validation. Used by
 [pos-web](../pos-web/README.md); records payments in [payment-api](../payment-api/README.md).
 
 ## Run

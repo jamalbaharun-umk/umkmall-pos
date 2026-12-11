@@ -89,3 +89,47 @@ export async function writeText(opts: {
   );
   return out.text.trim();
 }
+
+/** The most model steps when one assistant asks another (A6 consult): a lookup or two, then the answer. */
+export const CONSULT_MAX_STEPS = 4;
+
+/**
+ * One persona answers another behind the scenes (A6, design 82): read tools only, one short answer, no stream.
+ * The caller decides the tools (the asked persona's, cut down to the asker's permissions) and what it costs.
+ */
+export async function consultText(opts: {
+  model: LanguageModelV4;
+  instructions: string;
+  tools: AssistantTool[];
+  get: Parameters<typeof runTool>[1];
+  question: string;
+  abortSignal: AbortSignal;
+}): Promise<string> {
+  const tools = Object.fromEntries(
+    opts.tools.map((t) => [
+      t.name,
+      createTool({
+        id: t.name,
+        description: t.description,
+        inputSchema: t.input,
+        execute: async (input: unknown) => runTool(t, opts.get, input),
+      }),
+    ]),
+  );
+  const agent = new Agent({
+    id: 'asisten-konsultasi',
+    name: 'Asisten POS',
+    instructions: opts.instructions,
+    model: opts.model,
+    tools,
+    maxRetries: 0,
+  });
+  agent.__setLogger(noopLogger);
+  const out = await agent.generate(
+    [{ role: 'user', content: opts.question }] as Parameters<
+      Agent['generate']
+    >[0],
+    { maxSteps: CONSULT_MAX_STEPS, abortSignal: opts.abortSignal },
+  );
+  return out.text.trim();
+}

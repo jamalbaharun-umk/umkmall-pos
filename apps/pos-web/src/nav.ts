@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  Plug,
   UtensilsCrossed,
   AlertTriangle,
   Archive,
@@ -130,6 +131,9 @@ export const NAV: NavGroup[] = [
       { to: '/pengaturan/asisten', label: 'Asisten UMKMall', icon: MessagesSquare, permission: 'payments.manage' },
       { to: '/pengaturan/asisten-pos', label: 'Asisten POS', icon: MessageCircleQuestion, permission: 'payments.manage' },
       { to: '/pengaturan/asisten-otomatis', label: 'Asisten otomatis', icon: Sparkles, permission: 'payments.manage' },
+      // A6 (design 82): outside services the preset assistants may use, and what they did with them; owner only.
+      { to: '/pengaturan/koneksi', label: 'Koneksi asisten', icon: Plug, permission: 'payments.manage' },
+      { to: '/pengaturan/log-asisten', label: 'Log asisten', icon: ScrollText, permission: 'payments.manage' },
       { to: '/pengaturan/keamanan', label: 'Keamanan', icon: ShieldCheck, permission: 'sales.void' },
       // UMK-2134: every person's own guides (coach marks), replay and "Teks besar".
       { to: '/pengaturan/panduan', label: 'Panduan', icon: BookOpen },
