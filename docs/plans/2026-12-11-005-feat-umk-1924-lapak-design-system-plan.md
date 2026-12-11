@@ -23,11 +23,11 @@ the workspace-private package `@lapak/ui` (`packages/lapak-ui`, never published)
 | S1 | Tokens, the package, `Hero`, `Highlight`, `QuickActions`, every import moved to `@lapak/ui`, CLAUDE.md rule | merged (PR 294) |
 | S2 | Shell: phone tab bar (at most five tabs) and home shortcuts built from `nav.ts` filtered by permission; sidebar active item filled purple; dashboard hero and highlight | merged (PR 297) |
 | S3 | Kasir: rounded menu tiles with purple prices, the full-width purple cart bar | merged (PR 304) |
-| S4 | Every other screen, Asisten POS (purple thinking dots, answers without bubbles) and Kesehatan usaha included | this PR |
-| S5 | Dark theme (its own values, not inverted) and the per-device "Tampilan" picker: Terang, Gelap, Ikuti perangkat | |
+| S4 | Every other screen, Asisten POS (purple thinking dots, answers without bubbles) and Kesehatan usaha included | merged (PR 307) |
+| S5 | Dark theme (its own values, not inverted) and the per-device "Tampilan" picker: Terang, Gelap, Ikuti perangkat | this PR |
 
-Dark values are designed (design 80 picture 2) but ship only with S5, where the picker and a check of every screen in
-both themes land together (antislop R-34). Until then the POS is light only, as today.
+Dark values are designed (design 80 picture 2) and ship with S5, together with the picker and a check of the screens
+in both themes (antislop R-34).
 
 ## S1 Definition of Done
 
@@ -95,6 +95,24 @@ found one thing left: the card corner.
   Card of `export *`). Sheets keep 24.
 - [cmd] lint, typecheck, tests and build of pos-web and @lapak/ui; browser e2e.
 - [qa] Products, Laporan, Kasbon, Pengaturan at 412 and 1280 px: 16 px cards.
+
+## S5 Definition of Done
+
+The dark theme is the `:root.dark` block of `@lapak/ui`'s `tokens.css`: the palette steps turned around by hand (n0 is
+the dark card, n400 the light text), so every role of S1 reads right without a second map. The `dark` class goes on
+`<html>`; pos-web's old shadcn `.dark` block is gone.
+
+- [test] `tokens.test.ts`: every text pair passes 4.5:1 in light AND dark (the var() chain resolved per theme), graphics
+  3:1 on the dark card, and the dark block changes only names the light theme has.
+- [test] `lib/theme.test.ts`: the choice read from storage, "Ikuti perangkat" follows the device, "Terang"/"Gelap" win.
+- [test] e2e `theme.spec.ts`: Gelap applies at once with its toast and holds after a reload; a dark device is dark
+  from the first paint (inline boot script) and follows a change of the device's setting.
+- [test] e2e `shell.spec.ts`: the menu marks one current entry (the router's Link had also marked Kasir on
+  /kasir/riwayat in both themes); proven red without the fix.
+- [qa] Dasbor, Kasir, Riwayat, Produk, Laporan, Pelanggan, Pengaturan, Tampilan, Pengeluaran, Asisten POS at 360 and
+  1280 px in dark. Found and fixed: the library's dark chart block expects its own palette, so charts and stat tiles
+  were white; `:root.dark .ds-chart` gives them the light mapping on the turned palette.
+- [cmd] lint, typecheck, tests and build of pos-web and @lapak/ui; full browser e2e.
 
 ## Files
 

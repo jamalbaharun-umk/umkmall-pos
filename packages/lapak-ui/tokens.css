@@ -12,7 +12,8 @@
  * Palette (light): purple #6C3BE2 for buttons and links, deep purple #3B1D9B for text on purple tints, bright purple
  * #8B67EC for large fields and drawings only (never under text), yellow #FFC400 for the one highlight a screen may
  * carry, leaf green / amber / red for status, always with a word. Every text pair is >= 4.5:1, checked by
- * src/tokens.test.ts. Dark values ship with the theme picker (a later stage), not here.
+ * src/tokens.test.ts. The dark theme (`:root.dark`, below) is its own set of values from design 80 picture 2, not
+ * the light one turned over; the same roles point at it, and the same test holds its text pairs to 4.5:1.
  */
 :root {
   /* purple: b400 is the brand; b600 the deep ink; b300 the bright field; b10 the tint behind a chosen card */
@@ -77,6 +78,7 @@
   --lapak-on-accent: var(--neutral-n400);
   --lapak-field: var(--brand-b300);
   --lapak-pill: var(--brand-b600);
+  --lapak-on-pill: var(--neutral-n0);
   --lapak-page: var(--neutral-n20);
   /* The one shadow: a card that can be tapped (design 80, "Bayangan lembut hanya pada kartu yang bisa diketuk") */
   --lapak-shadow-tap: 0 1px 2px rgb(var(--neutral-n400) / 0.06), 0 8px 24px rgb(var(--neutral-n400) / 0.1);
@@ -270,6 +272,78 @@
 }
 
 /*
+ * Dark (design 80 picture 2, chosen value by value): page #120E22, card #1B1530, ink #F1EDFF, second text #B9B3D4,
+ * purple #B79CFF with dark ink #190A44 on it, deep-purple text #D6C7FF, tint #2B1F5C, yellow #FFD23F, status green
+ * #6FD17B, amber #FFCB57, red #FF8A80 on their own dark tints. Set on <html class="dark"> by the Tampilan choice
+ * (pos-web `lib/theme.ts`); every role above keeps pointing at the same step, so components change with no edit.
+ */
+:root.dark {
+  color-scheme: dark;
+  --brand-b600: 214 199 255;
+  --brand-b500: 201 180 255;
+  --brand-b400: 183 156 255;
+  --brand-b300: 183 156 255;
+  --brand-b200: 140 112 224;
+  --brand-b100: 74 58 138;
+  --brand-b10: 43 31 92;
+  --brand-b10-pct: 183 156 255;
+
+  --neutral-n999: 255 255 255;
+  --neutral-n600: 255 255 255;
+  --neutral-n500: 246 243 255;
+  --neutral-n400: 241 237 255;
+  --neutral-n300: 185 179 212;
+  --neutral-n200: 185 179 212;
+  --neutral-n100: 138 132 171;
+  --neutral-n40: 74 64 120;
+  --neutral-n30: 46 38 80;
+  --neutral-n20: 18 14 34;
+  --neutral-n10: 22 16 41;
+  --neutral-n0: 27 21 48;
+
+  --red-r600: 255 194 188;
+  --red-r500: 255 165 157;
+  --red-r450: 255 138 128;
+  --red-r400: 255 138 128;
+  --red-r300: 255 138 128;
+  --red-r200: 196 36 24;
+  --red-r100: 107 42 37;
+  --red-r10: 74 26 23;
+  --red-r10-pct: 255 138 128;
+
+  --green-g600: 155 227 165;
+  --green-g500: 111 209 123;
+  --green-g400: 92 196 106;
+  --green-g300: 76 175 92;
+  --green-g200: 33 128 52;
+  --green-g100: 31 90 44;
+  --green-g10: 16 54 28;
+  --green-g10-pct: 111 209 123;
+
+  --yellow-y600: 255 221 138;
+  --yellow-y500: 255 203 87;
+  --yellow-y400: 255 210 63;
+  --yellow-y300: 255 210 63;
+  --yellow-y200: 154 88 0;
+  --yellow-y100: 92 74 16;
+  --yellow-y10: 61 50 8;
+  --yellow-y10-pct: 255 203 87;
+
+  /* Lapak roles whose dark value is not the light one's step */
+  --lapak-on-brand: 25 10 68;
+  --lapak-on-accent: 26 21 48;
+  --lapak-pill: 25 10 68;
+  --lapak-on-pill: 241 237 255;
+  --lapak-shadow-tap: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.4);
+  --surface-default-overlay: 0 0 0;
+  --surface-default-invert: var(--neutral-n400);
+  --text-default-invert: var(--lapak-on-brand);
+  --icon-default-invert: var(--lapak-on-brand);
+  --text-focus-invert: var(--lapak-on-brand);
+  --icon-focus-invert: var(--lapak-on-brand);
+}
+
+/*
  * Charts: series 3 and 4 are the bright purple and the purple grey (design 80 picture 2), so every bar keeps 3.6:1 or
  * more on white. Series 3 and 4 are close in colour, so every bar carries its number (the chart rule already says so).
  * `:root .ds-chart` outranks the library's own `.ds-chart` rule.
@@ -277,4 +351,31 @@
 :root .ds-chart {
   --ds-chart-3: var(--brand-b300);
   --ds-chart-4: var(--neutral-n100);
+}
+
+/*
+ * Charts in the dark theme: the library's own `.dark .ds-chart` block expects ITS palette (where n0 stays white), but the
+ * Lapak dark palette is already turned around (n0 is the dark card), so the light mapping reads right here. This rule
+ * outranks the library's dark one and gives the charts back that mapping, with Lapak's series 3 and 4.
+ */
+:root.dark .ds-chart {
+  --ds-chart-1: var(--brand-b400);
+  --ds-chart-2: var(--brand-b600);
+  --ds-chart-3: var(--brand-b300);
+  --ds-chart-4: var(--neutral-n100);
+  --ds-chart-other: var(--neutral-n100);
+  --ds-chart-neg: var(--neutral-n100);
+  --ds-chart-seq-1: var(--brand-b100);
+  --ds-chart-seq-2: var(--brand-b200);
+  --ds-chart-seq-3: var(--brand-b300);
+  --ds-chart-seq-4: var(--brand-b400);
+  --ds-chart-seq-5: var(--brand-b600);
+  --ds-chart-grid: var(--neutral-n40);
+  --ds-chart-axis: var(--neutral-n200);
+  --ds-chart-text: var(--neutral-n400);
+  --ds-chart-track: var(--neutral-n30);
+  --ds-chart-surface: var(--neutral-n0);
+  --ds-chart-status-bad: var(--red-r450);
+  --ds-chart-status-warn: var(--yellow-y600);
+  --ds-chart-status-ok: var(--green-g400);
 }

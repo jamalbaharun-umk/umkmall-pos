@@ -24,6 +24,7 @@ import {
   Sparkles,
   MessagesSquare,
   MonitorSmartphone,
+  Palette,
   PackagePlus,
   PiggyBank,
   Plus,
@@ -141,6 +142,8 @@ export const NAV: NavGroup[] = [
       { to: '/pengaturan/keamanan', label: 'Keamanan', icon: ShieldCheck, permission: 'sales.void' },
       // UMK-2134: every person's own guides (coach marks), replay and "Teks besar".
       { to: '/pengaturan/panduan', label: 'Panduan', icon: BookOpen },
+      // Design 80 (S5): light, dark or the device's setting, kept per device.
+      { to: '/pengaturan/tampilan', label: 'Tampilan', icon: Palette },
     ],
   },
 ]

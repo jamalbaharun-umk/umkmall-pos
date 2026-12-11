@@ -113,7 +113,7 @@ export function QueuedSalesChip() {
     <div className="queued-chip flex print:hidden">
       <a
         href="#antrean-offline"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-default-primary bg-white px-4 text-sm font-semibold text-default-primary shadow-sm"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-default-primary bg-default-primary px-4 text-sm font-semibold text-default-primary shadow-sm"
       >
         {waiting > 0 && <>{waiting} belum terkirim</>}
         {needPin > 0 && <Badge color="warning">{needPin} menunggu PIN pemilik</Badge>}
@@ -160,7 +160,7 @@ export function QueuedSalesGuard({ outbox }: { outbox: ReturnType<typeof useSale
 
 function TempReceipt({ item }: { item: QueuedSale }) {
   return (
-    <div className="rounded-lg border border-border-light bg-white p-3 text-sm print:border-0" aria-label={`Struk sementara ${tempReceiptLabel(item.localNumber)}`}>
+    <div className="rounded-lg border border-border-light bg-white p-3 text-sm text-black print:border-0" aria-label={`Struk sementara ${tempReceiptLabel(item.localNumber)}`}>
       <p className="font-semibold">Struk sementara {tempReceiptLabel(item.localNumber)}</p>
       <p className="text-default-secondary">Menunggu sinyal. Nomor struk yang asli diberikan setelah terkirim.</p>
       <ul className="mt-2">
