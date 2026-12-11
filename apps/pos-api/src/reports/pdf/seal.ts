@@ -10,7 +10,7 @@ import { loadEnv } from '../../config';
 /**
  * The digital seal of the store-report PDF (plan 2026-12-08-001): a PKCS#7 detached signature (SHA-256) over the
  * whole file, so any change after it is made shows. The key is the server's own (`POS_PDF_SEAL_P12`), not the owner's:
- * it says "this file came from UMKMall POS unchanged", never that the figures were audited. Level 2 replaces it with
+ * it says "this file came from Tokolio unchanged", never that the figures were audited. Level 2 replaces it with
  * a certified (PSrE) certificate. The key and passphrase are read only here and never logged.
  */
 
@@ -77,7 +77,7 @@ export function addSealPlaceholder(
     F: 4,
     Rect: [0, 0, 0, 0],
     V: signature,
-    T: new String('Segel UMKMall POS'),
+    T: new String('Segel Tokolio'),
     P: pdf.page.dictionary,
   });
   pdf.page.annotations.push(widget);
