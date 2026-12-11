@@ -230,6 +230,21 @@ describe('assistant quota (A1)', () => {
     expect(await read(a.auth)).toMatchObject({ heldCredits: 5 });
   });
 
+  it('with AI_PROVIDER off the chat answers 404 assistant_off and holds nothing', async () => {
+    const s = await createStore();
+    const res = await http()
+      .post('/assistant/chat')
+      .set('Authorization', s.auth)
+      .send({
+        messages: [
+          { id: 'm1', role: 'user', parts: [{ type: 'text', text: 'halo' }] },
+        ],
+      })
+      .expect(404);
+    expect(res.body.code).toBe('assistant_off');
+    expect(await read(s.auth)).toMatchObject({ heldCredits: 0 });
+  });
+
   it("UMKMall's agent session has no assistant quota (403)", async () => {
     const s = await createStore();
     await allowAgent(s.userId);

@@ -199,6 +199,12 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
   free monthly credits first, then paid; every change locks the store's `ai_credit_accounts` row and writes its
   ledger row in the same transaction; never below zero. A model call holds credits first (`QuotaService.hold`, 402
   `quota_exhausted`) and is charged after (`settle`), or released when it fails.
+- **Chat** (plan [2026-12-11-002](docs/plans/2026-12-11-002-feat-umk-1924-assistant-chat-engine-plan.md)):
+  `POST /assistant/chat` streams AI SDK's UI message stream. Only `src/assistant/engine.ts` imports Mastra (no Mastra
+  memory or storage; its logger is the noop one). Tools (`src/assistant/tools.ts`) call REST routes over loopback with
+  the asker's token and are offered only when the asker holds their permission. Never send the provider's error text
+  to the screen (`safeChunk`). Mastra and AI SDK are ESM: jest runs with `--experimental-vm-modules` and transforms
+  them (`transformIgnorePatterns` in pos-api's `package.json`).
 
 ## payment-api (UMK-1991)
 

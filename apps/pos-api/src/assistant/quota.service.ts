@@ -96,6 +96,41 @@ export class QuotaService {
     });
   }
 
+  /**
+   * Holds `max` credits for a call, or all the store has left when that is less (the charge after is capped at what
+   * is left anyway). 402 `quota_exhausted` when nothing is left. Answers the credits held.
+   */
+  holdUpTo(
+    actor: QuotaActor,
+    max: number,
+  ): Promise<{ holdId: string; credits: number }> {
+    return this.db.transaction(async (tx) => {
+      const account = await this.lock(tx, actor.tenantId);
+      const view = await this.view(tx, actor.tenantId, account);
+      const credits = Math.min(max, view.availableCredits);
+      if (credits <= 0) throw quotaExhausted();
+      const [row] = await tx
+        .insert(aiCreditHolds)
+        .values({
+          tenantId: actor.tenantId,
+          actorKind: actor.kind,
+          actorId: actor.id,
+          credits,
+          expiresAt: sql`now() + make_interval(secs => ${HOLD_TTL_SECONDS})`,
+        })
+        .returning({ id: aiCreditHolds.id });
+      return { holdId: row.id, credits };
+    });
+  }
+
+  /** The store's calendar date (its timezone, default Asia/Jakarta), YYYY-MM-DD. */
+  async today(tenantId: string): Promise<string> {
+    const [row] = await this.db.execute<{ today: string }>(
+      sql`select to_char(${storeToday(tenantId)}, 'YYYY-MM-DD') as today`,
+    );
+    return row.today;
+  }
+
   /** The call failed before the model answered anything billable: give the credits back. */
   async release(tenantId: string, holdId: string): Promise<void> {
     await this.db
