@@ -652,8 +652,8 @@ export function OnlineWait({
           {payment.lateReceipts.length > 0 && (
             <Alert variant="warning" size="small" role="status">
               <span className="font-semibold">Pembayaran terlambat.</span> Pelanggan membayar kode yang sudah ditutup atau
-              kedaluwarsa, padahal penjualannya sudah dibatalkan atau selesai dengan cara lain. Uang dikembalikan otomatis;
-              Anda tidak perlu berbuat apa-apa.
+              kedaluwarsa, padahal penjualannya sudah dibatalkan atau selesai dengan cara lain. Beri tahu pemilik sekarang:
+              uang ini dikembalikan ke pelanggan secara manual, lalu pemilik menandainya "dikembalikan manual".
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {payment.lateReceipts.map((r) => (
                   <li key={r.id}>{lateReceiptText(r, rupiah)}</li>

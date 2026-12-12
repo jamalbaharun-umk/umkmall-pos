@@ -199,14 +199,17 @@ describe('late money and cancel text', () => {
     expect(lateReceiptText(late('refunded'), rp)).toMatch(/sudah dikembalikan otomatis/)
     expect(lateReceiptText(late('pending'), rp)).toMatch(/sedang dikembalikan/)
     expect(lateReceiptText(late('failed'), rp)).toMatch(/beri tahu pemilik/)
-    expect(lateReceiptText(late('none', true), rp)).toMatch(/ditinjau/)
+    expect(lateReceiptText(late('none', true), rp)).toMatch(/dikembalikan manual/)
     expect(lateReceiptText(late('none'), rp)).toMatch(/Belum dikembalikan/)
     expect(lateReceiptText(late('refunded', false, 'duplicate'), rp)).toMatch(/ganda/)
     expect(lateReceiptText(late('refunded', false, 'amount_mismatch'), rp)).toMatch(/tidak cocok/)
   })
   it('warns when the code cannot be closed at the gateway', () => {
     expect(cancelBody(pay(), rp)).not.toMatch(/tidak bisa ditutup/)
-    expect(cancelBody(pay({ canCloseAtGateway: false }), rp)).toMatch(/masih bisa dibayar sampai habis waktu/)
+    expect(cancelBody(pay({ canCloseAtGateway: false }), rp)).toMatch(/masih bisa dibayar sampai pukul \d\d.\d\d/)
+    expect(cancelBody(pay({ canCloseAtGateway: false, expiresAt: null }), rp)).toMatch(/sampai habis waktu/)
+    expect(cancelBody(pay({ canCloseAtGateway: false }), rp)).toMatch(/beri tahu pemilik.*secara manual/)
+    expect(cancelBody(pay({ canCloseAtGateway: false }), rp)).not.toMatch(/otomatis/)
     expect(cancelBody(pay({ canCloseAtGateway: false }), rp)).toContain('Rp5.123')
   })
   it('says that cash already taken is recorded nowhere when a sale turned into cash is cancelled', () => {
@@ -320,6 +323,8 @@ describe('design 26 details', () => {
     expect(cashSwitchWarning(pay())).toBeNull()
     expect(cashSwitchWarning(pay({ canCloseAtGateway: false }))).toMatch(/masih berlaku sampai \d\d.\d\d/)
     expect(cashSwitchWarning(pay({ canCloseAtGateway: false, expiresAt: null }))).not.toMatch(/sampai/)
+    expect(cashSwitchWarning(pay({ canCloseAtGateway: false }))).toMatch(/beri tahu pemilik.*secara manual/)
+    expect(cashSwitchWarning(pay({ canCloseAtGateway: false }))).not.toMatch(/otomatis/)
   })
   it('names how long a sale has waited', () => {
     const now = new Date('2026-11-25T10:30:00Z').getTime()

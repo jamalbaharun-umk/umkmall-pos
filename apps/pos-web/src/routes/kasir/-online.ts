@@ -255,7 +255,7 @@ export function cashSwitchError(text: string, amount: number): string | undefine
 
 // ---- Late money and notices ----
 
-/** One line per PG payment that arrived on a closed bill (M5); payment-api refunds it, this only shows where it is. */
+/** One line per PG payment that arrived on a closed bill (M5); this only shows where it is; with Singapay the owner returns it by hand. */
 export function lateReceiptText(r: LateReceipt, rupiah: (n: number) => string): string {
   const what =
     r.kind === 'duplicate'
@@ -266,7 +266,7 @@ export function lateReceiptText(r: LateReceipt, rupiah: (n: number) => string): 
   if (r.refundStatus === 'refunded') return `${what} sudah dikembalikan otomatis ke pelanggan.`
   if (r.refundStatus === 'pending') return `${what} sedang dikembalikan ke pelanggan.`
   if (r.refundStatus === 'failed' || r.needsReview)
-    return `${what}. Pengembalian otomatis belum berhasil: beri tahu pemilik untuk ditinjau.`
+    return `${what}. Belum dikembalikan: beri tahu pemilik. Pemilik mengembalikan uangnya secara manual, lalu menandainya "dikembalikan manual".`
   return `${what}. Belum dikembalikan: beri tahu pemilik.`
 }
 
@@ -281,7 +281,8 @@ export function cancelBody(p: SalePayment, rupiah: (n: number) => string): strin
       ? ' Uang tunai yang sudah Anda terima untuk penjualan ini tidak akan tercatat: kembalikan ke pelanggan.'
       : ''
   if (p.canCloseAtGateway) return base + cash
-  return `${base}${cash} Kode ini tidak bisa ditutup di layanan pembayaran dan masih bisa dibayar sampai habis waktu. Bila pelanggan tetap membayar, uang ${rupiah(p.amount)} dikembalikan otomatis.`
+  const until = clockText(p.expiresAt)
+  return `${base}${cash} Kode ini tidak bisa ditutup di layanan pembayaran dan masih bisa dibayar sampai ${until ? `pukul ${until}` : 'habis waktu'}. Bila pelanggan tetap membayar, beri tahu pemilik: uang ${rupiah(p.amount)} dikembalikan ke pelanggan secara manual.`
 }
 
 /** Whether the time a sale was paid is worth showing next to the time it was rung up (more than a minute apart). */
@@ -426,12 +427,12 @@ export function agoText(iso: string | null, now: number): string | null {
 
 /**
  * The switch to cash's warning when the gateway cannot close the QR: it stays payable until `expiresAt`, and money that
- * arrives later is refunded by itself (design 26, screen 11). null when the bill can be closed.
+ * arrives later is returned by the owner by hand (Singapay has no refund call). null when the bill can be closed.
  */
 export function cashSwitchWarning(p: SalePayment): string | null {
   if (p.canCloseAtGateway) return null
   const until = clockText(p.expiresAt)
-  return `Layanan pembayaran ini tidak bisa menutup kode. Kode masih berlaku${until ? ` sampai ${until}` : ''}. Bila pelanggan tetap membayar, uangnya dikembalikan otomatis dan tampil sebagai pembayaran terlambat.`
+  return `Layanan pembayaran ini tidak bisa menutup kode. Kode masih berlaku${until ? ` sampai ${until}` : ''}. Bila pelanggan tetap membayar, uangnya tampil sebagai pembayaran terlambat: beri tahu pemilik, karena uang itu dikembalikan ke pelanggan secara manual.`
 }
 
 // ---- Change and paid amount, read from the server's sale ----
