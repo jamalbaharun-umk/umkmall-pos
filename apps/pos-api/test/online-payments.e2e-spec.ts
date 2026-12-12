@@ -328,7 +328,7 @@ describe('online payments: onboarding through pos-api (UMK-2019)', () => {
       select count(*)::int as n from payment.merchant_accounts where tenant_id = ${s.tenantId}`;
     expect(n).toBe(0);
     // An unknown provider or method is 404 / 422, never a 500.
-    await call('put', '/xendit/draft', s.auth, DRAFT).expect(404);
+    await call('put', '/nope/draft', s.auth, DRAFT).expect(404);
     await call('put', '/..%2Fpayments/draft', s.auth, DRAFT).expect(404);
     await call('post', '/FAKE/sync', s.auth).expect(404);
     await submitted(s);

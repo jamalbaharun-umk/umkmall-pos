@@ -212,7 +212,7 @@ export class MerchantsService {
     const delivered = await this.gateway(() => this.deliver(adapter, row));
     // Another request is delivering this submit: answer the stored account, it settles that one.
     if (delivered === DELIVERY_BUSY) return this.view(adapter, row);
-    // The gateway's own word closes the submit (Xendit's test mode verifies at once).
+    // The gateway's own word closes the submit (a gateway may verify at once).
     const settled = await this.settle(row.id, 'sync').catch(() => undefined);
     return this.view(adapter, settled ?? row);
   }
@@ -568,7 +568,7 @@ export class MerchantsService {
    * Hands the submitted draft to the gateway, once per submit, and clears `draft_undelivered`: a new sub-account when
    * the gateway has none for this account, the corrected draft of the existing one otherwise. Answers the gateway's
    * account reference. The caller first claims the submit (`delivery_claimed_at`, a lease of DELIVERY_LEASE_MS), so
-   * concurrent submits or a submit racing the reconciliation never create two sub-accounts (Xendit's create has no
+   * concurrent submits or a submit racing the reconciliation never create two sub-accounts (Singapay's create has no
    * idempotency key; security audit 2026-12-04); DELIVERY_BUSY when another caller holds the claim. Throws when the
    * gateway gave no clear answer; the claim is freed, the marker stays, and the next submit, sync or reconciliation
    * delivers again.

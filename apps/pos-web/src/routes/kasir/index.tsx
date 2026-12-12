@@ -19,6 +19,7 @@ import {
 } from '@lapak/ui'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { notifySuccess, showError } from '@/lib/feedback'
+import { isVaMethod } from '@/lib/online-payments'
 import { AppPrintStatus } from './-app-print-status'
 import { saveProduct, type ProductInput } from '../catalog/-api'
 import { act, Empty, ErrorText, LoadError, Pending, rupiah } from '@/components/pos-page'
@@ -2328,7 +2329,7 @@ function PayDialog({
           )}
           {busy && step === 'online' && (
             <p className="text-center text-xs text-default-secondary" role="status">
-              Membuat {method?.gatewayMethod === 'fake_va' ? 'nomor VA' : 'QRIS'}… tombol dikunci supaya tidak tertagih
+              Membuat {isVaMethod(method?.gatewayMethod) ? 'nomor VA' : 'QRIS'}… tombol dikunci supaya tidak tertagih
               dua kali.
             </p>
           )}

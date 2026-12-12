@@ -142,7 +142,7 @@ export const aiCreditPurchases = pos
       // rewrites a purchase.
       amount: rupiah('amount').notNull(),
       credits: integer('credits').notNull(),
-      // payment-api's method the bill was made with (`xendit_qris`; `fake_qris` in development and tests).
+      // payment-api's method the bill was made with (`singapay_qris`; `fake_qris` in development and tests).
       method: text('method').notNull(),
       status: text('status', { enum: AI_CREDIT_PURCHASE_STATUSES })
         .notNull()

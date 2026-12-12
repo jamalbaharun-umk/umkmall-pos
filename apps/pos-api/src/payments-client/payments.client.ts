@@ -10,8 +10,8 @@ export type PaymentFetch = (
 ) => Promise<Response>;
 
 /**
- * payment-api's methods a store may configure as an online (payment gateway) method: Xendit's dynamic QRIS
- * and the local fake gateway's test methods.
+ * payment-api's methods a store may configure as an online (payment gateway) method: Singapay's dynamic QRIS
+ * and virtual account, and the local fake gateway's test methods.
  */
 export const ONLINE_METHODS = GATEWAY_METHODS;
 export type OnlineMethod = (typeof ONLINE_METHODS)[number];

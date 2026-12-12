@@ -68,13 +68,14 @@ const MODES: Record<string, string> = {
 }
 export const modeLabel = (mode: string) => MODES[mode] ?? '-'
 
-const PROVIDERS: Record<string, string> = { xendit: 'Xendit', fake: 'Layanan latihan' }
+const PROVIDERS: Record<string, string> = { singapay: 'Singapay', fake: 'Layanan latihan' }
 export const providerLabel = (provider: string) =>
   PROVIDERS[provider] ?? (provider ? provider.charAt(0).toUpperCase() + provider.slice(1) : 'Layanan pembayaran')
 
 // The fake gateway's methods say "uji coba" in their name: no real money moves (owner, 1 Dec 2026).
 const METHODS: Record<string, string> = {
-  xendit_qris: 'QRIS dinamis',
+  singapay_qris: 'QRIS dinamis',
+  singapay_va: 'Nomor bayar lewat bank',
   fake_qris: 'QRIS uji coba',
   qris: 'QRIS dinamis',
   fake_va: 'Nomor bayar bank uji coba',
@@ -92,11 +93,8 @@ export const methodLabel = (method: string) => METHODS[method] ?? method.replace
 export const isKnownMethod = (method: string | null | undefined): method is string =>
   typeof method === 'string' && Object.hasOwn(METHODS, method)
 
-/**
- * `invite`: the gateway emails the owner an invitation to its own page (Xendit). There is no address to open from
- * here, so the screen points to that email. `hosted` (the practice gateway): the page opens from the button.
- */
-export const verifiesByInvite = (account: { verification: string }) => account.verification === 'invite'
+/** A gateway method that answers a virtual account number (the payer picks a bank first), not a QR. */
+export const isVaMethod = (method: string | null | undefined) => method === 'singapay_va' || method === 'fake_va'
 
 export const isTestMethod = (method: string | null | undefined) => typeof method === 'string' && method.startsWith('fake_')
 export const TEST_METHOD_WARNING = 'Hanya untuk uji coba saat pengembangan. Tidak ada uang sungguhan yang masuk.'

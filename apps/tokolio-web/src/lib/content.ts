@@ -48,7 +48,7 @@ export const FEATURES: Feature[] = [
       { title: 'UMKMall', body: 'Teman AI membaca angka tokomu, Catatan Keuangan UMKMall menerima pemasukan dari Tokolio, dan HPP dari UMKMall bisa diimpor jadi produk.' },
       { title: 'WhatsApp', body: 'Kirim struk ke pembeli dan pengingat kasbon yang sopan lewat tautan WhatsApp, tanpa menyimpan nomor di HP kasir.' },
       { title: 'QRIS, debit, dan tunai', body: 'QRIS statis milik toko dan mesin EDC tercatat per transaksi. Pembulatan uang tunai ke Rp100 tercatat sebagai baris sendiri.' },
-      { title: 'QRIS dinamis', body: 'QR baru untuk tiap transaksi dan status lunas tercatat sendiri, lewat Xendit.', soon: true },
+      { title: 'QRIS dinamis dan transfer bank', body: 'QR atau nomor bayar baru untuk tiap transaksi, dan status lunas tercatat sendiri, lewat Singapay.', soon: true },
       { title: 'Google Sheets, Drive, dan Kalender', body: 'Laporan ke lembar kerja, PDF ke Drive, jatuh tempo ke kalender. Tokolio hanya menyentuh file yang ia buat sendiri.', soon: true },
       { title: 'Gmail, Instagram, Facebook, dan Canva', body: 'Draf email ke pemasok dan draf posting promo. Pemilik melihat pratinjaunya dan memutuskan sendiri kapan dikirim atau diterbitkan.', soon: true },
     ],

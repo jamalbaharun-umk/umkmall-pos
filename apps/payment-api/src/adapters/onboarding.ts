@@ -2,17 +2,17 @@ import type { GatewayMode } from '../config';
 import type { WebhookInput } from './adapter';
 
 /**
- * Onboarding a store at the payment gateway (UMK-2019): the contract Xendit's adapter and the local fake
+ * Onboarding a store at the payment gateway (UMK-2019): the contract Singapay's adapter and the local fake
  * gateway implement. payment-api's routes and its callers know only this. Whatever the mode, an account
  * moves through the same seven statuses.
  *
- * `verification` says where the owner verifies. Either way the store is a sub-account of UMKMall's platform
- * account, and identity documents and bank details go from the owner to the PG on the PG's own page: they
- * never reach the POS or payment-api.
- * - `hosted`: payment-api asks the PG for that page's address (`verificationLink`). The fake gateway.
- * - `invite`: the PG emails the owner an invitation to that page; there is no address to ask for. Xendit.
+ * `verification` says where the owner verifies. The store is a sub-account of UMKMall's platform account,
+ * and identity documents and bank details go from the owner to the PG on the PG's own page: they never
+ * reach the POS or payment-api.
+ * - `hosted`: payment-api asks the PG for that page's address (`verificationLink`). Singapay's KYB page,
+ *   and the fake gateway.
  */
-export const VERIFICATION_MODES = ['hosted', 'invite'] as const;
+export const VERIFICATION_MODES = ['hosted'] as const;
 export type VerificationKind = (typeof VERIFICATION_MODES)[number];
 
 /** What the gateway says about a sub-account. `pending`: it is reviewing, or waiting for the owner. */
@@ -86,7 +86,7 @@ export interface OnboardingAdapter {
    * Throws when the outcome is unknown; payment-api repeats the call until it is delivered.
    */
   updateAccount(merchant: MerchantRef, profile: MerchantProfile): Promise<void>;
-  /** `hosted` only: where the owner verifies. A fresh link per call; payment-api never stores it. */
+  /** Where the owner verifies. Asked for on every call; payment-api never stores it. */
   verificationLink?(
     merchant: MerchantRef,
   ): Promise<{ url: string; expiresAt?: Date }>;

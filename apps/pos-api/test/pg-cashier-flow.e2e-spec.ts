@@ -575,7 +575,7 @@ describe('cashier PG flow with the fake gateway (UMK-1991)', () => {
         await admin`delete from pos.payment_methods where id = ${row.id as string}`;
       } finally {
         await admin`alter table pos.payment_methods add constraint payment_methods_gateway_method_ck
-          check (gateway_method is null or gateway_method in ('xendit_qris', 'fake_qris', 'fake_va', 'fake_checkout'))`;
+          check (gateway_method is null or gateway_method in ('singapay_qris', 'singapay_va', 'fake_qris', 'fake_va', 'fake_checkout'))`;
       }
     });
   });
@@ -2845,7 +2845,7 @@ describe('cashier PG flow with the fake gateway (UMK-1991)', () => {
         admin`insert into pos.payment_methods (tenant_id, name, is_online, gateway_method)
           values (${s.tenantId}, ${m}, true, ${m}) returning id`;
       await insert('fake_checkout');
-      await expect(insert('xendit_checkout')).rejects.toThrow(
+      await expect(insert('singapay_checkout')).rejects.toThrow(
         /payment_methods_gateway_method_ck/,
       );
     });

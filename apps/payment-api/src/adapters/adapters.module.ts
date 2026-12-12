@@ -2,15 +2,15 @@ import { Inject, Injectable, Module, Optional } from '@nestjs/common';
 import { PAYMENT_ADAPTERS, PaymentAdapter } from './adapter';
 import { ONBOARDING_ADAPTERS, OnboardingAdapter } from './onboarding';
 import { and, eq } from 'drizzle-orm';
-import { Clock, loadEnv, XENDIT_API_URL, xenditKeyMode } from '../config';
+import { Clock, loadEnv } from '../config';
 import { DB, Db } from '../db/db.module';
 import { merchantAccounts } from '../db/schema';
-import { XenditClient } from './xendit/xendit.client';
+import { SINGAPAY_HOSTS, SingapayClient } from './singapay/singapay.client';
 import {
-  XENDIT_PROVIDER,
-  XenditAccounts,
-  XenditGateway,
-} from './xendit/xendit.gateway';
+  SINGAPAY_PROVIDER,
+  SingapayAccounts,
+  SingapayGateway,
+} from './singapay/singapay.gateway';
 import { cashacAdapters } from './cashac.adapter';
 import { LocalFakeGateway } from './fake/local-fake-gateway';
 
@@ -68,8 +68,8 @@ export class AdapterRegistry {
   }
 }
 
-/** The store's Xendit sub-account, read from our own merchant accounts. */
-const xenditAccounts = (db: Db): XenditAccounts => ({
+/** The store's Singapay sub-account, read from our own merchant accounts. */
+const singapayAccounts = (db: Db): SingapayAccounts => ({
   async accountOf(tenantId) {
     const [row] = await db
       .select({ providerAccountId: merchantAccounts.providerAccountId })
@@ -77,7 +77,7 @@ const xenditAccounts = (db: Db): XenditAccounts => ({
       .where(
         and(
           eq(merchantAccounts.tenantId, tenantId),
-          eq(merchantAccounts.provider, XENDIT_PROVIDER),
+          eq(merchantAccounts.provider, SINGAPAY_PROVIDER),
         ),
       );
     return row?.providerAccountId ?? null;
@@ -89,7 +89,7 @@ const xenditAccounts = (db: Db): XenditAccounts => ({
       .where(
         and(
           eq(merchantAccounts.providerAccountId, providerAccountId),
-          eq(merchantAccounts.provider, XENDIT_PROVIDER),
+          eq(merchantAccounts.provider, SINGAPAY_PROVIDER),
         ),
       );
     return row?.id ?? null;
@@ -99,26 +99,41 @@ const xenditAccounts = (db: Db): XenditAccounts => ({
 @Module({
   providers: [
     Clock,
-    // Xendit, the one payment gateway: null unless XENDIT_SECRET_KEY is set.
+    // Singapay, the one payment gateway: null unless its credentials are set.
     {
-      provide: XenditGateway,
-      inject: [DB],
-      useFactory: (db: Db) => {
+      provide: SingapayGateway,
+      inject: [DB, Clock],
+      useFactory: (db: Db, clock: Clock) => {
         const env = loadEnv();
-        const mode = env.XENDIT_SECRET_KEY
-          ? xenditKeyMode(env.XENDIT_SECRET_KEY)
-          : undefined;
-        if (!env.XENDIT_SECRET_KEY || !env.XENDIT_WEBHOOK_TOKEN || !mode)
+        const mode = env.PAYMENT_GATEWAY_MODE;
+        if (
+          !env.SINGAPAY_CLIENT_ID ||
+          !env.SINGAPAY_CLIENT_SECRET ||
+          !env.SINGAPAY_API_KEY ||
+          mode === 'fake'
+        )
           return null;
-        return new XenditGateway(
-          new XenditClient(
-            env.XENDIT_SECRET_KEY,
-            env.XENDIT_API_URL ?? XENDIT_API_URL,
-            env.XENDIT_TIMEOUT_MS,
+        const now = () => clock.now();
+        return new SingapayGateway(
+          new SingapayClient(
+            {
+              clientId: env.SINGAPAY_CLIENT_ID,
+              clientSecret: env.SINGAPAY_CLIENT_SECRET,
+              apiKey: env.SINGAPAY_API_KEY,
+            },
+            env.SINGAPAY_API_URL ?? SINGAPAY_HOSTS[mode],
+            env.SINGAPAY_TIMEOUT_MS,
+            undefined,
+            now,
           ),
-          xenditAccounts(db),
-          env.XENDIT_WEBHOOK_TOKEN,
-          mode,
+          singapayAccounts(db),
+          {
+            mode,
+            clientSecret: env.SINGAPAY_CLIENT_SECRET,
+            platformAccountId: env.SINGAPAY_ACCOUNT_ID ?? null,
+            webhookPathPrefix: env.SINGAPAY_WEBHOOK_PATH_PREFIX ?? '',
+            now,
+          },
         );
       },
     },
@@ -133,24 +148,24 @@ const xenditAccounts = (db: Db): XenditAccounts => ({
     },
     {
       provide: PAYMENT_ADAPTERS,
-      inject: [LocalFakeGateway, XenditGateway],
+      inject: [LocalFakeGateway, SingapayGateway],
       useFactory: (
         fake: LocalFakeGateway | null,
-        xendit: XenditGateway | null,
+        singapay: SingapayGateway | null,
       ) => [
         ...cashacAdapters(),
-        ...(xendit?.adapters() ?? []),
+        ...(singapay?.adapters() ?? []),
         ...(fake?.adapters() ?? []),
       ],
     },
     {
       provide: ONBOARDING_ADAPTERS,
-      inject: [LocalFakeGateway, XenditGateway],
+      inject: [LocalFakeGateway, SingapayGateway],
       useFactory: (
         fake: LocalFakeGateway | null,
-        xendit: XenditGateway | null,
+        singapay: SingapayGateway | null,
       ) => [
-        ...(xendit ? [xendit.onboarding()] : []),
+        ...(singapay ? [singapay.onboarding()] : []),
         ...(fake ? [fake.onboarding()] : []),
       ],
     },

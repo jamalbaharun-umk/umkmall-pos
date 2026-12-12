@@ -234,7 +234,7 @@ other screen moves to AI SDK). Teman AI's MCP stays as it is.
 - **Buying credits** (A4, plan [2026-12-11-006](docs/plans/2026-12-11-006-feat-umk-1924-assistant-buy-credits-plan.md)):
   the owner (`payments.manage`) buys a package (`src/assistant/packages.ts`) with QRIS at `/assistant/credits/**`
   (pos-web `/asisten/kuota`). One purchase (`pos.ai_credit_purchases`) is one bill; "Buat QR baru" closes it and makes
-  a new purchase. The bill is payment-api's `payee: 'platform'`: UMKMall's own Xendit account, no `for-user-id`, never
+  a new purchase. The bill is payment-api's `payee: 'platform'`: UMKMall's own Singapay account (`SINGAPAY_ACCOUNT_ID`), never
   gated by the store's merchant account, order reference `aicredit:<purchaseId>`; only
   `payments-client/credit-payments.service.ts` sends that payee (guard test), and it holds no transaction. Credits are
   granted once, in `QuotaService.grantPurchase`: account row lock, purchase `awaiting_payment` -> `paid`, ledger row
@@ -297,18 +297,23 @@ test per resource, idempotent money changes), with these differences:
   and routes do not change. CASHAC methods (`cash`, `edc_debit`, `static_qris`) are cancelled by **void**, with
   no outbound call; PG payments are cancelled by **refund**. Kasbon is not a payment method: the caller keeps the
   receivable and each instalment is its own payment with its own `orderRef` (`<receivableId>:<n>`). The PG flow is proven with `test/support/fake-gateway.ts`.
-- **Xendit is the one payment gateway** (owner decision 2026-12-03, plan
-  [2026-12-03-006](docs/plans/2026-12-03-006-feat-umk-1991-xendit-gateway-plan.md); `src/adapters/xendit/`): Payments
-  API v3 for dynamic QRIS (`xendit_qris`; no VA: Xendit cannot refund one through its API) and xenPlatform for
-  onboarding, every call about a store's money with `for-user-id` = that store's sub-account, read from our merchant
-  account. On only when `XENDIT_SECRET_KEY` is set; the key's own mode must be `PAYMENT_GATEWAY_MODE`
-  (`xnd_development_…` = `sandbox`, `xnd_production_…` = `live`) and `XENDIT_WEBHOOK_TOKEN` is required with it (boot
-  errors otherwise). **Only `xendit.client.ts` calls out of the process, and the key and token are read only in
-  `config.ts` and `adapters.module.ts`** (guard tests). Never log the key, the token, a header or Xendit's error
-  message (`XenditError` keeps the status and the code only). Xendit documents no idempotency key: a refund is looked
-  up by our key before it is sent. A notification must carry `x-callback-token` (constant-time); its event id is the
-  hash of its bytes. `XENDIT_API_URL` replaces Xendit's address only with `NODE_ENV` explicitly `development` or
-  `test`. No other gateway's adapter or mode is added without an owner decision.
+- **Singapay is the one payment gateway** (owner decision 2026-12-12, plan
+  [2026-12-12-001](docs/plans/2026-12-12-001-feat-umk-1991-singapay-gateway-plan.md); `src/adapters/singapay/`;
+  replaces Xendit, whose adapter is gone): dynamic QRIS (`singapay_qris`) and a temporary, closed, single-use virtual
+  account at twelve banks (`singapay_va`), each bill made on the store's sub-account (the `{account_id}` of the path),
+  read from our merchant account; a `platform` bill is made on `SINGAPAY_ACCOUNT_ID`. On only when
+  `SINGAPAY_CLIENT_ID`, `SINGAPAY_CLIENT_SECRET` and `SINGAPAY_API_KEY` are all set, with `PAYMENT_GATEWAY_MODE`
+  `sandbox` or `live` (which picks Singapay's host; `fake` with credentials is a boot error). **Only
+  `singapay.client.ts` calls out of the process, and the credentials are read only in `config.ts` and
+  `adapters.module.ts`** (guard tests). Never log a credential, a token, a header or Singapay's error message
+  (`SingapayError` keeps the status and the numeric code only). **Singapay refunds neither QRIS nor a VA by API and
+  cannot close an unpaid QR:** `refund` always answers `failed` (the owner returns the money by hand and marks it
+  "dikembalikan manual"), so late money waits as `needs_review`; a VA is closed by deleting it. Its create calls are
+  not idempotent: `getStatus` finds a bill whose answer was lost by our payment id (`merchant_reff_no`) before a
+  charge is repeated. A notification must carry Singapay's HMAC-SHA512 signature over its exact path, made with the
+  client secret, and be at most 5 minutes old (`singapay.signature.ts`, constant-time); its event id is the hash of
+  its bytes. `SINGAPAY_API_URL` replaces Singapay's address only with `NODE_ENV` explicitly `development` or `test`.
+  Singapay answers only a registered server IP. No other gateway's adapter or mode is added without an owner decision.
 - **The fake gateway is local only** (`src/adapters/fake/`, plan
   [2026-11-25-003](docs/plans/2026-11-25-003-feat-umk-1991-fake-gateway-plan.md), usage there). It exists only when
   the environment variable `PAYMENT_ADAPTERS=fake` (not the DI token of the same name; methods `fake_qris`,
@@ -337,8 +342,8 @@ test per resource, idempotent money changes), with these differences:
   (`transitions.ts`); it stamps `reconcile_attempted_at` just before asking about each, so an account that keeps failing goes to
   the back of the queue.
 - **Onboarding has its own adapter contract** (`src/adapters/onboarding.ts`, `ONBOARDING_ADAPTERS`): each adapter
-  declares `verification` (`hosted`: payment-api asks the PG for the page's address, the fake gateway; `invite`: the
-  PG emails the owner an invitation and there is no address to ask for, Xendit), `modes` and `methods`. Either way the
+  declares `verification` (`hosted`: payment-api asks the PG for the page's address; Singapay's KYB page of a
+  `business_managed` sub-account, and the fake gateway), `modes` and `methods`. The
   owner verifies on the PG's own page, and **no identity document, identity number or bank account ever reaches
   the POS or payment-api** (the draft schemas are strict). The PG's account reference and every secret stay
   in payment-api: no route answers them. `POST /webhooks/:provider/accounts` follows the webhook rule below (the
@@ -405,7 +410,7 @@ Plan: [docs/plans/2026-11-24-007-feat-umk-1991-pos-payment-integration-plan.md](
 - **A PG sale waits for its payment** (plan
   [2026-11-25-006](docs/plans/2026-11-25-006-feat-umk-1991-pg-cashier-flow-plan.md), the routes and their shapes are
   there). A payment method of kind `online` carries payment-api's method (`ONLINE_METHODS` in `payments.client.ts`:
-  Xendit's `xendit_qris` and the fake gateway's `fake_qris`, `fake_va` and `fake_checkout`, also a database check). Online payments are on only with
+  Singapay's `singapay_qris` and `singapay_va`, and the fake gateway's `fake_qris`, `fake_va` and `fake_checkout`, also a database check). Online payments are on only with
   payment-api on and `NODE_ENV` explicitly `development` or `test` (`PaymentSync.onlineEnabled`; production and an
   unset `NODE_ENV` refuse them, UMK-1977), asked when a method is created AND at every sale.
   `POST /sales` answers `awaiting_payment` with `payment` (QR, VA or payment-page link, `expiresAt`; a link reaches

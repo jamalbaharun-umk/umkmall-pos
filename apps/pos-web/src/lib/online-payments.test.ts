@@ -5,7 +5,7 @@ import {
   helpNumberText,
   isTestMethod,
   isKnownMethod,
-  verifiesByInvite,
+  isVaMethod,
   TEST_METHOD_WARNING,
   helpContact,
   helpLink,
@@ -80,7 +80,7 @@ describe('labels', () => {
     expect(modeLabel('fake')).toBe('Latihan, uang tidak sungguhan')
     expect(modeLabel('sandbox')).toBe('Latihan, uang tidak sungguhan')
     expect(modeLabel('live')).toBe('Uang sungguhan')
-    expect(providerLabel('xendit')).toBe('Xendit')
+    expect(providerLabel('singapay')).toBe('Singapay')
     expect(providerLabel('midtrans')).toBe('Midtrans')
     expect(methodLabel('fake_qris')).toBe('QRIS uji coba')
     expect(methodLabel('fake_va')).toBe('Nomor bayar bank uji coba')
@@ -170,13 +170,13 @@ describe('describeOnlineError', () => {
 })
 
 describe('help contact (R7-a3-01)', () => {
-  const account = { provider: 'xendit', statusReason: 'NPWP tidak cocok', profile: { businessType: null, businessName: 'Warung Bu Sari', email: null, phone: null } }
+  const account = { provider: 'singapay', statusReason: 'NPWP tidak cocok', profile: { businessType: null, businessName: 'Warung Bu Sari', email: null, phone: null } }
   it('uses WhatsApp with the store and the reason filled in when a number is set', () => {
     const help = helpContact({ whatsapp: '0812-3456-7890' })
     const link = helpLink(help, rejectedHelpText(account))
     expect(link.label).toBe('Hubungi bantuan lewat WhatsApp')
     expect(link.href).toMatch(/^https:\/\/wa\.me\/6281234567890\?text=/)
-    expect(decodeURIComponent(link.href)).toContain('untuk Warung Bu Sari di Xendit ditolak. Alasannya: NPWP tidak cocok.')
+    expect(decodeURIComponent(link.href)).toContain('untuk Warung Bu Sari di Singapay ditolak. Alasannya: NPWP tidak cocok.')
   })
   it('falls back to the help page, then to UMKMall, never to nothing', () => {
     expect(helpLink(helpContact({ page: 'https://umkmall.id/bantuan' }), 'x')).toEqual({ href: 'https://umkmall.id/bantuan', label: 'Buka halaman bantuan UMKMall' })
@@ -186,7 +186,7 @@ describe('help contact (R7-a3-01)', () => {
   })
   it('leaves out a missing name or reason', () => {
     expect(rejectedHelpText({ ...account, statusReason: null, profile: { ...account.profile, businessName: null } })).toBe(
-      'Halo, pengajuan Pembayaran Online di Xendit ditolak. Apa yang bisa saya lakukan?',
+      'Halo, pengajuan Pembayaran Online di Singapay ditolak. Apa yang bisa saya lakukan?',
     )
   })
 })
@@ -207,16 +207,17 @@ describe('helpNumberText (R8 r8-o-04)', () => {
   })
 })
 
-describe('Xendit, the payment gateway', () => {
-  it('names its QRIS as the till shows it, and it is no test method', () => {
-    expect(methodLabel('xendit_qris')).toBe('QRIS dinamis')
-    expect(isTestMethod('xendit_qris')).toBe(false)
-    expect(isKnownMethod('xendit_qris')).toBe(true)
+describe('Singapay, the payment gateway', () => {
+  it('names its methods as the till shows them, and they are no test methods', () => {
+    expect(methodLabel('singapay_qris')).toBe('QRIS dinamis')
+    expect(methodLabel('singapay_va')).toBe('Nomor bayar lewat bank')
+    expect(isTestMethod('singapay_qris')).toBe(false)
+    expect(isKnownMethod('singapay_va')).toBe(true)
     expect([null, undefined, 'toString', 'another_method'].some(isKnownMethod)).toBe(false)
   })
 
-  it('verifies by the invitation Xendit emails: no page to open from the POS', () => {
-    expect(verifiesByInvite({ verification: 'invite' })).toBe(true)
-    expect(verifiesByInvite({ verification: 'hosted' })).toBe(false)
+  it('knows which methods answer a virtual account number', () => {
+    expect(['singapay_va', 'fake_va'].every(isVaMethod)).toBe(true)
+    expect(['singapay_qris', 'fake_qris', 'fake_checkout', null, undefined].some(isVaMethod)).toBe(false)
   })
 })
