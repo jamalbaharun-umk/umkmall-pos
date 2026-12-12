@@ -476,6 +476,15 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       values (${s.tenantId}, 'gmail', ${`ca_${s.tenantId}`}, 'connected')`;
     await admin`insert into pos.assistant_outbound_log (tenant_id, persona, connector, action, target, actor_kind, actor_id)
       values (${s.tenantId}, 'stok', 'gmail', 'Buat draf Gmail', 'a@example.com', 'owner', ${s.userId})`;
+    // Plan 2026-12-13-001: an AI app connected over MCP, its pending code and its refresh token.
+    const [grant] = await admin<{ id: string }[]>`
+      insert into pos.oauth_grants (tenant_id, actor_id, client_id, client_name, client_host, scopes)
+      values (${s.tenantId}, ${s.userId}, 'https://claude.ai/oauth/client.json', 'Claude', 'claude.ai', ${['pos.read']})
+      returning id`;
+    await admin`insert into pos.oauth_codes (tenant_id, grant_id, code_hash, client_id, redirect_uri, code_challenge, resource, expires_at)
+      values (${s.tenantId}, ${grant.id}, ${`code-${s.tenantId}`}, 'https://claude.ai/oauth/client.json', 'https://claude.ai/cb', 'x', 'https://mcp.example/mcp', now())`;
+    await admin`insert into pos.oauth_refresh_tokens (tenant_id, grant_id, token_hash, expires_at)
+      values (${s.tenantId}, ${grant.id}, ${`refresh-${s.tenantId}`}, now())`;
     // UMK-2132: a production run of the recipe above (production_runs, production_run_lines, a production batch).
     await post('/stock/opening', {
       productId: milk.body.id,

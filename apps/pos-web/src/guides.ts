@@ -321,6 +321,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Hubungkan layanan yang boleh dipakai asisten; Anda masuk di halaman penyedia.',
     'Putuskan mencabut akses POS di penyedia; yang sudah terkirim tetap di sana.',
   ),
+  '/pengaturan/aplikasi-ai': screen(
+    'Aplikasi AI',
+    'Tambahkan Tokolio di Claude, Codex atau Hermes; aplikasinya membuka halaman izin Tokolio.',
+    'Putuskan menghentikan aplikasi itu saat itu juga; semua yang dilakukannya ada di Log aktivitas.',
+  ),
   '/pengaturan/log-asisten': screen(
     'Log asisten',
     'Setiap email, file, posting dan pesan WhatsApp yang Anda setujui tercatat di sini.',

@@ -6,7 +6,9 @@ import {
   Post,
   Req,
   Res,
+  UseFilters,
 } from '@nestjs/common';
+import { McpChallengeFilter } from '../oauth/challenge.filter';
 import { z } from 'zod';
 import { validate } from '../common/validation';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -40,6 +42,7 @@ const ContextHeaders = z.object({
 export const MCP_MAX_BATCH = 20;
 
 @Controller('mcp')
+@UseFilters(McpChallengeFilter)
 export class AgentController {
   private readonly limit = new WindowLimiter(MCP_REQUESTS_PER_MINUTE, 60_000);
 
