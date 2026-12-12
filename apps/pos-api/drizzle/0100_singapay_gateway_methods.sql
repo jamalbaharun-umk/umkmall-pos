@@ -1,0 +1,4 @@
+ALTER TABLE "pos"."payment_methods" DROP CONSTRAINT "payment_methods_gateway_method_ck";--> statement-breakpoint
+-- Singapay replaces Xendit as the one payment gateway: a store's Xendit QRIS method becomes Singapay's.
+UPDATE "pos"."payment_methods" SET "gateway_method" = 'singapay_qris' WHERE "gateway_method" = 'xendit_qris';--> statement-breakpoint
+ALTER TABLE "pos"."payment_methods" ADD CONSTRAINT "payment_methods_gateway_method_ck" CHECK ("pos"."payment_methods"."gateway_method" is null or "pos"."payment_methods"."gateway_method" in ('singapay_qris', 'singapay_va', 'fake_qris', 'fake_va', 'fake_checkout'));

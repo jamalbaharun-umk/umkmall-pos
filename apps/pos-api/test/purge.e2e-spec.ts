@@ -455,7 +455,7 @@ describe('store purge on UMKMall account erasure (U8)', () => {
     await admin`insert into pos.ai_credit_purchases
       (tenant_id, package_code, amount, credits, method, status, actor_kind, actor_id, idempotency_key,
        paid_at, credits_expire_at, credits_left)
-      values (${s.tenantId}, 'k100', 10000, 100, 'xendit_qris', 'paid', 'owner', ${s.userId}, ${randomUUID()},
+      values (${s.tenantId}, 'k100', 10000, 100, 'singapay_qris', 'paid', 'owner', ${s.userId}, ${randomUUID()},
               now(), now() + interval '12 months', 100)`;
     // A3: the owner's "Mencatat" switch, and a draft the assistant prepared.
     await http()

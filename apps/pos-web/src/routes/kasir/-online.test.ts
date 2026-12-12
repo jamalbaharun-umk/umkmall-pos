@@ -503,7 +503,7 @@ describe('"Buat QR baru" (UMK-2042)', () => {
     expect(renewLabel(pay({ method: 'fake_checkout', checkout: { paymentUrl: 'https://x.invalid/p/1' } }))).toBe('Buat link baru')
     expect(renewLabel(pay({ method: 'fake_checkout', checkout: null }))).toBe('Buat link baru')
     expect(gatewayLabel('fake_checkout')).toBe('Halaman bayar uji coba')
-    expect(gatewayLabel('xendit_qris')).toBe('QRIS dinamis')
+    expect(gatewayLabel('singapay_qris')).toBe('QRIS dinamis')
     expect(gatewayLabel('toString')).toBe('Pembayaran online')
   })
 

@@ -49,18 +49,18 @@ describe('payment-api source guards', () => {
     expect(offenders(/\.PAYMENT_SERVICE_KEY\b/, [guard])).toEqual([]);
   });
 
-  // Xendit is the one payment gateway, and its client the one file that calls out of the process.
-  it('calls out of the process only in adapters/xendit/xendit.client.ts', () => {
-    const client = path.join('adapters', 'xendit', 'xendit.client.ts');
+  // Singapay is the one payment gateway, and its client the one file that calls out of the process.
+  it('calls out of the process only in adapters/singapay/singapay.client.ts', () => {
+    const client = path.join('adapters', 'singapay', 'singapay.client.ts');
     const callsOut =
       /\bfetch\(|from ['"](node:)?(https?|http2|net|tls|dgram)['"]|\b(axios|undici)\b/;
     expect(offenders(callsOut, [client])).toEqual([]);
     expect(offenders(callsOut)).toEqual([client]);
   });
 
-  it('reads the Xendit secret key and callback token only where the gateway is built', () => {
+  it('reads the Singapay credentials only where the gateway is built', () => {
     expect(
-      offenders(/\.XENDIT_(SECRET_KEY|WEBHOOK_TOKEN)\b/, [
+      offenders(/\.SINGAPAY_(CLIENT_ID|CLIENT_SECRET|API_KEY)\b/, [
         'config.ts',
         path.join('adapters', 'adapters.module.ts'),
       ]),

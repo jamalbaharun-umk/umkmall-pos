@@ -1,5 +1,5 @@
 import type { FailureLike } from '@/lib/describe-error'
-import { isKnownMethod, methodLabel } from '../../lib/online-payments'
+import { isKnownMethod, isVaMethod, methodLabel } from '../../lib/online-payments'
 import { cashRounding, parseRupiah } from './-money'
 
 // Pure logic of the payment-gateway cashier flow (UMK-1991): the shapes pos-api answers on /sales/:id/payment, what a
@@ -365,7 +365,7 @@ export function showRenew(p: SalePayment, left: Countdown): boolean {
 /** The button's words follow what the customer has: a QR, a VA number or a link. */
 export function renewLabel(p: Pick<SalePayment, 'checkout' | 'method'>): string {
   const c = p.checkout
-  if ((c && 'vaNumber' in c) || (!c && p.method === 'fake_va')) return 'Buat nomor VA baru'
+  if ((c && 'vaNumber' in c) || (!c && isVaMethod(p.method))) return 'Buat nomor VA baru'
   if ((c && 'paymentUrl' in c) || (!c && p.method === 'fake_checkout')) return 'Buat link baru'
   return 'Buat QR baru'
 }

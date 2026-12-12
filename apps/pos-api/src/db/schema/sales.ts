@@ -81,12 +81,13 @@ export const shifts = pos
   .enableRLS();
 
 /**
- * payment-api's methods an online payment method may carry (UMK-1991): Xendit's, the one payment gateway,
- * and the local fake gateway's for development. A new method is added here, with a migration for the check
+ * payment-api's methods an online payment method may carry (UMK-1991): Singapay's, the one payment gateway
+ * (dynamic QRIS and virtual account), and the local fake gateway's for development. A new method is added here, with a migration for the check
  * below.
  */
 export const GATEWAY_METHODS = [
-  'xendit_qris',
+  'singapay_qris',
+  'singapay_va',
   'fake_qris',
   'fake_va',
   'fake_checkout',
@@ -105,7 +106,7 @@ export const paymentMethods = pos
       isCredit: boolean('is_credit').notNull().default(false),
       isWallet: boolean('is_wallet').notNull().default(false),
       // UMK-1991: paid through a payment gateway (dynamic QRIS, VA). `gateway_method` is payment-api's method
-      // for it (`xendit_qris`, or a fake gateway method), set exactly when the kind is online.
+      // for it (`singapay_qris`, `singapay_va`, or a fake gateway method), set exactly when the kind is online.
       isOnline: boolean('is_online').notNull().default(false),
       // UMK-2385 RM3 (design 76): "Dibayar lewat aplikasi ojol". The app collects the money, so it is not drawer cash
       // and nothing is charged at payment-api. One per store, made by the first ojol sale; never chosen by hand.

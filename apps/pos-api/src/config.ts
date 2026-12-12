@@ -204,8 +204,8 @@ const EnvSchema = z
     // Buying credits (plan 2026-12-11-006, A4): payment-api's method the bill is made with. `fake_qris` is the local
     // fake gateway and is refused unless NODE_ENV is explicitly development or test.
     AI_CREDIT_PAYMENT_METHOD: z
-      .enum(['xendit_qris', 'fake_qris'])
-      .default('xendit_qris'),
+      .enum(['singapay_qris', 'fake_qris'])
+      .default('singapay_qris'),
     // Where NODE_ENV is neither development nor test, buying credits is off until this is set: the legal gate
     // (UMK-1977) is the owner's to lift. payment-api's own live switch still applies.
     AI_CREDIT_PURCHASES_ENABLED: flag,

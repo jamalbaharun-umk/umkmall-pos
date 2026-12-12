@@ -555,9 +555,9 @@ describe('merchant onboarding', () => {
 
     it('answers 404 for a provider that does not exist, and for the fake in another mode', async () => {
       const s = newStore();
-      await s.put(`${ACCOUNTS}/xendit`, DRAFT).expect(404);
-      await s.post(`${ACCOUNTS}/xendit/submit`, SUBMIT).expect(404);
-      await s.post(`${ACCOUNTS}/xendit/sync`).expect(404);
+      await s.put(`${ACCOUNTS}/nope`, DRAFT).expect(404);
+      await s.post(`${ACCOUNTS}/nope/submit`, SUBMIT).expect(404);
+      await s.post(`${ACCOUNTS}/nope/sync`).expect(404);
       settings.gatewayMode = 'sandbox';
       expect((await s.get(ACCOUNTS).expect(200)).body).toEqual({
         mode: 'sandbox',

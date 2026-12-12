@@ -28,17 +28,6 @@ const ttl = (fallback: number) =>
 const optional = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 
-export const XENDIT_API_URL = 'https://api.xendit.co';
-/** Xendit's secret keys say their own mode: a test key moves no money. */
-const XENDIT_KEY_MODE = {
-  xnd_development_: 'sandbox',
-  xnd_production_: 'live',
-} as const;
-export const xenditKeyMode = (key: string) =>
-  Object.entries(XENDIT_KEY_MODE).find(([prefix]) =>
-    key.startsWith(prefix),
-  )?.[1];
-
 export const GATEWAY_MODES = ['fake', 'sandbox', 'live'] as const;
 export type GatewayMode = (typeof GATEWAY_MODES)[number];
 
@@ -114,21 +103,31 @@ const EnvSchema = z
     // The live switch. Off by default and turned on only after the legal gate (UMK-1977): without it mode
     // `live` is a boot error, and no live merchant account is created or charged.
     PAYMENT_LIVE_ENABLED: flag(false),
-    // Xendit, the one payment gateway (Payments API and xenPlatform). Set = its adapter is loaded; unset = no
-    // gateway, only the methods taken at the cashier. The platform account's secret key, `xnd_development_…`
-    // (test mode, with PAYMENT_GATEWAY_MODE=sandbox) or `xnd_production_…` (with mode live).
-    XENDIT_SECRET_KEY: optional(z.string().min(24)),
-    // The callback token of Xendit's webhook settings: every notification must carry it. Required with the key.
-    XENDIT_WEBHOOK_TOKEN: optional(z.string().min(16)),
-    // Only for a test or a local stand-in of Xendit's API; production always calls Xendit itself.
-    XENDIT_API_URL: optional(z.string().url()),
-    // How long one call to Xendit may take.
-    XENDIT_TIMEOUT_MS: z.coerce
+    // Singapay, the one payment gateway (docs/plans/2026-12-12-001). All three set = its adapter is loaded;
+    // none set = no gateway, only the methods taken at the cashier. They come from Singapay's dashboard
+    // (Developer Tools, Credentials); the sandbox's with PAYMENT_GATEWAY_MODE=sandbox, production's with live.
+    SINGAPAY_CLIENT_ID: optional(z.string().min(8)),
+    // Signs the token request and verifies every webhook.
+    SINGAPAY_CLIENT_SECRET: optional(z.string().min(16)),
+    // Sent as X-PARTNER-ID on every call.
+    SINGAPAY_API_KEY: optional(z.string().min(8)),
+    // UMKMall's own account at Singapay (a ULID), for a bill whose payee is the platform (AI credits).
+    // Unset = such a bill is refused. A store's bill never uses it.
+    SINGAPAY_ACCOUNT_ID: optional(z.string().regex(/^[0-9A-Za-z]{20,32}$/)),
+    // What stands before /webhooks/singapay in the URL set in Singapay's dashboard, when a proxy adds a
+    // prefix (for example /payment). Part of what Singapay signs.
+    SINGAPAY_WEBHOOK_PATH_PREFIX: optional(
+      z.string().regex(/^(\/[A-Za-z0-9._~-]+)+$/),
+    ),
+    // Only for a test or a local stand-in of Singapay's API; a deploy always calls Singapay's own host.
+    SINGAPAY_API_URL: optional(z.string().url()),
+    // How long one call to Singapay may take.
+    SINGAPAY_TIMEOUT_MS: z.coerce
       .number()
       .int()
       .min(1000)
       .max(60_000)
-      .default(10_000),
+      .default(15_000),
     // Extra adapters, comma separated. Only `fake`: the local fake gateway (src/adapters/fake), which adds the
     // methods fake_qris, fake_va and fake_checkout, its onboarding, and the control routes under /dev/fake-gateway. Never in production.
     PAYMENT_ADAPTERS: z
@@ -147,25 +146,23 @@ const EnvSchema = z
     (env) => env.PAYMENT_GATEWAY_MODE !== 'live' || env.PAYMENT_LIVE_ENABLED,
     { path: ['PAYMENT_LIVE_ENABLED'] },
   )
-  // The key must be one of Xendit's secret keys, of the environment's mode: a test key never serves `live`
-  // and a live key never serves `sandbox` or `fake`.
+  // Singapay's three credentials come together: a half-set gateway is a deploy mistake, not "no gateway".
   .refine(
     (env) =>
-      !env.XENDIT_SECRET_KEY ||
-      xenditKeyMode(env.XENDIT_SECRET_KEY) === env.PAYMENT_GATEWAY_MODE,
-    { path: ['XENDIT_SECRET_KEY'] },
+      new Set([
+        !!env.SINGAPAY_CLIENT_ID,
+        !!env.SINGAPAY_CLIENT_SECRET,
+        !!env.SINGAPAY_API_KEY,
+      ]).size === 1,
+    { path: ['SINGAPAY_CLIENT_ID'] },
   )
-  // A notification nobody can verify is never accepted: no key without the token.
-  .refine((env) => !env.XENDIT_SECRET_KEY || !!env.XENDIT_WEBHOOK_TOKEN, {
-    path: ['XENDIT_WEBHOOK_TOKEN'],
-  })
-  // The secret key goes to Xendit only: another address needs https, or an explicit development or test.
+  // Singapay's credentials do not say their own mode, so the environment must: `sandbox` calls the sandbox
+  // host and `live` the production one. Mode `fake` with credentials set is refused.
   .refine(
-    (env) =>
-      !env.XENDIT_API_URL ||
-      env.XENDIT_API_URL === XENDIT_API_URL ||
-      env.NODE_ENV !== 'production',
-    { path: ['XENDIT_API_URL'] },
+    (env) => !env.SINGAPAY_CLIENT_ID || env.PAYMENT_GATEWAY_MODE !== 'fake',
+    {
+      path: ['PAYMENT_GATEWAY_MODE'],
+    },
   )
   // A bill becomes `expired` only at its expiry plus the grace. A sweep that ended before that would never
   // look at an expired bill for late money.
@@ -193,14 +190,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     source.NODE_ENV !== 'test'
   )
     throw new Error('Invalid environment: PAYMENT_ADAPTERS');
-  // Fails closed like the fake gateway: Xendit's address is replaced only on purpose.
+  // Fails closed like the fake gateway: Singapay's address is replaced only on purpose.
   if (
-    parsed.data.XENDIT_API_URL &&
-    parsed.data.XENDIT_API_URL !== XENDIT_API_URL &&
+    parsed.data.SINGAPAY_API_URL &&
     source.NODE_ENV !== 'development' &&
     source.NODE_ENV !== 'test'
   )
-    throw new Error('Invalid environment: XENDIT_API_URL');
+    throw new Error('Invalid environment: SINGAPAY_API_URL');
   return parsed.data;
 }
 

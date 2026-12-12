@@ -8,7 +8,7 @@ database `payment`. Only other services call it ([pos-api](../pos-api/README.md)
 - Every route except `/health` and gateway webhooks needs the header `X-Payment-Service-Key`; the store comes from
   `X-Tenant-Id`.
 - Cash, card terminal and static QRIS are recorded without any outside call.
-- One real gateway: [Xendit](#xendit). Live money waits for a legal review. Only adapters may talk to a gateway.
+- One real gateway: [Singapay](#singapay). Live money waits for a legal review. Only adapters may talk to a gateway.
 - A payment has a payee: `merchant` (the store's own gateway sub-account, the default) or `platform` (UMKMall's own
   account, used only for the POS assistant's credits; no `for-user-id`, and the store's merchant account is not
   checked).
@@ -32,13 +32,24 @@ NODE_ENV=development PAYMENT_ADAPTERS=fake DATABASE_URL=postgres://payment_app:<
 
 Port 3001 by default. Optional payment-flow settings are listed in [`.env.example`](../../.env.example).
 
-## Xendit
+## Singapay
 
-Dynamic QRIS (`xendit_qris`, Payments API v3) and store onboarding (xenPlatform). It is on only when `XENDIT_SECRET_KEY`
-and `XENDIT_WEBHOOK_TOKEN` are set, and the key's mode (`xnd_development_…` or `xnd_production_…`) must match
-`PAYMENT_GATEWAY_MODE` (`sandbox` or `live`), else the service refuses to start. No virtual account: Xendit cannot refund
-one through its API. Tested against a stand-in of Xendit's API, not yet against Xendit itself. Details in the
-[Xendit plan](../../docs/plans/2026-12-03-006-feat-umk-1991-xendit-gateway-plan.md).
+Dynamic QRIS (`singapay_qris`) and virtual accounts at twelve banks (`singapay_va`), plus store onboarding: each store
+is a `business_managed` sub-account whose owner verifies on Singapay's own KYB page. It is on only when
+`SINGAPAY_CLIENT_ID`, `SINGAPAY_CLIENT_SECRET` and `SINGAPAY_API_KEY` are set, with `PAYMENT_GATEWAY_MODE` `sandbox`
+(Singapay's sandbox host) or `live` (its production host); mode `fake` with credentials is a boot error.
+
+- Singapay answers only a server whose IP address is registered in its dashboard.
+- Webhook URLs to set there: Transaction (Money In) `<payment-api>/webhooks/singapay`, KYB
+  `<payment-api>/webhooks/singapay/accounts`. Each is signed with the client secret over its exact path; set
+  `SINGAPAY_WEBHOOK_PATH_PREFIX` when a proxy puts a prefix before `/webhooks`.
+- No refund by API: Singapay refunds neither QRIS nor a virtual account, so a refund is answered `refund_failed` at
+  once and the owner returns the money by hand. It cannot close an unpaid QR either; a virtual account is deleted.
+- `SINGAPAY_ACCOUNT_ID` is UMKMall's own account, used only for a bill whose payee is the platform.
+
+Tested against a stand-in of Singapay's API (`test/support/singapay-stub.ts`), not yet against Singapay itself. Details
+and the list of what must be checked in the sandbox are in the
+[Singapay plan](../../docs/plans/2026-12-12-001-feat-umk-1991-singapay-gateway-plan.md).
 
 ## Fake gateway
 

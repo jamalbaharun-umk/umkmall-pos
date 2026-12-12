@@ -42,8 +42,8 @@ Tokolio answers each of them from a phone, tablet or computer:
 | Egg price went up. Which menu suffers? | The dashboard shows which recipe cost rose, the new margin and a suggested price |
 | Can I trust my staff's receipts? | Own PIN per person; cancelling needs an admin PIN and a reason |
 
-> **Project status:** in active development, not yet deployed to production. Online payments have a Xendit adapter
-> (dynamic QRIS) that has not yet been run against Xendit itself, and a built-in practice gateway. No real money moves
+> **Project status:** in active development, not yet deployed to production. Online payments have a Singapay adapter
+> (dynamic QRIS and virtual accounts) that has not yet been run against Singapay itself, and a built-in practice gateway. No real money moves
 > through them.
 
 ## 💪 Why shops can rely on it
@@ -257,7 +257,7 @@ built.
 | Offline customer list, **Halaman ini butuh sinyal** | The till says its customer list comes from the phone; screens that need a connection say so and what to do | 💡 Not an agent tool |
 | **Riwayat** opens on the **30 hari terakhir**; search by receipt number or customer looks through all time; **Hari ini** and **Kemarin** chips | "Struk #7, the one from Bu Rina" is found in one search | 💡 Not an agent tool |
 | Hold numbers **Menunggu M3** and **Keranjang 3**; the paid sale reads **Struk #7 (tadi M3)** | Nobody confuses a waiting QR with a printed receipt | 💡 Not an agent tool |
-| Online payments: dynamic QRIS through Xendit *(adapter built, not yet run against Xendit)*, new QR, switch to cash, refund; VA and payment link on the practice gateway only | A QR that confirms itself | 💡 Live money after legal approval |
+| Online payments: dynamic QRIS and bank virtual accounts through Singapay *(adapter built, not yet run against Singapay)*, new QR, switch to cash; a refund is returned by hand because Singapay has no refund API; payment link on the practice gateway only | A QR that confirms itself | 💡 Live money after legal approval |
 | **Pembeli tahu dari** at the pay screen (optional, off by default) | Budi taps "Instagram" or "WhatsApp" and skips it when in a hurry | 💡 Show which channel brings buyers; the agent does not set it |
 | **Perlu ditinjau** | Late or unmatched money is not lost | 💡 Alert the owner in UMKMall |
 
@@ -333,7 +333,7 @@ off until the server sets `AI_PROVIDER` (`anthropic`, or `router` for any OpenAI
 |---|---|---|
 | **Asisten POS** chat | "Berapa untung minggu ini?" or "Produk apa yang hampir habis?" answered from the store's own figures: sales, products, profit and loss, stock, business alerts, **Kesehatan usaha**, kasbon and the open cashier. The answer streams in, **Hentikan** stops it, **Salin** copies it, and each person's history stays on their own device | 💡 Same figures UMKMall's agent reads over MCP; the assistant only sees what the asker's role may see |
 | Credits (**kuota**) | Each store gets 100 free credits every month (they do not carry over), then paid ones. One credit covers USD 0.003 of model or connector cost. Every call is charged on its own: each model call of an answer (routing, the answer, each consult) at what that model really used, and each connector call at a fixed price once the service answered. A call that fails costs nothing. The credit line is always on screen and warns when few are left | 💡 One credit balance for UMKMall's AI tools |
-| **Beli kuota** with QRIS | The owner buys Rp10.000 = 100, Rp25.000 = 300 or Rp50.000 = 700 credits. Paid credits last 12 months, the oldest are spent first after the free ones. The receipt shows the total only (no PPN). Buying with real money stays off outside development until the legal review allows it | ✅ Paid to UMKMall's own Xendit account through payment-api, never the store's |
+| **Beli kuota** with QRIS | The owner buys Rp10.000 = 100, Rp25.000 = 300 or Rp50.000 = 700 credits. Paid credits last 12 months, the oldest are spent first after the free ones. The receipt shows the total only (no PPN). Buying with real money stays off outside development until the legal review allows it | ✅ Paid to UMKMall's own Singapay account through payment-api, never the store's |
 | **Mencatat** switch (**Pengaturan** → **Asisten POS**) | With the owner's switch on, the assistant prepares a record: an expense paid outside the drawer, a new product, a new voucher (at most 30% off) or a new customer by name. Nothing is saved until the asker presses **Simpan** on the card. It never cancels a receipt, refunds, changes a price or an existing product, takes drawer cash, or changes staff | 💡 Not shared with UMKMall's agent switches, which stay in **Asisten UMKMall** |
 | Preset assistants: **Asisten Kasir**, **Asisten Stok**, **Asisten Keuangan**, **Asisten Promo** | Each knows its own job and reads only its own reports: Kasir looks up prices, stock, the open cashier and kasbon, fast and short. **Otomatis** picks the right one for each question at no cost, and every answer names who answered. One assistant can offer to hand the chat over to another (**Lanjutkan di Asisten Stok?**, with a summary that leaves out phone numbers and customer names) or ask another a read-only question. The owner turns each on in **Pengaturan** → **Asisten POS** (Kasir is on by default); Stok needs catalog access, Keuangan is the owner's, Promo needs voucher access | 💡 Same split for UMKMall's agent |
 | Connectors (**Koneksi asisten**) | The owner connects Gmail, Google Sheets, Google Calendar, Instagram or Facebook through Composio. The assistant then prepares a Gmail draft, a sheet, a calendar event or a post as a card, sent only after **Simpan** (a post only by the owner, with **Terbitkan**). A WhatsApp card opens wa.me and never sends the supplier's number to the model. Canva and Google Drive can be connected but have no actions yet. **Putuskan** disconnects; built and tested against a stand-in, not yet against Composio with a real key | 💡 Not part of UMKMall's agent |
@@ -736,7 +736,7 @@ On a desktop the order and payment sit beside the product grid:
 > Two office workers want coffee and chicken noodles and have no cash. The phone shows a QR for exactly Rp60.000 and tells Budi when the money is in, with no screenshot to squint at.
 
 Available once [online payments](#23-turn-on-online-payments) are active. **Today no real money can be taken:** the
-screens below use the local practice gateway. The Xendit adapter offers dynamic QRIS only (no virtual account).
+screens below use the local practice gateway. The Singapay adapter offers dynamic QRIS and virtual accounts at twelve banks.
 
 1. Add the items, press **Lanjut ke pembayaran**, choose the online method and press **Tampilkan kode QR**
    (a virtual account shows a number instead).
@@ -900,9 +900,8 @@ instalments never need an open session.
 
 > When the shop is ready for QR codes that confirm themselves, Bu Ani switches it on. Her ID card and bank account go to the payment gateway, never into the POS.
 
-Owner only. **Not live yet.** The steps below use the local practice gateway. With Xendit configured (server keys, see
-[payment-api](apps/payment-api/README.md#xendit)), Xendit emails the owner an invitation to finish verification instead of
-step 3's button.
+Owner only. **Not live yet.** The steps below use the local practice gateway. With Singapay configured (server keys, see
+[payment-api](apps/payment-api/README.md#singapay)), step 3's button opens Singapay's own verification page.
 
 1. Open **Pembayaran Online**.
 2. Fill the business type and name, responsible email and phone, accept the terms, and press **Ajukan** (or **Simpan
@@ -1317,7 +1316,7 @@ flowchart LR
   A --> D1[("Postgres<br/>schema pos")]
   P --> D2[("Postgres database payment<br/>schema payment")]
   A -->|"WhatsApp OTP sign-in"| U["UMKMall API<br/>owner sign-in"]
-  P -.->|adapter| G["Payment gateway<br/>Xendit, or fake locally"]
+  P -.->|adapter| G["Payment gateway<br/>Singapay, or fake locally"]
   A -.->|"Asisten POS, off by default"| AI["AI provider<br/>Anthropic or a router"]
   UI["@lapak/ui<br/>wraps @umkmall/ui"] --- W
   S["tokolio-web<br/>Astro, static · :3201"] -.->|Coba gratis| W

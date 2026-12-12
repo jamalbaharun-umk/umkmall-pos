@@ -19,7 +19,8 @@ const KINDS: { value: PaymentKind; label: string }[] = [
   { value: 'online', label: 'QRIS dinamis / nomor bayar (Pembayaran Online)' },
 ]
 const GATEWAY_METHODS = [
-  { value: 'xendit_qris', label: gatewayLabel('xendit_qris') },
+  { value: 'singapay_qris', label: gatewayLabel('singapay_qris') },
+  { value: 'singapay_va', label: gatewayLabel('singapay_va') },
   { value: 'fake_qris', label: gatewayLabel('fake_qris') },
   { value: 'fake_va', label: gatewayLabel('fake_va') },
   // UMK-2043: the customer pays on the gateway's own page, by link or by scanning the link's QR.

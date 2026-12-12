@@ -1,5 +1,6 @@
 // What the cashier's payment step asks for, per payment method kind (design 5, "Metode & QRIS toko").
 // Pure on purpose: the dialog only renders what this says.
+import { isVaMethod } from '../../lib/online-payments'
 
 export type PayMethodKind = 'cash' | 'debit' | 'credit' | 'wallet' | 'online'
 
@@ -65,7 +66,7 @@ export const confirmButtonLabel = (kind: PayMethodKind | undefined, gatewayMetho
     : kind === 'debit'
     ? 'Sudah disetujui EDC'
     : kind === 'online'
-      ? gatewayMethod === 'fake_va'
+      ? isVaMethod(gatewayMethod)
         ? 'Buat nomor VA'
         : 'Tampilkan kode QR'
       : 'Bayar'

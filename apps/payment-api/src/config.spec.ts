@@ -110,7 +110,7 @@ describe('environment', () => {
 
     it('refuses a name that is not an adapter', () => {
       expect(() =>
-        loadEnv({ ...base, PAYMENT_ADAPTERS: 'fake,xendit' }),
+        loadEnv({ ...base, PAYMENT_ADAPTERS: 'fake,singapay' }),
       ).toThrow('Invalid environment: PAYMENT_ADAPTERS');
     });
 
@@ -130,95 +130,103 @@ describe('environment', () => {
     });
   });
 
-  describe('Xendit', () => {
-    const testKey = 'xnd_development_0123456789abcdefghij';
-    const liveKey = 'xnd_production_0123456789abcdefghij';
-    const token = 'callback-token-0123456789';
+  describe('Singapay', () => {
+    const credentials = {
+      SINGAPAY_CLIENT_ID: 'client-id-0001',
+      SINGAPAY_CLIENT_SECRET: 'client-secret-0123456789abcdef',
+      SINGAPAY_API_KEY: 'api-key-0001',
+    };
     const sandbox = {
       ...base,
       PAYMENT_GATEWAY_MODE: 'sandbox',
-      XENDIT_SECRET_KEY: testKey,
-      XENDIT_WEBHOOK_TOKEN: token,
+      ...credentials,
     };
 
     it('is off by default, and an empty variable is an unset one', () => {
-      expect(loadEnv(base).XENDIT_SECRET_KEY).toBeUndefined();
+      expect(loadEnv(base).SINGAPAY_CLIENT_ID).toBeUndefined();
       expect(
-        loadEnv({ ...base, XENDIT_SECRET_KEY: '', XENDIT_WEBHOOK_TOKEN: '' })
-          .XENDIT_SECRET_KEY,
+        loadEnv({
+          ...base,
+          SINGAPAY_CLIENT_ID: '',
+          SINGAPAY_CLIENT_SECRET: '',
+          SINGAPAY_API_KEY: '',
+          SINGAPAY_ACCOUNT_ID: '',
+        }).SINGAPAY_CLIENT_ID,
       ).toBeUndefined();
     });
 
-    it('loads a test key in sandbox mode with its callback token', () => {
+    it('loads the three credentials in sandbox mode', () => {
       expect(loadEnv(sandbox)).toMatchObject({
-        XENDIT_SECRET_KEY: testKey,
-        XENDIT_TIMEOUT_MS: 10_000,
+        ...credentials,
+        SINGAPAY_TIMEOUT_MS: 15_000,
       });
     });
 
-    it('refuses a key without the callback token', () => {
+    it.each(Object.keys(credentials))(
+      'refuses the credentials without %s',
+      (name) => {
+        expect(() => loadEnv({ ...sandbox, [name]: undefined })).toThrow(
+          'Invalid environment: SINGAPAY_CLIENT_ID',
+        );
+      },
+    );
+
+    it('refuses credentials in fake mode: they do not say which host they are for', () => {
       expect(() =>
-        loadEnv({ ...sandbox, XENDIT_WEBHOOK_TOKEN: undefined }),
-      ).toThrow('Invalid environment: XENDIT_WEBHOOK_TOKEN');
+        loadEnv({ ...sandbox, PAYMENT_GATEWAY_MODE: 'fake' }),
+      ).toThrow('Invalid environment: PAYMENT_GATEWAY_MODE');
+      expect(() =>
+        loadEnv({ ...sandbox, PAYMENT_GATEWAY_MODE: undefined }),
+      ).toThrow('Invalid environment: PAYMENT_GATEWAY_MODE');
     });
 
-    it('refuses a key of another mode than the environment, and a key that is not a Xendit secret key', () => {
-      for (const PAYMENT_GATEWAY_MODE of ['fake', 'live'])
-        expect(() =>
-          loadEnv({
-            ...sandbox,
-            PAYMENT_GATEWAY_MODE,
-            PAYMENT_LIVE_ENABLED: 'true',
-          }),
-        ).toThrow('Invalid environment: XENDIT_SECRET_KEY');
-      expect(() => loadEnv({ ...sandbox, XENDIT_SECRET_KEY: liveKey })).toThrow(
-        'Invalid environment: XENDIT_SECRET_KEY',
-      );
+    it('live mode needs the live switch', () => {
+      expect(() =>
+        loadEnv({ ...sandbox, PAYMENT_GATEWAY_MODE: 'live' }),
+      ).toThrow('Invalid environment: PAYMENT_LIVE_ENABLED');
       expect(() =>
         loadEnv({
           ...sandbox,
-          XENDIT_SECRET_KEY: 'xnd_public_development_0123456789abcdef',
-        }),
-      ).toThrow('Invalid environment: XENDIT_SECRET_KEY');
-    });
-
-    it('a live key needs live mode and the live switch', () => {
-      const live = { ...sandbox, XENDIT_SECRET_KEY: liveKey };
-      expect(() => loadEnv({ ...live, PAYMENT_GATEWAY_MODE: 'live' })).toThrow(
-        'Invalid environment: PAYMENT_LIVE_ENABLED',
-      );
-      expect(() =>
-        loadEnv({
-          ...live,
           PAYMENT_GATEWAY_MODE: 'live',
           PAYMENT_LIVE_ENABLED: 'true',
         }),
       ).not.toThrow();
     });
 
-    it('sends the key to another address than Xendit only in an explicit development or test', () => {
-      const other = { ...sandbox, XENDIT_API_URL: 'http://localhost:4010' };
-      expect(() => loadEnv({ ...other, NODE_ENV: 'production' })).toThrow(
-        'Invalid environment: XENDIT_API_URL',
-      );
-      expect(() => loadEnv(other)).toThrow(
-        'Invalid environment: XENDIT_API_URL',
-      );
-      expect(() => loadEnv({ ...other, NODE_ENV: 'test' })).not.toThrow();
-      expect(() =>
+    it('takes the platform account and a webhook prefix only in their own shape', () => {
+      expect(
         loadEnv({
           ...sandbox,
-          NODE_ENV: 'production',
-          XENDIT_API_URL: 'https://api.xendit.co',
+          SINGAPAY_ACCOUNT_ID: '01K946KF851RK7FX075GJHBVKF',
+          SINGAPAY_WEBHOOK_PATH_PREFIX: '/payment',
         }),
-      ).not.toThrow();
+      ).toMatchObject({ SINGAPAY_WEBHOOK_PATH_PREFIX: '/payment' });
+      expect(() =>
+        loadEnv({ ...sandbox, SINGAPAY_ACCOUNT_ID: '../accounts' }),
+      ).toThrow('Invalid environment: SINGAPAY_ACCOUNT_ID');
+      for (const prefix of ['payment', '/payment/', '/a?b=c'])
+        expect(() =>
+          loadEnv({ ...sandbox, SINGAPAY_WEBHOOK_PATH_PREFIX: prefix }),
+        ).toThrow('Invalid environment: SINGAPAY_WEBHOOK_PATH_PREFIX');
     });
 
-    it('never prints the key when it is refused', () => {
+    it('sends the credentials to another address than Singapay only in an explicit development or test', () => {
+      const other = { ...sandbox, SINGAPAY_API_URL: 'http://localhost:4010' };
+      expect(() => loadEnv({ ...other, NODE_ENV: 'production' })).toThrow(
+        'Invalid environment: SINGAPAY_API_URL',
+      );
+      expect(() => loadEnv(other)).toThrow(
+        'Invalid environment: SINGAPAY_API_URL',
+      );
+      expect(() => loadEnv({ ...other, NODE_ENV: 'test' })).not.toThrow();
+    });
+
+    it('never prints a credential when it is refused', () => {
       try {
         loadEnv({ ...sandbox, PAYMENT_GATEWAY_MODE: 'fake' });
       } catch (error) {
-        expect((error as Error).message).not.toContain(testKey);
+        for (const value of Object.values(credentials))
+          expect((error as Error).message).not.toContain(value);
       }
     });
   });
