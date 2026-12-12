@@ -1,6 +1,15 @@
 ---
 import Base from '../layouts/Base.astro'
 import { APP_URL } from '../lib/site'
+import PhotoFrame from '../components/PhotoFrame.astro'
+import { PHOTOS } from '../lib/photos'
+
+const day = [
+  { when: 'Pagi, sebelum buka', title: 'Tanya asisten soal kemarin', body: 'Kemarin laku berapa, menu apa yang paling laris, stok apa yang menipis.', href: '#asisten', photo: PHOTOS.asistenChat },
+  { when: 'Siang, jam ramai', title: 'Kasir cepat, sinyal hilang pun jalan', body: 'Pesanan dan pembayaran tercatat. Penjualan tunai tetap tersimpan saat sinyal putus.', href: '#kasir', photo: PHOTOS.kopiKasir },
+  { when: 'Sore, belanja bahan', title: 'Harga bahan naik, modal ikut dihitung', body: 'Masukkan harga beli baru, modal per porsi dihitung ulang dari resep.', href: '#hpp', photo: PHOTOS.hppResep },
+  { when: 'Malam, setelah tutup', title: 'Lihat jualan dan untung hari ini', body: 'Ringkasan hari itu sudah tersusun. Tutup kasir, uang laci dicocokkan.', href: '#keuangan', photo: PHOTOS.laporanMalam },
+]
 
 // Every figure on this page is from the demo shop (Toko Sari Makmur) and is labelled "Contoh".
 // Connector status: say "Segera" until the connector has run with real keys (plan section 8).
@@ -81,24 +90,49 @@ const statusClass: Record<string, string> = {
           <a href={`${APP_URL}/`} class="btn-primary h-12 px-6 text-[16px]">Coba gratis</a>
           <a href="/kalkulator-hpp" class="btn-ghost h-12 px-6 text-[16px]">Hitung HPP sekarang</a>
         </div>
-        <p class="mt-4 text-[14px] text-ink-2">Daftar dengan nomor WhatsApp.</p>
+        <p class="mt-4 text-[14px] text-ink-2">Daftar dengan akun Google. Toko langsung dibuat saat pertama masuk.</p>
       </div>
       <div class="relative">
-        <div class="absolute inset-6 -z-10 rounded-[40px] bg-brand-tint"></div>
-        <img src="/brand/tokolio-scene.svg" alt="Ilustrasi toko dengan rak barang dan HP berisi aplikasi Tokolio" width="1360" height="1000" class="w-full" />
+        <div class="absolute inset-6 -z-10 hidden rounded-[40px] bg-brand-tint md:block"></div>
+        <PhotoFrame photo={PHOTOS.warungKasir} eager class="md:px-6 md:pt-10 md:pb-14" />
         <div class="mt-3 grid grid-cols-2 gap-3 md:contents">
         <div class="card p-3 shadow-xl shadow-brand/10 md:float md:absolute md:top-2 md:left-[-8px] md:w-[188px]">
           <p class="text-[12px] text-ink-2">Modal 1 porsi · Contoh</p>
           <p class="text-[20px] font-extrabold">Rp7.967</p>
           <p class="text-[12px] text-ink-2">Harga usulan <span class="font-bold text-brand-deep">Rp20.000</span></p>
         </div>
-        <div class="card p-3 shadow-xl shadow-brand/10 md:float md:absolute md:right-0 md:bottom-4 md:w-[200px] md:[animation-delay:-3s]">
+        <div class="card p-3 shadow-xl shadow-brand/10 md:float md:absolute md:right-0 md:bottom-0 md:w-[200px] md:[animation-delay:-3s]">
           <p class="text-[12px] text-ink-2">Kesehatan usaha · Contoh</p>
           <p class="mt-1"><span class="rounded-full bg-ok-soft px-2 py-0.5 text-[13px] font-bold text-ok">Sehat</span></p>
           <p class="mt-1 text-[12px] text-ink-2">6 dari 7 ukuran sehat</p>
         </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- A day with Tokolio -->
+  <section class="border-y border-line bg-white">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+      <div class="reveal max-w-2xl">
+        <p class="eyebrow">Satu hari di toko</p>
+        <h2 class="mt-3 text-[32px] leading-tight font-extrabold sm:text-[40px]">Dari buka sampai tutup, Tokolio ikut bekerja</h2>
+      </div>
+      <ol class="reveal mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {day.map((d) => (
+          <li>
+            <a href={d.href} class="group block h-full overflow-hidden rounded-[20px] border border-line bg-paper transition hover:border-brand-soft hover:shadow-lg hover:shadow-brand/10">
+              <img src={`/foto/${d.photo.name}-640.webp`} alt={d.photo.alt} width="640" height="427" loading="lazy" decoding="async" class="aspect-[3/2] w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+              <div class="p-5">
+                <p class="eyebrow">{d.when}</p>
+                <h3 class="mt-2 text-[18px] leading-snug font-extrabold">{d.title}</h3>
+                <p class="mt-2 text-[15px] leading-relaxed text-ink-2">{d.body}</p>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-4 text-[12px] text-ink-2">Foto ilustrasi. Angka di layar adalah contoh dari toko demo.</p>
     </div>
   </section>
 
@@ -361,7 +395,7 @@ const statusClass: Record<string, string> = {
         </details>
         <details class="group p-5">
           <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Apa hubungan Tokolio dengan UMKMall?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>
-          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Tokolio bagian dari ekosistem UMKMall. Masuknya dengan akun UMKMall lewat kode WhatsApp, dan angka tokomu bisa dipakai Teman AI serta Catatan Keuangan UMKMall bila kamu izinkan.</p>
+          <p class="mt-2 text-[15px] leading-relaxed text-ink-2">Tokolio bagian dari ekosistem UMKMall. Kamu masuk dengan akun Google, dan angka tokomu bisa dipakai Teman AI serta Catatan Keuangan UMKMall bila kamu izinkan.</p>
         </details>
         <details class="group p-5">
           <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold">Bagaimana kalau sudah punya daftar produk di Excel?<span class="text-brand transition-transform group-open:rotate-45" aria-hidden="true">+</span></summary>

@@ -143,7 +143,7 @@ export const BUSINESSES: Business[] = [
     blocks: [
       { title: 'Resep dan modal per porsi', body: 'Termasuk bumbu yang terbuang, kotak, dan tenaga kerja.' },
       { title: 'Pilihan menu', body: 'Level pedas, tanpa sayur, tambah telur, dengan harga tambahannya, dipilih di kasir.' },
-      { title: 'Makan di sini, bungkus, ojol', body: 'Jenis pesanan dipilih di kasir, dengan harga ojol sendiri dan nomor antrean.', soon: true },
+      { title: 'Makan di sini, bungkus, ojol', body: 'Jenis pesanan dipilih di kasir, dengan harga ojol sendiri dan nomor antrean.' },
       { title: 'Stok bahan ikut berkurang', body: 'Tiap porsi terjual mengurangi beras, telur, dan minyak di stok.' },
     ],
   },
@@ -157,8 +157,8 @@ export const BUSINESSES: Business[] = [
     blocks: [
       { title: 'Modal per gelas', body: 'Kopi, susu, sirup, gelas, dan sedotan dihitung dari harga beli terakhir.' },
       { title: 'Pilihan menu', body: 'Ukuran, gula, es, dan tambahan shot dengan harganya masing-masing.' },
-      { title: 'Tiket ke bar', body: 'Pesanan terbagi per stasiun, misalnya bar dan dapur.', soon: true },
-      { title: 'Paket', body: 'Kopi dan roti dalam satu harga paket, stok tiap isinya tetap berkurang.', soon: true },
+      { title: 'Tiket ke bar', body: 'Pesanan terbagi per stasiun, misalnya bar dan dapur.' },
+      { title: 'Paket', body: 'Kopi dan roti dalam satu harga paket, stok tiap isinya tetap berkurang.' },
     ],
   },
   {
@@ -192,13 +192,13 @@ export const BUSINESSES: Business[] = [
     slug: 'restoran',
     name: 'Restoran',
     title: 'Aplikasi kasir untuk restoran dan kafe',
-    lead: 'Mode restoran Tokolio dimulai dari pilihan menu di kasir. Jenis pesanan, paket, dan tiket dapur per stasiun segera menyusul.',
-    description: 'Kasir restoran dan kafe dengan pilihan menu di kasir, resep dan HPP per porsi. Jenis pesanan, paket, dan tiket dapur segera.',
+    lead: 'Mode restoran Tokolio: pilihan menu, jenis pesanan dengan harga ojol, paket, dan tiket dapur per stasiun. Meja dan tagihan terbuka segera menyusul.',
+    description: 'Kasir restoran dan kafe: pilihan menu, jenis pesanan, paket, tiket dapur per stasiun, resep dan HPP per porsi.',
     blocks: [
       { title: 'Pilihan menu', body: 'Grup pilihan seperti ukuran, level pedas, dan tambahan, dengan harganya, dipilih di kasir.' },
-      { title: 'Paket', body: 'Satu harga untuk beberapa menu, stok tiap isinya tetap berkurang.', soon: true },
-      { title: 'Jenis pesanan', body: 'Makan di tempat dengan label meja, bungkus, atau ojol dengan harga ojol sendiri.', soon: true },
-      { title: 'Tiket dapur per stasiun', body: 'Pesanan terbagi ke dapur dan bar, lengkap dengan catatan tiap menu.', soon: true },
+      { title: 'Paket', body: 'Satu harga untuk beberapa menu, stok tiap isinya tetap berkurang.' },
+      { title: 'Jenis pesanan', body: 'Makan di tempat dengan label meja, bungkus, atau ojol dengan harga ojol sendiri.' },
+      { title: 'Tiket dapur per stasiun', body: 'Pesanan terbagi ke dapur dan bar, lengkap dengan catatan tiap menu.' },
       { title: 'Meja dan tagihan terbuka', body: 'Pesanan per meja yang dibayar di akhir.', soon: true },
     ],
   },

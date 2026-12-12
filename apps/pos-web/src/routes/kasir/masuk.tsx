@@ -14,6 +14,7 @@ import { PairingScreen } from './-pairing-screen'
 import { pinKeyOf } from './-pin-keys'
 import { filterStaff, PICKER_SEARCH_AFTER, recentCashierIds, recentFirst, rememberCashier } from './-picker'
 import { deviceStore, tabStore } from '@/lib/outbox'
+import { SignInBackdrop } from '@/components/sign-in-backdrop'
 
 // Cashier sign-in on a bound device (U4, POS-only): pick your name, enter your PIN. Full-screen, no shell.
 export const Route = createFileRoute('/kasir/masuk')({
@@ -38,8 +39,8 @@ export const Route = createFileRoute('/kasir/masuk')({
 function Screen({ title, children, ownerLink = true }: { title?: string; children: ReactNode; ownerLink?: boolean }) {
   const ended = Route.useSearch().berakhir === 1
   return (
-    <main className="flex min-h-svh items-center justify-center bg-default-secondary px-4 py-8">
-      <Card variant="outlined" padding="large" className="flex w-full max-w-md flex-col items-center gap-5 bg-default-primary text-center">
+    <SignInBackdrop className="py-8">
+      <Card variant="outlined" padding="large" className="flex w-full max-w-md flex-col items-center gap-5 bg-default-primary text-center shadow-xl">
         {ended && (
           <Alert variant="warning" size="small" className="w-full text-left">
             Sesi Anda berakhir. Demi keamanan, masuk lagi dengan PIN. Keranjang Anda tetap ada.
@@ -58,7 +59,7 @@ function Screen({ title, children, ownerLink = true }: { title?: string; childre
           </form>
         )}
       </Card>
-    </main>
+    </SignInBackdrop>
   )
 }
 
