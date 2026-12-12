@@ -560,6 +560,72 @@ describe('MCP over OAuth (plan 2026-12-13-001)', () => {
     expect(refused.body.code).toBe('owner_only');
   });
 
+  it('the "Asisten UMKMall" master switch off disconnects every app of the store, for good, and no other store', async () => {
+    const a = await createStore();
+    const b = await createStore();
+    const clientId = await register();
+    const tokensOf = async (s: Store) => {
+      const g = await rawGrant(s, clientId);
+      return (
+        await exchange({
+          grant_type: 'authorization_code',
+          redirect_uri: REDIRECT,
+          code: g.code,
+          client_id: clientId,
+          code_verifier: g.verifier,
+        }).expect(200)
+      ).body as OAuthTokens;
+    };
+    const mcp = (token: string) =>
+      http()
+        .post('/mcp')
+        .set('Authorization', `Bearer ${token}`)
+        .set('Accept', 'application/json, text/event-stream')
+        .send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    const a1 = await tokensOf(a);
+    const a2 = await tokensOf(a);
+    const b1 = await tokensOf(b);
+    await mcp(a1.access_token).expect(200);
+
+    await http()
+      .post('/agent/access/revoke')
+      .set('Authorization', a.auth)
+      .expect(200);
+    await mcp(a1.access_token).expect(401);
+    await mcp(a2.access_token).expect(401);
+    await exchange({
+      grant_type: 'refresh_token',
+      refresh_token: a2.refresh_token!,
+      client_id: clientId,
+    }).expect(400);
+    expect(
+      (
+        await http()
+          .get('/oauth/grants')
+          .set('Authorization', a.auth)
+          .expect(200)
+      ).body.data,
+    ).toEqual([]);
+    const logged = await http()
+      .get('/audit-log?days=1')
+      .set('Authorization', a.auth)
+      .expect(200);
+    const off = (
+      logged.body.data as { event: string; details: Record<string, unknown> }[]
+    ).find((r) => r.event === 'agent_access_off');
+    expect(off?.details).toMatchObject({ appsDisconnected: 2 });
+
+    // Turning the switch on again brings no app back; store B's app never noticed.
+    await http()
+      .post('/agent/access/enable')
+      .set('Authorization', a.auth)
+      .expect(200);
+    await mcp(a1.access_token).expect(401);
+    await mcp(b1.access_token).expect(200);
+    // A new approval after the switch works as before.
+    await mcp((await tokensOf(a)).access_token).expect(200);
+  });
+
   it('RFC 7009 revoke by the app ends the grant', async () => {
     const s = await createStore();
     const clientId = await register();

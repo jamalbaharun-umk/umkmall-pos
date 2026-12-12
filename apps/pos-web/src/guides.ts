@@ -304,7 +304,7 @@ const STEPS: Record<string, GuideStep[]> = {
   '/pengaturan/asisten': screen(
     'Asisten UMKMall',
     'Membaca untuk laporan dan stok, Mencatat untuk penjualan dan data baru.',
-    'Menyalakan Mencatat butuh PIN pemilik setiap kali.',
+    'Mencatat butuh PIN pemilik, dan mematikan Membaca memutus semua aplikasi AI.',
   ),
   '/pengaturan/asisten-pos': screen(
     'Asisten POS',
