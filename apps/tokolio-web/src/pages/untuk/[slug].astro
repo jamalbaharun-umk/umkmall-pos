@@ -3,12 +3,15 @@ import Base from '../../layouts/Base.astro'
 import BlockGrid from '../../components/BlockGrid.astro'
 import CtaBand from '../../components/CtaBand.astro'
 import { BUSINESSES, type Business } from '../../lib/content'
+import PhotoFrame from '../../components/PhotoFrame.astro'
+import { BUSINESS_PHOTOS } from '../../lib/photos'
 
 export function getStaticPaths() {
   return BUSINESSES.map((b) => ({ params: { slug: b.slug }, props: { b } }))
 }
 const { b } = Astro.props as { b: Business }
 const others = BUSINESSES.filter((o) => o.slug !== b.slug)
+const photo = BUSINESS_PHOTOS[b.slug]
 ---
 <Base title={b.title} description={b.description}>
   <section class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-12 sm:px-6 md:grid-cols-[1.2fr_1fr] md:pt-14">
@@ -16,14 +19,15 @@ const others = BUSINESSES.filter((o) => o.slug !== b.slug)
       <nav aria-label="Lokasi" class="text-[14px] text-ink-2"><a class="inline-flex h-11 items-center hover:text-brand" href="/untuk">Untuk usaha</a> <span aria-hidden="true">/</span> {b.name}</nav>
       <h1 class="mt-2 text-[34px] leading-tight font-extrabold sm:text-[44px]">{b.title}</h1>
       <p class="mt-4 text-[17px] leading-relaxed text-ink-2 sm:text-[18px]">{b.lead}</p>
+      {b.story && (
+        <figure class="card mt-6 border-brand-soft bg-brand-tint p-6">
+          <p class="text-[13px] font-bold text-brand-deep">Contoh dengan data toko demo</p>
+          <p class="mt-2 text-[20px] leading-snug font-extrabold">{b.story.q}</p>
+          <p class="mt-3 text-[15px] leading-relaxed">{b.story.a}</p>
+        </figure>
+      )}
     </div>
-    {b.story && (
-      <figure class="card border-brand-soft bg-brand-tint p-6">
-        <p class="text-[13px] font-bold text-brand-deep">Contoh dengan data toko demo</p>
-        <p class="mt-2 text-[20px] leading-snug font-extrabold">{b.story.q}</p>
-        <p class="mt-3 text-[15px] leading-relaxed">{b.story.a}</p>
-      </figure>
-    )}
+    {photo && <PhotoFrame photo={photo} eager />}
   </section>
   <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6"><BlockGrid blocks={b.blocks} /></section>
   <section class="mx-auto max-w-6xl px-4 pb-16 sm:px-6">

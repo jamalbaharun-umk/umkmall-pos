@@ -1,0 +1,26 @@
+---
+import { srcsetOf, type Photo } from '../lib/photos'
+interface Props {
+  photo: Photo
+  /** Rendered width on a wide screen, for `sizes`. */
+  sizes?: string
+  eager?: boolean
+  class?: string
+}
+const { photo, sizes = '(min-width: 768px) 560px, 100vw', eager = false, class: extra = '' } = Astro.props
+---
+<figure class={extra}>
+  <img
+    src={`/foto/${photo.name}-1200.webp`}
+    srcset={srcsetOf(photo)}
+    sizes={sizes}
+    alt={photo.alt}
+    width="1200"
+    height="800"
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding="async"
+    class="aspect-[3/2] w-full rounded-[24px] object-cover shadow-xl shadow-brand/10"
+  />
+  <figcaption class="mt-2 text-[12px] text-ink-2">{photo.screen ? 'Foto ilustrasi. Angka di layar adalah contoh.' : 'Foto ilustrasi.'}</figcaption>
+</figure>

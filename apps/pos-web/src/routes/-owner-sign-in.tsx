@@ -2,6 +2,7 @@ import { Alert, Button } from '@lapak/ui/primitives'
 import { Card } from '@lapak/ui/compositions'
 import { failureText } from '@/lib/sign-in'
 import { ClerkSignIn } from './-clerk-sign-in'
+import { SignInBackdrop } from '@/components/sign-in-backdrop'
 
 /**
  * Lakasir's login card. The owner signs in with Google through Clerk (plan 2026-12-11-009; the WhatsApp sign-in of
@@ -20,8 +21,8 @@ export function OwnerSignIn({
   clerkSignOut?: boolean
 }) {
   return (
-    <main className="flex min-h-svh items-center justify-center bg-default-secondary px-4">
-      <Card variant="outlined" padding="large" className="flex w-full max-w-md flex-col items-center gap-5 bg-default-primary text-center">
+    <SignInBackdrop>
+      <Card variant="outlined" padding="large" className="flex w-full max-w-md flex-col items-center gap-5 bg-default-primary text-center shadow-xl">
         <img src="/tokolio-logo.svg" alt="Tokolio" width={174} height={32} className="h-8 w-auto" />
         {failed !== undefined && (
           <Alert variant="danger" className="w-full text-left">
@@ -49,6 +50,6 @@ export function OwnerSignIn({
           </form>
         )}
       </Card>
-    </main>
+    </SignInBackdrop>
   )
 }

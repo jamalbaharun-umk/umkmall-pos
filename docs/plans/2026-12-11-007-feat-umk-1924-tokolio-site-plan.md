@@ -51,3 +51,28 @@ tokolio.com, real app screenshots (the app still says "UMKMall POS"), Tokolio su
 DoD: [test] `health.test.ts` pins each limit at its edges; [cmd] astro check 0 errors, build 20 pages; [qa] new pages
 at 375 and 1280 px without sideways scroll or console errors, every internal link answers 200, the check turns
 "Perlu diperbaiki" for 15% kasbon past 90 days and 10 recorded days of 30.
+
+## Phase 3: AI photos (owner 2026-12-12/13)
+
+Owner: realistic AI photos with Tokolio in them, umkmall.id-style use cases, Tokolio screens on the phones, and a
+blurred photo behind the sign-in page.
+
+- Nine photos made with Figma AI (owner's personal Figma team), Indonesian sellers in their shops. On five, a
+  Tokolio screen (Lapak colours, demo figures) is warped onto the phone or tablet in the photo: kasir on a phone
+  (warung) and on a tablet (kedai kopi), HPP recipe, Asisten POS chat, the evening sales summary. Files in
+  `public/foto/<name>-{640,1200}.webp`, listed in `src/lib/photos.ts`.
+- Home: the hero shows the warung photo instead of the drawn scene; new "Satu hari di toko" row (morning assistant,
+  midday kasir, afternoon HPP, evening summary), each card linking to its section. Feature and business pages show
+  their photo beside the title.
+- Honesty: every photo carries "Foto ilustrasi." and, with a screen on it, "Angka di layar adalah contoh." No photo
+  is presented as a customer.
+- Copy after PR 318: sign-up is with a Google account, not WhatsApp or a UMKMall account.
+- Restaurant order type, ojol price, queue number, paket and kitchen tickets shipped (PRs 310, 311, 313, 314): their
+  "Segera" tags are removed. Tables and open bill stay "Segera".
+- pos-web: `components/sign-in-backdrop.tsx` puts the warung photo, blurred in the file (16 KB, 8 KB on a phone),
+  under a deep purple veil (`bg-gradient-brand-end/55`, a token) behind the owner sign-in and the cashier PIN page.
+  The card keeps its own opaque surface, so text contrast is unchanged.
+
+DoD: [cmd] tokolio-web tests, astro check 0 errors, build 20 pages; pos-web `tsc` and vitest green; [qa] home,
+`/fitur/hpp`, `/untuk/warung-makan` at 375 and 1280 px without sideways scroll or console errors; `/` and
+`/kasir/masuk` show the backdrop, the phone loads the 640 px file.
