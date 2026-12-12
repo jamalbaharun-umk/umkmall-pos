@@ -200,6 +200,13 @@ usage record and provenance on every tool.
   Catatan Keuangan: receipts only, stable entry ids.
 - **HPP import sends `cogs`, never UMKMall's `hpp`** (which adds allocated fixed costs, booked as expenses here).
 
+- **Any MCP client connects through OAuth** (plan 2026-12-13-001, `src/oauth/`): pos-api is the authorization server
+  and resource server (`POS_OAUTH_ISSUER`, consent page `POS_OAUTH_CONSENT_URL` = pos-web `/hubungkan`; both unset = off).
+  Only the owner approves; writing needs the owner's PIN. The access token is an agent session carrying the grant
+  (`gid`), checked against `pos.oauth_grants` on every request; a grant ignores the "Asisten UMKMall" switches. DCR
+  client ids and pending requests are signed tokens (own audiences, in `session.ts`), never tables. Client metadata
+  documents are fetched only from public addresses (`client-metadata.ts`). The agent-route allow-list applies as is.
+
 ## Asisten POS (in-POS AI assistant)
 
 Plan [2026-12-11-001](docs/plans/2026-12-11-001-feat-umk-1924-assistant-provider-quota-plan.md). Mastra, self-hosted

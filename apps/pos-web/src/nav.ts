@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import {
+  Cable,
   Plug,
   Printer,
   UtensilsCrossed,
@@ -141,6 +142,8 @@ export const NAV: NavGroup[] = [
       { to: '/pengaturan/asisten-otomatis', label: 'Asisten otomatis', icon: Sparkles, permission: 'payments.manage' },
       // A6 (design 82): outside services the preset assistants may use, and what they did with them; owner only.
       { to: '/pengaturan/koneksi', label: 'Koneksi asisten', icon: Plug, permission: 'payments.manage' },
+      // Plan 2026-12-13-001: AI apps connected over MCP (Claude, Codex, Hermes); owner only (pos-api checks the kind).
+      { to: '/pengaturan/aplikasi-ai', label: 'Aplikasi AI', icon: Cable, permission: 'payments.manage' },
       { to: '/pengaturan/log-asisten', label: 'Log asisten', icon: ScrollText, permission: 'payments.manage' },
       { to: '/pengaturan/keamanan', label: 'Keamanan', icon: ShieldCheck, permission: 'sales.void' },
       // UMK-2134: every person's own guides (coach marks), replay and "Teks besar".

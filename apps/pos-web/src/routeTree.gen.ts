@@ -18,6 +18,7 @@ import { Route as AsistenKuotaRouteImport } from './routes/asisten/kuota'
 import { Route as AsistenOtomatisRouteImport } from './routes/asisten/otomatis'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogCategoriesRouteImport } from './routes/catalog/categories'
+import { Route as HubungkanIndexRouteImport } from './routes/hubungkan/index'
 import { Route as KasTokoIndexRouteImport } from './routes/kas-toko/index'
 import { Route as KasTokoSetoranRouteImport } from './routes/kas-toko/setoran'
 import { Route as KasirIndexRouteImport } from './routes/kasir/index'
@@ -47,6 +48,7 @@ import { Route as PembelianIndexRouteImport } from './routes/pembelian/index'
 import { Route as PembelianIdRouteImport } from './routes/pembelian/$id'
 import { Route as PembelianBaruRouteImport } from './routes/pembelian/baru'
 import { Route as PengaturanIndexRouteImport } from './routes/pengaturan/index'
+import { Route as PengaturanAplikasiAiRouteImport } from './routes/pengaturan/aplikasi-ai'
 import { Route as PengaturanAsistenRouteImport } from './routes/pengaturan/asisten'
 import { Route as PengaturanAsistenOtomatisRouteImport } from './routes/pengaturan/asisten-otomatis'
 import { Route as PengaturanAsistenPosRouteImport } from './routes/pengaturan/asisten-pos'
@@ -150,6 +152,11 @@ const CatalogIndexRoute = CatalogIndexRouteImport.update({
 const CatalogCategoriesRoute = CatalogCategoriesRouteImport.update({
   id: '/catalog/categories',
   path: '/catalog/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HubungkanIndexRoute = HubungkanIndexRouteImport.update({
+  id: '/hubungkan/',
+  path: '/hubungkan/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KasTokoIndexRoute = KasTokoIndexRouteImport.update({
@@ -296,6 +303,11 @@ const PembelianBaruRoute = PembelianBaruRouteImport.update({
 const PengaturanIndexRoute = PengaturanIndexRouteImport.update({
   id: '/pengaturan/',
   path: '/pengaturan/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanAplikasiAiRoute = PengaturanAplikasiAiRouteImport.update({
+  id: '/pengaturan/aplikasi-ai',
+  path: '/pengaturan/aplikasi-ai',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PengaturanAsistenRoute = PengaturanAsistenRouteImport.update({
@@ -626,6 +638,7 @@ export interface FileRoutesByFullPath {
   '/mulai/template': typeof MulaiTemplateRoute
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
+  '/pengaturan/aplikasi-ai': typeof PengaturanAplikasiAiRoute
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
@@ -655,6 +668,7 @@ export interface FileRoutesByFullPath {
   '/stok-opname/baru': typeof StokOpnameBaruRoute
   '/asisten/': typeof AsistenIndexRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/hubungkan/': typeof HubungkanIndexRoute
   '/kas-toko/': typeof KasTokoIndexRoute
   '/kasir/': typeof KasirIndexRoute
   '/kesehatan-usaha/': typeof KesehatanUsahaIndexRoute
@@ -725,6 +739,7 @@ export interface FileRoutesByTo {
   '/mulai/template': typeof MulaiTemplateRoute
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
+  '/pengaturan/aplikasi-ai': typeof PengaturanAplikasiAiRoute
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
@@ -754,6 +769,7 @@ export interface FileRoutesByTo {
   '/stok-opname/baru': typeof StokOpnameBaruRoute
   '/asisten': typeof AsistenIndexRoute
   '/catalog': typeof CatalogIndexRoute
+  '/hubungkan': typeof HubungkanIndexRoute
   '/kas-toko': typeof KasTokoIndexRoute
   '/kasir': typeof KasirIndexRoute
   '/kesehatan-usaha': typeof KesehatanUsahaIndexRoute
@@ -825,6 +841,7 @@ export interface FileRoutesById {
   '/mulai/template': typeof MulaiTemplateRoute
   '/pembelian/$id': typeof PembelianIdRoute
   '/pembelian/baru': typeof PembelianBaruRoute
+  '/pengaturan/aplikasi-ai': typeof PengaturanAplikasiAiRoute
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
@@ -854,6 +871,7 @@ export interface FileRoutesById {
   '/stok-opname/baru': typeof StokOpnameBaruRoute
   '/asisten/': typeof AsistenIndexRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/hubungkan/': typeof HubungkanIndexRoute
   '/kas-toko/': typeof KasTokoIndexRoute
   '/kasir/': typeof KasirIndexRoute
   '/kesehatan-usaha/': typeof KesehatanUsahaIndexRoute
@@ -926,6 +944,7 @@ export interface FileRouteTypes {
     | '/mulai/template'
     | '/pembelian/$id'
     | '/pembelian/baru'
+    | '/pengaturan/aplikasi-ai'
     | '/pengaturan/asisten'
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
@@ -955,6 +974,7 @@ export interface FileRouteTypes {
     | '/stok-opname/baru'
     | '/asisten/'
     | '/catalog/'
+    | '/hubungkan/'
     | '/kas-toko/'
     | '/kasir/'
     | '/kesehatan-usaha/'
@@ -1025,6 +1045,7 @@ export interface FileRouteTypes {
     | '/mulai/template'
     | '/pembelian/$id'
     | '/pembelian/baru'
+    | '/pengaturan/aplikasi-ai'
     | '/pengaturan/asisten'
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
@@ -1054,6 +1075,7 @@ export interface FileRouteTypes {
     | '/stok-opname/baru'
     | '/asisten'
     | '/catalog'
+    | '/hubungkan'
     | '/kas-toko'
     | '/kasir'
     | '/kesehatan-usaha'
@@ -1124,6 +1146,7 @@ export interface FileRouteTypes {
     | '/mulai/template'
     | '/pembelian/$id'
     | '/pembelian/baru'
+    | '/pengaturan/aplikasi-ai'
     | '/pengaturan/asisten'
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
@@ -1153,6 +1176,7 @@ export interface FileRouteTypes {
     | '/stok-opname/baru'
     | '/asisten/'
     | '/catalog/'
+    | '/hubungkan/'
     | '/kas-toko/'
     | '/kasir/'
     | '/kesehatan-usaha/'
@@ -1224,6 +1248,7 @@ export interface RootRouteChildren {
   MulaiTemplateRoute: typeof MulaiTemplateRoute
   PembelianIdRoute: typeof PembelianIdRoute
   PembelianBaruRoute: typeof PembelianBaruRoute
+  PengaturanAplikasiAiRoute: typeof PengaturanAplikasiAiRoute
   PengaturanAsistenRoute: typeof PengaturanAsistenRoute
   PengaturanAsistenOtomatisRoute: typeof PengaturanAsistenOtomatisRoute
   PengaturanAsistenPosRoute: typeof PengaturanAsistenPosRoute
@@ -1253,6 +1278,7 @@ export interface RootRouteChildren {
   StokOpnameBaruRoute: typeof StokOpnameBaruRoute
   AsistenIndexRoute: typeof AsistenIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
+  HubungkanIndexRoute: typeof HubungkanIndexRoute
   KasTokoIndexRoute: typeof KasTokoIndexRoute
   KasirIndexRoute: typeof KasirIndexRoute
   KesehatanUsahaIndexRoute: typeof KesehatanUsahaIndexRoute
@@ -1360,6 +1386,13 @@ declare module '@tanstack/react-router' {
       path: '/catalog/categories'
       fullPath: '/catalog/categories'
       preLoaderRoute: typeof CatalogCategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hubungkan/': {
+      id: '/hubungkan/'
+      path: '/hubungkan'
+      fullPath: '/hubungkan/'
+      preLoaderRoute: typeof HubungkanIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/kas-toko/': {
@@ -1563,6 +1596,13 @@ declare module '@tanstack/react-router' {
       path: '/pengaturan'
       fullPath: '/pengaturan/'
       preLoaderRoute: typeof PengaturanIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan/aplikasi-ai': {
+      id: '/pengaturan/aplikasi-ai'
+      path: '/pengaturan/aplikasi-ai'
+      fullPath: '/pengaturan/aplikasi-ai'
+      preLoaderRoute: typeof PengaturanAplikasiAiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pengaturan/asisten': {
@@ -2008,6 +2048,7 @@ const rootRouteChildren: RootRouteChildren = {
   MulaiTemplateRoute: MulaiTemplateRoute,
   PembelianIdRoute: PembelianIdRoute,
   PembelianBaruRoute: PembelianBaruRoute,
+  PengaturanAplikasiAiRoute: PengaturanAplikasiAiRoute,
   PengaturanAsistenRoute: PengaturanAsistenRoute,
   PengaturanAsistenOtomatisRoute: PengaturanAsistenOtomatisRoute,
   PengaturanAsistenPosRoute: PengaturanAsistenPosRoute,
@@ -2037,6 +2078,7 @@ const rootRouteChildren: RootRouteChildren = {
   StokOpnameBaruRoute: StokOpnameBaruRoute,
   AsistenIndexRoute: AsistenIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
+  HubungkanIndexRoute: HubungkanIndexRoute,
   KasTokoIndexRoute: KasTokoIndexRoute,
   KasirIndexRoute: KasirIndexRoute,
   KesehatanUsahaIndexRoute: KesehatanUsahaIndexRoute,

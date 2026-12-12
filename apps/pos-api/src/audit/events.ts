@@ -57,6 +57,9 @@ export const AUDIT_EVENTS = {
   // V3-06: the owner's "Mencatat" switch for UMKMall's agent (on needs the owner's PIN).
   agent_write_on: 'access',
   agent_write_off: 'access',
+  // Plan 2026-12-13-001: the owner connected an AI app (Claude, Codex...) through OAuth, or cut one off.
+  agent_app_connect: 'access',
+  agent_app_revoke: 'access',
   // What UMKMall's agent did ("Asisten UMKMall" in Log aktivitas): a sale, goods received, a new product, a kasbon
   // instalment. Written in the action's own transaction when the session is an agent's.
   agent_sale: 'agent',
