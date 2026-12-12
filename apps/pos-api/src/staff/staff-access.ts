@@ -6,6 +6,7 @@ import {
   agentAccess,
   devices,
   helperSessions,
+  oauthGrants,
   rolePermissions,
   roles,
   staff,
@@ -35,6 +36,32 @@ export class StaffAccess {
   async resolve(session: PosSession): Promise<PosSession | null> {
     if (session.kind === 'owner')
       return { ...session, permissions: PERMISSIONS };
+    if (session.kind === 'agent' && session.grantId) {
+      // Plan 2026-12-13-001: an MCP client's token. Its grant is the owner's consent, apart from UMKMall's switches:
+      // a revoked grant refuses the token at once, and the scopes are the grant's as it stands now.
+      const [grant] = await this.db
+        .select({ scopes: oauthGrants.scopes })
+        .from(oauthGrants)
+        .where(
+          and(
+            eq(oauthGrants.id, session.grantId),
+            eq(oauthGrants.tenantId, session.tenantId),
+            eq(oauthGrants.actorId, session.actorId),
+            isNull(oauthGrants.revokedAt),
+          ),
+        );
+      if (!grant) return null;
+      const scopes = grant.scopes.includes('pos.write')
+        ? (['pos.read', 'pos.write'] as const)
+        : (['pos.read'] as const);
+      return {
+        ...session,
+        agentScopes: scopes,
+        agentWriteOff: false,
+        consentRef: `oauth:${session.grantId}`,
+        permissions: agentPermissions(scopes),
+      };
+    }
     if (session.kind === 'agent') {
       // The owner can cut every agent session at once from the POS (consent is revocable at any time).
       const [cut] = await this.db

@@ -68,6 +68,42 @@ when `NODE_ENV` is `development` or `test` (an unset `NODE_ENV` refuses it).
 An agent session reaches only the routes its tools use (`@AgentRoute()`, pinned by `src/guards.spec.ts`). It never
 reaches staff, roles, devices, store settings, payment methods, expenses, sales, void, refund, or a product edit.
 
+## 1b. Any MCP client: OAuth (Claude, Codex, Hermes, Cursor...)
+
+Plan [2026-12-13-001](plans/2026-12-13-001-feat-umk-1924-mcp-oauth-plan.md). With `POS_OAUTH_ISSUER` and
+`POS_OAUTH_CONSENT_URL` set, any client that follows the MCP authorization spec connects to `<issuer>/mcp` with no key:
+it opens Tokolio's consent page, the owner signs in with Google, checks the app's name and host, and presses Izinkan
+(writing needs the owner's PIN). Pengaturan, Aplikasi AI lists the connected apps and cuts one off at once.
+
+- Discovery: `/mcp` without a token answers 401 with `WWW-Authenticate: Bearer resource_metadata="<issuer>/.well-known/oauth-protected-resource/mcp"`;
+  `/.well-known/oauth-authorization-server` names the endpoints. PKCE S256 only, public clients only (`none`).
+- Client registration: Client ID Metadata Documents (`client_id` is an https URL; fetched to public addresses only,
+  10 kB, 5 s, no redirects) or Dynamic Client Registration (`POST /oauth/register`, stateless: the client id is signed).
+  Redirect URIs: https, loopback http (any port, RFC 8252) or a private-use scheme.
+- Tokens: the access token is a 1-hour agent session tied to the grant (`gid`); the refresh token rotates on every use
+  (60 days idle), and a reused refresh token or code revokes the grant. `POST /oauth/revoke` ends the grant.
+- Scopes: `pos.read` always, `pos.write` only when the owner switched on "Izinkan juga mencatat" with their PIN. A grant
+  is the owner's consent on its own: the "Asisten UMKMall" switches below apply to UMKMall's agent only.
+- Every call is recorded with `consentRef = oauth:<grantId>`; connecting and cutting off are `agent_app_connect` and
+  `agent_app_revoke` in Log aktivitas.
+
+Setup lines (also on Pengaturan, Aplikasi AI):
+
+```bash
+claude mcp add --transport http tokolio https://mcp.tokolio.com/mcp   # then /mcp to sign in
+codex mcp add tokolio --url https://mcp.tokolio.com/mcp && codex mcp login tokolio
+```
+
+```yaml
+# Hermes Agent config.yaml
+mcp_servers:
+  tokolio:
+    url: "https://mcp.tokolio.com/mcp"
+    auth: oauth
+```
+
+Claude.ai and Claude Desktop: Settings, Connectors, Add custom connector, the same URL.
+
 ## 2. Connect
 
 `POST /mcp`, MCP Streamable HTTP, stateless, JSON answers. Header `Authorization: Bearer <sessionToken>`. No token

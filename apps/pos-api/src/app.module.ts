@@ -1,4 +1,5 @@
 import { AgentModule } from './agent/agent.module';
+import { OAuthModule } from './oauth/oauth.module';
 import { AnalyticsModule } from './analytics/analytics';
 import { AssistantModule } from './assistant/assistant.controller';
 import { CreditPurchasesModule } from './assistant/purchases.controller';
@@ -56,6 +57,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     CatalogModule,
     StaffModule,
     AgentModule,
+    OAuthModule,
     StockModule,
     SuppliersModule,
     PurchasingModule,

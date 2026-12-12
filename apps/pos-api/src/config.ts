@@ -71,6 +71,14 @@ const EnvSchema = z
       blankIsUnset,
       z.string().min(32).optional(),
     ),
+    // Plan 2026-12-13-001: MCP clients (Claude, Codex, Hermes...) connect through OAuth. The issuer is the public
+    // origin that serves pos-api's /mcp, /oauth/* and /.well-known/* (e.g. https://mcp.tokolio.com); the consent URL
+    // is pos-web's /hubungkan page. Both unset = off (the OAuth routes answer 404). https in production.
+    POS_OAUTH_ISSUER: z.preprocess(blankIsUnset, z.string().url().optional()),
+    POS_OAUTH_CONSENT_URL: z.preprocess(
+      blankIsUnset,
+      z.string().url().optional(),
+    ),
     // payment-api (UMK-1991). Unset = off: sales complete in one step and nothing is sent. Set = every sale,
     // kasbon payment and void is recorded there, and PAYMENT_SERVICE_KEY (the same value as payment-api's) is required.
     PAYMENT_API_URL: z.preprocess(blankIsUnset, z.string().url().optional()),
@@ -214,6 +222,17 @@ const EnvSchema = z
       .enum(['development', 'test', 'production'])
       .default('development'),
   })
+  .refine((env) => !env.POS_OAUTH_ISSUER === !env.POS_OAUTH_CONSENT_URL, {
+    path: ['POS_OAUTH_CONSENT_URL'],
+  })
+  .refine(
+    (env) =>
+      env.NODE_ENV !== 'production' ||
+      [env.POS_OAUTH_ISSUER, env.POS_OAUTH_CONSENT_URL].every(
+        (u) => !u || u.startsWith('https://'),
+      ),
+    { path: ['POS_OAUTH_ISSUER'] },
+  )
   .refine((env) => env.POS_AGENT_SERVICE_KEY !== env.POS_SERVICE_KEY, {
     path: ['POS_AGENT_SERVICE_KEY'],
   })

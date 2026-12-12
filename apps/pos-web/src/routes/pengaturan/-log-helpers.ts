@@ -106,6 +106,8 @@ const ACTIONS: Record<string, string> = {
   agent_access_on: 'Nyalakan Membaca asisten',
   agent_write_on: 'Izinkan asisten mencatat',
   agent_write_off: 'Hentikan asisten mencatat',
+  agent_app_connect: 'Hubungkan aplikasi AI',
+  agent_app_revoke: 'Putuskan aplikasi AI',
   agent_sale: 'Catat penjualan',
   agent_stock_in: 'Catat stok masuk',
   agent_product_create: 'Buat produk baru',

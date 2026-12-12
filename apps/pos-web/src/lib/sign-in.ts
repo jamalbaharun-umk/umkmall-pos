@@ -36,6 +36,8 @@ export const RETURN_PATHS = {
   pembantu: '/kasir?pembantu=akhiri',
   // UMK-2124: an owner session that cannot park this device's Clerk session signs in again, back on the till.
   kasir: '/kasir',
+  // Plan 2026-12-13-001: an AI app asked to connect while the owner was signed out; back to its consent page.
+  hubungkan: '/hubungkan',
 } as const
 
 /** The landing key `/masuk/ulang` was sent (a form field); anything unknown is Keamanan's, as before. */

@@ -229,3 +229,25 @@ export const sameOriginRequest = () =>
     host: getRequestHeader('host'),
     posWebUrl: process.env.POS_WEB_URL,
   })
+
+// Plan 2026-12-13-001: the pending "connect an AI app" request (pos-api's signed ticket, 10 minutes) waits here while
+// the owner signs in, so the consent page finds it again after Google sends them back.
+const CONNECT_TICKET = 'pos_hubungkan'
+
+export function keepConnectTicket(ticket: string): void {
+  setCookie(CONNECT_TICKET, ticket, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 10 * 60,
+  })
+}
+
+export function connectTicket(): string | undefined {
+  return getCookie(CONNECT_TICKET)
+}
+
+export function dropConnectTicket(): void {
+  deleteCookie(CONNECT_TICKET, { path: '/' })
+}

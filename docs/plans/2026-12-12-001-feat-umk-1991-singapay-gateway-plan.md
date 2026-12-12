@@ -30,7 +30,7 @@ Sources: Singapay's public documentation (docs.singapay.id, read 2026-12-12) and
 
 1. Xendit is removed completely: adapter, tests, stub, environment variables, the `invite` verification mode.
 2. Methods: `singapay_qris` and `singapay_va`. A store's existing `xendit_qris` payment method becomes `singapay_qris`
-   (migration `0100`).
+   (migration `0101`).
 3. A `platform` bill (AI credits) is made on UMKMall's own account, `SINGAPAY_ACCOUNT_ID`.
 4. Refunds are manual (table above). Nothing in the POS says a refund was sent to the gateway.
 5. The gateway is on only with all three credentials and mode `sandbox` or `live`. Credentials with mode `fake` are a
@@ -63,7 +63,7 @@ Sources: Singapay's public documentation (docs.singapay.id, read 2026-12-12) and
   `singapay.spec.ts`), `test/singapay.e2e-spec.ts`, `test/support/singapay-stub.ts`; `src/config.ts`,
   `src/adapters/adapters.module.ts`, `src/adapters/onboarding.ts`; `src/adapters/xendit/` and its tests deleted.
 - pos-api: `src/db/schema/sales.ts` (`GATEWAY_METHODS`), `src/config.ts` (`AI_CREDIT_PAYMENT_METHOD`), migration
-  `drizzle/0100_singapay_gateway_methods.sql`.
+  `drizzle/0101_singapay_gateway_methods.sql`.
 - pos-web: `lib/online-payments.ts` (names, `isVaMethod`), `routes/kasir/`, `routes/metode-pembayaran/`,
   `routes/pengaturan/pembayaran-online.tsx` (the invite branch is gone).
 - `CLAUDE.md`, `README.md`, `.env.example`, `apps/payment-api/README.md`, `apps/tokolio-web/src/lib/content.ts`.
