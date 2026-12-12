@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { and, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lt } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
-import { agentAccess, agentToolCalls } from '../db/schema';
+import { agentAccess, agentToolCalls, oauthGrants } from '../db/schema';
 import { type AuditActor, recordAudit } from '../audit/record';
 
 /** What UMKMall said a call is for (headers on /mcp): New Teman AI's goal, assistant, run and step mode. */
@@ -135,7 +135,9 @@ export class AgentUsage {
 
   /**
    * "Membaca" off: the agent is turned off for good (until the owner turns it on), "Mencatat" goes off with it, and
-   * every session issued so far is refused.
+   * every session issued so far is refused. It is the master switch: every AI app connected through OAuth (plan
+   * 2026-12-13-001) is disconnected with it, for good; turning "Membaca" on again does not bring one back, the app
+   * asks the owner again.
    */
   async revokeAll(actor: AuditActor): Promise<Date> {
     const now = new Date();
@@ -158,8 +160,20 @@ export class AgentUsage {
             updatedAt: now,
           },
         });
+      const apps = await tx
+        .update(oauthGrants)
+        .set({ revokedAt: now })
+        .where(
+          and(
+            eq(oauthGrants.tenantId, actor.tenantId),
+            isNull(oauthGrants.revokedAt),
+          ),
+        )
+        .returning({ id: oauthGrants.id });
       // UMK-2171: the switch is an access change, logged with it.
-      await recordAudit(tx, actor, 'agent_access_off');
+      await recordAudit(tx, actor, 'agent_access_off', {
+        details: { appsDisconnected: apps.length },
+      });
     });
     return now;
   }

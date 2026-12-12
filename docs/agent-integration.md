@@ -83,7 +83,10 @@ it opens Tokolio's consent page, the owner signs in with Google, checks the app'
 - Tokens: the access token is a 1-hour agent session tied to the grant (`gid`); the refresh token rotates on every use
   (60 days idle), and a reused refresh token or code revokes the grant. `POST /oauth/revoke` ends the grant.
 - Scopes: `pos.read` always, `pos.write` only when the owner switched on "Izinkan juga mencatat" with their PIN. A grant
-  is the owner's consent on its own: the "Asisten UMKMall" switches below apply to UMKMall's agent only.
+  is the owner's consent on its own: "Mencatat" below does not change a grant's scopes. "Membaca" off is the master
+  switch: it revokes every grant of the store at once (`agent_access_off` logs `appsDisconnected`), and switching it on
+  again brings none back; each app asks the owner again. `/oauth/*` is limited per address (60 a minute), so set
+  `POS_TRUSTED_PROXIES` to the proxies in front of pos-api or every app shares the proxy's count.
 - Every call is recorded with `consentRef = oauth:<grantId>`; connecting and cutting off are `agent_app_connect` and
   `agent_app_revoke` in Log aktivitas.
 

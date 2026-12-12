@@ -51,7 +51,8 @@ that store. The owner sees every connected app and can cut any of them off at an
 - **Access token** = a POS agent session (`kind: 'agent'`) carrying `gid` (the grant) and the grant's scopes, 1 hour.
   The tools' loopback calls keep working unchanged. The session guard checks the grant row on every request (revoked
   = 401 at once) and takes the scopes from the row. A grant session does not depend on the "Asisten UMKMall" switches
-  (those are UMKMall's own connection); the grant IS the owner's consent.
+  (those are UMKMall's own connection); the grant IS the owner's consent. Follow-up after review of PR 321: "Membaca"
+  off is the master switch and revokes every grant of the store in its transaction.
 - **Scopes**: `pos.read` (always) and `pos.write`. Writing is ticked off by default on the consent screen and needs the
   owner's PIN (the same rule as "Mencatat", V3-06). Only the owner (Pemilik) may approve; a cashier or helper session
   is told so.

@@ -38,6 +38,9 @@ for (const [net, prefix] of [
   ['::1', 128],
   ['64:ff9b::', 96],
   ['100::', 64],
+  // Teredo and 6to4 carry an IPv4 address inside, which may be a private one.
+  ['2001::', 32],
+  ['2002::', 16],
   ['2001:db8::', 32],
   ['fc00::', 7],
   ['fe80::', 10],

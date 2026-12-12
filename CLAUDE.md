@@ -203,7 +203,8 @@ usage record and provenance on every tool.
 - **Any MCP client connects through OAuth** (plan 2026-12-13-001, `src/oauth/`): pos-api is the authorization server
   and resource server (`POS_OAUTH_ISSUER`, consent page `POS_OAUTH_CONSENT_URL` = pos-web `/hubungkan`; both unset = off).
   Only the owner approves; writing needs the owner's PIN. The access token is an agent session carrying the grant
-  (`gid`), checked against `pos.oauth_grants` on every request; a grant ignores the "Asisten UMKMall" switches. DCR
+  (`gid`), checked against `pos.oauth_grants` on every request; a grant ignores "Mencatat", and "Membaca" off (the master
+  switch, `POST /agent/access/revoke`) revokes every grant of the store in the same transaction. DCR
   client ids and pending requests are signed tokens (own audiences, in `session.ts`), never tables. Client metadata
   documents are fetched only from public addresses (`client-metadata.ts`). The agent-route allow-list applies as is.
 

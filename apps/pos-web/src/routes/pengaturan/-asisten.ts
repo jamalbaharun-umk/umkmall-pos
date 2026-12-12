@@ -28,14 +28,15 @@ export const NEW_STORE_HINT = 'Semua saklar mati. Asisten tidak bisa membaca ata
 export const PIN_TEXT =
   'Masukkan 6 angka PIN pemilik untuk mengizinkan asisten mencatat. Salah 5 kali berturut-turut, PIN terkunci 5 menit.'
 export const WRITE_OFF_TOAST = 'Asisten berhenti mencatat. Aksi yang sedang berjalan ditolak.'
-export const READ_OFF_TOAST = 'Asisten berhenti membaca dan mencatat.'
+export const READ_OFF_TOAST = 'Asisten berhenti membaca dan mencatat. Aplikasi AI yang terhubung ikut diputus.'
 export const WRITE_ON_TOAST = 'Asisten diizinkan mencatat'
 export const READ_ON_TOAST = 'Asisten diizinkan membaca'
 
 /** The line under the switches: what goes with what, so a switch that moves the other one never surprises. */
 export function linkText(read: boolean, write: boolean): string {
-  if (write) return 'Mematikan satu saklar langsung berlaku. Mematikan Membaca ikut mematikan Mencatat.'
-  if (read) return 'Menyalakan Mencatat butuh PIN pemilik setiap kali.'
+  if (write)
+    return 'Mematikan satu saklar langsung berlaku. Mematikan Membaca ikut mematikan Mencatat dan memutus semua aplikasi AI.'
+  if (read) return 'Menyalakan Mencatat butuh PIN pemilik setiap kali. Mematikan Membaca memutus semua aplikasi AI.'
   return NEW_STORE_HINT
 }
 
