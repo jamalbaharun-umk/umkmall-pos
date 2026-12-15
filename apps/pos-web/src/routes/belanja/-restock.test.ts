@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { draftBody, groupTotal, parseCount, supplierMessage, tooMany, unitLabel, type RestockRow } from './-restock'
+import { draftBody, draftKey, purchaseLabel, groupTotal, parseCount, supplierMessage, tooMany, unitLabel, type RestockRow } from './-restock'
 
 const row = (over: Partial<RestockRow> = {}): RestockRow => ({
   productId: 'p1',
@@ -15,6 +15,7 @@ const row = (over: Partial<RestockRow> = {}): RestockRow => ({
   suggestedCount: 8,
   suggestedBaseQty: 8,
   lastPrice: 15_000,
+  priceSource: 'purchase',
   estimate: 120_000,
   cheaper: null,
   ...over,
@@ -89,6 +90,18 @@ describe('Daftar belanja logic (G1a)', () => {
         { productId: 'p3', qty: 4, unitCost: 0, expiresAt: null },
       ],
     })
+  })
+
+  it('keys a draft by its counts and note, so a change after saving is seen', () => {
+    const a = draftKey([{ row: row(), count: 9 }, { row: row({ productId: 'p2' }), count: 0 }], ' antar Kamis ')
+    expect(a).toBe(draftKey([{ row: row(), count: 9 }], 'antar Kamis'))
+    expect(a).not.toBe(draftKey([{ row: row(), count: 10 }], 'antar Kamis'))
+    expect(a).not.toBe(draftKey([{ row: row(), count: 9 }], ''))
+  })
+
+  it('names a purchase as Pembelian does', () => {
+    expect(purchaseLabel(12)).toBe('PB-0012')
+    expect(purchaseLabel(null)).toBe('draf')
   })
 
   it('totals the counts on screen', () => {

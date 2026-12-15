@@ -1,21 +1,23 @@
-import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Button, Card, Dialog, TextField } from '@lapak/ui'
 import { Icon } from '@lapak/ui/primitives'
 import { useRef, useState } from 'react'
 import { ActionRow } from '@/components/action-row'
 import { ListPager } from '@/components/list-pager'
-import { act, Empty, ErrorText, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
+import { act, Empty, ErrorText, formatDate, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { pageOf, perPageOf } from '@/lib/paging'
 import { normalizePhone, whatsappLink } from '@/lib/whatsapp'
-import { createOrder } from '../pembelian/-api'
+import { createOrder, updateOrder } from '../pembelian/-api'
 import { GROUP_PAGE_OPTIONS, loadRestock, type RestockSearch } from './-api'
 import {
   DAY_OPTIONS,
   DEFAULT_DAYS,
   draftBody,
+  draftKey,
   groupTotal,
   type OrderLine,
   parseCount,
+  purchaseLabel,
   type RestockGroup,
   type RestockRow,
   supplierMessage,
@@ -54,7 +56,7 @@ function RestockPage() {
         Disusun dari stok sekarang dan pemakaian 4 minggu terakhir. Ubah jumlahnya sebelum dikirim.
       </p>
       <div role="group" aria-label="Stok cukup untuk" className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-default-secondary">Stok cukup untuk</span>
+        <span className="w-full text-sm text-default-secondary sm:w-auto">Stok cukup untuk</span>
         {DAY_OPTIONS.map((d) => (
           <Button
             key={d}
@@ -108,6 +110,7 @@ function RestockPage() {
               shown={list.data.length}
               noun="pemasok"
               perPageOptions={GROUP_PAGE_OPTIONS}
+              footerFrom={GROUP_PAGE_OPTIONS[0] + 1}
               onPage={(n) => void go({ search: (x) => ({ ...x, page: n > 1 ? n : undefined }) })}
               onPerPage={(n) => void go({ search: (x) => ({ ...x, perPage: n, page: undefined }) })}
             />
@@ -139,24 +142,29 @@ function SupplierGroup({ group }: { group: RestockGroup }) {
     Object.fromEntries(group.rows.map((r) => [r.productId, String(r.suggestedCount)])),
   )
   const [sending, setSending] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const [note, setNote] = useState('')
+  // The draft this screen saved (QA G1a-01): a later save updates it, never a second purchase.
+  const [draft, setDraft] = useState<{ id: string; key: string } | null>(null)
   const busy = useRef(false)
   const lines: OrderLine[] = group.rows.map((row) => ({ row, count: parseCount(counts[row.productId] ?? '') ?? 0 }))
   const invalid = group.rows.some((r) => parseCount(counts[r.productId] ?? '') === null)
   const empty = lines.every((l) => l.count === 0)
   const phone = group.phone ? normalizePhone(group.phone) : ({ ok: false } as const)
   const total = groupTotal(lines)
+  const saved = draft !== null && draft.key === draftKey(lines, note)
 
   async function saveDraft() {
     if (!group.supplierId || busy.current) return false
     busy.current = true
+    const body = draftBody(group.supplierId, lines, note)
     const r = await act(
-      () => createOrder({ data: draftBody(group.supplierId!, lines, '') }),
-      `Draf pembelian untuk ${group.name} disimpan di Pembelian`,
+      () => (draft ? updateOrder({ data: { id: draft.id, ...body } }) : createOrder({ data: body })),
+      draft ? `Draf pembelian untuk ${group.name} diperbarui` : `Draf pembelian untuk ${group.name} disimpan di Pembelian`,
       'menyimpan draf pembelian',
     )
     busy.current = false
-    if (r.ok) setSaved(true)
+    const id = r.ok ? ((r as { id?: string }).id ?? draft?.id) : undefined
+    if (r.ok && id) setDraft({ id, key: draftKey(lines, note) })
     return r.ok
   }
 
@@ -171,12 +179,30 @@ function SupplierGroup({ group }: { group: RestockGroup }) {
               ? `${group.phone ?? 'Nomor WhatsApp belum diisi'} · ${group.products} produk · ${rupiah(total)}`
               : 'Belum pernah dibeli dari pemasok. Buat pembelian pertama supaya masuk daftar pemasok.'}
           </p>
+          {group.openDraft && !draft && (
+            <p className="text-sm text-default-secondary">
+              Sudah ada draf {purchaseLabel(group.openDraft.number)} untuk pemasok ini ({formatDate(group.openDraft.createdAt)}
+              ).{' '}
+              <Link to="/pembelian/$id" params={{ id: group.openDraft.id }} className="font-semibold text-default-brand underline">
+                Lihat draf
+              </Link>
+            </p>
+          )}
+          {draft && (
+            <p className="text-sm text-default-secondary">
+              {saved ? 'Draf di Pembelian sama dengan jumlah di layar.' : 'Jumlah berubah sejak draf disimpan. Simpan lagi supaya drafnya ikut berubah.'}{' '}
+              <Link to="/pembelian/$id" params={{ id: draft.id }} className="font-semibold text-default-brand underline">
+                Lihat draf
+              </Link>
+            </p>
+          )}
         </header>
         <ul className="divide-y divide-default-primary">
           {group.rows.map((row) => (
             <RestockLine
               key={row.productId}
               row={row}
+              readOnly={!group.supplierId}
               value={counts[row.productId] ?? ''}
               onChange={(v) => setCounts((c) => ({ ...c, [row.productId]: v }))}
             />
@@ -187,7 +213,7 @@ function SupplierGroup({ group }: { group: RestockGroup }) {
           {group.supplierId ? (
             <ActionRow>
               <Button type="outline" color="light" width="auto" disabled={invalid || empty || saved} onClick={() => void saveDraft()}>
-                {saved ? 'Sudah di Pembelian' : 'Simpan ke Pembelian'}
+                {saved ? 'Sudah di Pembelian' : draft ? 'Perbarui draf' : group.openDraft ? 'Simpan draf baru' : 'Simpan ke Pembelian'}
               </Button>
               {phone.ok ? (
                 <Button width="auto" disabled={invalid || empty} onClick={() => setSending(true)}>
@@ -214,7 +240,10 @@ function SupplierGroup({ group }: { group: RestockGroup }) {
           digits={phone.digits}
           display={phone.display}
           lines={lines}
+          note={note}
+          onNote={setNote}
           saved={saved}
+          updating={draft !== null}
           onSave={saveDraft}
           onClose={() => setSending(false)}
         />
@@ -223,7 +252,18 @@ function SupplierGroup({ group }: { group: RestockGroup }) {
   )
 }
 
-function RestockLine({ row, value, onChange }: { row: RestockRow; value: string; onChange: (v: string) => void }) {
+function RestockLine({
+  row,
+  value,
+  readOnly,
+  onChange,
+}: {
+  row: RestockRow
+  value: string
+  /** No supplier yet: the count is a suggestion for the Pembelian form, not an order of this screen. */
+  readOnly: boolean
+  onChange: (v: string) => void
+}) {
   const count = parseCount(value)
   const step = (d: number) => onChange(String(Math.min(9999, Math.max(0, (count ?? 0) + d))))
   const id = `qty-${row.productId}`
@@ -238,7 +278,9 @@ function RestockLine({ row, value, onChange }: { row: RestockRow; value: string;
         <span className="text-sm text-default-secondary">
           {row.lastPrice === null
             ? 'Harga beli belum diketahui'
-            : `${rupiah(row.lastPrice)} per ${unitLabel(row)}, pembelian terakhir`}
+            : row.priceSource === 'cost'
+              ? `Harga modal ${rupiah(row.lastPrice)} per ${unitLabel(row)}, belum pernah dibeli`
+              : `${rupiah(row.lastPrice)} per ${unitLabel(row)}, pembelian terakhir`}
         </span>
         {row.cheaper && (
           <span className="text-sm text-default-secondary">
@@ -247,6 +289,11 @@ function RestockLine({ row, value, onChange }: { row: RestockRow; value: string;
           </span>
         )}
       </div>
+      {readOnly ? (
+        <span className="text-sm font-semibold text-default-primary sm:text-right">
+          Saran beli: {row.suggestedCount} {unitLabel(row)}
+        </span>
+      ) : (
       <div className="flex flex-col gap-1 sm:items-end">
         <label htmlFor={id} className="text-sm text-default-secondary">
           Beli ({unitLabel(row)})
@@ -271,6 +318,7 @@ function RestockLine({ row, value, onChange }: { row: RestockRow; value: string;
           <ErrorText tone="warning">Jauh di atas saran ({row.suggestedCount}). Periksa lagi jumlahnya.</ErrorText>
         )}
       </div>
+      )}
     </li>
   )
 }
@@ -280,7 +328,10 @@ function SendDialog({
   digits,
   display,
   lines,
+  note,
+  onNote,
   saved,
+  updating,
   onSave,
   onClose,
 }: {
@@ -288,11 +339,13 @@ function SendDialog({
   digits: string
   display: string
   lines: OrderLine[]
+  note: string
+  onNote: (note: string) => void
   saved: boolean
+  updating: boolean
   onSave: () => Promise<boolean>
   onClose: () => void
 }) {
-  const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const message = supplierMessage(supplierName, lines, note)
   return (
@@ -302,14 +355,14 @@ function SendDialog({
         <TextField
           label="Catatan untuk pemasok (boleh kosong)"
           value={note}
-          onChange={(e) => setNote(e.target.value)}
+          onChange={(e) => onNote(e.target.value)}
           maxLength={300}
           placeholder="Contoh: antar hari Kamis"
         />
         <p className="text-sm text-default-secondary">
           {saved
-            ? `Draf sudah tersimpan di Pembelian. Buka WhatsApp ke ${display} dan tekan kirim.`
-            : `Draf pembelian disimpan dulu di Pembelian (belum diterima), lalu WhatsApp ke ${display} dibuka.`}
+            ? `Draf sudah tersimpan di Pembelian. Tekan Buka WhatsApp, lalu kirim pesannya ke ${display}.`
+            : `Simpan draf dulu di Pembelian (barang belum datang). Setelah itu tombol Buka WhatsApp muncul untuk ${display}.`}
         </p>
         <ActionRow>
           <Button type="outline" color="light" width="auto" onClick={onClose}>
@@ -331,7 +384,7 @@ function SendDialog({
                 setSaving(false)
               }}
             >
-              Simpan draf
+              {updating ? 'Perbarui draf' : 'Simpan draf'}
             </Button>
           )}
         </ActionRow>

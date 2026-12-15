@@ -53,10 +53,10 @@ export type Footer = { kind: 'none' | 'count' | 'pages'; pages: number; moveTo?:
  * What the footer shows: nothing for ten rows or fewer, the count alone on one page, else the page buttons. A page
  * past the end (the address, or the last row of the last page was deleted) moves to the last page.
  */
-export function footerOf(page: number, perPage: number, total: number, shown: number): Footer {
+export function footerOf(page: number, perPage: number, total: number, shown: number, from = FOOTER_FROM): Footer {
   const pages = pageCount(total, perPage)
   if (total > 0 && shown === 0 && page > pages) return { kind: 'pages', pages, moveTo: pages }
-  if (total < FOOTER_FROM) return { kind: 'none', pages }
+  if (total < from) return { kind: 'none', pages }
   return { kind: pages > 1 ? 'pages' : 'count', pages }
 }
 

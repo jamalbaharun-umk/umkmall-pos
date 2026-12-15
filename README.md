@@ -645,7 +645,10 @@ movements.
    will run out within the days you pick (3, 7 or 14), grouped by the supplier you last bought them from, in the unit you
    bought them in. Change a count with − and +, then press **Kirim lewat WhatsApp**: the order is saved as a draft in
    Pembelian first, then **Buka WhatsApp** opens a chat with the supplier with the message ready. **Simpan ke Pembelian**
-   saves the draft without a message. A supplier without a WhatsApp number shows **Tambah nomor WhatsApp**.
+   saves the draft without a message. Change a count after saving and the button becomes **Perbarui draf**: the same
+   draft is updated, never a second one. A supplier that already has a draft from the last 14 days shows it with
+   **Lihat draf**, also after a reload. A supplier without a WhatsApp number shows **Tambah nomor WhatsApp**; products
+   with no supplier yet show the suggested count to type into **Buat pembelian**.
 
 <img src="docs/screenshots/26-pemasok.png" alt="Suppliers" width="48%" /> <img src="docs/screenshots/27-pembelian-baru.png" alt="New purchase" width="48%" />
 
