@@ -294,6 +294,7 @@ built.
 | Buy ingredients per **kg**, **ons** or **liter** | "5 kg at Rp15.000" is stored as 5.000 gram with the right cost per gram | ✅ Costs reach the agent through `hpp_product_data` |
 | Recipe kept when the signal drops | A half-typed recipe is saved on the device and sent when the connection returns | 💡 Not an agent tool |
 | Suppliers | Know who sells what | ✅ POS tools `list_suppliers`, `create_supplier` |
+| **Daftar belanja**: what to buy, grouped by supplier, from the last 7, 3 or 14 days of sales | The oil and sugar running out are listed under the agent they came from, with a count in whole dus; one tap saves the draft purchase and opens WhatsApp with the order message (no prices in it) | 💡 Not an agent tool yet; the Asisten will propose it later |
 | Purchases, due dates, supplier payments and returns | Keep supplier debts visible | ✅ POS tools `stock_in`, `purchasing_report` |
 | Buy per dus, paid at once, new supplier in the form | Type "2 dus at Rp110.000" as on the invoice; it is stocked as 80 pcs and paid from the drawer in the same step | ✅ `stock_in` records the stock; it never pays, paying stays with the owner |
 | Stock count (**Hitung stok**) | The shelf and the system agree | 💡 Count drafts prepared by the agent |
@@ -640,6 +641,11 @@ movements.
 3. Goods still on the way: press **Simpan, barang belum datang**. It can still be edited or deleted. Goods already
    here: **Lanjut ke pembayaran** saves, stocks and pays in one go ([chapter 32](#32-buying-per-dus-paid-at-once)).
 4. When a waiting purchase arrives, open it and press **Barang datang, tambah stok**.
+5. Not sure what to buy? Open **Daftar belanja**. It lists the products that are out, under their reorder point, or
+   will run out within the days you pick (3, 7 or 14), grouped by the supplier you last bought them from, in the unit you
+   bought them in. Change a count with − and +, then press **Kirim lewat WhatsApp**: the order is saved as a draft in
+   Pembelian first, then **Buka WhatsApp** opens a chat with the supplier with the message ready. **Simpan ke Pembelian**
+   saves the draft without a message. A supplier without a WhatsApp number shows **Tambah nomor WhatsApp**.
 
 <img src="docs/screenshots/26-pemasok.png" alt="Suppliers" width="48%" /> <img src="docs/screenshots/27-pembelian-baru.png" alt="New purchase" width="48%" />
 
