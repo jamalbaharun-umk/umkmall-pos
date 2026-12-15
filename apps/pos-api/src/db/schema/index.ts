@@ -31,3 +31,4 @@ export * from './kitchen';
 export * from './oauth';
 export * from './proposals';
 export * from './benchmark';
+export * from './catalog-online';

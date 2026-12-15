@@ -390,5 +390,9 @@ export class HoldsController {
   }
 }
 
-@Module({ controllers: [HoldsController], providers: [HoldsService] })
+@Module({
+  controllers: [HoldsController],
+  providers: [HoldsService],
+  exports: [HoldsService],
+})
 export class HoldsModule {}
