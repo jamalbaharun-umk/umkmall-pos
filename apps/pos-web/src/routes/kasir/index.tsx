@@ -106,6 +106,7 @@ import {
   type Bank,
 } from './-pay-step'
 import { getSalePayment, loadAwaitingSales } from './-online-api'
+import { loadNewPrices } from '../usulan/-api'
 import { SinceNotices } from './-since-notices'
 import { AdminPinReminder } from './-approver-fields'
 import { UnpricedReminder } from './-unpriced-reminder'
@@ -384,6 +385,17 @@ function Register({
   const catalog = useTillCatalog({ first: products, firstTotal: productsTotal, categories: firstCategories, actorId: useActorId() })
   const { q, setQ, category, setCategory, shown } = catalog
   const [cart, setCart] = useState<CartLine[]>([])
+  // G2a: products whose price changed in the last 24 hours carry "Harga baru" (design 84). Unread offline: no tag.
+  const [newPrices, setNewPrices] = useState<ReadonlySet<string>>(new Set())
+  useEffect(() => {
+    let live = true
+    void loadNewPrices()
+      .then((ids) => live && setNewPrices(new Set(ids)))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [])
   const [picking, setPicking] = useState<Product>()
   // UMK-2385 design 75: the item whose menu choices and note are being asked, or the cart line being changed.
   const resto = useTillResto()
@@ -1041,6 +1053,11 @@ function Register({
                         <span className="text-xs text-default-secondary">
                           {label.badge ? <Badge color={label.badge}>{label.text}</Badge> : label.text}
                         </span>
+                        {newPrices.has(p.id) && (
+                          <span>
+                            <Badge color="primary">Harga baru</Badge>
+                          </span>
+                        )}
                       </>
                     }
                   />

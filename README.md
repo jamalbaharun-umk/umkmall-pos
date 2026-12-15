@@ -340,6 +340,7 @@ off until the server sets `AI_PROVIDER` (`anthropic`, or `router` for any OpenAI
 | Connectors (**Koneksi asisten**) | The owner connects Gmail, Google Sheets, Google Calendar, Instagram or Facebook through Composio. The assistant then prepares a Gmail draft, a sheet, a calendar event or a post as a card, sent only after **Simpan** (a post only by the owner, with **Terbitkan**). A WhatsApp card opens wa.me and never sends the supplier's number to the model. Canva and Google Drive can be connected but have no actions yet. **Putuskan** disconnects; built and tested against a stand-in, not yet against Composio with a real key | 💡 Not part of UMKMall's agent |
 | **Log asisten** | Every message the assistant sent out (to whom, through which service, when) is listed for the owner, never the message itself | 💡 Not an agent tool |
 | **Asisten otomatis** | A morning summary (1 credit), the day's alerts (1 credit) and a Monday promo idea (2 credits, as a voucher draft that needs **Simpan**), in the inbox at **Asisten POS** → **Kotak masuk**. Off until the owner turns it on; the owner sets the hour and a monthly credit cap (40 by default), and the last 30 credits stay for questions. Staff without report access see only stock and kasbon alerts | 💡 The same summary in the UMKMall app |
+| **Usulan asisten** (menu, owner) | Rules, not AI, and free: when a product's buying price rises and its profit falls under the store's target (10% of the selling price by default), the card proposes a new price rounded to Rp500, from now or from 05.00 tomorrow, with **Urungkan** for 15 minutes; regular customers who stopped coming (3 visits or more, gone 3 to 17 weeks) get a WhatsApp message the owner edits and opens one by one, with an optional Rp5.000 voucher; kasbon past due for 7 days or more gets a friendly reminder, at most once a week per person; and the **Daftar belanja** link when stock runs short. **Abaikan 14 hari** hides a card. Staff who only handle kasbon see the kasbon card alone. The till marks a changed price **Harga baru** for 24 hours | 💡 Not an agent tool yet |
 | Privacy | Questions, and product, customer and staff names that appear in the assistant's tool answers, are sent to the AI provider; connected services go through Composio. Phone numbers and addresses are dropped first, and provider error text never reaches the screen. The POS keeps only Composio's account id, never a Google or Meta password or token | The AI provider and Composio must be named in the privacy policy before go-live |
 
 ### Mode restoran: warung makan, kafe and katering
@@ -1227,6 +1228,12 @@ Shortcuts for the days when one person does everything.
 7. **Pengaturan** → **Asisten otomatis** turns on the morning summary, the day's alerts and the Monday promo idea, sets
    their hour and the monthly credit cap, and shows an estimate per month. The messages arrive in **Kotak masuk** and
    as cards on the **Dasbor**.
+
+8. **Usulan asisten** (menu, under **Asisten POS**) lists what the assistant proposes without spending credits. Minyak
+   goreng was bought at Rp34.200 instead of Rp33.000, so its card proposes Rp38.000 instead of Rp36.000; Bu Ani picks
+   **Besok pagi**, presses **Setujui harga baru** and confirms. Under **Pelanggan lama** she ticks Bu Sri and Pak
+   Joko, keeps the message, ticks the Rp5.000 voucher, presses **Siapkan 2 pesan** and opens WhatsApp for each.
+   Nothing is sent by the POS.
 
 ### 42. A warung makan: Mode restoran
 

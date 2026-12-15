@@ -84,6 +84,7 @@ import { Route as StafPerangkatRouteImport } from './routes/staf/perangkat'
 import { Route as StokOpnameIndexRouteImport } from './routes/stok-opname/index'
 import { Route as StokOpnameIdRouteImport } from './routes/stok-opname/$id'
 import { Route as StokOpnameBaruRouteImport } from './routes/stok-opname/baru'
+import { Route as UsulanIndexRouteImport } from './routes/usulan/index'
 import { Route as VoucherIndexRouteImport } from './routes/voucher/index'
 import { Route as CatalogProductsIndexRouteImport } from './routes/catalog/products/index'
 import { Route as CatalogProductsBaruRouteImport } from './routes/catalog/products/baru'
@@ -488,6 +489,11 @@ const StokOpnameBaruRoute = StokOpnameBaruRouteImport.update({
   path: '/stok-opname/baru',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsulanIndexRoute = UsulanIndexRouteImport.update({
+  id: '/usulan/',
+  path: '/usulan/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VoucherIndexRoute = VoucherIndexRouteImport.update({
   id: '/voucher/',
   path: '/voucher/',
@@ -693,6 +699,7 @@ export interface FileRoutesByFullPath {
   '/resep/': typeof ResepIndexRoute
   '/staf/': typeof StafIndexRoute
   '/stok-opname/': typeof StokOpnameIndexRoute
+  '/usulan/': typeof UsulanIndexRoute
   '/voucher/': typeof VoucherIndexRoute
   '/catalog/products/baru': typeof CatalogProductsBaruRoute
   '/catalog/products/impor': typeof CatalogProductsImporRoute
@@ -795,6 +802,7 @@ export interface FileRoutesByTo {
   '/resep': typeof ResepIndexRoute
   '/staf': typeof StafIndexRoute
   '/stok-opname': typeof StokOpnameIndexRoute
+  '/usulan': typeof UsulanIndexRoute
   '/voucher': typeof VoucherIndexRoute
   '/catalog/products/baru': typeof CatalogProductsBaruRoute
   '/catalog/products/impor': typeof CatalogProductsImporRoute
@@ -898,6 +906,7 @@ export interface FileRoutesById {
   '/resep/': typeof ResepIndexRoute
   '/staf/': typeof StafIndexRoute
   '/stok-opname/': typeof StokOpnameIndexRoute
+  '/usulan/': typeof UsulanIndexRoute
   '/voucher/': typeof VoucherIndexRoute
   '/catalog/products/baru': typeof CatalogProductsBaruRoute
   '/catalog/products/impor': typeof CatalogProductsImporRoute
@@ -1002,6 +1011,7 @@ export interface FileRouteTypes {
     | '/resep/'
     | '/staf/'
     | '/stok-opname/'
+    | '/usulan/'
     | '/voucher/'
     | '/catalog/products/baru'
     | '/catalog/products/impor'
@@ -1104,6 +1114,7 @@ export interface FileRouteTypes {
     | '/resep'
     | '/staf'
     | '/stok-opname'
+    | '/usulan'
     | '/voucher'
     | '/catalog/products/baru'
     | '/catalog/products/impor'
@@ -1206,6 +1217,7 @@ export interface FileRouteTypes {
     | '/resep/'
     | '/staf/'
     | '/stok-opname/'
+    | '/usulan/'
     | '/voucher/'
     | '/catalog/products/baru'
     | '/catalog/products/impor'
@@ -1309,6 +1321,7 @@ export interface RootRouteChildren {
   ResepIndexRoute: typeof ResepIndexRoute
   StafIndexRoute: typeof StafIndexRoute
   StokOpnameIndexRoute: typeof StokOpnameIndexRoute
+  UsulanIndexRoute: typeof UsulanIndexRoute
   VoucherIndexRoute: typeof VoucherIndexRoute
   CatalogProductsBaruRoute: typeof CatalogProductsBaruRoute
   CatalogProductsImporRoute: typeof CatalogProductsImporRoute
@@ -1863,6 +1876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StokOpnameBaruRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/usulan/': {
+      id: '/usulan/'
+      path: '/usulan'
+      fullPath: '/usulan/'
+      preLoaderRoute: typeof UsulanIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/voucher/': {
       id: '/voucher/'
       path: '/voucher'
@@ -2117,6 +2137,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResepIndexRoute: ResepIndexRoute,
   StafIndexRoute: StafIndexRoute,
   StokOpnameIndexRoute: StokOpnameIndexRoute,
+  UsulanIndexRoute: UsulanIndexRoute,
   VoucherIndexRoute: VoucherIndexRoute,
   CatalogProductsBaruRoute: CatalogProductsBaruRoute,
   CatalogProductsImporRoute: CatalogProductsImporRoute,

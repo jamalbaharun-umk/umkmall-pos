@@ -715,6 +715,13 @@
       "when": 1797108272543,
       "tag": "0101_singapay_gateway_methods",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797347667015,
+      "tag": "0102_usulan_asisten",
+      "breakpoints": true
     }
   ]
 }
