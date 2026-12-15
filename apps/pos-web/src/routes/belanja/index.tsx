@@ -13,6 +13,7 @@ import {
   DAY_OPTIONS,
   DEFAULT_DAYS,
   draftBody,
+  draftIdOf,
   draftKey,
   groupTotal,
   type OrderLine,
@@ -163,7 +164,7 @@ function SupplierGroup({ group }: { group: RestockGroup }) {
       'menyimpan draf pembelian',
     )
     busy.current = false
-    const id = r.ok ? ((r as { id?: string }).id ?? draft?.id) : undefined
+    const id = draftIdOf(r, draft?.id)
     if (r.ok && id) setDraft({ id, key: draftKey(lines, note) })
     return r.ok
   }

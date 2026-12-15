@@ -101,6 +101,13 @@ export function draftBody(supplierId: string, lines: OrderLine[], note: string) 
 export const draftKey = (lines: OrderLine[], note: string) =>
   JSON.stringify([lines.filter((l) => l.count > 0).map((l) => [l.row.productId, l.count]), note.trim()])
 
+/**
+ * The draft's id after a save, from act()'s answer (`{ ok, res: { ok, id } }`): a create answers the new id, an update
+ * keeps the one the screen already holds. Undefined after a failure, so nothing is marked saved.
+ */
+export const draftIdOf = (r: { ok: boolean; res?: { ok?: boolean; id?: string } }, previous?: string) =>
+  r.ok && r.res?.ok ? (r.res.id ?? previous) : undefined
+
 /** "PB-0012", as Pembelian names a purchase. */
 export const purchaseLabel = (n: number | null) => (n === null ? 'draf' : `PB-${String(n).padStart(4, '0')}`)
 

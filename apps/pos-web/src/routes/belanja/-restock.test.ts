@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { draftBody, draftKey, purchaseLabel, groupTotal, parseCount, supplierMessage, tooMany, unitLabel, type RestockRow } from './-restock'
+import { draftBody, draftIdOf, draftKey, purchaseLabel, groupTotal, parseCount, supplierMessage, tooMany, unitLabel, type RestockRow } from './-restock'
 
 const row = (over: Partial<RestockRow> = {}): RestockRow => ({
   productId: 'p1',
@@ -97,6 +97,16 @@ describe('Daftar belanja logic (G1a)', () => {
     expect(a).toBe(draftKey([{ row: row(), count: 9 }], 'antar Kamis'))
     expect(a).not.toBe(draftKey([{ row: row(), count: 10 }], 'antar Kamis'))
     expect(a).not.toBe(draftKey([{ row: row(), count: 9 }], ''))
+  })
+
+  it('reads the saved draft id from act() so the next save updates it (PR 324 review)', () => {
+    // First save: createOrder answers the new id inside act()'s `res`.
+    const first = draftIdOf({ ok: true, res: { ok: true, id: 'd1' } }, undefined)
+    expect(first).toBe('d1')
+    // Count changed, saved again: updateOrder answers no id; the screen keeps updating d1, never a new draft.
+    expect(draftIdOf({ ok: true, res: { ok: true } }, first)).toBe('d1')
+    // A failed save marks nothing as saved.
+    expect(draftIdOf({ ok: false, res: { ok: false } }, first)).toBeUndefined()
   })
 
   it('names a purchase as Pembelian does', () => {
