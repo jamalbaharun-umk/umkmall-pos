@@ -23,12 +23,15 @@ import {
   SettingsInput,
 } from './proposals.service';
 
-const KIND_PERMISSION = {
-  price: 'reports.view',
-  winback: 'reports.view',
-  kasbon: 'receivables.manage',
-  restock: 'purchasing.manage',
+/** What a card's actions need: the win-back card shows customers' names and phones, so it also needs members.manage. */
+const KIND_PERMISSIONS = {
+  price: ['reports.view'],
+  winback: ['reports.view', 'members.manage'],
+  kasbon: ['receivables.manage'],
+  restock: ['purchasing.manage'],
 } as const;
+const mayAct = (s: PosSession, kind: keyof typeof KIND_PERMISSIONS) =>
+  KIND_PERMISSIONS[kind].every((p) => hasPermission(s, p));
 
 /** G2a "Usulan asisten" (plan 2026-12-15-002). Each card is gated by what it shows; see ProposalsService. */
 @Controller('proposals')
@@ -50,8 +53,7 @@ export class ProposalsController {
   @HttpCode(200)
   dismiss(@CurrentSession() s: PosSession, @Body() body: unknown) {
     const input = validate(DismissInput, body);
-    if (!hasPermission(s, KIND_PERMISSION[input.kind]))
-      throw new ForbiddenException();
+    if (!mayAct(s, input.kind)) throw new ForbiddenException();
     return this.proposals.dismiss(s.tenantId, input);
   }
 
@@ -59,8 +61,7 @@ export class ProposalsController {
   @HttpCode(200)
   undismiss(@CurrentSession() s: PosSession, @Body() body: unknown) {
     const input = validate(DismissInput, body);
-    if (!hasPermission(s, KIND_PERMISSION[input.kind]))
-      throw new ForbiddenException();
+    if (!mayAct(s, input.kind)) throw new ForbiddenException();
     return this.proposals.undismiss(s.tenantId, input);
   }
 
@@ -68,8 +69,7 @@ export class ProposalsController {
   @HttpCode(200)
   outreach(@CurrentSession() s: PosSession, @Body() body: unknown) {
     const input = validate(OutreachInput, body);
-    if (!hasPermission(s, KIND_PERMISSION[input.kind]))
-      throw new ForbiddenException();
+    if (!mayAct(s, input.kind)) throw new ForbiddenException();
     return this.proposals.outreach(s, input);
   }
 
@@ -86,7 +86,7 @@ export class ProposalsController {
     @CurrentSession() s: PosSession,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.proposals.undoPrice(s.tenantId, id);
+    return this.proposals.undoPrice(s, id);
   }
 
   @Get('price-changes/recent')

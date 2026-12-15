@@ -25,8 +25,8 @@ Rules, not AI: free, no credits. Never a judgement of staff. **Abaikan 14 hari**
 
 ## Access
 
-- `GET /proposals`: `reports.view` sees price, win-back and (with `purchasing.manage`) restock; `receivables.manage`
-  sees kasbon. Neither: 403.
+- `GET /proposals`: `reports.view` sees price and (with `purchasing.manage`) restock, and with `members.manage` the
+  win-back card (it lists names and phones); `receivables.manage` sees kasbon. Neither: 403.
 - Dismiss and outreach follow the card's permission; `POST /proposals/price` and its undo need `catalog.manage`;
   settings: read `reports.view`, write `catalog.manage`; `GET /proposals/price-changes/recent` (till tag) needs
   `sales.create`.
@@ -36,6 +36,13 @@ Rules, not AI: free, no credits. Never a judgement of staff. **Abaikan 14 hari**
 Migration `0102_usulan_asisten`: `proposal_settings`, `proposal_dismissals`, `proposal_outreach`, `price_changes`
 (pending/applied/undone). All in `pos`, RLS, `tenant_id` FK (purge covers them). A pending change is applied by a job
 (`POS_PRICE_CHANGE_INTERVAL_SECONDS`, 60 by default, 0 in tests) under `for update skip locked`.
+
+## Review follow-up (PR 325)
+
+- The job drops a scheduled change (status `undone`) when the product's price no longer equals `old_price` (changed by
+  hand) or the product was deleted, never writing over the newer price.
+- Audit events `price_change` (now, scheduled, and applied by the job, by the approver) and `price_change_undo`,
+  written in the action's transaction; shown in Log aktivitas.
 
 ## Screens
 

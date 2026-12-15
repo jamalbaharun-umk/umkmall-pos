@@ -8,6 +8,7 @@ import {
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { storeDayOf, storeToday } from '../common/store-day';
+import { recordAudit } from '../audit/record';
 import { loadEnv } from '../config';
 import type { Db } from '../db/db.module';
 import { InjectDb } from '../db/db.module';
@@ -124,11 +125,15 @@ export class ProposalsService implements OnModuleInit, OnModuleDestroy {
     const seesCosts = hasPermission(s, 'reports.view');
     const seesKasbon = hasPermission(s, 'receivables.manage');
     const seesBuying = seesCosts && hasPermission(s, 'purchasing.manage');
+    // Review of PR 325: the win-back card lists customers' names and phones.
+    const seesCustomers = seesCosts && hasPermission(s, 'members.manage');
     const off = await this.dismissed(s.tenantId);
     const target = await this.target(s.tenantId);
     const [price, winback, kasbon, restock] = await Promise.all([
       seesCosts ? this.priceCards(s.tenantId, target, off) : [],
-      seesCosts && !off.has('winback/list') ? this.winback(s.tenantId) : null,
+      seesCustomers && !off.has('winback/list')
+        ? this.winback(s.tenantId)
+        : null,
       seesKasbon && !off.has('kasbon/list') ? this.kasbon(s.tenantId) : null,
       seesBuying && !off.has('restock/list')
         ? this.restockCard(s.tenantId)
@@ -351,7 +356,7 @@ export class ProposalsService implements OnModuleInit, OnModuleDestroy {
     return this.db.transaction(async (tx) => {
       const [p] = [
         ...(await tx.execute(sql`
-          select id, selling_price from pos.products
+          select id, name, selling_price from pos.products
            where tenant_id = ${s.tenantId} and id = ${input.productId} and deleted_at is null for update`)),
       ] as Row[];
       if (!p) throw new NotFoundException();
@@ -379,6 +384,14 @@ export class ProposalsService implements OnModuleInit, OnModuleDestroy {
         await tx.execute(sql`
           update pos.products set selling_price = ${input.price}, updated_at = now()
            where tenant_id = ${s.tenantId} and id = ${input.productId}`);
+      await recordAudit(tx, s, 'price_change', {
+        target: {
+          type: 'product',
+          id: input.productId,
+          label: p.name as string,
+        },
+        details: { oldPrice: old, newPrice: input.price, when: input.when },
+      });
       return {
         id: row.id as string,
         status: row.status as string,
@@ -390,20 +403,35 @@ export class ProposalsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Urungkan: a pending change is dropped; an applied one goes back while it is fresh and nobody changed the price since. */
-  async undoPrice(tenantId: string, id: string) {
+  async undoPrice(s: PosSession, id: string) {
+    const tenantId = s.tenantId;
     return this.db.transaction(async (tx) => {
       const [c] = [
         ...(await tx.execute(sql`
-          select c.id, c.product_id, c.status, c.old_price, c.new_price, c.applied_at, p.selling_price
+          select c.id, c.product_id, c.status, c.old_price, c.new_price, c.applied_at, p.selling_price, p.name
             from pos.price_changes c
             join pos.products p on p.tenant_id = c.tenant_id and p.id = c.product_id
            where c.tenant_id = ${tenantId} and c.id = ${id} for update of c, p`)),
       ] as Row[];
       if (!c) throw new NotFoundException();
+      const audit = (restored: number | null) =>
+        recordAudit(tx, s, 'price_change_undo', {
+          target: {
+            type: 'product',
+            id: c.product_id as string,
+            label: c.name as string,
+          },
+          details: {
+            oldPrice: n(c.old_price),
+            newPrice: n(c.new_price),
+            restored,
+          },
+        });
       if (c.status === 'pending') {
         await tx.execute(
           sql`update pos.price_changes set status = 'undone' where id = ${id}`,
         );
+        await audit(null);
         return { status: 'undone', price: n(c.selling_price) };
       }
       const fresh =
@@ -423,27 +451,65 @@ export class ProposalsService implements OnModuleInit, OnModuleDestroy {
       await tx.execute(
         sql`update pos.price_changes set status = 'undone' where id = ${id}`,
       );
+      await audit(n(c.old_price));
       return { status: 'undone', price: n(c.old_price) };
     });
   }
 
-  /** The job: applies every pending change whose time came, for every store (the row's own tenant). */
+  /**
+   * The job: applies every pending change whose time came, for every store (the row's own tenant). A change whose
+   * product price was edited by hand since it was scheduled (review of PR 325) is dropped, never applied over the
+   * newer price. Each applied change gets its audit row, by the person who approved it.
+   */
   async applyDue(): Promise<number> {
     return this.db.transaction(async (tx) => {
       const due = [
         ...(await tx.execute(sql`
-          select id, tenant_id, product_id, new_price from pos.price_changes
-           where status = 'pending' and effective_at <= now()
-           order by effective_at limit 200 for update skip locked`)),
+          select c.id, c.tenant_id, c.product_id, c.old_price, c.new_price, c.created_by,
+                 p.selling_price, p.name, p.deleted_at,
+                 case when t.user_id = c.created_by then 'owner' else 'cashier' end as actor_kind
+            from pos.price_changes c
+            join pos.products p on p.tenant_id = c.tenant_id and p.id = c.product_id
+            join pos.tenants t on t.id = c.tenant_id
+           where c.status = 'pending' and c.effective_at <= now()
+           order by c.effective_at limit 200 for update of c, p skip locked`)),
       ] as Row[];
+      let applied = 0;
       for (const c of due) {
+        if (c.deleted_at || n(c.selling_price) !== n(c.old_price)) {
+          await tx.execute(sql`
+            update pos.price_changes set status = 'undone' where id = ${c.id as string}`);
+          continue;
+        }
         await tx.execute(sql`
           update pos.products set selling_price = ${n(c.new_price)}, updated_at = now()
-           where tenant_id = ${c.tenant_id as string} and id = ${c.product_id as string} and deleted_at is null`);
+           where tenant_id = ${c.tenant_id as string} and id = ${c.product_id as string}`);
         await tx.execute(sql`
           update pos.price_changes set status = 'applied', applied_at = now() where id = ${c.id as string}`);
+        await recordAudit(
+          tx,
+          {
+            tenantId: c.tenant_id as string,
+            actorId: c.created_by as string,
+            kind: c.actor_kind as 'owner' | 'cashier',
+          },
+          'price_change',
+          {
+            target: {
+              type: 'product',
+              id: c.product_id as string,
+              label: c.name as string,
+            },
+            details: {
+              oldPrice: n(c.old_price),
+              newPrice: n(c.new_price),
+              when: 'applied',
+            },
+          },
+        );
+        applied += 1;
       }
-      return due.length;
+      return applied;
     });
   }
 

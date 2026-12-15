@@ -56,12 +56,16 @@ describe('Log aktivitas (UMK-1969)', () => {
     expect(actionLabel('shift_close')).toBe('Tutup kasir')
     expect(actionLabel('whatever')).toBe('Aksi lain')
     expect(actionLabel('production_run')).toBe('Produksi dicatat')
+    expect(actionLabel('price_change')).toBe('Harga jual diubah dari usulan')
     expect(actionLabel('shift_opening_correct')).toBe('Modal awal dibetulkan')
     expect(actionLabel('helper_start')).toBe('Serahkan ke pembantu')
     expect(detailText(row({ event: 'helper_end', details: { reason: 'signin' } }))).toContain('Diakhiri pemilik dengan masuk lagi')
     expect(actionLabel('kasbon_limit_approval')).toBe('Kasbon melewati batas disetujui')
     expect(actionLabel('agent_sale')).toBe('Catat penjualan')
     expect(detailText(row({ event: 'agent_sale', details: { total: 28000 } }))).toBe('Rp28.000')
+    expect(detailText(row({ event: 'price_change', details: { oldPrice: 36000, newPrice: 38000, when: 'tomorrow' } }))).toBe(
+      'Rp36.000 jadi Rp38.000 · Dijadwalkan besok pukul 05.00',
+    )
     expect(parseSearch({ group: 'agent' })).toEqual({ group: 'agent' })
     expect(detailText(row({ event: 'kasbon_limit_approval', details: { amount: 45000, approval: 'owner_pin' } }))).toBe(
       'Kasbon Rp45.000 · PIN pemilik',

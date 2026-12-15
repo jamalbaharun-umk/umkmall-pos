@@ -195,6 +195,96 @@ describe('assistant proposals (G2a)', () => {
     expect(await priceOf(s, s.minyak)).toBe(38_000);
   });
 
+  const audits = async (tenantId: string) =>
+    (
+      await admin`select event, actor_kind, details from pos.audit_log
+                   where tenant_id = ${tenantId} and event like 'price_change%' order by seq`
+    ).map((r) => ({
+      event: r.event as string,
+      kind: r.actor_kind as string,
+      details: r.details as Record<string, unknown>,
+    }));
+
+  it('logs every price change, its undo and the job, in Log aktivitas', async () => {
+    const s = await shop();
+    const now = await post(s, '/proposals/price', {
+      productId: s.minyak,
+      price: 38_000,
+      when: 'now',
+    }).expect(201);
+    await post(s, `/proposals/price/${now.body.id}/undo`, {}).expect(200);
+    const later = await post(s, '/proposals/price', {
+      productId: s.minyak,
+      price: 38_000,
+      when: 'tomorrow',
+    }).expect(201);
+    await admin`update pos.price_changes set effective_at = now() - interval '1 minute' where id = ${later.body.id}`;
+    await app.get(ProposalsService).applyDue();
+    expect(await audits(s.tenantId)).toEqual([
+      {
+        event: 'price_change',
+        kind: 'owner',
+        details: { oldPrice: 36_000, newPrice: 38_000, when: 'now' },
+      },
+      {
+        event: 'price_change_undo',
+        kind: 'owner',
+        details: { oldPrice: 36_000, newPrice: 38_000, restored: 36_000 },
+      },
+      {
+        event: 'price_change',
+        kind: 'owner',
+        details: { oldPrice: 36_000, newPrice: 38_000, when: 'tomorrow' },
+      },
+      {
+        event: 'price_change',
+        kind: 'owner',
+        details: { oldPrice: 36_000, newPrice: 38_000, when: 'applied' },
+      },
+    ]);
+  });
+
+  it('drops a scheduled price when the owner changed the price by hand first', async () => {
+    const s = await shop();
+    const later = await post(s, '/proposals/price', {
+      productId: s.minyak,
+      price: 38_000,
+      when: 'tomorrow',
+    }).expect(201);
+    await http()
+      .patch(`/catalog/products/${s.minyak}`)
+      .set('Authorization', s.auth)
+      .send({ sellingPrice: 40_000 })
+      .expect(200);
+    await admin`update pos.price_changes set effective_at = now() - interval '1 minute' where id = ${later.body.id}`;
+    await app.get(ProposalsService).applyDue();
+    expect(await priceOf(s, s.minyak)).toBe(40_000);
+    const [row] =
+      await admin`select status from pos.price_changes where id = ${later.body.id}`;
+    expect(row.status).toBe('undone');
+  });
+
+  it('shows win-back customers only to someone who may see customers', async () => {
+    const s = await shop();
+    const sri = await s.member('Bu Sri');
+    for (const d of [46, 39, 32, 25]) await s.visit(sri, d);
+    const reports = await createCashier(app, s, ['reports.view']);
+    expect((await proposals(reports)).winback).toBeNull();
+    await post(reports, '/proposals/outreach', {
+      kind: 'winback',
+      memberId: sri,
+    }).expect(403);
+    await post(reports, '/proposals/dismiss', {
+      kind: 'winback',
+      key: 'list',
+    }).expect(403);
+    const both = await createCashier(app, s, [
+      'reports.view',
+      'members.manage',
+    ]);
+    expect((await proposals(both)).winback!.customers).toHaveLength(1);
+  });
+
   it('hides a card for 14 days and brings it back on Urungkan', async () => {
     const s = await shop();
     const key = `${s.minyak}:38000`;
