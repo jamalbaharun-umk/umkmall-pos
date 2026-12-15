@@ -30,3 +30,4 @@ export * from './restaurant';
 export * from './kitchen';
 export * from './oauth';
 export * from './proposals';
+export * from './benchmark';

@@ -217,6 +217,14 @@ const EnvSchema = z
       .min(0)
       .max(3600)
       .default(process.env.NODE_ENV === 'test' ? 0 : 60),
+    // Bandingkan tokoku (G3a): how often the job looks for member stores whose ratios are older than 20 hours. 0 = no
+    // timer (tests call `refreshDue`).
+    POS_BENCHMARK_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(86400)
+      .default(process.env.NODE_ENV === 'test' ? 0 : 3600),
     // Buying credits (plan 2026-12-11-006, A4): payment-api's method the bill is made with. `fake_qris` is the local
     // fake gateway and is refused unless NODE_ENV is explicitly development or test.
     AI_CREDIT_PAYMENT_METHOD: z
