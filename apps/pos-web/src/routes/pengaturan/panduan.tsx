@@ -1,7 +1,8 @@
 import { Badge, Button, Switch } from '@lapak/ui/primitives'
-import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi, Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ActionRow } from '@/components/action-row'
+import { ListPager } from '@/components/list-pager'
 import { useGuides } from '@/components/guide'
 import { Page, PageLoading, Panel } from '@/components/page'
 import { requireSession } from '@/lib/session-gate'
@@ -9,6 +10,8 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { GUIDES } from '@/guides'
 import { seenText } from './-guides'
 import { FIRST_STEPS } from './-first-steps'
+import { alreadyFor } from './-already'
+import { PER_PAGE_OPTIONS, slicePage } from '@/lib/paging'
 
 export const Route = createFileRoute('/pengaturan/panduan')({
   loader: () => requireSession(),
@@ -68,6 +71,7 @@ function GuideCenter() {
           ))}
         </ol>
       </Panel>
+      <AlreadyPanel />
       <Panel className="flex flex-col gap-4 p-4 md:p-6">
         <div>
           <p className="font-semibold text-default-primary">Panduan Anda</p>
@@ -111,5 +115,49 @@ function GuideCenter() {
         </ActionRow>
       </Panel>
     </Page>
+  )
+}
+
+const root = getRouteApi('__root__')
+
+/** G5b (plan 2026-12-15-005): what owners keep asking for that Tokolio already does, each with a link to its screen. */
+function AlreadyPanel() {
+  const me = root.useLoaderData() as { actor?: { permissions?: string[] } } | null
+  const permissions = me?.actor?.permissions ?? []
+  const cards = alreadyFor((p) => permissions.includes(p))
+  const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState<number>(PER_PAGE_OPTIONS[0])
+  const shown = slicePage(cards, page, perPage)
+  if (cards.length === 0) return null
+  return (
+    <Panel className="flex flex-col gap-3 p-4 md:p-6">
+      <div>
+        <p className="font-semibold text-default-primary">Sudah bisa di Tokolio</p>
+        <p className="text-sm text-default-secondary">Yang sering ditanyakan pemilik toko, dan tempatnya.</p>
+      </div>
+      <ul className="flex flex-col divide-y divide-border-light">
+        {shown.map((a) => (
+          <li key={a.key} className="py-3 text-sm">
+            <p className="font-semibold text-default-primary">{a.title}</p>
+            <p className="text-default-secondary">{a.text}</p>
+            <Link to={a.to} className="inline-flex min-h-11 items-center font-medium text-default-brand underline">
+              {a.link}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <ListPager
+        page={page}
+        perPage={perPage}
+        total={cards.length}
+        shown={shown.length}
+        noun="fitur"
+        onPage={setPage}
+        onPerPage={(n) => {
+          setPerPage(n)
+          setPage(1)
+        }}
+      />
+    </Panel>
   )
 }
