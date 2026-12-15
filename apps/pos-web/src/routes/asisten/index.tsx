@@ -9,6 +9,7 @@ import {
   ChatMessageList,
   ChatSendButton,
   ChatThread,
+  ChatVoiceButton,
   Icon,
 } from '@lapak/ui/primitives'
 import { DefaultChatTransport, type UIMessage } from 'ai'
@@ -20,6 +21,7 @@ import { notifySuccess, showError } from '@/lib/feedback'
 import { scopedStore } from '@/lib/scoped-store'
 import { loadQuota, type QuotaResult } from './-api'
 import { DraftCard } from './-draft-card'
+import { useVoice, voiceBanner } from './-voice'
 import { HandoffBanner, HandoverCard, PersonaPicker, WaCard } from './-persona-cards'
 import { loadPersonas, type PersonasResult } from './-personas-api'
 import {
@@ -121,6 +123,7 @@ function AssistantPage() {
   const [showHistory, setShowHistory] = useState(false)
   const [quota, setQuota] = useState<Quota | null>(first.ok ? first.quota : null)
   const [draft, setDraft] = useState('')
+  const voice = useVoice(setDraft, draft, online)
   const [stopped, setStopped] = useState<Set<string>>(new Set())
   const timings = useRef<Record<string, Timing>>({})
   // Design 82: who answers. Null = no preset assistant for this person: the general assistant answers as before.
@@ -214,6 +217,7 @@ function AssistantPage() {
   const send = (text: string) => {
     const t = text.trim()
     if (!t || busy || closed) return
+    if (voice.listening) voice.toggle()
     setDraft('')
     void sendMessage({ text: t })
   }
@@ -335,6 +339,7 @@ function AssistantPage() {
               </p>
             )}
             <PersonaPicker personas={personas} value={choice} disabled={busy} onChange={setChoice} />
+            {online && voice.supported && <VoiceBanner state={voice.state} />}
             <div data-guide="asisten-composer">
             <ChatComposer
               value={draft}
@@ -348,6 +353,16 @@ function AssistantPage() {
                   send(draft)
                 }
               }}
+              toolActions={
+                voice.supported ? (
+                  <ChatVoiceButton
+                    label={voice.listening ? 'Berhenti mendengarkan' : 'Bicara'}
+                    state={voice.listening ? 'active' : 'default'}
+                    disabled={closed || busy}
+                    onClick={voice.toggle}
+                  />
+                ) : undefined
+              }
               sendActions={
                 busy ? (
                   <ChatSendButton state="stop" label="Hentikan" onClick={stopTurn} />
@@ -357,6 +372,12 @@ function AssistantPage() {
               }
             />
             </div>
+            <p className="text-sm text-default-secondary">
+              {voice.supported
+                ? 'Atau tekan mikrofon untuk bicara. Suara diubah jadi teks oleh layanan suara di HP (di Android biasanya layanan Google), dan Tokolio tidak menyimpan suaranya. '
+                : ''}
+              Teks pesan dikirim ke penyedia AI Tokolio untuk dijawab. Riwayat obrolan hanya tersimpan di perangkat ini.
+            </p>
             {quota && quota.enabled && !quota.writeEnabled && (
               <p className="text-sm text-default-secondary">
                 Asisten hanya boleh membaca.{' '}
@@ -647,5 +668,20 @@ function CopyButton({ text }: { text: string }) {
         {done ? 'Tersalin' : 'Salin'}
       </Button>
     </div>
+  )
+}
+
+/** G5a: what the mic is doing, in words (design 87); the bad states always offer typing instead. */
+function VoiceBanner({ state }: { state: Parameters<typeof voiceBanner>[0] }) {
+  const b = voiceBanner(state)
+  if (!b) return null
+  return (
+    <p
+      role="status"
+      aria-live="polite"
+      className={`rounded-[12px] px-3 py-2 text-sm font-semibold ${b.bad ? 'bg-weak-error text-default-error' : 'bg-weak-brand text-default-brand'}`}
+    >
+      {b.text}
+    </p>
   )
 }
