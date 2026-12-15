@@ -325,6 +325,50 @@ describe('catalog online (G2b)', () => {
     ).toBe(0);
   });
 
+  it('leaves a product deleted since the order out of the held cart, and refuses an order with none left', async () => {
+    const s = await shop();
+    const { slug } = await open(s);
+    await post(s, '/stock/opening', {
+      productId: s.minyak,
+      qty: 5,
+      unitCost: 10_000,
+    }).expect(201);
+    const both = (
+      await order(slug, {
+        name: 'Bu Ani',
+        delivery: false,
+        lines: [
+          { productId: s.gula, qty: 1 },
+          { productId: s.minyak, qty: 2 },
+        ],
+      }).expect(201)
+    ).body as { code: string };
+    const only = (
+      await order(slug, {
+        name: 'Pak Budi',
+        delivery: false,
+        lines: [{ productId: s.minyak, qty: 1 }],
+      }).expect(201)
+    ).body as { code: string };
+    await admin`update pos.products set deleted_at = now() where id = ${s.minyak}`;
+    const list = (await get(s, '/catalog-orders').expect(200)).body as {
+      rows: {
+        id: string;
+        code: string;
+        lines: { priceNow: number | null }[];
+      }[];
+    };
+    const a = list.rows.find((r) => r.code === both.code)!;
+    const b = list.rows.find((r) => r.code === only.code)!;
+    expect(a.lines.map((l) => l.priceNow)).toEqual([12_000, null]);
+    const held = await post(s, `/catalog-orders/${a.id}/accept`).expect(200);
+    const [hold] = await admin<{ lines: { productId: string }[] }[]>`
+      select cart->'lines' as lines from pos.cart_holds where id = ${held.body.holdId}`;
+    expect(hold.lines.map((l) => l.productId)).toEqual([s.gula]);
+    const gone = await post(s, `/catalog-orders/${b.id}/accept`).expect(409);
+    expect(gone.body.code).toBe('order_products_gone');
+  });
+
   it('keeps the settings owner-only, the orders behind sales.create, and every id inside its store', async () => {
     const s = await shop();
     const { slug } = await open(s);

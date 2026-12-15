@@ -139,7 +139,7 @@ export class CatalogOnlineService {
     if (!store.enabled || !store.waPhone)
       throw new NotFoundException({
         code: 'catalog_closed',
-        store: store.name,
+        message: 'Katalog toko ini sedang tidak dibuka.',
       });
     return store;
   }
@@ -242,7 +242,11 @@ export class CatalogOnlineService {
       n(load?.mine) >= ORDERS_PER_ADDRESS_HOUR ||
       n(load?.pending) >= MAX_PENDING_ORDERS
     )
-      throw new ConflictException({ code: 'too_many_orders' });
+      throw new ConflictException({
+        code: 'too_many_orders',
+        message:
+          'Terlalu banyak pesanan dari jaringan ini dalam satu jam. Coba lagi nanti, atau hubungi toko langsung.',
+      });
 
     const ids = [...new Set(input.lines.map((l) => l.productId))];
     const found = await this.rows(sql`
@@ -259,6 +263,8 @@ export class CatalogOnlineService {
     if (missing.length > 0)
       throw new ConflictException({
         code: 'product_unavailable',
+        message:
+          'Ada barang yang baru saja habis atau tidak dijual lagi. Hapus dari pesanan, lalu kirim lagi.',
         productIds: missing,
       });
     const merged = new Map<string, number>();
@@ -304,7 +310,10 @@ export class CatalogOnlineService {
         if (!isUniqueViolation(e)) throw e;
       }
     }
-    throw new ConflictException({ code: 'try_again' });
+    throw new ConflictException({
+      code: 'try_again',
+      message: 'Coba lagi sebentar lagi.',
+    });
   }
 
   // ---------- the store's side ----------
@@ -374,14 +383,17 @@ export class CatalogOnlineService {
         if (!isUniqueViolation(e)) throw e;
       }
     }
-    throw new ConflictException({ code: 'try_again' });
+    throw new ConflictException({
+      code: 'try_again',
+      message: 'Coba lagi sebentar lagi.',
+    });
   }
 
   private async view(tenantId: string, r: Row) {
     const raw = r.lines as { productId: string; qty: number; price: number }[];
     const now = await this.rows(sql`
       select p.id, p.name, p.selling_price from pos.products p
-       where p.tenant_id = ${tenantId}
+       where p.tenant_id = ${tenantId} and p.deleted_at is null
          and p.id in (${sql.join(
            raw.map((l) => sql`${l.productId}::uuid`),
            sql`, `,
@@ -443,7 +455,8 @@ export class CatalogOnlineService {
   private async pending(tenantId: string, id: string) {
     const [r] = await this.rows(sql`
       select * from pos.catalog_orders where tenant_id = ${tenantId} and id = ${id}`);
-    if (!r) throw new NotFoundException('Pesanan tidak ditemukan.');
+    if (!r)
+      throw new NotFoundException({ message: 'Pesanan tidak ditemukan.' });
     return r;
   }
 
@@ -456,13 +469,31 @@ export class CatalogOnlineService {
       r.status !== 'pending' ||
       new Date(r.expires_at as string) <= new Date()
     )
-      throw new ConflictException({ code: 'order_closed' });
-    const lines = (r.lines as { productId: string; qty: number }[]).map(
-      (l) => ({
-        productId: l.productId,
-        qty: l.qty,
-      }),
+      throw new ConflictException({
+        code: 'order_closed',
+        message: 'Pesanan ini sudah diterima, ditolak, atau lewat 24 jam.',
+      });
+    // A product deleted since the order is left out of the cart (the screen says so); none left, nothing to hold.
+    const asked = r.lines as { productId: string; qty: number }[];
+    const alive = new Set(
+      (
+        await this.rows(sql`
+          select p.id from pos.products p where p.tenant_id = ${s.tenantId} and p.deleted_at is null
+             and p.id in (${sql.join(
+               asked.map((l) => sql`${l.productId}::uuid`),
+               sql`, `,
+             )})`)
+      ).map((p) => p.id as string),
     );
+    const lines = asked
+      .filter((l) => alive.has(l.productId))
+      .map((l) => ({ productId: l.productId, qty: l.qty }));
+    if (lines.length === 0)
+      throw new ConflictException({
+        code: 'order_products_gone',
+        message:
+          'Semua barang pesanan ini sudah tidak dijual. Tolak pesanan dan kabari pembeli.',
+      });
     const note =
       `Pesanan katalog ${r.code as string}: ${r.buyer_name as string}${r.delivery ? ', diantar' : ''}`.slice(
         0,
@@ -489,7 +520,10 @@ export class CatalogOnlineService {
       if (again.status === 'accepted' && again.hold_id === hold.id)
         return { holdId: hold.id, code: r.code as string };
       await this.holds.remove(s.tenantId, hold.id).catch(() => undefined);
-      throw new ConflictException({ code: 'order_closed' });
+      throw new ConflictException({
+        code: 'order_closed',
+        message: 'Pesanan ini sudah diterima, ditolak, atau lewat 24 jam.',
+      });
     }
     return { holdId: hold.id, holdNumber: hold.number, code: r.code as string };
   }
@@ -502,7 +536,10 @@ export class CatalogOnlineService {
                decided_by = ${s.actorId}
          where tenant_id = ${s.tenantId} and id = ${id} and status = 'pending' returning id`)) as unknown as Row[];
       if (done.length === 0)
-        throw new ConflictException({ code: 'order_closed' });
+        throw new ConflictException({
+          code: 'order_closed',
+          message: 'Pesanan ini sudah diterima, ditolak, atau lewat 24 jam.',
+        });
       await recordAudit(tx, s, 'catalog_order_reject', {
         target: { type: 'catalog_order', id },
         details: { reason: input.reason },

@@ -281,6 +281,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Atur profil toko, struk, pajak, dan QRIS toko.',
     'Nama, alamat, telepon, nama pemilik, dan tulisan bawah di Profil toko tercetak di struk.',
   ),
+  '/pengaturan/katalog-online': screen(
+    'Katalog online',
+    'Buka halaman barang toko supaya pembeli memesan lewat WhatsApp.',
+    'Pesanan masuk di Kasir, cocokkan kodenya dengan chat WhatsApp toko sebelum diterima.',
+  ),
   '/pengaturan/pembayaran-online': screen(
     'Pembayaran online',
     'Aktifkan QRIS dan virtual account dari penyedia pembayaran.',

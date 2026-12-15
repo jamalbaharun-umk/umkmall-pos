@@ -9,6 +9,7 @@ import {
   Banknote,
   BookOpen,
   Globe,
+  Store,
   CalendarDays,
   Clock,
   CookingPot,
@@ -141,6 +142,8 @@ export const NAV: NavGroup[] = [
       // UMK-1962: each admin's own void PIN; owners hold every permission, so they always see it.
       // UMK-2020: the store's account at a payment gateway; owner only (Admin lacks payments.manage).
       { to: '/pengaturan/pembayaran-online', label: 'Pembayaran Online', icon: Globe, permission: 'payments.manage' },
+      // G2b (design 88b): the public catalogue page and its WhatsApp number; owner only (pos-api checks the kind).
+      { to: '/pengaturan/katalog-online', label: 'Katalog online', icon: Store, permission: 'payments.manage' },
       // UMK-2041: gateway money that paid no sale, and refused refunds; owner only.
       { to: '/perlu-ditinjau', label: 'Perlu ditinjau', icon: AlertTriangle, permission: 'payments.manage' },
       // UMK-1969: the staff audit log (design 32); owner only (staff.manage is held by no default role but Pemilik).
@@ -164,7 +167,7 @@ export const NAV: NavGroup[] = [
 ]
 
 /** Route ids that render full-screen, without the shell (Lakasir's POS page uses the bare layout too). */
-export const BARE_ROUTES = ['/kasir/', '/kasir/masuk', '/kasir/struk/$id', '/kasir/tiket/$id']
+export const BARE_ROUTES = ['/kasir/', '/kasir/masuk', '/kasir/struk/$id', '/kasir/tiket/$id', '/k/$slug/']
 /**
  * UMK-2124: the only screens of a helper session ("Mode pembantu"), by path, for the root's redirect before anything
  * loads: the sales-only till (`/kasir`), a receipt (`/kasir/struk/<id>`) and its kitchen tickets (`/kasir/tiket/<id>`).

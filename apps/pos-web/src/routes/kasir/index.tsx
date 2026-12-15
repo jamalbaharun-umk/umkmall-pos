@@ -61,6 +61,7 @@ import { keepCredit, keepCredits, keptCredit, localLimitRefusal, queuedKasbonOf 
 import { keepMembers } from './-member-cache'
 import { HoldRow } from './-holds'
 import { holdTapFor, openedNotice } from './-holds-helpers'
+import { CatalogOrdersRow } from './-pesanan-row'
 import { addUnloaded, droppedCount, droppedNotice, linesToKeep, mergeRestored, NO_UNLOADED, readCart, restoreCart, unloadedPart, unloadedText, writeCart, type UnloadedLines } from './-cart'
 import { INGREDIENT_SHORT_TITLE, ingredientShortDescription, overStock, overStockMessage, soldOutMessage, stockLabel, stockState } from './-stock'
 import {
@@ -211,9 +212,11 @@ import { DailyTargetCard } from '../ringkasan/-panels'
 export const Route = createFileRoute('/kasir/')({
   // `?menunggu=daftar` opens the waiting list, `?menunggu=<sale id>` that sale's waiting screen (the shift close links here).
   // `?pembantu=akhiri`: back from the sign-in that ends a handover on a lost device (UMK-2124).
-  validateSearch: (s: Record<string, unknown>): { menunggu?: string; pembantu?: 'akhiri' } => ({
+  // `?pesanan=daftar` opens the catalogue's "Pesanan masuk" (G2b, the Dasbor card links here).
+  validateSearch: (s: Record<string, unknown>): { menunggu?: string; pembantu?: 'akhiri'; pesanan?: 'daftar' } => ({
     menunggu: typeof s.menunggu === 'string' && /^(daftar|[0-9a-f-]{36})$/i.test(s.menunggu) ? s.menunggu : undefined,
     pembantu: s.pembantu === 'akhiri' ? 'akhiri' : undefined,
+    pesanan: s.pesanan === 'daftar' ? 'daftar' : undefined,
   }),
   loader: () => loadCashier(),
   component: CashierPage,
@@ -223,7 +226,7 @@ export const Route = createFileRoute('/kasir/')({
 
 function CashierPage() {
   const { shift, lastClosing, pinRequired, products, productsTotal, categories, taxBps, buyerSourceEnabled, methods, qris, chargeable, onlineUnavailable, banks } = Route.useLoaderData()
-  const { menunggu, pembantu } = Route.useSearch()
+  const { menunggu, pembantu, pesanan } = Route.useSearch()
   const helper = useIsHelper()
   const owner = useIsOwner()
   useEffect(refreshTillCopyOnOpen, []) // off-till-08: keep this device's offline copy of the till current (once)
@@ -232,7 +235,7 @@ function CashierPage() {
   return (
     <>
       {shift ? (
-        <Register products={products} productsTotal={productsTotal} categories={categories} taxBps={taxBps} buyerSourceEnabled={buyerSourceEnabled} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} />
+        <Register products={products} productsTotal={productsTotal} categories={categories} taxBps={taxBps} buyerSourceEnabled={buyerSourceEnabled} methods={methods} qris={qris} chargeable={chargeable} onlineUnavailable={onlineUnavailable} banks={banks} pinRequired={pinRequired} shift={shift} open={menunggu} orders={pesanan === 'daftar'} />
       ) : (
         <OpenShift last={lastClosing} />
       )}
@@ -355,6 +358,7 @@ function Register({
   pinRequired,
   shift,
   open: openWaiting,
+  orders: openOrders,
 }: {
   /** Plan 2026-12-04-001: the first page of what the till sells, how many there are in all, and the categories. */
   products: Product[]
@@ -377,6 +381,8 @@ function Register({
   shift: { id: string; openedAt: string; revenue?: number; openingCash: number; openedAutomatically?: boolean; openingCheckedAt?: string | null }
   /** `?menunggu=` of the URL: `daftar` opens the waiting list, a sale id opens that sale (the shift close links here). */
   open?: string
+  /** `?pesanan=daftar`: open "Pesanan masuk" at once (G2b). */
+  orders?: boolean
 }) {
   const router = useRouter()
   const solo = useSolo()
@@ -1288,6 +1294,7 @@ function Register({
           </div>
           <VoucherRow voucher={voucher} amount={subtotal - lineDiscount} onChange={setVoucher} />
           <HoldRow hasCart={cart.length > 0} disabled={paying} onHold={async () => void (await holdThisCart())} onOpen={openHold} />
+          <CatalogOrdersRow hasCart={cart.length > 0} startOpen={openOrders === true} onOpen={openHold} />
         </dl>
 
         <dl className="space-y-2 rounded-2xl border border-default-primary p-3 text-sm" data-guide="kasir-total">
