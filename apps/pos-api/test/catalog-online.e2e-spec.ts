@@ -3,13 +3,23 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import request from 'supertest';
-import { ORDERS_PER_ADDRESS_HOUR } from '../src/catalog-online/rules';
+import { CatalogOnlineService } from '../src/catalog-online/catalog-online.service';
+import {
+  MAX_PENDING_ORDERS,
+  ORDERS_PER_ADDRESS_HOUR,
+  STORE_ORDERS_HOUR,
+} from '../src/catalog-online/rules';
 import { ADMIN_DATABASE_URL } from './support/env';
 import { createApp, createStore } from './support/fixtures';
 import { createCashier } from './support/staff';
 
 type Auth = { auth: string };
 type Store = Awaited<ReturnType<typeof createStore>>;
+
+const PNG = Buffer.from(
+  '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4b50000000049454e44ae426082',
+  'hex',
+);
 type Page = {
   state: string;
   store: { delivery: boolean };
@@ -145,10 +155,10 @@ describe('catalog online (G2b)', () => {
       delivery: true,
       showOutOfStock: true,
     }).expect(200);
+    // A closed page names nothing of the store (review of PR 333).
     expect(
-      (await http().get(`/public/catalog/${saved.slug}`).expect(200)).body
-        .state,
-    ).toBe('closed');
+      (await http().get(`/public/catalog/${saved.slug}`).expect(200)).body,
+    ).toEqual({ state: 'closed' });
     await order(saved.slug, {
       name: 'Bu Ani',
       delivery: false,
@@ -367,6 +377,130 @@ describe('catalog online (G2b)', () => {
     expect(hold.lines.map((l) => l.productId)).toEqual([s.gula]);
     const gone = await post(s, `/catalog-orders/${b.id}/accept`).expect(409);
     expect(gone.body.code).toBe('order_products_gone');
+  });
+
+  /** Orders written straight to the table: `count` pending ones from other addresses, `ago` minutes old. */
+  async function seedOrders(s: Store, count: number, ago = 1) {
+    await admin`
+      insert into pos.catalog_orders
+        (tenant_id, code, buyer_name, delivery, note, lines, item_count, total, address_hash, created_at, expires_at)
+      select ${s.tenantId}, 'S' || lpad(i::text, 3, '0'), 'Seed', false, '', '[]'::jsonb, 1, 1000,
+             md5(i::text), now() - make_interval(mins => ${ago}), now() + interval '23 hours'
+        from generate_series(1, ${count}) i`;
+  }
+
+  it('counts the caps under one lock, so buyers at once cannot pass them together', async () => {
+    const s = await shop();
+    const { slug } = await open(s);
+    const answers = await Promise.all(
+      Array.from({ length: ORDERS_PER_ADDRESS_HOUR + 5 }, () =>
+        order(slug, {
+          name: 'Pak Budi',
+          delivery: false,
+          lines: [{ productId: s.gula, qty: 1 }],
+        }),
+      ),
+    );
+    expect(answers.filter((r) => r.status === 201)).toHaveLength(
+      ORDERS_PER_ADDRESS_HOUR,
+    );
+    expect(
+      answers
+        .filter((r) => r.status !== 201)
+        .every((r) => r.status === 409 && r.body.code === 'too_many_orders'),
+    ).toBe(true);
+  });
+
+  it('caps a store an hour and pending at once, and the till can reject every pending order', async () => {
+    const line = {
+      name: 'Bu Ani',
+      delivery: false,
+      lines: [{ productId: '', qty: 1 }],
+    };
+    // An hour's worth from many addresses: the next buyer is told the store is busy.
+    const busy = await shop();
+    const a = await open(busy);
+    await seedOrders(busy, STORE_ORDERS_HOUR);
+    const hour = await order(a.slug, {
+      ...line,
+      lines: [{ productId: busy.gula, qty: 1 }],
+    }).expect(409);
+    expect(hour.body.code).toBe('store_busy');
+
+    // Full of pending orders from more than an hour ago: busy too, until the till rejects them all.
+    const full = await shop();
+    const b = await open(full);
+    await seedOrders(full, MAX_PENDING_ORDERS, 90);
+    const pending = await order(b.slug, {
+      ...line,
+      lines: [{ productId: full.gula, qty: 1 }],
+    }).expect(409);
+    expect(pending.body.code).toBe('store_busy');
+
+    await post(full, '/catalog-orders/reject-all', {
+      reason: 'other',
+    }).expect(422);
+    const cashier = await createCashier(app, full, ['sales.create']);
+    const reader = await createCashier(app, full, ['reports.view']);
+    await post(reader, '/catalog-orders/reject-all', {
+      reason: 'no_chat',
+    }).expect(403);
+    // Another store's orders are untouched.
+    const before = await admin<{ n: number }[]>`
+      select count(*)::int as n from pos.catalog_orders where tenant_id = ${busy.tenantId} and status = 'pending'`;
+    const all = await post(cashier, '/catalog-orders/reject-all', {
+      reason: 'no_chat',
+    }).expect(200);
+    expect(all.body).toEqual({ rejected: MAX_PENDING_ORDERS });
+    const after = await admin<{ n: number }[]>`
+      select count(*)::int as n from pos.catalog_orders where tenant_id = ${busy.tenantId} and status = 'pending'`;
+    expect(after[0].n).toBe(before[0].n);
+    const [audit] = await admin<{ details: { count: number } }[]>`
+      select details from pos.audit_log where tenant_id = ${full.tenantId} and event = 'catalog_order_reject'`;
+    expect(audit.details.count).toBe(MAX_PENDING_ORDERS);
+    expect(
+      (await get(cashier, '/catalog-orders/count').expect(200)).body.pending,
+    ).toBe(0);
+    await order(b.slug, {
+      ...line,
+      lines: [{ productId: full.gula, qty: 1 }],
+    }).expect(201);
+    // Nothing left: a second press rejects none and writes no audit row.
+    await post(cashier, '/catalog-orders/reject-all', {
+      reason: 'no_chat',
+    }).expect(200);
+  });
+
+  it("deletes every store's expired orders in the job, and serves photos with a closed policy", async () => {
+    const s = await shop();
+    const t = await shop();
+    const { slug } = await open(s);
+    for (const x of [s, t])
+      await admin`
+        insert into pos.catalog_orders
+          (tenant_id, code, buyer_name, delivery, note, lines, item_count, total, address_hash, created_at, expires_at)
+        values (${x.tenantId}, 'OLD1', 'Lama', false, '', '[]'::jsonb, 1, 1000, 'x',
+                now() - interval '25 hours', now() - interval '1 hour')`;
+    await seedOrders(s, 1);
+    expect(await app.get(CatalogOnlineService).sweep()).toBeGreaterThanOrEqual(
+      2,
+    );
+    const left = await admin<{ code: string }[]>`
+      select code from pos.catalog_orders where tenant_id in (${s.tenantId}, ${t.tenantId})`;
+    expect(left.map((r) => r.code)).toEqual(['S001']);
+
+    await http()
+      .post(`/catalog/products/${s.gula}/images`)
+      .set('Authorization', s.auth)
+      .attach('file', PNG, { filename: 'g.png', contentType: 'image/png' })
+      .expect(201);
+    const img = await http()
+      .get(`/public/catalog/${slug}/products/${s.gula}/image`)
+      .expect(200);
+    expect(img.headers['content-security-policy']).toBe(
+      "default-src 'none'; sandbox",
+    );
+    expect(img.headers['x-content-type-options']).toBe('nosniff');
   });
 
   it('keeps the settings owner-only, the orders behind sales.create, and every id inside its store', async () => {

@@ -132,6 +132,10 @@ function CatalogSettingsScreen() {
             Yang tampil: produk bertanda Siap tampil di Etalase (sekarang {s.readyProducts} produk), dengan nama, foto, harga
             jual dan tanda Habis. Tidak pernah tampil: harga beli, jumlah stok, pelanggan, omzet.
           </p>
+          <Alert variant="info">
+            Yang menjadi publik saat katalog dibuka: nama toko, alamat toko dan nomor WhatsApp di bawah. Siapa pun yang punya alamat
+            katalog bisa melihatnya.
+          </Alert>
           {s.readyProducts === 0 && (
             <Alert variant="warning">Belum ada produk Siap tampil. Tandai produk di Produk, Tampilkan di Etalase.</Alert>
           )}

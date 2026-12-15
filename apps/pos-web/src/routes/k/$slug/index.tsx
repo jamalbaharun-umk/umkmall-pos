@@ -75,7 +75,7 @@ function CatalogScreen() {
       <Frame>
         <section className="flex flex-col gap-2 rounded-[12px] border border-default-primary p-4">
           <h1 className="text-xl font-semibold text-default-primary">
-            {page.state === 'closed' ? page.store.name : 'Katalog tidak ditemukan'}
+            {page.state === 'closed' ? 'Katalog sedang tutup' : 'Katalog tidak ditemukan'}
           </h1>
           <p className="text-default-primary">
             {page.state === 'closed' ? 'Katalog toko ini sedang tidak dibuka.' : 'Periksa lagi alamat katalognya.'}

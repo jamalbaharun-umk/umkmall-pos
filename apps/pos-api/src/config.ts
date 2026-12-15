@@ -217,6 +217,14 @@ const EnvSchema = z
       .min(0)
       .max(3600)
       .default(process.env.NODE_ENV === 'test' ? 0 : 60),
+    // Katalog online (G2b): how often expired catalogue orders (buyer's name and note) are deleted for every store. 0 =
+    // no timer (tests call `sweep`).
+    POS_CATALOG_SWEEP_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(86400)
+      .default(process.env.NODE_ENV === 'test' ? 0 : 3600),
     // Bandingkan tokoku (G3a): how often the job looks for member stores whose ratios are older than 20 hours. 0 = no
     // timer (tests call `refreshDue`).
     POS_BENCHMARK_INTERVAL_SECONDS: z.coerce

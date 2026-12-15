@@ -789,7 +789,10 @@ of the cashier screen.
   Check the code in the chat on the phone that holds the shop's WhatsApp, then press **Kode cocok, masukkan ke
   keranjang**: the order becomes the cart (or a held cart, when another customer is being served). Prices and stock are
   today's when **Bayar** is pressed; a price that changed since the order is named on the card. **Tolak** asks for a
-  reason. Orders without a chat disappear after 24 hours, and both answers are in **Log aktivitas**.
+  reason, and **Tolak semua (N)** rejects every waiting order at once when strangers fill the list. Orders without a
+  chat disappear after 24 hours, and both answers are in **Log aktivitas**.
+- What becomes public: the shop's name, address and WhatsApp number (the settings page says so). A closed catalogue
+  names nothing. One network may send 5 orders an hour, a shop takes 60 an hour and at most 100 waiting.
 
 ### 15. Sales history, void and refund
 

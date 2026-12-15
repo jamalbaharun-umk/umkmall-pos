@@ -28,13 +28,16 @@ import {
   ListQuery,
   OrderInput,
   PublicQuery,
+  RejectAllInput,
   RejectInput,
   SettingsInput,
   Slug,
 } from './catalog-online.service';
 
-/** Page reads (list and photos) per network address a minute. */
+/** Page reads per network address a minute. */
 const PUBLIC_READS_PER_MINUTE = 240;
+/** Photo reads per network address a minute: a page of 50 products asks for 50 at once. */
+const PUBLIC_IMAGES_PER_MINUTE = 1200;
 
 function slugOf(raw: string): string {
   const r = Slug.safeParse(raw);
@@ -49,11 +52,12 @@ function slugOf(raw: string): string {
 @Controller('public/catalog')
 export class PublicCatalogController {
   private readonly reads = new WindowLimiter(PUBLIC_READS_PER_MINUTE, 60_000);
+  private readonly images = new WindowLimiter(PUBLIC_IMAGES_PER_MINUTE, 60_000);
 
   constructor(private readonly service: CatalogOnlineService) {}
 
-  private limit(req: Request) {
-    if (this.reads.hit(addressKey(req.ip ?? 'unknown'))) return;
+  private limit(req: Request, limiter = this.reads) {
+    if (limiter.hit(addressKey(req.ip ?? 'unknown'))) return;
     throw new HttpException(
       {
         message: 'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
@@ -78,12 +82,13 @@ export class PublicCatalogController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    this.limit(req);
+    this.limit(req, this.images);
     const image = await this.service.image(slugOf(slug), parseId(id));
     res
       .set({
         'Content-Type': image.contentType,
         'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
         'Cache-Control': 'public, max-age=300',
       })
       .send(image.body);
@@ -134,6 +139,13 @@ export class CatalogOnlineController {
   @Get('catalog-orders/count')
   count(@CurrentSession() s: PosSession) {
     return this.service.count(s.tenantId);
+  }
+
+  @RequirePermission('sales.create')
+  @Post('catalog-orders/reject-all')
+  @HttpCode(200)
+  rejectAll(@CurrentSession() s: PosSession, @Body() body: unknown) {
+    return this.service.rejectAll(s, parseBody(RejectAllInput, body));
   }
 
   @RequirePermission('sales.create')
