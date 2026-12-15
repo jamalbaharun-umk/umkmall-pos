@@ -560,6 +560,8 @@ describe('repo guards', () => {
       path.join('reports', 'export', 'visuals.service.ts'),
       // Kesehatan usaha (plan 2026-12-08-001): receipts only.
       path.join('business-health', 'business-health.service.ts'),
+      // Usulan asisten (G2a): receipts only.
+      path.join('proposals', 'proposals.service.ts'),
     ]) {
       const text = files.find((x) => x.f === f)!.text;
       expect(text).toContain('FINAL_SALE_STATUSES');
@@ -591,6 +593,8 @@ describe('repo guards', () => {
       path.join('payments-client', 'payment-sync.service.ts'),
       // One sale by id, of any status: the payment screen of a sale that still waits.
       path.join('payments-client', 'sale-payment.service.ts'),
+      // Usulan asisten (G2a): visit days of win-back customers, receipts only (`FINAL_SALE_STATUSES`).
+      path.join('proposals', 'proposals.service.ts'),
       // The dashboard widgets (UMK-1972): every aggregate filters `status in FINAL_SALE_STATUSES`.
       path.join('reports', 'dashboard-widgets.service.ts'),
       // The report charts and the sales and expenses trend: receipts only (`FINAL_LIST` from FINAL_SALE_STATUSES).
