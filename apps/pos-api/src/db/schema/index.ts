@@ -29,3 +29,4 @@ export * from './assistant';
 export * from './restaurant';
 export * from './kitchen';
 export * from './oauth';
+export * from './proposals';

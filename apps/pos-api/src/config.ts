@@ -209,6 +209,14 @@ const EnvSchema = z
       .min(0)
       .max(3600)
       .default(process.env.NODE_ENV === 'test' ? 0 : 300),
+    // Usulan asisten (G2a): how often a price set for "besok pagi" is checked and applied. 0 = no timer (tests call
+    // `applyDue`).
+    POS_PRICE_CHANGE_INTERVAL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3600)
+      .default(process.env.NODE_ENV === 'test' ? 0 : 60),
     // Buying credits (plan 2026-12-11-006, A4): payment-api's method the bill is made with. `fake_qris` is the local
     // fake gateway and is refused unless NODE_ENV is explicitly development or test.
     AI_CREDIT_PAYMENT_METHOD: z
