@@ -14,10 +14,10 @@ describe('bandingkan words', () => {
   it('says where the store sits, with the others counted', () => {
     const v = row({})
     expect(v.place).toBe(32)
-    expect(v.sentence).toBe('Dari 22 toko lain, 15 untungnya lebih besar.')
+    expect(v.sentence).toBe('Dari 22 toko lain, sekitar 15 untungnya lebih besar.')
     expect(v.text).toBe('Untung 11% dari harga jual, separuh toko sejenis di atas 14%.')
     expect(row({ place: 50, below: 11, above: 11 }).sentence).toBe(
-      'Mirip toko sejenis: 11 dari 22 toko lain untungnya lebih kecil.',
+      'Mirip toko sejenis: sekitar 11 dari 22 toko lain untungnya lebih kecil.',
     )
     expect(row({ mine: null }).sentence).toBe('Belum cukup data untuk dibandingkan.')
   })
@@ -25,7 +25,7 @@ describe('bandingkan words', () => {
   it('turns the stock bar around: fewer days is faster', () => {
     const v = rowView({ key: 'stockDays', mine: 26, median: 17, peers: 22, below: 6, above: 16, place: 27 })
     expect(v.place).toBe(73)
-    expect(v.sentence).toBe('Dari 22 toko lain, 16 stoknya lebih lambat habis terjual.')
+    expect(v.sentence).toBe('Dari 22 toko lain, sekitar 16 stoknya lebih lambat habis terjual.')
     expect(v.text).toBe('Stok di sini habis terjual tiap 26 hari, toko sejenis di tengah tiap 17 hari.')
   })
 

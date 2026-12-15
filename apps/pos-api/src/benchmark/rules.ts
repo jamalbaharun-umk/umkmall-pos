@@ -47,6 +47,22 @@ export function position(mine: number, others: readonly number[]) {
   return { below, above, place };
 }
 
+/**
+ * The position as shown: the place to the nearest 10 and the counts below and above to the nearest tenth of the
+ * others, so the figures barely move when one store joins or leaves (hard to read off them).
+ */
+export function roundedPosition(mine: number, others: readonly number[]) {
+  const p = position(mine, others);
+  const total = others.length;
+  const tenth = (k: number) =>
+    total === 0 ? 0 : Math.round((Math.round((k * 10) / total) * total) / 10);
+  return {
+    below: tenth(p.below),
+    above: tenth(p.above),
+    place: Math.round(p.place / 10) * 10,
+  };
+}
+
 /** The first hour of the busiest 2-hour window, from sales counted per hour (24 numbers); null without sales. */
 export function peakWindow(perHour: readonly number[]): number | null {
   let best: number | null = null;

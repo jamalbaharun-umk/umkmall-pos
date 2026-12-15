@@ -22,7 +22,7 @@ import {
   normaliseRegion,
   peakWindow,
   periods,
-  position,
+  roundedPosition,
   RECORDED_DAYS,
   SNAPSHOT_MAX_AGE_HOURS,
 } from './rules';
@@ -109,8 +109,11 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
     return n(r?.days);
   }
 
-  /** How many comparing stores of this type each level of a region holds; a count below the minimum is hidden. */
-  private async cellCounts(type: string, region: Member) {
+  /**
+   * How many OTHER comparing stores of this type each level of a region holds (the asking store left out). One owner
+   * account holds one store (`tenants.user_id` is unique), so stores and owners count the same.
+   */
+  private async cellCounts(type: string, region: Member, tenantId: string) {
     const [r] = await this.rows(sql`
       select count(*) filter (where m.province = ${region.province} and m.city = ${region.city}
                                 and m.district = ${region.district})::int as district,
@@ -118,7 +121,7 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
              count(*) filter (where m.province = ${region.province})::int as province
         from pos.benchmark_snapshots s
         join pos.benchmark_members m on m.tenant_id = s.tenant_id
-       where s.business_type = ${type}`);
+       where s.business_type = ${type} and s.tenant_id <> ${tenantId}`);
     return {
       district: n(r.district),
       city: n(r.city),
@@ -139,8 +142,8 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
     const type = await this.businessType(tenantId);
     if (!type) return { businessType: null, level: null, count: null };
     const region = this.regionOf(raw);
-    const counts = await this.cellCounts(type, region);
-    const level = LEVELS.find((l) => counts[l] >= BENCHMARK_MIN_STORES - 1);
+    const counts = await this.cellCounts(type, region, tenantId);
+    const level = LEVELS.find((l) => counts[l] >= BENCHMARK_MIN_STORES);
     return {
       businessType: type,
       level: level ?? null,
@@ -172,10 +175,19 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
         state: 'young' as const,
         daysLeft: RECORDED_DAYS - days,
       };
-    const [own] = await this.rows(sql`
-      select * from pos.benchmark_snapshots where tenant_id = ${tenantId}`);
+    const snapshot = () =>
+      this.rows(
+        sql`select * from pos.benchmark_snapshots where tenant_id = ${tenantId}`,
+      );
+    let [own] = await snapshot();
+    // The owner changed the business type in Profil toko: compare with the new kind now, not after the night's run.
+    if (own && type && own.business_type !== type) {
+      await this.refresh(tenantId);
+      [own] = await snapshot();
+    }
     if (!own || !type) return { ...base, state: 'waiting' as const };
-    const counts = await this.cellCounts(own.business_type as string, member);
+    const counts = await this.cellCounts(type, member, tenantId);
+    // At least BENCHMARK_MIN_STORES other stores, so one store joining or leaving moves the figures little.
     const level = LEVELS.find((l) => counts[l] >= BENCHMARK_MIN_STORES);
     if (!level)
       return {
@@ -193,7 +205,7 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
       const values = others
         .map((o) => orNull(o[COLUMN[key]]))
         .filter((v): v is number => v !== null);
-      if (mine === null || values.length < BENCHMARK_MIN_STORES - 1)
+      if (mine === null || values.length < BENCHMARK_MIN_STORES)
         return {
           key,
           mine,
@@ -203,7 +215,7 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
           above: null,
           place: null,
         };
-      const p = position(mine, values);
+      const p = roundedPosition(mine, values);
       return {
         key,
         mine,
@@ -220,12 +232,12 @@ export class BenchmarkService implements OnModuleInit, OnModuleDestroy {
       ...base,
       state: 'ready' as const,
       level,
-      stores: counts[level],
+      stores: counts[level] + 1,
       monthTo: own.month_to as string,
       metrics,
       peak: {
         mine: orNull(own.peak_hour),
-        nearby: peaks.length >= BENCHMARK_MIN_STORES - 1 ? mode(peaks) : null,
+        nearby: peaks.length >= BENCHMARK_MIN_STORES ? mode(peaks) : null,
       },
     };
   }

@@ -123,10 +123,10 @@ export function rowView(m: MetricRow): RowView {
   const faster = w.higherIsFaster ? m.below : m.above
   const sentence =
     place >= 40 && place <= 60
-      ? `Mirip toko sejenis: ${slower} dari ${m.peers} toko lain ${w.fewer}.`
+      ? `Mirip toko sejenis: sekitar ${slower} dari ${m.peers} toko lain ${w.fewer}.`
       : place > 60
-        ? `Dari ${m.peers} toko lain, ${slower} ${w.fewer}.`
-        : `Dari ${m.peers} toko lain, ${faster} ${w.more}.`
+        ? `Dari ${m.peers} toko lain, sekitar ${slower} ${w.fewer}.`
+        : `Dari ${m.peers} toko lain, sekitar ${faster} ${w.more}.`
   const half = m.median
   const text = {
     growthPct: `Penjualan ${signed(m.mine)}${half === null ? '' : `, separuh toko sejenis ${half >= m.mine ? 'di atas' : 'di bawah'} ${half}%`}.`,

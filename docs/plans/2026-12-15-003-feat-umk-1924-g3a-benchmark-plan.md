@@ -51,3 +51,15 @@ a confirm. Loading and error states from the route.
 Design 85's "Harga rata-rata per kategori" and "Laku di sekitar" cards: categories and product names are free text
 per store, so an honest average needs a shared product catalogue first. Dashboard notice of new results. G3b brand
 insight stays gated.
+
+## Review follow-ups (PR 328 review)
+
+- **Owners, not stores:** `tenants.user_id` is unique, so one owner account holds one store and the count of stores is
+  the count of owners; no change needed.
+- **Join and leave differencing:** a cell needs at least 10 OTHER stores (the asking store left out), and the shown
+  position is rounded (`roundedPosition`: place to the nearest 10, counts below and above to the nearest tenth of the
+  others). Screens say "sekitar"; the promise list says the position is rounded.
+- **Business type changed:** the status read recomputes the store's figures at once when the snapshot's type differs
+  from Profil toko.
+- [test] `rules.spec.ts` rounding; `benchmark.e2e-spec.ts`: 9 others stay thin, 10 show; a changed type recomputes.
+  Both proven by revert-red.

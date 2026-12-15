@@ -44,3 +44,9 @@ guide entry. README row and step 20c.
 - [cmd] pos-web `tsc`, `vite build`, `vitest`; pos-api `tsc`, eslint, guards and purge specs.
 - [qa] Mac browser: open as owner, tick documents, download the PDF, try flat, effective and syariah; a cashier does
   not see the entry.
+
+## Review follow-ups (PR 329 money review)
+
+- Amounts below Rp100.000 (`MIN_AMOUNT`) give no estimate, so the last instalment can never be negative; amounts
+  stop at Rp10 miliar (`MAX_RUPIAH`) so every product stays a safe integer; the flat rate is used in basis points.
+- [test] `-calc.test.ts`: every term, small amounts and rates 0 to 50 give a positive last instalment that adds up.

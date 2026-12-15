@@ -33,7 +33,8 @@ function BenchmarkPage() {
 
 const PROMISES = [
   'Hanya rasio dan posisi, tidak pernah omzet dalam rupiah.',
-  'Paling sedikit 10 toko dalam satu hitungan. Kalau kurang, wilayah naik ke kota, lalu provinsi.',
+  'Paling sedikit 10 toko lain dalam satu hitungan. Kalau kurang, wilayah naik ke kota, lalu provinsi.',
+  'Posisi dibulatkan, jadi satu toko yang ikut atau berhenti sulit ditebak dari angkanya.',
   'Tanpa data pelanggan, tanpa lokasi lebih kecil dari kecamatan.',
   'Tidak dibagikan ke kantor pajak atau minimarket.',
   'Tidak dijual atau diberikan ke brand, distributor atau lembaga pinjaman. Program brand nanti minta izin terpisah.',

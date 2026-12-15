@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveCost, effectiveOfFlat, estimate, flatCost, instalments, parseRate, parseRupiah, shareWords } from './-calc'
+import {
+  effectiveCost,
+  effectiveOfFlat,
+  estimate,
+  flatCost,
+  instalments,
+  MAX_RUPIAH,
+  MIN_AMOUNT,
+  parseRate,
+  parseRupiah,
+  shareWords,
+  TERMS,
+} from './-calc'
 
 describe('hitung cicilan', () => {
   it('reads rates and rupiah as typed', () => {
@@ -52,5 +64,20 @@ describe('hitung cicilan', () => {
       'lebih dari sepertiga',
       'separuh atau lebih',
     ])
+  })
+
+  it('keeps every instalment positive and every product a safe integer (PR 329 review)', () => {
+    expect(parseRupiah('9'.repeat(20))).toBe(MAX_RUPIAH)
+    expect(Number.isSafeInteger(MAX_RUPIAH * 5000 * 24)).toBe(true)
+    // 6,55% flat: the rate in basis points, so no float drift.
+    expect(flatCost(10_000_000, 6.55, 12)).toBe(655_000)
+    expect(estimate({ kind: 'syariah', amount: MIN_AMOUNT - 1, months: 24, margin: 1 })).toBeNull()
+    for (const months of TERMS)
+      for (const amount of [MIN_AMOUNT, MIN_AMOUNT + 1, 123_456, 999_999])
+        for (const rate of [0, 0.01, 6, 50]) {
+          const e = estimate({ kind: 'konvensional', amount, months, rate, rateKind: 'flat' })!
+          expect(e.last).toBeGreaterThan(0)
+          expect(e.base * (months - 1) + e.last).toBe(e.total)
+        }
   })
 })
