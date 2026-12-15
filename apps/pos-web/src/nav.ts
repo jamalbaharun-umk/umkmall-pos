@@ -84,6 +84,8 @@ export const NAV: NavGroup[] = [
     label: 'Inventori',
     items: [
       { to: '/pembelian', label: 'Pembelian', icon: PackagePlus, permission: 'purchasing.manage' },
+      // G1a (design 83): what to buy per supplier, sent by WhatsApp as a draft purchase.
+      { to: '/belanja', label: 'Daftar belanja', icon: ShoppingCart, permission: 'purchasing.manage' },
       { to: '/stok-opname', label: 'Hitung stok', icon: Database, permission: 'purchasing.manage' },
       { to: '/catalog/products', label: 'Produk', icon: Archive },
       // UMK-2125 (design 43): the cost of one portion from its recipe.

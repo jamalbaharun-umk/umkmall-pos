@@ -32,6 +32,7 @@ import { ExpensesModule } from './expenses/expenses.controller';
 import { PurgeModule } from './purge/purge.controller';
 import { SummariesModule } from './summaries/summaries.controller';
 import { InsightsModule } from './insights/insights.controller';
+import { RestockModule } from './restock/restock.controller';
 import { BuyerSourcesModule } from './buyer-sources/buyer-sources.controller';
 import { RestaurantModule } from './restaurant/restaurant.controller';
 import { KitchenModule } from './kitchen/kitchen.controller';
@@ -79,6 +80,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     StoreModule,
     SummariesModule,
     InsightsModule,
+    RestockModule,
     BuyerSourcesModule,
     RestaurantModule,
     KitchenModule,
