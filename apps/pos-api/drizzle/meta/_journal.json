@@ -722,6 +722,13 @@
       "when": 1797347667015,
       "tag": "0102_usulan_asisten",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797350498210,
+      "tag": "0103_bandingkan_tokoku",
+      "breakpoints": true
     }
   ]
 }

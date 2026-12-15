@@ -560,8 +560,9 @@ describe('repo guards', () => {
       path.join('reports', 'export', 'visuals.service.ts'),
       // Kesehatan usaha (plan 2026-12-08-001): receipts only.
       path.join('business-health', 'business-health.service.ts'),
-      // Usulan asisten (G2a): receipts only.
+      // Usulan asisten (G2a) and Bandingkan tokoku (G3a): receipts only.
       path.join('proposals', 'proposals.service.ts'),
+      path.join('benchmark', 'benchmark.service.ts'),
     ]) {
       const text = files.find((x) => x.f === f)!.text;
       expect(text).toContain('FINAL_SALE_STATUSES');
@@ -580,6 +581,8 @@ describe('repo guards', () => {
       path.join('analytics', 'analytics.ts'),
       // Asisten otomatis facts (A5): net sales by FINAL_SALE_STATUSES, top products of completed sales.
       path.join('assistant', 'auto', 'facts.ts'),
+      // Bandingkan tokoku (G3a): first sale, QRIS share and busy hours of receipts (`FINAL_SALE_STATUSES`).
+      path.join('benchmark', 'benchmark.service.ts'),
       // Kesehatan usaha: receipts only (`FINAL_SALE_STATUSES`).
       path.join('business-health', 'business-health.service.ts'),
       // V3-08 omzet per asal pembeli: completed sales only (`status = 'completed'`, voided sales left out).

@@ -16,6 +16,7 @@ import { Route as AsistenIndexRouteImport } from './routes/asisten/index'
 import { Route as AsistenChatRouteImport } from './routes/asisten/chat'
 import { Route as AsistenKuotaRouteImport } from './routes/asisten/kuota'
 import { Route as AsistenOtomatisRouteImport } from './routes/asisten/otomatis'
+import { Route as BandingkanIndexRouteImport } from './routes/bandingkan/index'
 import { Route as BelanjaIndexRouteImport } from './routes/belanja/index'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogCategoriesRouteImport } from './routes/catalog/categories'
@@ -144,6 +145,11 @@ const AsistenKuotaRoute = AsistenKuotaRouteImport.update({
 const AsistenOtomatisRoute = AsistenOtomatisRouteImport.update({
   id: '/asisten/otomatis',
   path: '/asisten/otomatis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BandingkanIndexRoute = BandingkanIndexRouteImport.update({
+  id: '/bandingkan/',
+  path: '/bandingkan/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BelanjaIndexRoute = BelanjaIndexRouteImport.update({
@@ -679,6 +685,7 @@ export interface FileRoutesByFullPath {
   '/stok-opname/$id': typeof StokOpnameIdRoute
   '/stok-opname/baru': typeof StokOpnameBaruRoute
   '/asisten/': typeof AsistenIndexRoute
+  '/bandingkan/': typeof BandingkanIndexRoute
   '/belanja/': typeof BelanjaIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/hubungkan/': typeof HubungkanIndexRoute
@@ -782,6 +789,7 @@ export interface FileRoutesByTo {
   '/stok-opname/$id': typeof StokOpnameIdRoute
   '/stok-opname/baru': typeof StokOpnameBaruRoute
   '/asisten': typeof AsistenIndexRoute
+  '/bandingkan': typeof BandingkanIndexRoute
   '/belanja': typeof BelanjaIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/hubungkan': typeof HubungkanIndexRoute
@@ -886,6 +894,7 @@ export interface FileRoutesById {
   '/stok-opname/$id': typeof StokOpnameIdRoute
   '/stok-opname/baru': typeof StokOpnameBaruRoute
   '/asisten/': typeof AsistenIndexRoute
+  '/bandingkan/': typeof BandingkanIndexRoute
   '/belanja/': typeof BelanjaIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/hubungkan/': typeof HubungkanIndexRoute
@@ -991,6 +1000,7 @@ export interface FileRouteTypes {
     | '/stok-opname/$id'
     | '/stok-opname/baru'
     | '/asisten/'
+    | '/bandingkan/'
     | '/belanja/'
     | '/catalog/'
     | '/hubungkan/'
@@ -1094,6 +1104,7 @@ export interface FileRouteTypes {
     | '/stok-opname/$id'
     | '/stok-opname/baru'
     | '/asisten'
+    | '/bandingkan'
     | '/belanja'
     | '/catalog'
     | '/hubungkan'
@@ -1197,6 +1208,7 @@ export interface FileRouteTypes {
     | '/stok-opname/$id'
     | '/stok-opname/baru'
     | '/asisten/'
+    | '/bandingkan/'
     | '/belanja/'
     | '/catalog/'
     | '/hubungkan/'
@@ -1301,6 +1313,7 @@ export interface RootRouteChildren {
   StokOpnameIdRoute: typeof StokOpnameIdRoute
   StokOpnameBaruRoute: typeof StokOpnameBaruRoute
   AsistenIndexRoute: typeof AsistenIndexRoute
+  BandingkanIndexRoute: typeof BandingkanIndexRoute
   BelanjaIndexRoute: typeof BelanjaIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   HubungkanIndexRoute: typeof HubungkanIndexRoute
@@ -1398,6 +1411,13 @@ declare module '@tanstack/react-router' {
       path: '/asisten/otomatis'
       fullPath: '/asisten/otomatis'
       preLoaderRoute: typeof AsistenOtomatisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bandingkan/': {
+      id: '/bandingkan/'
+      path: '/bandingkan'
+      fullPath: '/bandingkan/'
+      preLoaderRoute: typeof BandingkanIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/belanja/': {
@@ -2117,6 +2137,7 @@ const rootRouteChildren: RootRouteChildren = {
   StokOpnameIdRoute: StokOpnameIdRoute,
   StokOpnameBaruRoute: StokOpnameBaruRoute,
   AsistenIndexRoute: AsistenIndexRoute,
+  BandingkanIndexRoute: BandingkanIndexRoute,
   BelanjaIndexRoute: BelanjaIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   HubungkanIndexRoute: HubungkanIndexRoute,

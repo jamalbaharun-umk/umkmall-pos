@@ -64,6 +64,9 @@ export const AUDIT_EVENTS = {
   // Plan 2026-12-13-001: the owner connected an AI app (Claude, Codex...) through OAuth, or cut one off.
   agent_app_connect: 'access',
   agent_app_revoke: 'access',
+  // G3a (plan 2026-12-15-003): the owner joined or left "Bandingkan tokoku" (the store's ratios shared, no name).
+  benchmark_join: 'access',
+  benchmark_leave: 'access',
   // What UMKMall's agent did ("Asisten UMKMall" in Log aktivitas): a sale, goods received, a new product, a kasbon
   // instalment. Written in the action's own transaction when the session is an agent's.
   agent_sale: 'agent',

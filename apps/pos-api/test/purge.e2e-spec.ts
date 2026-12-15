@@ -484,6 +484,11 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       values (${s.tenantId}, 'kasbon', ${member.body.id}, ${s.userId})`;
     await admin`insert into pos.price_changes (tenant_id, product_id, old_price, new_price, effective_at, created_by)
       values (${s.tenantId}, ${productId}, 10000, 11000, now() + interval '1 day', ${s.userId})`;
+    // G3a (plan 2026-12-15-003): Bandingkan tokoku membership and the store's nightly ratios.
+    await admin`insert into pos.benchmark_members (tenant_id, province, city, district, joined_by)
+      values (${s.tenantId}, 'jawa tengah', 'kota semarang', 'tembalang', ${s.userId})`;
+    await admin`insert into pos.benchmark_snapshots (tenant_id, business_type, computed_at, month_to, margin_pct)
+      values (${s.tenantId}, 'retail', now(), '2026-11-01', 12)`;
     // Plan 2026-12-13-001: an AI app connected over MCP, its pending code and its refresh token.
     const [grant] = await admin<{ id: string }[]>`
       insert into pos.oauth_grants (tenant_id, actor_id, client_id, client_name, client_host, scopes)

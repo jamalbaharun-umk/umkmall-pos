@@ -317,6 +317,7 @@ built.
 | **Omzet per asal pembeli** | See whether WhatsApp or TikTok actually sells | 💡 Feed UMKMall's marketing advice |
 | **Hasil promosi**: before and during a voucher | "Did the year-end promo pay for its discount?" shown as sales up or down and discount given | ✅ POS tools `goal_outcome`, `voucher_report` |
 | **Kesehatan usaha**: seven health measures with written limits, a dashboard card, CSV and a PDF for the bank | "Is my shop healthy?" in everyday words: Sehat, Perlu perhatian or Perlu diperbaiki for late kasbon (bank's 90-day rule), old stock, profit after shop costs, profit per Rp100, sales trend, recording days and cost prices, plus monthly charts, profit per product, stock and kasbon. The owner downloads **Rapor usaha**, a PDF/A report in SAK EMKM order with the figures attached as JSON and CSV, to take to a bank or cooperative. Never a credit score | ✅ POS tools `business_health` and `business_health_pdf` (the file goes to the owner, never to a lender by itself) |
+| **Bandingkan tokoku** (opt-in, owner) | Where the shop sits among at least 10 shops of the same kind in its kecamatan (else its city, else its province): sales growth over 3 months, profit from selling, average basket (own figure only), how fast stock sells and the QRIS share, plus the busy hours nearby. Ratios and positions only, never another shop's rupiah or name; needs 3 months of sales; recomputed every night; **Berhenti ikut** deletes the shop's figures | 💡 Not an agent tool yet; never shared with brands, distributors or lenders |
 | **Laporan produk** by category, **Tidak laku 30 hari** | Find the cooking oil that has sat for a month and the money stuck in it | ✅ POS tool `promo_candidates` leaves out empty stock and losses |
 | **Tampilkan di Etalase** per product or in bulk | Choose what buyers may see online; cost and stock are never shown | 💡 The Etalase itself and its feed are not built yet |
 | Business alerts, promo candidates and profile for the assistant | The assistant can say "three things need attention today" | ✅ POS tools `business_alerts`, `promo_candidates`, `business_context` |
@@ -874,6 +875,19 @@ The last customer leaves. Now the question every owner asks: *where did the mone
   when the owner asks, makes the PDF through `business_health_pdf` and hands the file to the owner.
 
 <img src="docs/screenshots/v4/kesehatan-usaha.png" alt="Kesehatan usaha with Unduh CSV and Unduh PDF untuk bank" width="70%" /> <img src="docs/screenshots/v4/kesehatan-usaha-hp.png" alt="Kesehatan usaha on a phone" width="22%" />
+
+### 20b. Bandingkan tokoku
+
+> Bu Ani wonders whether her 11% profit is normal for a warung in Tembalang.
+
+- **Laporan, Bandingkan tokoku**: the owner reads what is shared and what never is, picks the province, types the
+  city and kecamatan, and presses **Bandingkan tokoku**. Staff with report access can read the results; only the owner
+  joins or leaves.
+- The first results come the next morning, once the shop has 3 months of sales and at least 10 shops of the same kind
+  compare in the kecamatan (else the city, else the province). Each measure is a sentence ("Dari 22 toko lain, 15
+  untungnya lebih besar"), a dot on a bar and the shop's own figure, with a link to **Usulan asisten** or **Daftar
+  belanja** where it helps.
+- **Berhenti ikut** removes the shop from the comparison and deletes its figures at once.
 
 ## 📆 Chapter 5 · The weeks after
 
