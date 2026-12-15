@@ -11,8 +11,10 @@ import {
   changePrice,
   createWinbackVoucher,
   dismissProposal,
+  dropWinbackVoucher,
   loadProposals,
   type PriceChange,
+  raiseWinbackVoucher,
   recordOutreach,
   saveTarget,
   undoPrice,
@@ -67,6 +69,9 @@ function ProposalsPage() {
     })
   const checked = new Date(data.checkedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
   const ownerView = data.priceTargetPercent !== null
+  const canPrice = useCan('catalog.manage')
+  const router = useRouter()
+  const [editTarget, setEditTarget] = useState(false)
 
   return (
     <Page crumbs={[{ label: 'Usulan asisten' }]} title="Usulan asisten">
@@ -77,6 +82,17 @@ function ProposalsPage() {
         Diperiksa pukul {checked}.{' '}
         {ownerView ? 'Yang mengurus kasbon hanya melihat kartu Kasbon.' : 'Anda melihat kartu Kasbon saja.'}
       </p>
+      {ownerView && canPrice && (
+        <div className="flex flex-wrap items-center gap-x-2 text-sm text-default-secondary">
+          <span>Target untung toko {data.priceTargetPercent}% dari harga jual.</span>
+          <Button type="text" color="primary" width="auto" onClick={() => setEditTarget(true)}>
+            Ubah target
+          </Button>
+        </div>
+      )}
+      {editTarget && (
+        <TargetDialog target={data.priceTargetPercent ?? 10} onClose={() => setEditTarget(false)} onSaved={() => void router.invalidate()} />
+      )}
       {ownerView && (
         <div role="group" aria-label="Jenis usulan" className="flex flex-wrap gap-2">
           {TABS.map((t) => (
@@ -420,6 +436,8 @@ function WinbackCard({ customers, store, dismiss }: { customers: WinbackCustomer
   const [body, setBody] = useState(() => winbackBody(store))
   const [withVoucher, setWithVoucher] = useState(false)
   const [voucher, setVoucher] = useState<string | null>(null)
+  /** The voucher this card made, so preparing again reuses it instead of making a second code. */
+  const [made, setMade] = useState<{ id: string; kuota: number; sentence: string } | null>(null)
   const [preparing, setPreparing] = useState(false)
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const { shown, pager } = usePeoplePage(customers)
@@ -430,7 +448,23 @@ function WinbackCard({ customers, store, dismiss }: { customers: WinbackCustomer
   async function prepare() {
     setPreparing(true)
     let sentence: string | null = null
-    if (withVoucher) {
+    if (withVoucher && made) {
+      // Prepared before on this screen: keep the same code, and raise its quota when more people are chosen now.
+      if (chosen.length > made.kuota) {
+        const r = await raiseWinbackVoucher({ data: { id: made.id, kuota: chosen.length } }).catch(() => ({
+          ok: false as const,
+          error: '',
+          status: 0,
+        }))
+        if (!r.ok) {
+          setPreparing(false)
+          await act(async () => r, '', 'mengubah kuota voucher')
+          return
+        }
+        setMade({ ...made, kuota: chosen.length })
+      }
+      sentence = made.sentence
+    } else if (withVoucher) {
       const v = winbackVoucher(new Date(), chosen.length)
       // A code already taken today gets a letter: MAMPIR1512, MAMPIR1512B, MAMPIR1512C.
       for (const suffix of ['', 'B', 'C']) {
@@ -438,6 +472,8 @@ function WinbackCard({ customers, store, dismiss }: { customers: WinbackCustomer
         const r = await createWinbackVoucher({ data: { ...v.body, code } }).catch(() => ({ ok: false as const, error: '', status: 0 }))
         if (r.ok) {
           sentence = voucherSentence(code, WINBACK_VOUCHER_AMOUNT, v.until)
+          const id = (r.data as { id?: unknown }).id
+          if (typeof id === 'string') setMade({ id, kuota: chosen.length, sentence })
           break
         }
         if (r.status !== 409) {
@@ -452,6 +488,10 @@ function WinbackCard({ customers, store, dismiss }: { customers: WinbackCustomer
         return
       }
       notifySuccess('Voucher potongan dibuat')
+    } else if (made) {
+      // The box was unticked after a voucher was made here: take that unused voucher away again.
+      const r = await dropWinbackVoucher({ data: made.id }).catch(() => null)
+      if (r?.ok) setMade(null)
     }
     setVoucher(sentence)
     setPreparing(false)

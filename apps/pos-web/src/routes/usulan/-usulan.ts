@@ -35,12 +35,15 @@ export type Proposals = {
 export const TABS = ['Semua', 'Harga', 'Pelanggan lama', 'Kasbon', 'Belanja'] as const
 export type Tab = (typeof TABS)[number]
 
-/** How many cards each tab holds: every price card counts, the other kinds are one card each. */
+/**
+ * How many things each tab asks about, as its cards say them: price cards, customers to win back, kasbon customers,
+ * products to buy (Mac QA G2a finding 3: "Kasbon (1)" above "4 kasbon lewat jatuh tempo" read as a mismatch).
+ */
 export function tabCounts(p: Proposals, gone: ReadonlySet<string>): Record<Tab, number> {
   const price = p.price.filter((c) => !gone.has(`price/${c.key}`)).length
-  const winback = p.winback && !gone.has('winback/list') ? 1 : 0
-  const kasbon = p.kasbon && !gone.has('kasbon/list') ? 1 : 0
-  const restock = p.restock && !gone.has('restock/list') ? 1 : 0
+  const winback = p.winback && !gone.has('winback/list') ? p.winback.customers.length : 0
+  const kasbon = p.kasbon && !gone.has('kasbon/list') ? p.kasbon.customers.length : 0
+  const restock = p.restock && !gone.has('restock/list') ? p.restock.products : 0
   return {
     Semua: price + winback + kasbon + restock,
     Harga: price,
