@@ -11,7 +11,7 @@ import type { Sent } from './-wa'
 export type CatalogProduct = { id: string; name: string; price: number; categoryId: string | null; out: boolean; hasImage: boolean }
 export type CatalogPage =
   | { state: 'missing' }
-  | { state: 'closed'; store: { name: string } }
+  | { state: 'closed' }
   | {
       state: 'open'
       store: { name: string; address: string; delivery: boolean; waPhone: string }

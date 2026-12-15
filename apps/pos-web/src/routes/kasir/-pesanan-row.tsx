@@ -6,7 +6,7 @@ import { ErrorText } from '@/components/pos-page'
 import { notifySuccess, showError } from '@/lib/feedback'
 import { rupiah } from '@/lib/rupiah'
 import { phoneText } from '../k/-wa'
-import { acceptCatalogOrder, countCatalogOrders, listCatalogOrders, rejectCatalogOrder } from './-pesanan-api'
+import { acceptCatalogOrder, countCatalogOrders, listCatalogOrders, rejectAllCatalogOrders, rejectCatalogOrder } from './-pesanan-api'
 import {
   REJECT_REASONS,
   orderMeta,
@@ -86,7 +86,7 @@ function OrdersDialog({
   const [data, setData] = useState<CatalogOrders>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState<string>()
-  const [rejecting, setRejecting] = useState<CatalogOrder>()
+  const [rejecting, setRejecting] = useState<CatalogOrder | 'all'>()
 
   const load = useCallback(async () => {
     setError(undefined)
@@ -154,13 +154,24 @@ function OrdersDialog({
             />
           ))}
         </ul>
+        {data && data.total >= 2 && (
+          <div className="space-y-2 rounded-[12px] border border-default-primary p-3">
+            <p className="text-default-secondary">Banyak pesanan yang tidak dikenal? Tolak semuanya sekaligus.</p>
+            <ActionRow align="start">
+              <Button type="outline" color="danger" width="auto" disabled={busy !== undefined} onClick={() => setRejecting('all')}>
+                Tolak semua ({data.total})
+              </Button>
+            </ActionRow>
+          </div>
+        )}
         {data && (
           <ListPager page={page} perPage={PER_PAGE} total={data.total} shown={data.rows.length} noun="pesanan" onPage={setPage} footerFrom={PER_PAGE + 1} />
         )}
       </div>
       {rejecting && (
         <RejectDialog
-          order={rejecting}
+          order={rejecting === 'all' ? undefined : rejecting}
+          count={rejecting === 'all' ? (data?.total ?? 0) : 1}
           onClose={() => setRejecting(undefined)}
           onDone={() => {
             setRejecting(undefined)
@@ -229,26 +240,44 @@ function OrderCard({
   )
 }
 
-function RejectDialog({ order, onClose, onDone }: { order: CatalogOrder; onClose: () => void; onDone: () => void }) {
+function RejectDialog({
+  order,
+  count,
+  onClose,
+  onDone,
+}: {
+  /** One order, or none for "Tolak semua" (every pending order of the store). */
+  order?: CatalogOrder
+  count: number
+  onClose: () => void
+  onDone: () => void
+}) {
   const [reason, setReason] = useState<RejectReason | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const send = async () => {
     if (!rejectReady(reason, note) || !reason) return
     setBusy(true)
-    const r = await rejectCatalogOrder({ data: { id: order.id, reason, note: note.trim() } }).catch(() => null)
+    const body = { reason, note: note.trim() }
+    const r = order
+      ? await rejectCatalogOrder({ data: { id: order.id, ...body } }).catch(() => null)
+      : await rejectAllCatalogOrders({ data: body }).catch(() => null)
     setBusy(false)
     if (!r || !r.ok) {
       showError(r ?? { status: 0 }, { action: 'menolak pesanan', fallback: 'Pesanan belum ditolak.' })
       return
     }
-    notifySuccess(`Pesanan ${order.code} ditolak`)
+    notifySuccess(order ? `Pesanan ${order.code} ditolak` : 'Semua pesanan ditolak')
     onDone()
   }
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && onClose()} centered size="small" title={`Tolak pesanan ${order.code}?`}>
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()} centered size="small" title={order ? `Tolak pesanan ${order.code}?` : `Tolak semua ${count} pesanan?`}>
       <div className="space-y-3 px-6 pb-6 text-sm">
-        <p className="text-default-primary">Pesanan dihapus dari daftar. Kabari pembeli sendiri di WhatsApp.</p>
+        <p className="text-default-primary">
+          {order
+            ? 'Pesanan dihapus dari daftar. Kabari pembeli sendiri di WhatsApp.'
+            : 'Semua pesanan yang menunggu dihapus dari daftar, juga yang tidak tampil di halaman ini. Kabari pembeli yang Anda kenal di WhatsApp.'}
+        </p>
         <fieldset className="space-y-2">
           <legend className="sr-only">Alasan</legend>
           {REJECT_REASONS.map((r) => (
@@ -269,7 +298,7 @@ function RejectDialog({ order, onClose, onDone }: { order: CatalogOrder; onClose
             Batal
           </Button>
           <Button color="danger" isLoading={busy} disabled={!rejectReady(reason, note)} onClick={() => void send()}>
-            Tolak pesanan
+            {order ? 'Tolak pesanan' : 'Tolak semua'}
           </Button>
         </ActionRow>
       </div>

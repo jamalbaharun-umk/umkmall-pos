@@ -40,3 +40,13 @@ export const rejectCatalogOrder = createServerFn({ method: 'POST' })
       body: JSON.stringify({ reason: data.reason, note: data.note }),
     }),
   )
+
+/** "Tolak semua": every pending order of the store at once (pos-api: sales.create). */
+export const rejectAllCatalogOrders = createServerFn({ method: 'POST' })
+  .validator((d: { reason: RejectReason; note: string }) => d)
+  .handler(({ data }) =>
+    call<{ rejected: number }>('/catalog-orders/reject-all', {
+      method: 'POST',
+      body: JSON.stringify({ reason: data.reason, note: data.note }),
+    }),
+  )

@@ -3,6 +3,8 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
 } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -21,6 +23,7 @@ import {
   MAX_PENDING_ORDERS,
   ORDER_TTL_HOURS,
   ORDERS_PER_ADDRESS_HOUR,
+  STORE_ORDERS_HOUR,
   orderCode,
   slugOf,
   waNumber,
@@ -82,6 +85,17 @@ export const RejectInput = z
     message: 'Tulis alasannya.',
   });
 
+export const RejectAllInput = z
+  .object({
+    reason: z.enum(['out_of_stock', 'no_chat', 'other']),
+    note: z.string().trim().max(200).default(''),
+  })
+  .strict()
+  .refine((r) => r.reason !== 'other' || r.note.length > 0, {
+    path: ['note'],
+    message: 'Tulis alasannya.',
+  });
+
 export const ListQuery = z.object({
   page: z.coerce.number().int().min(1).max(1000).default(1),
   perPage: z.coerce.number().int().min(10).max(50).default(20),
@@ -101,14 +115,38 @@ const READY = sql`p.storefront and p.is_active and p.type <> 'ingredient' and p.
  * till prices again when paid.
  */
 @Injectable()
-export class CatalogOnlineService {
+export class CatalogOnlineService implements OnModuleInit, OnModuleDestroy {
   private readonly env = loadEnv();
+  private timer?: NodeJS.Timeout;
 
   constructor(
     @InjectDb() private readonly db: Db,
     private readonly holds: HoldsService,
     private readonly catalog: CatalogService,
   ) {}
+
+  onModuleInit() {
+    const every = this.env.POS_CATALOG_SWEEP_INTERVAL_SECONDS;
+    if (every > 0) {
+      this.timer = setInterval(
+        () => void this.sweep().catch(() => undefined),
+        every * 1000,
+      );
+      this.timer.unref();
+    }
+  }
+
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  /** Deletes every store's orders past their 24 hours (the buyer's name and note go with them). Answers the count. */
+  async sweep(): Promise<number> {
+    const gone = await this.rows(
+      sql`delete from pos.catalog_orders where expires_at < now() returning id`,
+    );
+    return gone.length;
+  }
 
   private rows(q: ReturnType<typeof sql>) {
     return this.db.execute(q) as unknown as Promise<Row[]>;
@@ -151,8 +189,7 @@ export class CatalogOnlineService {
   async page(slug: string, q: z.infer<typeof PublicQuery>) {
     const store = await this.storeOf(slug);
     if (!store) throw new NotFoundException({ code: 'not_found' });
-    if (!store.enabled || !store.waPhone)
-      return { state: 'closed' as const, store: { name: store.name } };
+    if (!store.enabled || !store.waPhone) return { state: 'closed' as const };
     const t = store.tenantId;
     const like = `%${q.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     const visible = sql`p.tenant_id = ${t} and ${READY}
@@ -216,6 +253,46 @@ export class CatalogOnlineService {
       .slice(0, 32);
   }
 
+  /**
+   * Runs the order's insert only while the store is under its caps: per address an hour, per store an hour, and
+   * pending at once. Counted and inserted under one advisory lock per store, so two buyers at once cannot both pass.
+   */
+  private capped(
+    tenantId: string,
+    addressHash: string,
+    insert: ReturnType<typeof sql>,
+  ) {
+    return this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('pos.catalog_orders'), hashtext(${tenantId}))`,
+      );
+      await tx.execute(
+        sql`delete from pos.catalog_orders where tenant_id = ${tenantId} and expires_at < now()`,
+      );
+      const [load] = (await tx.execute(sql`
+        select count(*) filter (where status = 'pending')::int as pending,
+               count(*) filter (where created_at > now() - interval '1 hour')::int as hour,
+               count(*) filter (where address_hash = ${addressHash} and created_at > now() - interval '1 hour')::int as mine
+          from pos.catalog_orders where tenant_id = ${tenantId}`)) as unknown as Row[];
+      if (n(load?.mine) >= ORDERS_PER_ADDRESS_HOUR)
+        throw new ConflictException({
+          code: 'too_many_orders',
+          message:
+            'Terlalu banyak pesanan dari jaringan ini dalam satu jam. Coba lagi nanti, atau hubungi toko langsung.',
+        });
+      if (
+        n(load?.hour) >= STORE_ORDERS_HOUR ||
+        n(load?.pending) >= MAX_PENDING_ORDERS
+      )
+        throw new ConflictException({
+          code: 'store_busy',
+          message:
+            'Toko sedang menerima banyak pesanan. Coba lagi nanti, atau hubungi toko langsung.',
+        });
+      return await tx.execute(insert);
+    });
+  }
+
   /** A buyer's order: priced by the server from today's prices, kept 24 hours, answered with its code. */
   async order(
     slug: string,
@@ -231,22 +308,6 @@ export class CatalogOnlineService {
       );
     const t = store.tenantId;
     const addressHash = this.hashOf(address);
-    await this.db.execute(
-      sql`delete from pos.catalog_orders where tenant_id = ${t} and expires_at < now()`,
-    );
-    const [load] = await this.rows(sql`
-      select count(*) filter (where status = 'pending')::int as pending,
-             count(*) filter (where address_hash = ${addressHash} and created_at > now() - interval '1 hour')::int as mine
-        from pos.catalog_orders where tenant_id = ${t}`);
-    if (
-      n(load?.mine) >= ORDERS_PER_ADDRESS_HOUR ||
-      n(load?.pending) >= MAX_PENDING_ORDERS
-    )
-      throw new ConflictException({
-        code: 'too_many_orders',
-        message:
-          'Terlalu banyak pesanan dari jaringan ini dalam satu jam. Coba lagi nanti, atau hubungi toko langsung.',
-      });
 
     const ids = [...new Set(input.lines.map((l) => l.productId))];
     const found = await this.rows(sql`
@@ -286,13 +347,17 @@ export class CatalogOnlineService {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const code = orderCode();
       try {
-        const [row] = await this.rows(sql`
+        const [row] = await this.capped(
+          t,
+          addressHash,
+          sql`
           insert into pos.catalog_orders
             (tenant_id, code, buyer_name, delivery, note, lines, item_count, total, address_hash, expires_at)
           values (${t}, ${code}, ${input.name}, ${input.delivery}, ${input.note},
                   ${JSON.stringify(lines.map(({ productId, qty, price }) => ({ productId, qty, price })))}::jsonb,
                   ${itemCount}, ${total}, ${addressHash}, now() + make_interval(hours => ${ORDER_TTL_HOURS}))
-          returning code, expires_at`);
+          returning code, expires_at`,
+        );
         return {
           code: row.code as string,
           expiresAt: new Date(row.expires_at as string).toISOString(),
@@ -546,5 +611,20 @@ export class CatalogOnlineService {
       });
     });
     return { ok: true };
+  }
+
+  /** "Tolak semua": every pending order at once (junk that fills the list), one audit row with the count. */
+  async rejectAll(s: PosSession, input: z.infer<typeof RejectAllInput>) {
+    return this.db.transaction(async (tx) => {
+      const done = (await tx.execute(sql`
+        update pos.catalog_orders set status = 'rejected', reject_reason = ${input.reason}, decided_at = now(),
+               decided_by = ${s.actorId}
+         where tenant_id = ${s.tenantId} and status = 'pending' and expires_at > now() returning id`)) as unknown as Row[];
+      if (done.length > 0)
+        await recordAudit(tx, s, 'catalog_order_reject', {
+          details: { reason: input.reason, count: done.length },
+        });
+      return { rejected: done.length };
+    });
   }
 }

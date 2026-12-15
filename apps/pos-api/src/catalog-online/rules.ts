@@ -6,6 +6,8 @@ import { randomInt } from 'node:crypto';
 export const ORDER_TTL_HOURS = 24;
 /** At most this many orders from one network address to one store in an hour. */
 export const ORDERS_PER_ADDRESS_HOUR = 5;
+/** At most this many orders reach one store in an hour, from every address together (review of PR 333). */
+export const STORE_ORDERS_HOUR = 60;
 /** At most this many orders wait at one store at once. */
 export const MAX_PENDING_ORDERS = 100;
 /** Lines and quantity a buyer may ask for in one order. */
