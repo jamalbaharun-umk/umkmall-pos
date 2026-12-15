@@ -18,6 +18,7 @@ import {
   FileText,
   HeartPulse,
   HandCoins,
+  Landmark,
   Layers,
   LayoutDashboard,
   ListChecks,
@@ -120,6 +121,8 @@ export const NAV: NavGroup[] = [
       // Design 72: seven measures against a written standard, the store's own health report.
       { to: '/kesehatan-usaha', label: 'Kesehatan usaha', icon: HeartPulse, permission: 'reports.view' },
       { to: '/bandingkan', label: 'Bandingkan tokoku', icon: Scale, permission: 'reports.view' },
+      // G4a/G4b: loan readiness and calculator; owner only (pos-api answers 403 to anyone else).
+      { to: '/modal-usaha', label: 'Modal usaha', icon: Landmark, permission: 'payments.manage' },
     ],
   },
   { items: [{ to: '/voucher', label: 'Voucher', icon: TicketPercent, permission: 'vouchers.manage' }] },
