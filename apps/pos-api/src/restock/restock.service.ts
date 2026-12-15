@@ -13,6 +13,8 @@ import { suggest, USAGE_WINDOW_DAYS } from './suggest';
 
 /** How far back a purchase from another supplier counts as a price to compare against. */
 export const COMPARE_WINDOW_DAYS = 180;
+/** A draft purchase this young is shown on its supplier's group (QA G1a-05: a reload must not lead to a second order). */
+export const OPEN_DRAFT_DAYS = 14;
 
 export const RestockQuery = z
   .object({
@@ -43,6 +45,8 @@ export type RestockRow = {
   suggestedBaseQty: number;
   /** Price of one buying unit at the last purchase (or the product's cost price), null when unknown. */
   lastPrice: number | null;
+  /** Where lastPrice comes from: the last approved purchase, or the product's cost price when never bought. */
+  priceSource: 'purchase' | 'cost' | null;
   /** suggestedCount × lastPrice, null when the price is unknown. */
   estimate: number | null;
   /** A cheaper price per base unit paid to another supplier in the last COMPARE_WINDOW_DAYS days. */
@@ -58,6 +62,8 @@ export type RestockGroup = {
   supplierId: string | null;
   name: string | null;
   phone: string | null;
+  /** The newest draft purchase for this supplier from the last OPEN_DRAFT_DAYS days, so a reload never hides it. */
+  openDraft: { id: string; number: number | null; createdAt: string } | null;
   products: number;
   /** Σ estimate of the rows; rows without a price add nothing. */
   estimate: number;
@@ -193,6 +199,8 @@ export class RestockService {
         suggestedCount: s.unitCount,
         suggestedBaseQty: s.baseQty,
         lastPrice,
+        priceSource:
+          lastPrice === null ? null : supplierId ? 'purchase' : 'cost',
         estimate: lastPrice === null ? null : lastPrice * s.unitCount,
         cheaper:
           supplierId && r.cheap_supplier_id
@@ -216,12 +224,38 @@ export class RestockService {
         a.productId.localeCompare(b.productId),
     );
 
+    const liveSuppliers = [...suppliers.keys()];
+    const drafts = new Map(
+      (liveSuppliers.length
+        ? ([
+            ...(await this.db.execute(sql`
+          select distinct on (supplier_id) supplier_id, id, number, created_at
+            from pos.purchase_orders
+           where tenant_id = ${tenantId} and status = 'draft'
+             and created_at >= now() - make_interval(days => ${OPEN_DRAFT_DAYS})
+             and supplier_id in (${sql.join(
+               liveSuppliers.map((id) => sql`${id}::uuid`),
+               sql`, `,
+             )})
+           order by supplier_id, created_at desc`)),
+          ] as Row[])
+        : []
+      ).map((r) => [
+        r.supplier_id as string,
+        {
+          id: r.id as string,
+          number: r.number === null ? null : n(r.number),
+          createdAt: new Date(r.created_at as string).toISOString(),
+        },
+      ]),
+    );
     const groups = new Map<string | null, RestockGroup>();
     for (const { supplierName, ...row } of list) {
       const g = groups.get(row.supplierId) ?? {
         supplierId: row.supplierId,
         name: supplierName,
         phone: row.supplierId ? suppliers.get(row.supplierId)!.phone : null,
+        openDraft: row.supplierId ? (drafts.get(row.supplierId) ?? null) : null,
         products: 0,
         estimate: 0,
         rows: [],

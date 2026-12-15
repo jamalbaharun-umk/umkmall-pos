@@ -16,6 +16,8 @@ export type RestockRow = {
   suggestedCount: number
   suggestedBaseQty: number
   lastPrice: number | null
+  /** 'cost' = never bought, the product's cost price. */
+  priceSource: 'purchase' | 'cost' | null
   estimate: number | null
   cheaper: { supplierId: string; supplierName: string; unitCost: number } | null
 }
@@ -23,6 +25,8 @@ export type RestockGroup = {
   supplierId: string | null
   name: string | null
   phone: string | null
+  /** The newest draft purchase for this supplier from the last 14 days. */
+  openDraft: { id: string; number: number | null; createdAt: string } | null
   products: number
   estimate: number
   rows: RestockRow[]
@@ -92,6 +96,20 @@ export function draftBody(supplierId: string, lines: OrderLine[], note: string) 
       }),
   }
 }
+
+/** What a saved draft holds, to tell whether the screen still matches it. */
+export const draftKey = (lines: OrderLine[], note: string) =>
+  JSON.stringify([lines.filter((l) => l.count > 0).map((l) => [l.row.productId, l.count]), note.trim()])
+
+/**
+ * The draft's id after a save, from act()'s answer (`{ ok, res: { ok, id } }`): a create answers the new id, an update
+ * keeps the one the screen already holds. Undefined after a failure, so nothing is marked saved.
+ */
+export const draftIdOf = (r: { ok: boolean; res?: { ok?: boolean; id?: string } }, previous?: string) =>
+  r.ok && r.res?.ok ? (r.res.id ?? previous) : undefined
+
+/** "PB-0012", as Pembelian names a purchase. */
+export const purchaseLabel = (n: number | null) => (n === null ? 'draf' : `PB-${String(n).padStart(4, '0')}`)
 
 /** The group's money for the counts on screen (B1: always computed from the rows shown). */
 export const groupTotal = (lines: OrderLine[]) =>

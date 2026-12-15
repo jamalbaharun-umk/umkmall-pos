@@ -151,6 +151,7 @@ describe('restock list (G1a)', () => {
       suggestedCount: 6,
       suggestedBaseQty: 6,
       lastPrice: 60_000,
+      priceSource: 'purchase',
       estimate: 360_000,
       cheaper: {
         supplierId: s.agen,
@@ -174,6 +175,7 @@ describe('restock list (G1a)', () => {
       supplierId: null,
       suggestedCount: 4,
       lastPrice: 2000,
+      priceSource: 'cost',
       estimate: 8000,
     });
     expect(rows.find((r) => r.productId === s.teh)).toBeUndefined();
@@ -188,6 +190,7 @@ describe('restock list (G1a)', () => {
         supplierId: s.grosir,
         name: 'Grosir Sinar Jaya',
         phone: '081234567890',
+        openDraft: null,
         products: 2,
         estimate: 540_000,
         rows: 2,
@@ -196,6 +199,7 @@ describe('restock list (G1a)', () => {
         supplierId: null,
         name: null,
         phone: null,
+        openDraft: null,
         products: 1,
         estimate: 8000,
         rows: 1,
@@ -210,6 +214,33 @@ describe('restock list (G1a)', () => {
       withoutSupplier: 1,
     });
     expect(res.body).toMatchObject({ days: 7, total: 2, page: 1 });
+  });
+
+  it('names the newest open draft purchase of a supplier, so a reload does not order twice', async () => {
+    const s = await shop();
+    const first = await post(s.store, '/purchasing/orders', {
+      supplierId: s.grosir,
+      lines: [{ productId: s.beras, qty: 6, unitCost: 60_000 }],
+    });
+    const second = await post(s.store, '/purchasing/orders', {
+      supplierId: s.grosir,
+      lines: [{ productId: s.beras, qty: 7, unitCost: 60_000 }],
+    });
+    const res = await list(s.store).expect(200);
+    const grosir = (res.body.data as Group[]).find(
+      (g) => g.supplierId === s.grosir,
+    ) as Group & { openDraft: { id: string; number: number } | null };
+    expect(grosir.openDraft).toMatchObject({ id: second.id });
+    expect(grosir.openDraft!.id).not.toBe(first.id);
+    // An approved purchase is not a draft.
+    await post(s.store, `/purchasing/orders/${second.id}/approve`, {}, 200);
+    await post(s.store, `/purchasing/orders/${first.id}/approve`, {}, 200);
+    const after = await list(s.store).expect(200);
+    expect(
+      (after.body.data as Group[]).every(
+        (g) => (g as Group & { openDraft: unknown }).openDraft === null,
+      ),
+    ).toBe(true);
   });
 
   it('pages by supplier, never splitting one supplier across pages', async () => {

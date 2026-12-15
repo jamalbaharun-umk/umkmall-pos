@@ -23,6 +23,7 @@ export function ListPager({
   onPage,
   onPerPage,
   perPageOptions = PER_PAGE_OPTIONS,
+  footerFrom,
 }: {
   page: number
   perPage: number
@@ -35,9 +36,11 @@ export function ListPager({
   /** Omit to offer no rows-per-page choice. */
   onPerPage?: (perPage: number) => void
   perPageOptions?: readonly number[]
+  /** Rows from which a footer shows (default 11); a list paged by fewer rows than that passes its smallest choice + 1. */
+  footerFrom?: number
 }) {
   const loading = useRouterState({ select: (s) => s.status === 'pending' })
-  const f = footerOf(page, perPage, total, shown)
+  const f = footerOf(page, perPage, total, shown, footerFrom)
   const go = useRef(onPage)
   go.current = onPage
   useEffect(() => {
