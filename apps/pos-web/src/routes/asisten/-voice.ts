@@ -41,6 +41,19 @@ export function joinSpoken(before: string, heard: string): string {
   return b ? `${b} ${h}` : h
 }
 
+/**
+ * The box after new words were heard: the words heard earlier in this phrase (`spoken`) are replaced where they stand,
+ * so anything the person typed meanwhile, before or after them, stays (PR 331 review).
+ */
+export function applySpoken(now: string, spoken: string, words: string): { text: string; spoken: string } {
+  const h = words.trim()
+  const at = spoken ? now.lastIndexOf(spoken) : -1
+  const before = (at >= 0 ? now.slice(0, at) : now).trimEnd()
+  const after = at >= 0 ? now.slice(at + spoken.length) : ''
+  const inserted = before ? ` ${h}` : h
+  return { text: `${before}${inserted}${after}`, spoken: inserted }
+}
+
 type Recognition = {
   lang: string
   interimResults: boolean
@@ -68,6 +81,10 @@ export function useVoice(onText: (text: string) => void, draft: string, online: 
   const [state, setState] = useState<VoiceState>('idle')
   const rec = useRef<Recognition | null>(null)
   const heard = useRef(false)
+  // The box as it is now, so text typed while listening is kept (PR 331 review).
+  const box = useRef(draft)
+  box.current = draft
+  const spoken = useRef('')
   const text = useRef(onText)
   text.current = onText
 
@@ -91,13 +108,17 @@ export function useVoice(onText: (text: string) => void, draft: string, online: 
     r.lang = 'id-ID'
     r.interimResults = true
     r.continuous = false
-    const before = draft
     heard.current = false
+    spoken.current = ''
     r.onresult = (e) => {
       let words = ''
       for (let i = 0; i < e.results.length; i += 1) words += e.results[i][0]?.transcript ?? ''
-      if (words.trim()) heard.current = true
-      text.current(joinSpoken(before, words))
+      if (!words.trim()) return
+      heard.current = true
+      const next = applySpoken(box.current, spoken.current, words)
+      spoken.current = next.spoken
+      box.current = next.text
+      text.current(next.text)
     }
     r.onerror = (e) => setState(stateOfError(e.error))
     r.onend = () => {
@@ -112,7 +133,7 @@ export function useVoice(onText: (text: string) => void, draft: string, online: 
       rec.current = null
       setState('unheard')
     }
-  }, [draft, online])
+  }, [online])
 
   return { supported, state, toggle, listening: state === 'listening' }
 }
