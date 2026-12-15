@@ -130,6 +130,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Catat barang yang datang dari pemasok supaya stok dan modal bertambah.',
     'Ketuk satu pembelian untuk membayar pemasok atau meretur barang.',
   ),
+  '/bandingkan': screen(
+    'Bandingkan tokoku',
+    'Lihat posisi toko ini dibanding toko sejenis di sekitar, hanya rasio dan tanpa nama toko.',
+    'Hanya pemilik yang memutuskan ikut, dan bisa berhenti kapan saja di halaman ini.',
+  ),
   '/usulan': screen(
     'Usulan asisten',
     'Asisten memeriksa harga beli, pelanggan lama, kasbon, dan stok, lalu menyiapkan usulan.',

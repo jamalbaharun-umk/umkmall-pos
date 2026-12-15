@@ -41,6 +41,7 @@ import {
   Wallet,
   Zap,
   Lightbulb,
+  Scale,
 } from 'lucide-react'
 import { PAIR_MENU_LABEL } from './lib/pairing'
 
@@ -118,6 +119,7 @@ export const NAV: NavGroup[] = [
       { to: '/laporan/jenis-pesanan', label: 'Omzet per jenis pesanan', icon: FileText, permission: 'reports.view' },
       // Design 72: seven measures against a written standard, the store's own health report.
       { to: '/kesehatan-usaha', label: 'Kesehatan usaha', icon: HeartPulse, permission: 'reports.view' },
+      { to: '/bandingkan', label: 'Bandingkan tokoku', icon: Scale, permission: 'reports.view' },
     ],
   },
   { items: [{ to: '/voucher', label: 'Voucher', icon: TicketPercent, permission: 'vouchers.manage' }] },
