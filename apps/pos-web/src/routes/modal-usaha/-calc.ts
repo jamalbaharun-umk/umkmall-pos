@@ -14,12 +14,18 @@ export function parseRate(text: string): number | null | 'bad' {
   return r >= 0 && r <= 50 ? r : 'bad'
 }
 
-/** Rupiah typed with or without dots: digits only, 0 when there are none. */
-export const parseRupiah = (text: string) => Number(text.replace(/\D/g, '').slice(0, 13)) || 0
+/** The smallest amount the calculator takes: below it the last instalment could come out negative. */
+export const MIN_AMOUNT = 100_000
+/** The largest: keeps amount x rate x months far inside safe integers. */
+export const MAX_RUPIAH = 10_000_000_000
 
-/** Flat: interest on the amount borrowed for the whole term. */
+/** Rupiah typed with or without dots: digits only, 0 when there are none, at most MAX_RUPIAH. */
+export const parseRupiah = (text: string) =>
+  Math.min(Number(text.replace(/\D/g, '').slice(0, 11)) || 0, MAX_RUPIAH)
+
+/** Flat: interest on the amount borrowed for the whole term (the rate in basis points, so 6,5 stays exact). */
 export const flatCost = (amount: number, ratePct: number, months: number) =>
-  Math.round((amount * ratePct * months) / 1200)
+  Math.round((amount * Math.round(ratePct * 100) * months) / 120_000)
 
 /** Efektif (annuity): interest on what is still owed, equal instalments. */
 export function effectiveCost(amount: number, ratePct: number, months: number): number {
@@ -69,7 +75,7 @@ export function estimate(
     | { kind: 'konvensional'; amount: number; months: number; rate: number | null | 'bad'; rateKind: RateKind }
     | { kind: 'syariah'; amount: number; months: number; margin: number | null },
 ): Estimate | null {
-  if (input.amount <= 0) return null
+  if (input.amount < MIN_AMOUNT) return null
   let cost: number
   let effective: number | null = null
   if (input.kind === 'syariah') {

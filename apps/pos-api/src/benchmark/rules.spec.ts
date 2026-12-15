@@ -5,6 +5,7 @@ import {
   peakWindow,
   periods,
   position,
+  roundedPosition,
 } from './rules';
 
 describe('benchmark rules (G3a)', () => {
@@ -49,5 +50,22 @@ describe('benchmark rules (G3a)', () => {
       monthTo: '2026-11-01',
     });
     expect(periods('2026-02-03').previous.from).toBe('2025-08-01');
+  });
+
+  it('rounds the shown position so one store joining or leaving does not show', () => {
+    const others = [...Array(15).fill(5), ...Array(7).fill(20)];
+    expect(position(10, others)).toEqual({ below: 15, above: 7, place: 68 });
+    expect(roundedPosition(10, others)).toEqual({
+      below: 15,
+      above: 7,
+      place: 70,
+    });
+    // One of the stores below leaves: the count below and the place stay the same.
+    expect(roundedPosition(10, others.slice(1))).toEqual({
+      below: 15,
+      above: 6,
+      place: 70,
+    });
+    expect(roundedPosition(10, [])).toEqual({ below: 0, above: 0, place: 50 });
   });
 });

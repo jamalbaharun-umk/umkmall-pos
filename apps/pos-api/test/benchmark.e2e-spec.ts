@@ -128,11 +128,14 @@ describe('benchmark (G3a)', () => {
 
     const peers = [];
     for (let i = 0; i < 9; i += 1) peers.push(await peer(r, 10 + i));
+    // 9 other stores are not enough: one store joining or leaving would show.
+    expect(await status(s)).toMatchObject({ state: 'thin' });
+    peers.push(await peer(r, 19));
     const got = await status(s);
     expect(got).toMatchObject({
       state: 'ready',
       level: 'district',
-      stores: 10,
+      stores: 11,
     });
     const metrics = got.metrics as {
       key: string;
@@ -140,7 +143,7 @@ describe('benchmark (G3a)', () => {
       median: number | null;
     }[];
     expect(metrics.find((m) => m.key === 'marginPct')).toMatchObject({
-      peers: 9,
+      peers: 10,
     });
     // Ratios only: no rupiah median of other stores' baskets, and no other store's id anywhere.
     expect(metrics.find((m) => m.key === 'basket')!.median).toBeNull();
@@ -154,11 +157,11 @@ describe('benchmark (G3a)', () => {
     const r = region();
     await post(s, '/benchmark/join', r).expect(200);
     await app.get(BenchmarkService).refresh(s.tenantId);
-    for (let i = 0; i < 9; i += 1) await peer(r, 12, `Kec. Lain ${i}`);
+    for (let i = 0; i < 10; i += 1) await peer(r, 12, `Kec. Lain ${i}`);
     expect(await status(s)).toMatchObject({
       state: 'ready',
       level: 'city',
-      stores: 10,
+      stores: 11,
     });
     const peerCount = await http()
       .get('/benchmark/peers')
@@ -172,6 +175,23 @@ describe('benchmark (G3a)', () => {
       .set('Authorization', s.auth)
       .expect(200);
     expect(lonely.body).toMatchObject({ level: null, count: null });
+  });
+
+  it('compares with the new kind as soon as the owner changes the business type', async () => {
+    const s = await seller();
+    const r = region();
+    await post(s, '/benchmark/join', r).expect(200);
+    await app.get(BenchmarkService).refresh(s.tenantId);
+    for (let i = 0; i < 10; i += 1) await peer(r, 12);
+    expect(await status(s)).toMatchObject({ state: 'ready' });
+    await profile(s.tenantId, 'fnb');
+    expect(await status(s)).toMatchObject({
+      state: 'thin',
+      businessType: 'fnb',
+    });
+    const [snap] =
+      await admin`select business_type from pos.benchmark_snapshots where tenant_id = ${s.tenantId}`;
+    expect(snap.business_type).toBe('fnb');
   });
 
   it('deletes the store figures when the owner leaves', async () => {

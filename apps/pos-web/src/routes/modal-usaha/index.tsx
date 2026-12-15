@@ -5,7 +5,7 @@ import { ActionRow } from '@/components/action-row'
 import { ErrorText, LoadError, Page, Pending, rupiah } from '@/components/pos-page'
 import { useDownload } from '@/lib/use-download'
 import { loadFinancing } from './-api'
-import { type Akad, estimate, parseRate, parseRupiah, type RateKind, shareWords, TERMS } from './-calc'
+import { type Akad, estimate, MIN_AMOUNT, parseRate, parseRupiah, type RateKind, shareWords, TERMS } from './-calc'
 
 // G4a/G4b "Modal usaha" (plan 2026-12-15-004, design 86): the owner's page to get ready for a loan from a bank or an
 // OJK-licensed lender. Tokolio does not lend, does not judge and sends nothing: no offers anywhere else in the POS.
@@ -234,7 +234,7 @@ function Calculator({ profit, lastMonth }: { profit: number; lastMonth: string }
             onChange={(e) => setMarginText(thousands(parseRupiah(e.target.value)))}
           />
         )}
-        {amount <= 0 && <ErrorText tone="warning">Isi jumlah yang diajukan.</ErrorText>}
+        {amount < MIN_AMOUNT && <ErrorText tone="warning">Isi jumlah paling sedikit Rp100.000.</ErrorText>}
         {est ? (
           <div className="flex flex-col gap-2 rounded-xl bg-default-secondary p-3">
             <Line label={kind === 'syariah' ? 'Total harga yang dibayar' : 'Total yang dibayar'} value={rupiah(est.total)} />
@@ -252,7 +252,7 @@ function Calculator({ profit, lastMonth }: { profit: number; lastMonth: string }
             </p>
           </div>
         ) : (
-          amount > 0 && (
+          amount >= MIN_AMOUNT && (
             <p className="text-sm text-default-secondary">
               {kind === 'syariah'
                 ? 'Isi margin atau ujrah dari penawaran lembaga untuk melihat total.'
