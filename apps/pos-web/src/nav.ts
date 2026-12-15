@@ -40,6 +40,7 @@ import {
   UsersRound,
   Wallet,
   Zap,
+  Lightbulb,
 } from 'lucide-react'
 import { PAIR_MENU_LABEL } from './lib/pairing'
 
@@ -66,6 +67,7 @@ export const NAV: NavGroup[] = [
     items: [
       { to: '/', label: 'Dasbor', icon: LayoutDashboard },
       { to: '/asisten', label: 'Asisten POS', icon: MessageCircleQuestion },
+      { to: '/usulan', label: 'Usulan asisten', icon: Lightbulb, permission: 'reports.view' },
       { to: '/kasir', label: 'Kasir', icon: Zap, permission: 'sales.create' },
       { to: '/kasir/riwayat', label: 'Riwayat penjualan', icon: Banknote },
       // UMK-1963: the shift cash ledger and the store's cash outside every drawer.
