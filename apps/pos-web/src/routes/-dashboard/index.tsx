@@ -23,6 +23,7 @@ import {
   useOverview,
 } from './cards'
 import { HealthCard } from './health-card'
+import { CatalogOrdersCard } from './catalog-orders-card'
 import { HomeShortcuts } from '@/components/shell'
 import { RestaurantSetupCard } from './restaurant-card'
 import type { WidgetContext } from './use-widget'
@@ -102,6 +103,7 @@ export function DashboardWidgets() {
           </>
         }
       />
+      <CatalogOrdersCard ctx={ctx} />
       <RestaurantSetupCard ctx={ctx} />
       <HealthCard ctx={ctx} />
       <div className="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">

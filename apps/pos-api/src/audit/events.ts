@@ -67,6 +67,11 @@ export const AUDIT_EVENTS = {
   // G3a (plan 2026-12-15-003): the owner joined or left "Bandingkan tokoku" (the store's ratios shared, no name).
   benchmark_join: 'access',
   benchmark_leave: 'access',
+  // G2b (plan 2026-12-15-006): the owner changed Katalog online; a till accepted (into a held cart) or refused a buyer's
+  // order from it. Details are ids, counts and reason codes only, never the buyer's name.
+  catalog_settings_change: 'access',
+  catalog_order_accept: 'money',
+  catalog_order_reject: 'money',
   // What UMKMall's agent did ("Asisten UMKMall" in Log aktivitas): a sale, goods received, a new product, a kasbon
   // instalment. Written in the action's own transaction when the session is an agent's.
   agent_sale: 'agent',

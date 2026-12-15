@@ -321,6 +321,7 @@ built.
 | **Modal usaha** (owner) | Getting ready for a loan from a bank, BPR, koperasi or syariah lender: the documents to bring (ticked on the device), the bank-ready Rapor usaha PDF, and a calculator that turns a quoted flat or effective rate, or a murabahah margin or ijarah ujrah, into the total and the monthly instalment, next to last month's profit. Tokolio lends nothing, gives no score or limit, and shares nothing: no lender is connected yet, so the page only lists the rules a partner must accept | 💡 Not an agent tool; sending data to a lender needs a licensed partner and the owner's consent first |
 | **Laporan produk** by category, **Tidak laku 30 hari** | Find the cooking oil that has sat for a month and the money stuck in it | ✅ POS tool `promo_candidates` leaves out empty stock and losses |
 | **Tampilkan di Etalase** per product or in bulk | Choose what buyers may see online; cost and stock are never shown | 💡 The Etalase itself and its feed are not built yet |
+| **Katalog online** and **Pesanan masuk** | The shop's own page of **Siap tampil** products (name, photo, price, **Habis**) that buyers open from WhatsApp, status or a printed QR. The buyer picks items and sends the order by WhatsApp with a 4-letter code; the till matches the code to the chat and presses **Kode cocok** to put it in the cart. No online payment, no cost or stock counts shown, orders kept 24 hours | 💡 Not an agent tool; the WhatsApp Business API is not used (wa.me links only) |
 | Business alerts, promo candidates and profile for the assistant | The assistant can say "three things need attention today" | ✅ POS tools `business_alerts`, `promo_candidates`, `business_context` |
 | New voucher by the assistant | "Make a 10% voucher for next week" | ✅ POS tool `create_voucher`, new vouchers only |
 | Usage events (optional PostHog, no personal data) | No work for the shop | 💡 Measure adoption across UMKMall |
@@ -773,6 +774,22 @@ of the cashier screen.
    and press **Simpan kasbon**. The rest is due in 14 days unless you change it.
 
 <p><img src="docs/screenshots/25-hp-kasbon.png" alt="Kasbon with voucher and total debt" width="28%" /></p>
+
+### 14a. Katalog online and Pesanan masuk
+
+> Bu Sari's regulars ask on WhatsApp "ada gula?" all day. She wants them to pick from a list instead.
+
+- **Pengaturan, Katalog online** (owner only): type the shop's WhatsApp number, press **Buka katalog**, choose
+  **Bisa diantar** and **Tampilkan tanda Habis**. The page shows products marked **Siap tampil** (Produk, Tampilkan di
+  Etalase). **Bagikan ke WhatsApp**, **Salin alamat** or **Unduh kode QR untuk ditempel** for the counter.
+- The buyer opens the address on a phone, taps **+**, presses **Lihat pesanan**, chooses **Ambil di toko** or
+  **Diantar**, types a name and presses **Kirim lewat WhatsApp**. WhatsApp opens with a message that starts with the
+  order code (for example **H5GW**); the order is confirmed only when the shop replies.
+- At the till, **Pesanan masuk (N)** appears under the cart, and the **Dasbor** shows **N pesanan katalog belum dicek**.
+  Check the code in the chat on the phone that holds the shop's WhatsApp, then press **Kode cocok, masukkan ke
+  keranjang**: the order becomes the cart (or a held cart, when another customer is being served). Prices and stock are
+  today's when **Bayar** is pressed; a price that changed since the order is named on the card. **Tolak** asks for a
+  reason. Orders without a chat disappear after 24 hours, and both answers are in **Log aktivitas**.
 
 ### 15. Sales history, void and refund
 

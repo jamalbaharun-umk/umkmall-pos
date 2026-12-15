@@ -489,6 +489,11 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       values (${s.tenantId}, 'jawa tengah', 'kota semarang', 'tembalang', ${s.userId})`;
     await admin`insert into pos.benchmark_snapshots (tenant_id, business_type, computed_at, month_to, margin_pct)
       values (${s.tenantId}, 'retail', now(), '2026-11-01', 12)`;
+    // G2b (plan 2026-12-15-006): the public page's settings and a buyer's order.
+    await admin`insert into pos.catalog_settings (tenant_id, enabled, slug, wa_phone)
+      values (${s.tenantId}, true, ${'purge-' + s.tenantId.slice(0, 8)}, '6281234567890')`;
+    await admin`insert into pos.catalog_orders (tenant_id, code, buyer_name, delivery, lines, item_count, total, address_hash, expires_at)
+      values (${s.tenantId}, 'ABCD', 'Bu Ani', false, '[]'::jsonb, 1, 12000, 'x', now() + interval '1 day')`;
     // Plan 2026-12-13-001: an AI app connected over MCP, its pending code and its refresh token.
     const [grant] = await admin<{ id: string }[]>`
       insert into pos.oauth_grants (tenant_id, actor_id, client_id, client_name, client_host, scopes)

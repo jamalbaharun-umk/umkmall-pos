@@ -55,6 +55,7 @@ import { Route as PengaturanAplikasiAiRouteImport } from './routes/pengaturan/ap
 import { Route as PengaturanAsistenRouteImport } from './routes/pengaturan/asisten'
 import { Route as PengaturanAsistenOtomatisRouteImport } from './routes/pengaturan/asisten-otomatis'
 import { Route as PengaturanAsistenPosRouteImport } from './routes/pengaturan/asisten-pos'
+import { Route as PengaturanKatalogOnlineRouteImport } from './routes/pengaturan/katalog-online'
 import { Route as PengaturanKeamananRouteImport } from './routes/pengaturan/keamanan'
 import { Route as PengaturanKoneksiRouteImport } from './routes/pengaturan/koneksi'
 import { Route as PengaturanLogAktivitasRouteImport } from './routes/pengaturan/log-aktivitas'
@@ -91,6 +92,7 @@ import { Route as VoucherIndexRouteImport } from './routes/voucher/index'
 import { Route as CatalogProductsIndexRouteImport } from './routes/catalog/products/index'
 import { Route as CatalogProductsBaruRouteImport } from './routes/catalog/products/baru'
 import { Route as CatalogProductsImporRouteImport } from './routes/catalog/products/impor'
+import { Route as KSlugIndexRouteImport } from './routes/k/$slug/index'
 import { Route as KasirRiwayatIndexRouteImport } from './routes/kasir/riwayat.index'
 import { Route as KasirRiwayatIdRouteImport } from './routes/kasir/riwayat.$id'
 import { Route as KasirShiftIndexRouteImport } from './routes/kasir/shift/index'
@@ -111,6 +113,7 @@ import { Route as CatalogProductsIdIndexRouteImport } from './routes/catalog/pro
 import { Route as CatalogProductsIdUbahRouteImport } from './routes/catalog/products/$id/ubah'
 import { Route as CatalogProductsVarianIndexRouteImport } from './routes/catalog/products/varian/index'
 import { Route as CatalogProductsVarianGroupIdRouteImport } from './routes/catalog/products/varian/$groupId'
+import { Route as KSlugGambarIdRouteImport } from './routes/k/$slug/gambar.$id'
 import { Route as CatalogProductsIdGambarImageIdRouteImport } from './routes/catalog/products/$id/gambar.$imageId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -345,6 +348,11 @@ const PengaturanAsistenPosRoute = PengaturanAsistenPosRouteImport.update({
   path: '/pengaturan/asisten-pos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PengaturanKatalogOnlineRoute = PengaturanKatalogOnlineRouteImport.update({
+  id: '/pengaturan/katalog-online',
+  path: '/pengaturan/katalog-online',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PengaturanKeamananRoute = PengaturanKeamananRouteImport.update({
   id: '/pengaturan/keamanan',
   path: '/pengaturan/keamanan',
@@ -526,6 +534,11 @@ const CatalogProductsImporRoute = CatalogProductsImporRouteImport.update({
   path: '/catalog/products/impor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KSlugIndexRoute = KSlugIndexRouteImport.update({
+  id: '/k/$slug/',
+  path: '/k/$slug/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KasirRiwayatIndexRoute = KasirRiwayatIndexRouteImport.update({
   id: '/kasir/riwayat/',
   path: '/kasir/riwayat/',
@@ -628,6 +641,11 @@ const CatalogProductsVarianGroupIdRoute =
     path: '/catalog/products/varian/$groupId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const KSlugGambarIdRoute = KSlugGambarIdRouteImport.update({
+  id: '/k/$slug/gambar/$id',
+  path: '/k/$slug/gambar/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CatalogProductsIdGambarImageIdRoute =
   CatalogProductsIdGambarImageIdRouteImport.update({
     id: '/catalog/products/$id/gambar/$imageId',
@@ -666,6 +684,7 @@ export interface FileRoutesByFullPath {
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
+  '/pengaturan/katalog-online': typeof PengaturanKatalogOnlineRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/koneksi': typeof PengaturanKoneksiRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
@@ -730,12 +749,14 @@ export interface FileRoutesByFullPath {
   '/staf/peran/$id': typeof StafPeranIdRoute
   '/staf/peran/baru': typeof StafPeranBaruRoute
   '/catalog/products/': typeof CatalogProductsIndexRoute
+  '/k/$slug/': typeof KSlugIndexRoute
   '/kasir/riwayat/': typeof KasirRiwayatIndexRoute
   '/kasir/shift/': typeof KasirShiftIndexRoute
   '/laporan/kasbon/': typeof LaporanKasbonIndexRoute
   '/staf/peran/': typeof StafPeranIndexRoute
   '/catalog/products/$id/ubah': typeof CatalogProductsIdUbahRoute
   '/catalog/products/varian/$groupId': typeof CatalogProductsVarianGroupIdRoute
+  '/k/$slug/gambar/$id': typeof KSlugGambarIdRoute
   '/catalog/products/$id/': typeof CatalogProductsIdIndexRoute
   '/catalog/products/varian/': typeof CatalogProductsVarianIndexRoute
   '/catalog/products/$id/gambar/$imageId': typeof CatalogProductsIdGambarImageIdRoute
@@ -771,6 +792,7 @@ export interface FileRoutesByTo {
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
+  '/pengaturan/katalog-online': typeof PengaturanKatalogOnlineRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/koneksi': typeof PengaturanKoneksiRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
@@ -835,12 +857,14 @@ export interface FileRoutesByTo {
   '/staf/peran/$id': typeof StafPeranIdRoute
   '/staf/peran/baru': typeof StafPeranBaruRoute
   '/catalog/products': typeof CatalogProductsIndexRoute
+  '/k/$slug': typeof KSlugIndexRoute
   '/kasir/riwayat': typeof KasirRiwayatIndexRoute
   '/kasir/shift': typeof KasirShiftIndexRoute
   '/laporan/kasbon': typeof LaporanKasbonIndexRoute
   '/staf/peran': typeof StafPeranIndexRoute
   '/catalog/products/$id/ubah': typeof CatalogProductsIdUbahRoute
   '/catalog/products/varian/$groupId': typeof CatalogProductsVarianGroupIdRoute
+  '/k/$slug/gambar/$id': typeof KSlugGambarIdRoute
   '/catalog/products/$id': typeof CatalogProductsIdIndexRoute
   '/catalog/products/varian': typeof CatalogProductsVarianIndexRoute
   '/catalog/products/$id/gambar/$imageId': typeof CatalogProductsIdGambarImageIdRoute
@@ -877,6 +901,7 @@ export interface FileRoutesById {
   '/pengaturan/asisten': typeof PengaturanAsistenRoute
   '/pengaturan/asisten-otomatis': typeof PengaturanAsistenOtomatisRoute
   '/pengaturan/asisten-pos': typeof PengaturanAsistenPosRoute
+  '/pengaturan/katalog-online': typeof PengaturanKatalogOnlineRoute
   '/pengaturan/keamanan': typeof PengaturanKeamananRoute
   '/pengaturan/koneksi': typeof PengaturanKoneksiRoute
   '/pengaturan/log-aktivitas': typeof PengaturanLogAktivitasRoute
@@ -941,12 +966,14 @@ export interface FileRoutesById {
   '/staf/peran/$id': typeof StafPeranIdRoute
   '/staf/peran/baru': typeof StafPeranBaruRoute
   '/catalog/products/': typeof CatalogProductsIndexRoute
+  '/k/$slug/': typeof KSlugIndexRoute
   '/kasir/riwayat/': typeof KasirRiwayatIndexRoute
   '/kasir/shift/': typeof KasirShiftIndexRoute
   '/laporan/kasbon/': typeof LaporanKasbonIndexRoute
   '/staf/peran/': typeof StafPeranIndexRoute
   '/catalog/products/$id/ubah': typeof CatalogProductsIdUbahRoute
   '/catalog/products/varian/$groupId': typeof CatalogProductsVarianGroupIdRoute
+  '/k/$slug/gambar/$id': typeof KSlugGambarIdRoute
   '/catalog/products/$id/': typeof CatalogProductsIdIndexRoute
   '/catalog/products/varian/': typeof CatalogProductsVarianIndexRoute
   '/catalog/products/$id/gambar/$imageId': typeof CatalogProductsIdGambarImageIdRoute
@@ -984,6 +1011,7 @@ export interface FileRouteTypes {
     | '/pengaturan/asisten'
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
+    | '/pengaturan/katalog-online'
     | '/pengaturan/keamanan'
     | '/pengaturan/koneksi'
     | '/pengaturan/log-aktivitas'
@@ -1048,12 +1076,14 @@ export interface FileRouteTypes {
     | '/staf/peran/$id'
     | '/staf/peran/baru'
     | '/catalog/products/'
+    | '/k/$slug/'
     | '/kasir/riwayat/'
     | '/kasir/shift/'
     | '/laporan/kasbon/'
     | '/staf/peran/'
     | '/catalog/products/$id/ubah'
     | '/catalog/products/varian/$groupId'
+    | '/k/$slug/gambar/$id'
     | '/catalog/products/$id/'
     | '/catalog/products/varian/'
     | '/catalog/products/$id/gambar/$imageId'
@@ -1089,6 +1119,7 @@ export interface FileRouteTypes {
     | '/pengaturan/asisten'
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
+    | '/pengaturan/katalog-online'
     | '/pengaturan/keamanan'
     | '/pengaturan/koneksi'
     | '/pengaturan/log-aktivitas'
@@ -1153,12 +1184,14 @@ export interface FileRouteTypes {
     | '/staf/peran/$id'
     | '/staf/peran/baru'
     | '/catalog/products'
+    | '/k/$slug'
     | '/kasir/riwayat'
     | '/kasir/shift'
     | '/laporan/kasbon'
     | '/staf/peran'
     | '/catalog/products/$id/ubah'
     | '/catalog/products/varian/$groupId'
+    | '/k/$slug/gambar/$id'
     | '/catalog/products/$id'
     | '/catalog/products/varian'
     | '/catalog/products/$id/gambar/$imageId'
@@ -1194,6 +1227,7 @@ export interface FileRouteTypes {
     | '/pengaturan/asisten'
     | '/pengaturan/asisten-otomatis'
     | '/pengaturan/asisten-pos'
+    | '/pengaturan/katalog-online'
     | '/pengaturan/keamanan'
     | '/pengaturan/koneksi'
     | '/pengaturan/log-aktivitas'
@@ -1258,12 +1292,14 @@ export interface FileRouteTypes {
     | '/staf/peran/$id'
     | '/staf/peran/baru'
     | '/catalog/products/'
+    | '/k/$slug/'
     | '/kasir/riwayat/'
     | '/kasir/shift/'
     | '/laporan/kasbon/'
     | '/staf/peran/'
     | '/catalog/products/$id/ubah'
     | '/catalog/products/varian/$groupId'
+    | '/k/$slug/gambar/$id'
     | '/catalog/products/$id/'
     | '/catalog/products/varian/'
     | '/catalog/products/$id/gambar/$imageId'
@@ -1300,6 +1336,7 @@ export interface RootRouteChildren {
   PengaturanAsistenRoute: typeof PengaturanAsistenRoute
   PengaturanAsistenOtomatisRoute: typeof PengaturanAsistenOtomatisRoute
   PengaturanAsistenPosRoute: typeof PengaturanAsistenPosRoute
+  PengaturanKatalogOnlineRoute: typeof PengaturanKatalogOnlineRoute
   PengaturanKeamananRoute: typeof PengaturanKeamananRoute
   PengaturanKoneksiRoute: typeof PengaturanKoneksiRoute
   PengaturanLogAktivitasRoute: typeof PengaturanLogAktivitasRoute
@@ -1364,12 +1401,14 @@ export interface RootRouteChildren {
   StafPeranIdRoute: typeof StafPeranIdRoute
   StafPeranBaruRoute: typeof StafPeranBaruRoute
   CatalogProductsIndexRoute: typeof CatalogProductsIndexRoute
+  KSlugIndexRoute: typeof KSlugIndexRoute
   KasirRiwayatIndexRoute: typeof KasirRiwayatIndexRoute
   KasirShiftIndexRoute: typeof KasirShiftIndexRoute
   LaporanKasbonIndexRoute: typeof LaporanKasbonIndexRoute
   StafPeranIndexRoute: typeof StafPeranIndexRoute
   CatalogProductsIdUbahRoute: typeof CatalogProductsIdUbahRoute
   CatalogProductsVarianGroupIdRoute: typeof CatalogProductsVarianGroupIdRoute
+  KSlugGambarIdRoute: typeof KSlugGambarIdRoute
   CatalogProductsIdIndexRoute: typeof CatalogProductsIdIndexRoute
   CatalogProductsVarianIndexRoute: typeof CatalogProductsVarianIndexRoute
   CatalogProductsIdGambarImageIdRoute: typeof CatalogProductsIdGambarImageIdRoute
@@ -1699,6 +1738,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PengaturanAsistenPosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pengaturan/katalog-online': {
+      id: '/pengaturan/katalog-online'
+      path: '/pengaturan/katalog-online'
+      fullPath: '/pengaturan/katalog-online'
+      preLoaderRoute: typeof PengaturanKatalogOnlineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pengaturan/keamanan': {
       id: '/pengaturan/keamanan'
       path: '/pengaturan/keamanan'
@@ -1951,6 +1997,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogProductsImporRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/k/$slug/': {
+      id: '/k/$slug/'
+      path: '/k/$slug'
+      fullPath: '/k/$slug/'
+      preLoaderRoute: typeof KSlugIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kasir/riwayat/': {
       id: '/kasir/riwayat/'
       path: '/kasir/riwayat'
@@ -2091,6 +2144,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogProductsVarianGroupIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/k/$slug/gambar/$id': {
+      id: '/k/$slug/gambar/$id'
+      path: '/k/$slug/gambar/$id'
+      fullPath: '/k/$slug/gambar/$id'
+      preLoaderRoute: typeof KSlugGambarIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/catalog/products/$id/gambar/$imageId': {
       id: '/catalog/products/$id/gambar/$imageId'
       path: '/catalog/products/$id/gambar/$imageId'
@@ -2132,6 +2192,7 @@ const rootRouteChildren: RootRouteChildren = {
   PengaturanAsistenRoute: PengaturanAsistenRoute,
   PengaturanAsistenOtomatisRoute: PengaturanAsistenOtomatisRoute,
   PengaturanAsistenPosRoute: PengaturanAsistenPosRoute,
+  PengaturanKatalogOnlineRoute: PengaturanKatalogOnlineRoute,
   PengaturanKeamananRoute: PengaturanKeamananRoute,
   PengaturanKoneksiRoute: PengaturanKoneksiRoute,
   PengaturanLogAktivitasRoute: PengaturanLogAktivitasRoute,
@@ -2196,12 +2257,14 @@ const rootRouteChildren: RootRouteChildren = {
   StafPeranIdRoute: StafPeranIdRoute,
   StafPeranBaruRoute: StafPeranBaruRoute,
   CatalogProductsIndexRoute: CatalogProductsIndexRoute,
+  KSlugIndexRoute: KSlugIndexRoute,
   KasirRiwayatIndexRoute: KasirRiwayatIndexRoute,
   KasirShiftIndexRoute: KasirShiftIndexRoute,
   LaporanKasbonIndexRoute: LaporanKasbonIndexRoute,
   StafPeranIndexRoute: StafPeranIndexRoute,
   CatalogProductsIdUbahRoute: CatalogProductsIdUbahRoute,
   CatalogProductsVarianGroupIdRoute: CatalogProductsVarianGroupIdRoute,
+  KSlugGambarIdRoute: KSlugGambarIdRoute,
   CatalogProductsIdIndexRoute: CatalogProductsIdIndexRoute,
   CatalogProductsVarianIndexRoute: CatalogProductsVarianIndexRoute,
   CatalogProductsIdGambarImageIdRoute: CatalogProductsIdGambarImageIdRoute,
