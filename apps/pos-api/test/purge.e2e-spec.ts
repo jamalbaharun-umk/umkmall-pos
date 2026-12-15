@@ -476,6 +476,14 @@ describe('store purge on UMKMall account erasure (U8)', () => {
       values (${s.tenantId}, 'gmail', ${`ca_${s.tenantId}`}, 'connected')`;
     await admin`insert into pos.assistant_outbound_log (tenant_id, persona, connector, action, target, actor_kind, actor_id)
       values (${s.tenantId}, 'stok', 'gmail', 'Buat draf Gmail', 'a@example.com', 'owner', ${s.userId})`;
+    // G2a (plan 2026-12-15-002): Usulan asisten settings, a dismissed card, a message opened, a scheduled price.
+    await admin`insert into pos.proposal_settings (tenant_id, price_target_percent) values (${s.tenantId}, 12)`;
+    await admin`insert into pos.proposal_dismissals (tenant_id, kind, key, until)
+      values (${s.tenantId}, 'restock', 'list', now() + interval '14 days')`;
+    await admin`insert into pos.proposal_outreach (tenant_id, kind, member_id, actor_id)
+      values (${s.tenantId}, 'kasbon', ${member.body.id}, ${s.userId})`;
+    await admin`insert into pos.price_changes (tenant_id, product_id, old_price, new_price, effective_at, created_by)
+      values (${s.tenantId}, ${productId}, 10000, 11000, now() + interval '1 day', ${s.userId})`;
     // Plan 2026-12-13-001: an AI app connected over MCP, its pending code and its refresh token.
     const [grant] = await admin<{ id: string }[]>`
       insert into pos.oauth_grants (tenant_id, actor_id, client_id, client_name, client_host, scopes)

@@ -33,6 +33,10 @@ export const AUDIT_EVENTS = {
   production_run: 'money',
   // A4 (plan 2026-12-11-006): the store bought assistant credits from UMKMall; written when the payment is in.
   ai_credit_purchase: 'money',
+  // G2a (plan 2026-12-15-002): a selling price changed from an Usulan asisten card (now, or scheduled for 05.00 and
+  // applied by the job), and its Urungkan.
+  price_change: 'money',
+  price_change_undo: 'money',
   shift_open: 'shift',
   shift_close: 'shift',
   // Design 40 screen 7: the owner corrected the opening cash of a shift that opened by itself.
