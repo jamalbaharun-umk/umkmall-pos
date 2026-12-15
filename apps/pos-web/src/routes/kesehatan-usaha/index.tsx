@@ -15,11 +15,11 @@ import {
   TableHeader,
   TableRow,
 } from '@lapak/ui/primitives'
-import { useRef, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useIsOwner } from '@/components/shell'
 import { Empty, Panel } from '@/components/page'
 import { ListPager } from '@/components/list-pager'
-import { notifySuccess, showError } from '@/lib/feedback'
+import { useDownload } from '@/lib/use-download'
 import { pageOf, perPageOf, type PageSearch } from '@/lib/paging'
 import { rupiah } from '@/lib/rupiah'
 import { SCROLL_ROW } from '@/lib/scroll-row'
@@ -414,40 +414,6 @@ function RecordsCard({ h }: { h: Health }) {
   )
 }
 
-type Download = { href: string; filename: string; what: string; done: string }
-
-/** Fetches a file through the session route, saves it under the server's file name, then the toast or the error dialog. */
-function useDownload({ href, filename, what, done }: Download) {
-  const [busy, setBusy] = useState(false)
-  const running = useRef(false)
-  const start = async () => {
-    if (running.current) return
-    running.current = true
-    setBusy(true)
-    try {
-      const res = await fetch(href).catch(() => null)
-      if (!res?.ok) {
-        const body = res?.headers.get('content-type')?.includes('application/json')
-          ? ((await res.json().catch(() => null)) as { message?: string } | null)
-          : null
-        showError(
-          { status: res?.status ?? 0, error: body?.message },
-          { action: `membuat ${what}`, fallback: `${what} belum bisa dibuat.`, retry: () => void start() },
-        )
-        return
-      }
-      const named = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1]
-      const url = URL.createObjectURL(await res.blob())
-      Object.assign(document.createElement('a'), { href: url, download: named ?? filename }).click()
-      URL.revokeObjectURL(url)
-      notifySuccess(done)
-    } finally {
-      running.current = false
-      setBusy(false)
-    }
-  }
-  return { busy, start }
-}
 
 /**
  * "Unduh CSV" (owner and admin) and "Unduh PDF untuk bank" (owner only, design 72 r2): the same figures as the

@@ -706,6 +706,30 @@ export class BusinessHealthService {
   }
 
   /** The dashboard card: the same figures as the page, so it says the same sentences, without the monthly rows. */
+  /**
+   * G4a "Modal usaha" (plan 2026-12-15-004): how many whole months of sales the store has recorded (the Rapor usaha
+   * says the same), and last whole month's profit after store costs, for the instalment-to-profit sentence.
+   */
+  async financingFacts(tenantId: string) {
+    const [tz, today] = await Promise.all([
+      this.reports.timezone(tenantId),
+      this.expenses.today(tenantId),
+    ]);
+    const firstDay = await this.firstSaleDay(tenantId, tz);
+    const from = monthStart(today, -1);
+    const last = await this.month(
+      tenantId,
+      tz,
+      from,
+      addDays(monthStart(today), -1),
+    );
+    return {
+      recordedMonths: firstDay ? monthsBetween(firstDay, today) : 0,
+      lastMonth: from.slice(0, 7),
+      lastMonthProfit: last.netProfit,
+    };
+  }
+
   async summary(tenantId: string) {
     const r = await this.report(tenantId, 6);
     return {

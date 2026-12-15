@@ -135,6 +135,11 @@ const STEPS: Record<string, GuideStep[]> = {
     'Lihat posisi toko ini dibanding toko sejenis di sekitar, hanya rasio dan tanpa nama toko.',
     'Hanya pemilik yang memutuskan ikut, dan bisa berhenti kapan saja di halaman ini.',
   ),
+  '/modal-usaha': screen(
+    'Modal usaha',
+    'Siapkan berkas pinjaman dan hitung sendiri cicilan dari bunga atau margin yang ditawarkan.',
+    'Tokolio tidak meminjamkan uang dan tidak membagikan data toko tanpa izin pemilik.',
+  ),
   '/usulan': screen(
     'Usulan asisten',
     'Asisten memeriksa harga beli, pelanggan lama, kasbon, dan stok, lalu menyiapkan usulan.',

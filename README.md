@@ -318,6 +318,7 @@ built.
 | **Hasil promosi**: before and during a voucher | "Did the year-end promo pay for its discount?" shown as sales up or down and discount given | ✅ POS tools `goal_outcome`, `voucher_report` |
 | **Kesehatan usaha**: seven health measures with written limits, a dashboard card, CSV and a PDF for the bank | "Is my shop healthy?" in everyday words: Sehat, Perlu perhatian or Perlu diperbaiki for late kasbon (bank's 90-day rule), old stock, profit after shop costs, profit per Rp100, sales trend, recording days and cost prices, plus monthly charts, profit per product, stock and kasbon. The owner downloads **Rapor usaha**, a PDF/A report in SAK EMKM order with the figures attached as JSON and CSV, to take to a bank or cooperative. Never a credit score | ✅ POS tools `business_health` and `business_health_pdf` (the file goes to the owner, never to a lender by itself) |
 | **Bandingkan tokoku** (opt-in, owner) | Where the shop sits among at least 10 shops of the same kind in its kecamatan (else its city, else its province): sales growth over 3 months, profit from selling, average basket (own figure only), how fast stock sells and the QRIS share, plus the busy hours nearby. Ratios and positions only, never another shop's rupiah or name; needs 3 months of sales; recomputed every night; **Berhenti ikut** deletes the shop's figures | 💡 Not an agent tool yet; never shared with brands, distributors or lenders |
+| **Modal usaha** (owner) | Getting ready for a loan from a bank, BPR, koperasi or syariah lender: the documents to bring (ticked on the device), the bank-ready Rapor usaha PDF, and a calculator that turns a quoted flat or effective rate, or a murabahah margin or ijarah ujrah, into the total and the monthly instalment, next to last month's profit. Tokolio lends nothing, gives no score or limit, and shares nothing: no lender is connected yet, so the page only lists the rules a partner must accept | 💡 Not an agent tool; sending data to a lender needs a licensed partner and the owner's consent first |
 | **Laporan produk** by category, **Tidak laku 30 hari** | Find the cooking oil that has sat for a month and the money stuck in it | ✅ POS tool `promo_candidates` leaves out empty stock and losses |
 | **Tampilkan di Etalase** per product or in bulk | Choose what buyers may see online; cost and stock are never shown | 💡 The Etalase itself and its feed are not built yet |
 | Business alerts, promo candidates and profile for the assistant | The assistant can say "three things need attention today" | ✅ POS tools `business_alerts`, `promo_candidates`, `business_context` |
@@ -888,6 +889,19 @@ The last customer leaves. Now the question every owner asks: *where did the mone
   untungnya lebih besar"), a dot on a bar and the shop's own figure, with a link to **Usulan asisten** or **Daftar
   belanja** where it helps.
 - **Berhenti ikut** removes the shop from the comparison and deletes its figures at once.
+
+### 20c. Modal usaha
+
+> Pak Darto wants Rp10.000.000 to stock up before Lebaran and has two brochures with different rates.
+
+- **Laporan, Modal usaha** (owner only): tick the documents already in hand (NIB, KTP, account), and press
+  **Unduh Rapor usaha (PDF)** for the last 12 whole months.
+- In **Hitung cicilan**, choose Konvensional or Syariah, the amount and 6, 12, 18 or 24 months, then type the
+  brochure's rate and say whether it is flat or effective (a flat rate also shows its effective equivalent), or type the
+  margin or ujrah. The page shows the total, the monthly instalment and how much of last month's profit it takes. It is
+  the owner's own sum, not an offer.
+- **Izin berbagi data** lists what a lender joining Tokolio must promise. No lender is connected yet, so nothing is
+  sent anywhere.
 
 ## 📆 Chapter 5 · The weeks after
 

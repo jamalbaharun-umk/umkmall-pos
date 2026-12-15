@@ -41,6 +41,7 @@ import { Route as MasukDevRouteImport } from './routes/masuk/dev'
 import { Route as MasukSsoRouteImport } from './routes/masuk/sso'
 import { Route as MasukUlangRouteImport } from './routes/masuk/ulang'
 import { Route as MetodePembayaranIndexRouteImport } from './routes/metode-pembayaran/index'
+import { Route as ModalUsahaIndexRouteImport } from './routes/modal-usaha/index'
 import { Route as MulaiIndexRouteImport } from './routes/mulai/index'
 import { Route as MulaiHargaRouteImport } from './routes/mulai/harga'
 import { Route as MulaiTemplateRouteImport } from './routes/mulai/template'
@@ -271,6 +272,11 @@ const MasukUlangRoute = MasukUlangRouteImport.update({
 const MetodePembayaranIndexRoute = MetodePembayaranIndexRouteImport.update({
   id: '/metode-pembayaran/',
   path: '/metode-pembayaran/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModalUsahaIndexRoute = ModalUsahaIndexRouteImport.update({
+  id: '/modal-usaha/',
+  path: '/modal-usaha/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MulaiIndexRoute = MulaiIndexRouteImport.update({
@@ -694,6 +700,7 @@ export interface FileRoutesByFullPath {
   '/kesehatan-usaha/': typeof KesehatanUsahaIndexRoute
   '/laporan/': typeof LaporanIndexRoute
   '/metode-pembayaran/': typeof MetodePembayaranIndexRoute
+  '/modal-usaha/': typeof ModalUsahaIndexRoute
   '/mulai/': typeof MulaiIndexRoute
   '/pelanggan/': typeof PelangganIndexRoute
   '/pemasok/': typeof PemasokIndexRoute
@@ -798,6 +805,7 @@ export interface FileRoutesByTo {
   '/kesehatan-usaha': typeof KesehatanUsahaIndexRoute
   '/laporan': typeof LaporanIndexRoute
   '/metode-pembayaran': typeof MetodePembayaranIndexRoute
+  '/modal-usaha': typeof ModalUsahaIndexRoute
   '/mulai': typeof MulaiIndexRoute
   '/pelanggan': typeof PelangganIndexRoute
   '/pemasok': typeof PemasokIndexRoute
@@ -903,6 +911,7 @@ export interface FileRoutesById {
   '/kesehatan-usaha/': typeof KesehatanUsahaIndexRoute
   '/laporan/': typeof LaporanIndexRoute
   '/metode-pembayaran/': typeof MetodePembayaranIndexRoute
+  '/modal-usaha/': typeof ModalUsahaIndexRoute
   '/mulai/': typeof MulaiIndexRoute
   '/pelanggan/': typeof PelangganIndexRoute
   '/pemasok/': typeof PemasokIndexRoute
@@ -1009,6 +1018,7 @@ export interface FileRouteTypes {
     | '/kesehatan-usaha/'
     | '/laporan/'
     | '/metode-pembayaran/'
+    | '/modal-usaha/'
     | '/mulai/'
     | '/pelanggan/'
     | '/pemasok/'
@@ -1113,6 +1123,7 @@ export interface FileRouteTypes {
     | '/kesehatan-usaha'
     | '/laporan'
     | '/metode-pembayaran'
+    | '/modal-usaha'
     | '/mulai'
     | '/pelanggan'
     | '/pemasok'
@@ -1217,6 +1228,7 @@ export interface FileRouteTypes {
     | '/kesehatan-usaha/'
     | '/laporan/'
     | '/metode-pembayaran/'
+    | '/modal-usaha/'
     | '/mulai/'
     | '/pelanggan/'
     | '/pemasok/'
@@ -1322,6 +1334,7 @@ export interface RootRouteChildren {
   KesehatanUsahaIndexRoute: typeof KesehatanUsahaIndexRoute
   LaporanIndexRoute: typeof LaporanIndexRoute
   MetodePembayaranIndexRoute: typeof MetodePembayaranIndexRoute
+  ModalUsahaIndexRoute: typeof ModalUsahaIndexRoute
   MulaiIndexRoute: typeof MulaiIndexRoute
   PelangganIndexRoute: typeof PelangganIndexRoute
   PemasokIndexRoute: typeof PemasokIndexRoute
@@ -1586,6 +1599,13 @@ declare module '@tanstack/react-router' {
       path: '/metode-pembayaran'
       fullPath: '/metode-pembayaran/'
       preLoaderRoute: typeof MetodePembayaranIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modal-usaha/': {
+      id: '/modal-usaha/'
+      path: '/modal-usaha'
+      fullPath: '/modal-usaha/'
+      preLoaderRoute: typeof ModalUsahaIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mulai/': {
@@ -2146,6 +2166,7 @@ const rootRouteChildren: RootRouteChildren = {
   KesehatanUsahaIndexRoute: KesehatanUsahaIndexRoute,
   LaporanIndexRoute: LaporanIndexRoute,
   MetodePembayaranIndexRoute: MetodePembayaranIndexRoute,
+  ModalUsahaIndexRoute: ModalUsahaIndexRoute,
   MulaiIndexRoute: MulaiIndexRoute,
   PelangganIndexRoute: PelangganIndexRoute,
   PemasokIndexRoute: PemasokIndexRoute,

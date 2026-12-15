@@ -35,6 +35,7 @@ import { InsightsModule } from './insights/insights.controller';
 import { RestockModule } from './restock/restock.controller';
 import { ProposalsModule } from './proposals/proposals.controller';
 import { BenchmarkModule } from './benchmark/benchmark.controller';
+import { FinancingModule } from './financing/financing.controller';
 import { BuyerSourcesModule } from './buyer-sources/buyer-sources.controller';
 import { RestaurantModule } from './restaurant/restaurant.controller';
 import { KitchenModule } from './kitchen/kitchen.controller';
@@ -85,6 +86,7 @@ import { TenancyController } from './tenancy/tenancy.controller';
     RestockModule,
     ProposalsModule,
     BenchmarkModule,
+    FinancingModule,
     BuyerSourcesModule,
     RestaurantModule,
     KitchenModule,
