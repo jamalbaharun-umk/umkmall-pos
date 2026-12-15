@@ -80,6 +80,16 @@ export const createWinbackVoucher = createServerFn({ method: 'POST' })
   )
   .handler(({ data }) => mutate('/vouchers', 'POST', data))
 
+/** A win-back voucher made earlier on this screen: its quota raised to the people chosen now. */
+export const raiseWinbackVoucher = createServerFn({ method: 'POST' })
+  .validator((d: { id: string; kuota: number }) => d)
+  .handler(({ data }) => mutate(`/vouchers/${encodeURIComponent(data.id)}`, 'PATCH', { kuota: data.kuota }))
+
+/** A win-back voucher made earlier on this screen and no longer wanted (the box was unticked). */
+export const dropWinbackVoucher = createServerFn({ method: 'POST' })
+  .validator((id: string) => id)
+  .handler(({ data }) => mutate(`/vouchers/${encodeURIComponent(data)}`, 'DELETE'))
+
 /** The till's "Harga baru" tag: products whose price changed in the last 24 hours. Empty when it cannot be read. */
 export const loadNewPrices = createServerFn().handler(async (): Promise<string[]> => {
   const res = await api('/proposals/price-changes/recent').catch(() => null)

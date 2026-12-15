@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   greeting,
+  type KasbonCustomer,
   kasbonMessage,
   marginOf,
   type Proposals,
@@ -24,9 +25,15 @@ const base: Proposals = {
 }
 
 describe('usulan', () => {
-  it('counts cards per tab and leaves out dismissed ones', () => {
-    expect(tabCounts(base, new Set())).toEqual({ Semua: 3, Harga: 1, 'Pelanggan lama': 1, Kasbon: 0, Belanja: 1 })
+  it('counts what each card names (price cards, people, products) and leaves out dismissed ones', () => {
+    expect(tabCounts(base, new Set())).toEqual({ Semua: 5, Harga: 1, 'Pelanggan lama': 1, Kasbon: 0, Belanja: 3 })
     expect(tabCounts(base, new Set(['price/a:38000', 'restock/list'])).Semua).toBe(1)
+    const kasbon: Proposals['kasbon'] = {
+      customers: [1, 2, 3, 4].map((i) => ({ memberId: `k${i}` }) as KasbonCustomer),
+      youngCount: 7,
+      total: 400000,
+    }
+    expect(tabCounts({ ...base, kasbon }, new Set()).Kasbon).toBe(4)
   })
 
   it('greets by the hour', () => {
