@@ -340,7 +340,8 @@ function AssistantPage() {
             )}
             <PersonaPicker personas={personas} value={choice} disabled={busy} onChange={setChoice} />
             {online && voice.supported && <VoiceBanner state={voice.state} />}
-            <div data-guide="asisten-composer">
+            {/* On a phone the composer stays docked at the bottom of the scrolling page, above the bottom bar (Mac QA 2026-12-16 F-A3). */}
+            <div data-guide="asisten-composer" className="sticky bottom-0 z-10 bg-default-secondary py-2 md:static md:bg-transparent md:py-0">
             <ChatComposer
               value={draft}
               onValueChange={setDraft}
