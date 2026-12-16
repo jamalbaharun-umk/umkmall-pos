@@ -27,6 +27,9 @@ describe('bandingkan words', () => {
     expect(v.place).toBe(73)
     expect(v.sentence).toBe('Dari 22 toko lain, sekitar 16 stoknya lebih lambat habis terjual.')
     expect(v.text).toBe('Stok di sini habis terjual tiap 26 hari, toko sejenis di tengah tiap 17 hari.')
+    expect(rowView({ key: 'stockDays', mine: 1417, median: 40, peers: 22, below: 0, above: 22, place: 0 }).text).toBe(
+      'Stok di sini habis terjual dalam lebih dari setahun, toko sejenis di tengah tiap 40 hari.',
+    )
   })
 
   it('writes growth, basket, hours and months', () => {

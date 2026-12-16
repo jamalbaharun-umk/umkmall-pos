@@ -128,11 +128,13 @@ export function rowView(m: MetricRow): RowView {
         ? `Dari ${m.peers} toko lain, sekitar ${slower} ${w.fewer}.`
         : `Dari ${m.peers} toko lain, sekitar ${faster} ${w.more}.`
   const half = m.median
+  // Mac QA 2026-12-16 F2: "tiap 1417 hari" reads as noise; past a year say so in words.
+  const everyDays = (d: number) => (d > 365 ? 'dalam lebih dari setahun' : `tiap ${d} hari`)
   const text = {
     growthPct: `Penjualan ${signed(m.mine)}${half === null ? '' : `, separuh toko sejenis ${half >= m.mine ? 'di atas' : 'di bawah'} ${half}%`}.`,
     marginPct: `Untung ${m.mine}% dari harga jual${half === null ? '' : `, separuh toko sejenis ${half >= m.mine ? 'di atas' : 'di bawah'} ${half}%`}.`,
     basket: `${idr(m.mine)} sekali bayar.`,
-    stockDays: `Stok di sini habis terjual tiap ${m.mine} hari${half === null ? '' : `, toko sejenis di tengah tiap ${half} hari`}.`,
+    stockDays: `Stok di sini habis terjual ${everyDays(m.mine)}${half === null ? '' : `, toko sejenis di tengah ${everyDays(half)}`}.`,
     qrisPct: `${m.mine}% pembayaran lewat QRIS${half === null ? '' : `, toko sejenis di tengah ${half}%`}.`,
   }[m.key]
   return { key: m.key, name: w.name, lo: w.lo, hi: w.hi, place, sentence, text }

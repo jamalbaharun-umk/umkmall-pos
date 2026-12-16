@@ -83,9 +83,9 @@ function ProposalsPage() {
         {ownerView ? 'Yang mengurus kasbon hanya melihat kartu Kasbon.' : 'Anda melihat kartu Kasbon saja.'}
       </p>
       {ownerView && canPrice && (
-        <div className="flex flex-wrap items-center gap-x-2 text-sm text-default-secondary">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm text-default-secondary">
           <span>Target untung toko {data.priceTargetPercent}% dari harga jual.</span>
-          <Button type="text" color="primary" width="auto" onClick={() => setEditTarget(true)}>
+          <Button type="outline" color="primary" width="auto" onClick={() => setEditTarget(true)}>
             Ubah target
           </Button>
         </div>
@@ -583,7 +583,16 @@ function WinbackCard({ customers, store, dismiss }: { customers: WinbackCustomer
             ))}
           </ul>
           <ActionRow>
-            <Button width="auto" onClick={() => void router.invalidate()}>
+            <Button type="outline" color="light" width="auto" onClick={() => setStep('pick')}>
+              Kembali
+            </Button>
+            <Button
+              width="auto"
+              onClick={() => {
+                setStep('closed')
+                void router.invalidate()
+              }}
+            >
               Selesai
             </Button>
           </ActionRow>
@@ -694,7 +703,16 @@ function KasbonCard({
             ))}
           </ul>
           <ActionRow>
-            <Button width="auto" onClick={() => void router.invalidate()}>
+            <Button type="outline" color="light" width="auto" onClick={() => setStep('pick')}>
+              Kembali
+            </Button>
+            <Button
+              width="auto"
+              onClick={() => {
+                setStep('closed')
+                void router.invalidate()
+              }}
+            >
               Selesai
             </Button>
           </ActionRow>
