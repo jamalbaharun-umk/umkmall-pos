@@ -304,7 +304,7 @@ function AssistantPage() {
                 onPick={send}
               />
             ) : (
-            <ChatThread className="min-h-[40vh]" scrollToBottomLabel="Ke pesan terbaru">
+            <ChatThread className="min-h-[25vh] md:min-h-[40vh]" scrollToBottomLabel="Ke pesan terbaru">
               <ChatMessageList
                 label="Percakapan dengan Asisten POS"
                 streaming={busy}
