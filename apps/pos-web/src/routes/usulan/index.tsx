@@ -214,10 +214,8 @@ function CardShell({ label, title, children }: { label: string; title: string; c
 
 function PriceCardView({ card, target, dismiss }: { card: PriceCard; target: number; dismiss: () => void }) {
   const canPrice = useCan('catalog.manage')
-  const router = useRouter()
   const [when, setWhen] = useState<'now' | 'tomorrow'>('tomorrow')
   const [done, setDone] = useState<PriceChange | null>(null)
-  const [editTarget, setEditTarget] = useState(false)
   const { ask, dialog } = useConfirm()
   const unit = card.unit.toLowerCase()
   const profitNow = card.price - card.cost
@@ -248,19 +246,7 @@ function PriceCardView({ card, target, dismiss }: { card: PriceCard; target: num
     <CardShell label="Harga" title={`Harga beli ${card.name} naik`}>
       <p className="text-sm text-default-secondary">
         Harga beli naik dari {rupiah(card.previousCost)} ke {rupiah(card.cost)}. Untung per {unit} tinggal {rupiah(profitNow)}, atau{' '}
-        {card.marginNow}% dari harga jual. Target toko {target}% dari harga jual
-        {canPrice ? (
-          <>
-            {' '}
-            (
-            <button type="button" className="font-semibold text-default-brand underline" onClick={() => setEditTarget(true)}>
-              ubah target
-            </button>
-            ).
-          </>
-        ) : (
-          '.'
-        )}
+        {card.marginNow}% dari harga jual. Target toko {target}% dari harga jual{canPrice ? ', diubah lewat Ubah target di atas.' : '.'}
       </p>
       <div className="rounded-xl bg-weak-warning p-3">
         <p className="font-bold text-default-primary">
@@ -327,7 +313,6 @@ function PriceCardView({ card, target, dismiss }: { card: PriceCard; target: num
         </>
       )}
       {dialog}
-      {editTarget && <TargetDialog target={target} onClose={() => setEditTarget(false)} onSaved={() => void router.invalidate()} />}
     </CardShell>
   )
 }
