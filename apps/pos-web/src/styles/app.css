@@ -276,6 +276,12 @@ button[class*="inline-flex"][class*="rounded-ds-full"][class~="border"]:not([cla
   justify-content: center;
 }
 
+/* Asisten POS composer: the library's Bicara and Kirim buttons are 32 x 32; 44 x 44 on every screen (Mac QA 2026-12-16 F-A1). */
+[data-guide="asisten-composer"] button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 /* The pager's squares (36 or 32 px in the library) and its previous/next buttons: 44 x 44 (R8 r8-o-08). */
 nav[aria-label="Navigasi halaman"] :is(button, a)[class*="inline-flex"][class*="shrink-0"] {
   min-width: 44px;

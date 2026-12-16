@@ -15,7 +15,7 @@ export function voiceBanner(state: VoiceState): { text: string; bad: boolean } |
       return { text: 'Suara tidak terdengar jelas. Coba lagi lebih dekat ke HP, atau ketik saja.', bad: true }
     case 'denied':
       return {
-        text: 'Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan browser, atau ketik saja.',
+        text: 'Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini di pengaturan browser (di Android, nyalakan juga izin Mikrofon untuk Chrome di Setelan HP), atau ketik saja.',
         bad: true,
       }
     case 'offline':
