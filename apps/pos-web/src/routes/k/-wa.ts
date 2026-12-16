@@ -44,8 +44,8 @@ export function orderMessage(
   buyer: { name: string; delivery: boolean; address: string; note: string },
 ): string {
   const rows = [
-    `Halo ${sent.storeName}, saya pesan lewat katalog Tokolio.`,
     `Kode pesanan: ${sent.code}`,
+    `Halo ${sent.storeName}, saya pesan lewat katalog Tokolio.`,
     `Nama: ${buyer.name}`,
     '',
     ...sent.lines.map((l) => `${l.qty} x ${l.name} ${rupiah(l.total)}`),

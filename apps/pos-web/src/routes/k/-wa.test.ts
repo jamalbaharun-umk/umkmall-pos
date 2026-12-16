@@ -36,8 +36,8 @@ describe('WhatsApp message (G2b)', () => {
   it('puts the code first and the address only for delivery', () => {
     const m = orderMessage(sent, { name: 'Bu Ani', delivery: true, address: 'Jl. Mawar 3', note: '' })
     expect(m.split('\n').slice(0, 3)).toEqual([
-      'Halo Toko Sari, saya pesan lewat katalog Tokolio.',
       'Kode pesanan: K7Q2',
+      'Halo Toko Sari, saya pesan lewat katalog Tokolio.',
       'Nama: Bu Ani',
     ])
     expect(m).toContain('2 x Gula 1 kg Rp24.000')

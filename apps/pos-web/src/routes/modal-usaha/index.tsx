@@ -248,7 +248,9 @@ function Calculator({ profit, lastMonth }: { profit: number; lastMonth: string }
             <p className="text-sm text-default-primary">
               {share !== null
                 ? `Cicilan ${shareWords(share)} laba ${monthName} (${share}% dari ${rupiah(profit)}).`
-                : `Laba ${monthName} belum ada, jadi cicilan belum bisa dibandingkan dengan laba.`}
+                : profit < 0
+                  ? `Bulan ${monthName} toko rugi ${rupiah(-profit)}, jadi cicilan harus dibayar dari luar laba toko. Pikirkan baik-baik sebelum meminjam.`
+                  : `Laba ${monthName} belum ada, jadi cicilan belum bisa dibandingkan dengan laba.`}
             </p>
           </div>
         ) : (
