@@ -340,7 +340,7 @@ function AssistantPage() {
             )}
             <PersonaPicker personas={personas} value={choice} disabled={busy} onChange={setChoice} />
             {/* On a phone the composer stays docked at the bottom of the scrolling page, above the bottom bar (Mac QA 2026-12-16 F-A3). */}
-            <div data-guide="asisten-composer" className="sticky bottom-0 z-10 bg-default-secondary py-2 md:static md:bg-transparent md:py-0">
+            <div data-guide="asisten-composer" className="sticky bottom-0 z-10 -mx-4 bg-default-secondary px-4 py-2 md:static md:mx-0 md:bg-transparent md:px-0 md:py-0">
             {/* The voice notice docks with the composer, so "Izin mikrofon ditolak" is seen where Bicara was pressed (F-A4). */}
             {online && voice.supported && (
               <div className="mb-2 empty:hidden">
